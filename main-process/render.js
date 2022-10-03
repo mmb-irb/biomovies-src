@@ -6,11 +6,7 @@ module.exports.getVideoSources = async () => {
         types: ['window']
     });
 
-    /*for (const source of inputSources) {
-        // RETORNAR LA QUE TINGUI 'biomovies - ' AL NAME??
-        console.log(source.name)
-    }*/
-
-    return inputSources[0].id
+    // get main app window
+    return inputSources.filter( item => item.name.includes("biomovies - "))[0].id
 
 }

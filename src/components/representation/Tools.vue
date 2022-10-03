@@ -25,13 +25,13 @@
 </template>
 
 <script>
-import { computed } from 'vue'
+//import { computed } from 'vue'
 import useStage from "@/modules/ngl/useStage"
 import Rotate from '@/components/representation/tools/Rotate'
 import Picture from '@/components/representation/tools/Picture'
-import Video from '@/components/representation/tools/Video'
+//import Video from '@/components/representation/tools/Video'
 export default {
-    components: { Rotate, Picture, Video },
+    components: { Rotate, Picture/*, Video*/ },
     //props: ['isDraft', 'showPlayer'],
     setup() {
         const { getStage } = useStage()

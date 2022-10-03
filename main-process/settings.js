@@ -1,0 +1,22 @@
+module.exports = {
+    window_margin_h: 10,
+    window_margin_v: 35,
+    main_window: {
+        width: 1200,
+        height: 768,
+        x: 0,
+        y: 0
+    },
+    controls_window: {
+        width: 710,
+        height: 768,
+        x: 1210,
+        y: 0
+    },
+    timeline_window: {
+        width: 1660,
+        height: 250,
+        x: 0,
+        y: 800
+    }
+}

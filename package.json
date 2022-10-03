@@ -5,16 +5,20 @@
   "description": "This is the biomovies description",
   "author": "Genís Bayarri",
   "scripts": {
-    "serve": "export NODE_OPTIONS=--openssl-legacy-provider; vue-cli-service serve",
+    "serve": "vue-cli-service serve",
     "lint": "vue-cli-service lint",
-    "build-vscode": "export NODE_OPTIONS=--openssl-legacy-provider; vue-cli-service build --dest main-process/dist-vue",
+    "build-vscode": "vue-cli-service build --dest main-process/dist-vue",
     "dev:linux": "electron-builder --linux --dir",
     "electron:build": "vue-cli-service electron:build",
     "electron:serve": "vue-cli-service electron:serve",
     "postinstall": "electron-builder install-app-deps",
     "postuninstall": "electron-builder install-app-deps",
     "pro:linux": "electron-builder --linux",
+
+
     "start": "DEBUG=true electron .",
+    
+    
     "start-vscode": "unset NODE_OPTIONS; DEBUG=true electron ."
   },
   "main": "main-process/main.js",

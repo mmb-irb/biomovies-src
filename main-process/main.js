@@ -4,11 +4,11 @@ const mydb = require("./database")
 const menu = require('./menu')
 const { getVideoSources } = require('./render')
 const { openFile, saveFile, saveImage, saveVideo } = require('./fs-module')
+const { openControls, openTimeline } = require('./modals-module')
+const shared = require('./shared-vars')
+const settings = require('./settings')
 
-// ************************
-//const shared = require('./shared-vars')
-//console.log(`main: ${shared.variableToShare}`)
-// ************************
+process.env['ELECTRON_DISABLE_SECURITY_WARNINGS'] = true;
 
 let win
 
@@ -16,8 +16,10 @@ createWindow = () => {
 
     win = new BrowserWindow(
         {
-            width: 1200,
-            height: 768,
+            width: settings.main_window.width,
+            height: settings.main_window.height,
+            x: settings.main_window.x,
+            y: settings.main_window.y,
             // hide for maximizing
             show: false,
             icon: "./assets/icon.png",
@@ -51,11 +53,18 @@ app.on('ready', () => {
         mydb.item_all()
     })
 
+    ipcMain.on('close-modal', (e, d) => {
+        shared.aboutwin.close()
+    })
+
     // open new pdb
     ipcMain.on('file-open', (event, message) => {
         console.log("opening file")
         //const win = BrowserWindow.getFocusedWindow()
+        //const primaryWin = BrowserWindow.getFocusedWindow().id
         openFile(win)
+        openControls(win)
+        openTimeline(win)
     })
 
     // save screenshot
@@ -86,7 +95,7 @@ app.on('ready', () => {
 
     // window source id
     ipcMain.on('request-source-id', async(event) => {
-        
+        console.log(id)
         const id = await getVideoSources()
 
         //console.log(id)
@@ -116,7 +125,7 @@ app.on('ready', () => {
         //const win = BrowserWindow.getFocusedWindow()
         win.webContents.send('start-record-low', id);
 
-        //console.log(id)
+        console.log(id)
     
     })
 

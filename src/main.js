@@ -7,6 +7,7 @@ import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Inplace from 'primevue/inplace'
 import SpeedDial from 'primevue/speeddial'
+import Dropdown from 'primevue/dropdown'
 
 import App from '@/App.vue'
 import router from '@/router'
@@ -33,6 +34,7 @@ app.component('Button', Button)
 app.component('InputText', InputText)
 app.component('Inplace', Inplace)
 app.component('SpeedDial', SpeedDial)
+app.component('Dropdown', Dropdown)
 
 //mount app
 app.mount('#app')
