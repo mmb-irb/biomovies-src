@@ -1,4 +1,5 @@
 const { desktopCapturer, BrowserWindow } = require('electron');
+const { name } = require('../package.json')
 
 module.exports.getVideoSources = async () => {
 
@@ -7,6 +8,6 @@ module.exports.getVideoSources = async () => {
     });
 
     // get main app window
-    return inputSources.filter( item => item.name.includes("biomovies - "))[0].id
+    return inputSources.filter( item => item.name.includes(`${name} - `))[0].id
 
 }

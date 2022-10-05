@@ -9,8 +9,9 @@
 <script>
 import { ref, onMounted } from "vue"
 import useFlags from '@/modules/common/useFlags'
-import useStage from "@/modules/ngl/useStage"
-import useComponents from "@/modules/ngl/useComponents"
+import useStage from '@/modules/ngl/useStage'
+import useComponents from '@/modules/ngl/useComponents'
+import useRepresentations from '@/modules/representations/useRepresentations'
 //import * as NGL from "ngl"
 export default {
   props: ["file", "path"],
@@ -19,6 +20,7 @@ export default {
     const { ipcRenderer } = window.require("electron");
 
     const { setFlagStatus } = useFlags()
+    const { setCurrentRepresentation } = useRepresentations()
 
     const pdb_path = ref(props.path);
     const pdb_file = ref(props.file);
@@ -30,12 +32,14 @@ export default {
 
     const blob = new Blob([pdb_file.value], { type: "text/plain" });
 
+    let stage
+
     setFlagStatus('stageLoaded', false)
 
     //const array_promises = [];
 
     onMounted(() => {
-      const stage = createStage("viewport");
+      stage = createStage("viewport");
 
         //////////////////////////////7
       // DEFINIR PER AQUÍ ALGUN FLAG QUE NO PERMETI ACTIVAR LES TOOLS FINS QUE TOT ESTIGUI CARREGAT
@@ -49,8 +53,12 @@ export default {
       });*/
 
       Promise.resolve(loadFileToStage(stage, blob, "pdb", "id")).then((ol) => {
-        console.log(ol);
+        //console.log(ol.reprList);
         setFlagStatus('stageLoaded', true)
+
+        stage.handleResize()
+
+        setCurrentRepresentation(ol.reprList[0])
       })
     });
 
@@ -121,6 +129,24 @@ export default {
       return medR;
     }
 
+    // when main window is resized
+    ipcRenderer.on("main-win-resize", async (event, sz) => {
+      stage.handleResize()
+    });
+
+    // when stage is full screen (recording low res video)
+    ipcRenderer.on("full-screen", async (event, state) => {
+      stage.handleResize()
+      if(state) {
+        document.querySelector("#stage").style.width = "100%"
+        document.querySelector("#stage").style.height = "100%"
+      } else {
+        document.querySelector("#stage").style.width = "75%"
+        document.querySelector("#stage").style.height = "75%"
+      }
+    });
+
+    // when starting low res video recording
     ipcRenderer.on("start-record-low", async (event, id) => {
       console.log("starting record!!!!")
 
@@ -130,6 +156,7 @@ export default {
      
     });
 
+    // when stopping low res video recording
     ipcRenderer.on("stop-record-low", async (event) => {
       console.log("stoping record!!!!")
 
@@ -137,90 +164,19 @@ export default {
      
     });
 
-    /*let mediaRecorder;
-    let recordedChunks = [];
-
-    let recording = false;
-
-    // request id of current window
-    ipcRenderer.send("request-source-id");
-    // once id received, get stream
-    ipcRenderer.on("source-id", (event, id) => {
-      getStream(id);
-    });
-
-    // save data chunks
-    const handleDataAvailable = (e) => {
-      console.log("video data available");
-      recordedChunks.push(e.data);
-    };
-
-    // save data
-    const handleStop = async (e) => {
-      const blob = new Blob(recordedChunks, {
-        //type: 'video/webm; codecs=vp9'
-        type: 'video/mp4; codecs="avc1.4d002a"',
-      });
-
-      var buffer = Buffer.from(await blob.arrayBuffer());
-
-      ipcRenderer.send('video-save', buffer);
-
-      // clean buffer
-      recordedChunks = [];
-
-    };
-
-    // create video stream
-    const getStream = async (id) => {
-      const constraints = {
-        audio: false,
-        video: {
-          mandatory: {
-            chromeMediaSource: "desktop",
-            chromeMediaSourceId: id,
-          },
-        },
-      };
-
-      // Create a Stream
-      var stream = await navigator.mediaDevices.getUserMedia(constraints);
-
-      //console.log(stream);
-
-      // ****************************
-      // only for test purposes
-      //const videoElement = document.getElementById("video-test");
-      // Preview the source in a video element
-      // videoElement.srcObject = stream;
-      // videoElement.play();
-      // ****************************
-
-      // Create the Media Recorder object
-      const options = { mimeType: "video/webm; codecs=vp9" };
-      //const options = { mimeType: 'video/mp4; codecs="avc1.4d002a"' };
-      mediaRecorder = new MediaRecorder(stream, options);
-
-      // Register Event Handlers
-      mediaRecorder.ondataavailable = handleDataAvailable;
-      mediaRecorder.onstop = handleStop;
-
-      console.log(mediaRecorder);
-    }*/
-
-
   },
 };
 </script>
 
 <style>
 #stage {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 1; /*background: #f1f1f1; */
+  position:absolute; 
+  left:0; 
+  top:0; 
+  width:75%; 
+  height:75%; 
+  z-index:10;
+  /*background: #f1f1f1; */
 }
 #viewport {
   width: 100%;

@@ -1,7 +1,46 @@
 const { BrowserWindow, screen } = require('electron')
 const settings = require('./settings')
+const shared = require('./shared-vars')
 
-module.exports.openControls = (parent) => {
+module.exports.openMainWindow = () => {
+    /*const primaryDisplay = screen.getPrimaryDisplay()
+    const mwin_height = primaryDisplay.size.height - settings.window_margin_v - settings.timeline_window.height
+    console.log(mwin_height)*/
+    let win = new BrowserWindow(
+        {
+            width: settings.main_window.width,
+            height: settings.main_window.height,
+            /*x: settings.main_window.x,
+            y: settings.main_window.y,*/
+            // hide for maximizing
+            show: false,
+            icon: "@/assets/icon.png",
+            webPreferences: {
+                nodeIntegration: true,
+                contextIsolation: false
+            }
+        }
+    )
+    // maximize window
+    //win.maximize();
+    win.show(); 
+    
+    // load vue server in dev mode and dist/index.html in production
+    const url = process.env.DEBUG ? process.env.DEV_URL : `file://${__dirname}/dist-vue/index.html`   
+    win.loadURL(url)
+
+    // if dev mode, open console automatically
+    if(process.env.DEBUG) win.webContents.openDevTools()
+
+    return win
+}
+
+module.exports.resizeWindow = (win) => {
+    const primaryDisplay = screen.getPrimaryDisplay()
+    win.setBounds({ x: settings.main_window.x, y: settings.main_window.y, width: primaryDisplay.size.width, height: primaryDisplay.size.height }, true)
+}
+
+module.exports.openControlsWindow = (parent) => {
     console.log("Open NGL controls")                       
     const primaryDisplay = screen.getPrimaryDisplay()
     const cwin_width = primaryDisplay.size.width - settings.main_window.width - settings.window_margin_h
@@ -14,8 +53,10 @@ module.exports.openControls = (parent) => {
             y: settings.controls_window.y,
             frame: true,
             resizable: false, 
+            minimizable: false,
             closable: false,
             parent: parent, 
+            alwaysOnTop: true,
             webPreferences: {
                 nodeIntegration: true,
                 contextIsolation: false
@@ -26,9 +67,10 @@ module.exports.openControls = (parent) => {
     parent.focus();   
 }
 
-module.exports.openTimeline = (parent) => {
+module.exports.openTimelineWindow = (parent) => {
     console.log("Open timeline")                       
     const primaryDisplay = screen.getPrimaryDisplay()
+    //console.log(primaryDisplay.size.height - settings.main_window.height)
     const twin_y = settings.main_window.height + settings.window_margin_v
     let aboutwin = new BrowserWindow(
         { 
@@ -38,8 +80,10 @@ module.exports.openTimeline = (parent) => {
             y: twin_y,
             frame: true,
             resizable: false, 
+            minimizable: false,
             closable: false,
             parent: parent, 
+            alwaysOnTop: true,
             webPreferences: {
                 nodeIntegration: true,
                 contextIsolation: false
@@ -48,4 +92,70 @@ module.exports.openTimeline = (parent) => {
     const url = process.env.DEBUG ? process.env.DEV_URL : `file://${__dirname}/dist-vue/index.html`   
     aboutwin.loadURL(`${url}/timeline`)
     parent.focus();   
+}
+
+module.exports.openLowResVideo = (parent) => {
+    console.log("Open lowres video modal")
+    const primaryDisplay = screen.getPrimaryDisplay()
+    const lrwin_x = settings.main_window.width + settings.window_margin_h
+    let lowreswin = new BrowserWindow(
+        { 
+            width: settings.lowres_window.width, 
+            height: settings.lowres_window.height,
+            x: lrwin_x,
+            y: settings.lowres_window.y,
+            frame:true,
+            resizable: true, 
+            parent: parent, 
+            ////////////////////
+            modal: false,
+            ////////////////////
+            webPreferences: {
+                nodeIntegration: true,
+                contextIsolation: false
+            }
+        })
+    //lowreswin.loadFile("about.html")
+    // WILL NOT WORK IN PROD, SEE:
+    // https://stackoverflow.com/questions/53990214/how-to-fix-blank-page-if-i-am-using-vue-router-with-electron-js
+    const url = process.env.DEBUG ? process.env.DEV_URL : `file://${__dirname}/dist-vue/index.html`   
+    lowreswin.loadURL(`${url}/video/low`)
+    // ************************
+    lowreswin.setMenu(null)
+    // ************************
+
+    // when lowres window open, main window to fullscreen
+    parent.setFullScreen(true)  
+    // viewport to 100% (TODO) in order to record only it
+    parent.webContents.send('full-screen', true);
+
+    // when lowres window closed, main window to normal state
+    lowreswin.on('closed', function () {
+        console.log("Close lowres video modal")
+        parent.setFullScreen(false)
+        parent.webContents.send('full-screen', false);
+    });
+}
+
+module.exports.openAbout = (parent) => {
+    let aboutwin = new BrowserWindow({ 
+        width: settings.about_window.width, 
+        height: settings.about_window.height, 
+        frame:true,
+        resizable: true, 
+        parent: parent, 
+        modal: true,
+        webPreferences: {
+            nodeIntegration: true,
+            contextIsolation: false
+        }
+    })
+    //aboutwin.loadFile("about.html")
+    // WILL NOT WORK IN PROD, SEE:
+    // https://stackoverflow.com/questions/53990214/how-to-fix-blank-page-if-i-am-using-vue-router-with-electron-js
+    const url = process.env.DEBUG ? process.env.DEV_URL : `file://${__dirname}/dist-vue/index.html`   
+    aboutwin.loadURL(`${url}/about`)
+    //aboutwin.setMenu(null)
+    shared.aboutwin = aboutwin
+    //console.log(aboutwin)
 }

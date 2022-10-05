@@ -3,9 +3,9 @@ import Home from '../views/Home.vue'
 //import List from '../views/List.vue'
 import About from '../views/About.vue'
 import VideoMenu from '../views/VideoMenu.vue'
-import Representation from '../views/Representation.vue'
-import Controls from '../views/Controls.vue'
-import Timeline from '../views/Timeline.vue'
+import Main from '../views/Main.vue'
+/*import Controls from '../views/Controls.vue'
+import Timeline from '../views/Timeline.vue'*/
 
 const routes = [
   {
@@ -19,12 +19,12 @@ const routes = [
     component: List
   },*/
   {
-    path: '/representation',
-    name: 'Representation',
-    component: Representation,
+    path: '/main',
+    name: 'Main',
+    component: Main,
     props: true
   },
-  {
+  /*{
     path: '/controls',
     name: 'Controls',
     component: Controls,
@@ -35,7 +35,7 @@ const routes = [
     name: 'Timeline',
     component: Timeline,
     props: true
-  },
+  },*/
   {
     path: '/video/:type',
     name: 'VideoMenu',

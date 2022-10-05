@@ -34,9 +34,17 @@ export default {
     components: { Rotate, Picture/*, Video*/ },
     //props: ['isDraft', 'showPlayer'],
     setup() {
+
+        const { ipcRenderer } = window.require("electron");
+
         const { getStage } = useStage()
 
         const stage = getStage()
+
+        ipcRenderer.on("full-screen", async (event, state) => {
+            if(state) document.querySelector("#tools").style.display = 'none';
+            else document.querySelector("#tools").style.display = 'block';
+        });
 
         //console.log(stage)
 
@@ -54,7 +62,7 @@ export default {
 </script>
 
 <style>
-    #tools { position: absolute; z-index: 3; left: 1%; top: 1%;  width:40px; }
+    #tools { position: absolute; z-index: 3; left: 1%; top: 1%;  width:40px; z-index:20; }
     #tools .p-button.p-button-icon-only { width:auto; width:2.2rem; height:2rem; margin-top:.2rem; }
     @media (max-width: 600px) {
         #tools { left: 0; bottom: 2%; top:auto; width:100%; }

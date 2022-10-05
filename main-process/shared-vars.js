@@ -1,5 +1,6 @@
 // module for sharing vars between modules
 module.exports = {
     projectStarted: false,
-    aboutwin: null
+    aboutwin: null,
+    currRepr: null
 };

@@ -1,7 +1,8 @@
 <template>
   <div class="home">
-    <img alt="Main logo" src="@/assets/logo.png" id="main-logo" />
+    <img alt="Main logo" v-if="!loadingProject" src="@/assets/logo.png" id="main-logo" />
     <SpeedDial
+      v-if="!loadingProject"
       :model="items"
       :radius="80"
       direction="up"
@@ -9,6 +10,7 @@
       type="semi-circle"
       :tooltipOptions="{ position: 'top' }"
     />
+    <ProgressSpinner v-if="loadingProject" style="width:50px;height:50px" strokeWidth="8" fill="var(--surface-ground)" animationDuration=".5s"/>
   </div>
 </template>
 
@@ -22,13 +24,15 @@ export default {
 
     const { ipcRenderer } = window.require("electron");
 
+    let loadingProject = ref(false)
+
     // get initial pdb 
     ipcRenderer.on("file-open", (event, file, path) => {
       // guardar el pdb en memòria en una variable?
       // O POTSER MILLOR PASSAR NOMÉS EL PATH EN EL CAS QUE SIGUI IN PDB I OBRIR-LO AL VIEWPORT!!!!
       // EN UN FUTUR GUARDAR-HO EN UNA NOVA CARPETA AMB TOT EL PROJECTE
-
-      $router.push({ name: 'Representation', params: { file: file, path: path } }) 
+      loadingProject.value = true
+      $router.push({ name: 'Main', params: { file: file, path: path } }) 
     });
 
     // get name of open file and put it into title
@@ -59,7 +63,7 @@ export default {
       },
     ]);
 
-    return { items };
+    return { items, loadingProject };
   },
 };
 </script>

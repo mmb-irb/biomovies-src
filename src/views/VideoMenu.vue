@@ -50,7 +50,7 @@ export default {
           // POSSIBLE SOLUCIÓ PEL MOUSE, CLICO, TIMEOUT PER TREURE MENÚS, OCULTO CURSOR I L'STOP PER TECLAT
           //document.querySelector('#viewport').style.cursor = 'none'
 
-          ipcRenderer.send("hide-menu");
+          //ipcRenderer.send("hide-menu");
 
           //mediaRecorder.start();
         } else {
@@ -59,7 +59,8 @@ export default {
           clearInterval(timerInterval);
 
           ipcRenderer.send("stop-record-low");
-          ipcRenderer.send('show-menu');
+          
+          //ipcRenderer.send('show-menu');
 
           //mediaRecorder.stop();
         }

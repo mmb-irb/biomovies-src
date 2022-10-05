@@ -4,15 +4,21 @@
 
   <!--<Viewport v-if="loadViewport" v-show="!disableComponents" :project_id="project_id" />-->
   <Viewport :path="pdb_path" :file="pdb_file" />
+
+  <Controls v-if="stageLoaded" />
+
+  <Timeline v-if="stageLoaded" />
 </template>
 
 <script>
 import { ref, computed } from "vue"
 import useFlags from '@/modules/common/useFlags'
 import Viewport from "@/components/representation/Viewport"
+import Controls from "@/components/representation/Controls"
+import Timeline from "@/components/representation/Timeline"
 import Tools from "@/components/representation/Tools"
 export default {
-  components: { Viewport, Tools },
+  components: { Viewport, Tools, Controls, Timeline },
   props: ["file", "path"],
   setup(props) {
 

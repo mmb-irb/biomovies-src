@@ -4,51 +4,34 @@ const mydb = require("./database")
 const menu = require('./menu')
 const { getVideoSources } = require('./render')
 const { openFile, saveFile, saveImage, saveVideo } = require('./fs-module')
-const { openControls, openTimeline } = require('./modals-module')
+const { openMainWindow, /*openControlsWindow, openTimelineWindow*/ resizeWindow } = require('./modals-module')
 const shared = require('./shared-vars')
-const settings = require('./settings')
+//const settings = require('./settings')
 
 process.env['ELECTRON_DISABLE_SECURITY_WARNINGS'] = true;
 
 let win
 
-createWindow = () => {
-
-    win = new BrowserWindow(
-        {
-            width: settings.main_window.width,
-            height: settings.main_window.height,
-            x: settings.main_window.x,
-            y: settings.main_window.y,
-            // hide for maximizing
-            show: false,
-            icon: "./assets/icon.png",
-            webPreferences: {
-                nodeIntegration: true,
-                contextIsolation: false
-            }
-        }
-    )
-    // maximize window
-    //win.maximize();
-    win.show(); 
-    
-    // load vue server in dev mode and dist/index.html in production
-    const url = process.env.DEBUG ? process.env.DEV_URL : `file://${__dirname}/dist-vue/index.html`   
-    win.loadURL(url)
-
-    // if dev mode, open console automatically
-    if(process.env.DEBUG) win.webContents.openDevTools()
-
+createMainWindow = () => {
+    win = openMainWindow()
     //mydb.create_db()
 
+    win.on('resize', function () {
+        /*var size   = win.getSize();
+        var width  = size[0];
+        var height = size[1];
+        console.log("width: " + width);
+        console.log("height: " + height);*/
+        win.webContents.send('main-win-resize', win.getSize());
+    });
 }
 
-app.whenReady().then(createWindow)
+app.whenReady().then(createMainWindow)
 
 app.on('ready', () => {
     mydb.create_db()
 
+    // NOT USING IT!!!
     ipcMain.on('item-send', (e, d) => {
         mydb.item_all()
     })
@@ -63,8 +46,9 @@ app.on('ready', () => {
         //const win = BrowserWindow.getFocusedWindow()
         //const primaryWin = BrowserWindow.getFocusedWindow().id
         openFile(win)
-        openControls(win)
-        openTimeline(win)
+        resizeWindow(win)
+        //openControlsWindow(win)
+        //openTimelineWindow(win)
     })
 
     // save screenshot
@@ -73,12 +57,9 @@ app.on('ready', () => {
         saveImage(win, path, buffer)
     })
 
-    //console.log(getVideoSources())
-    
-    //win.webContents.send('source-id', getVideoSources())
-
     // hide main menu for recording video
-    ipcMain.on('hide-menu', async(event) => {
+    // DEPRECATED!!!
+    /*ipcMain.on('hide-menu', async(event) => {
         
         //const win = BrowserWindow.getFocusedWindow()
         win.setMenu(null)
@@ -86,28 +67,13 @@ app.on('ready', () => {
     })
 
     // show main menu for recording video
+    // DEPRECATED!!!
     ipcMain.on('show-menu', async(event) => {
         
         //const win = BrowserWindow.getFocusedWindow()
         win.setMenu(menu)
     
-    })
-
-    // window source id
-    ipcMain.on('request-source-id', async(event) => {
-        console.log(id)
-        const id = await getVideoSources()
-
-        //console.log(id)
-
-        //const win = BrowserWindow.getFocusedWindow()
-        //console.log(win)
-
-        win.webContents.send('source-id', id);
-
-        //console.log(id)
-    
-    })
+    })*/
 
     // save video
     ipcMain.on('video-save', async(event, buffer) => {
