@@ -142,7 +142,7 @@ export default {
         document.querySelector("#stage").style.height = "100%"
       } else {
         document.querySelector("#stage").style.width = "75%"
-        document.querySelector("#stage").style.height = "75%"
+        document.querySelector("#stage").style.height = "80%"
       }
     });
 
@@ -174,7 +174,7 @@ export default {
   left:0; 
   top:0; 
   width:75%; 
-  height:75%; 
+  height:80%; 
   z-index:10;
   /*background: #f1f1f1; */
 }

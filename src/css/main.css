@@ -3,7 +3,7 @@
 @import url('https://fonts.googleapis.com/css?family=Roboto+Mono:400&subset=all');
 
 /* GENERIC STYLES */
-body, html { margin:0; height:100%; overflow-x: hidden; scroll-behavior: smooth; }
+body, html { margin:0; height:100%; overflow: hidden; scroll-behavior: smooth; }
 a { color:#6b9080; font-weight: 600; }
 a.white-link { color:#fff; font-weight: 600; }
 body, .p-component { font-family: Open Sans; }
@@ -38,7 +38,7 @@ embed#file-container { width:100%; height: 100vh; }
 
 /* scroll - chrome */
 ::-webkit-scrollbar { width: 7px; }
-::-webkit-scrollbar-track { background: #f1f1f1; }
+::-webkit-scrollbar-track { background: #101011; }
 ::-webkit-scrollbar-thumb { background: #858f98; }
 ::-webkit-scrollbar-thumb:hover { background: #6c757d; }
 /* scroll - firefox */

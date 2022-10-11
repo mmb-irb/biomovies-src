@@ -14,16 +14,13 @@
     "postinstall": "electron-builder install-app-deps",
     "postuninstall": "electron-builder install-app-deps",
     "pro:linux": "electron-builder --linux",
-
-
     "start": "DEBUG=true electron .",
-    
-    
     "start-vscode": "unset NODE_OPTIONS; DEBUG=true electron ."
   },
   "main": "main-process/main.js",
   "dependencies": {
     "@fortawesome/fontawesome-free": "^6.0.0",
+    "animation-timeline-js": "^2.1.7",
     "core-js": "^3.6.5",
     "dotenv": "^16.0.0",
     "electron-db": "^0.15.7",

@@ -71,7 +71,7 @@ export default {
     left:75%; 
     top:0; 
     width:25%; 
-    height:75%; 
+    height:80%; 
     background:#000; 
     z-index:1;
   }
