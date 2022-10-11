@@ -8,10 +8,12 @@
 
 <script>
 import { ref, onMounted } from "vue"
+import globals from "@/globals"
 import useFlags from '@/modules/common/useFlags'
 import useStage from '@/modules/ngl/useStage'
 import useComponents from '@/modules/ngl/useComponents'
 import useRepresentations from '@/modules/representations/useRepresentations'
+import mouseObserver from '@/modules/ngl/mouseObserver'
 //import * as NGL from "ngl"
 export default {
   props: ["file", "path"],
@@ -21,6 +23,9 @@ export default {
 
     const { setFlagStatus } = useFlags()
     const { setCurrentRepresentation } = useRepresentations()
+    const { checkMouseSignals } = mouseObserver()
+
+    const settingsRepr = globals.representations
 
     const pdb_path = ref(props.path);
     const pdb_file = ref(props.file);
@@ -52,13 +57,15 @@ export default {
         console.log(ol);
       });*/
 
-      Promise.resolve(loadFileToStage(stage, blob, "pdb", "id")).then((ol) => {
+      Promise.resolve(loadFileToStage(stage, blob, "pdb", "filename", settingsRepr.first_name)).then((ol) => {
         //console.log(ol.reprList);
         setFlagStatus('stageLoaded', true)
 
         stage.handleResize()
 
         setCurrentRepresentation(ol.reprList[0])
+
+        checkMouseSignals(stage)
       })
     });
 

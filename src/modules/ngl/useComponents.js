@@ -1,11 +1,12 @@
-import { computed } from 'vue'
+//import { computed } from 'vue'
+import structureStorage from "@/modules/structure/structureStorage"
 
 // Stage interactions
 export default function useComponents() {
 
-    //const { ipcRenderer } = window.require("electron");
+    const { storeNewRepresentation } = structureStorage()
 
-    const loadFileToStage = (stage, blob, ext, id) => {
+    const loadFileToStage = (stage, blob, ext, id, repr_name) => {
         
         const extension = (ext === undefined) ? 'pdb' : ext
         //console.log(stage, blob, extension, id)
@@ -14,19 +15,16 @@ export default function useComponents() {
 
                 //console.log(component)
 
-                
-                const new_repr = 'representation1'
-
                 //component.addRepresentation( "ball+stick", { sele: "*",  radius: .2 } )
                 //component.addRepresentation( "cartoon", { sele: "*",  opacity:0.7, color:'sstruc' } )
-                component.addRepresentation( "licorice", { name: new_repr, sele: "*",  color:'sstruc' } )
+                const newRepr = component.addRepresentation( "licorice", { name: repr_name, sele: "*",  color:'sstruc' } )
+
+                storeNewRepresentation(repr_name, newRepr, stage.viewerControls.getOrientation())
 
                 stage.autoView()
 
                 // set visibility to false until all structures are loaded
                 //component.setVisibility(false)
-
-                //ipcRenderer.send("new-representation", new_repr);
 
                 return component
             })

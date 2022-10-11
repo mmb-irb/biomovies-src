@@ -1,7 +1,7 @@
 <template>
   <div id="controls">
-    <div class="grid" id="special-grid">
-        <div class="col-6 pt-5">
+    <div class="grid">
+        <div class="col-12 pt-5">
           <Dropdown 
             v-model="modelRepr" 
             :options="reprList" 
@@ -9,13 +9,10 @@
             @change="selectRepresentation"
           />
         </div>
-        <div class="col-6 pt-5">
-          <Dropdown 
-            v-model="modelRepr" 
-            :options="reprList" 
-            optionLabel="name"
-            @change="selectRepresentation"
-          />
+    </div>
+    <div class="grid">
+        <div class="col-12 pt-5" style="height:800px;">
+          Super fake content
         </div>
     </div>
   </div>
@@ -44,7 +41,7 @@ export default {
       var viewer = stage.compList[0]
       var cr = stage.getRepresentationsByName(currRepr.value.name).list[0]
       viewer.removeRepresentation(cr)
-      // ESTIC CREANT UNA NOVA REPRESENTACIÓ AMB EL MATEIX NOM. TRICKY!!!s
+      // ESTIC CREANT UNA NOVA REPRESENTACIÓ AMB EL MATEIX NOM. TRICKY!!!
       if(e.value.id !== "none") viewer.addRepresentation( e.value.id, { name: currRepr.value.name, sele: "*",  color:'sstruc' })
 
     }
@@ -72,7 +69,8 @@ export default {
     top:0; 
     width:25%; 
     height:80%; 
-    background:#000; 
+    background:#1e1e1e; 
     z-index:1;
+    overflow-y: auto!important;
   }
 </style>

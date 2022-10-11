@@ -4,9 +4,11 @@
 
       <div id="timer">{{ toolbarTimer }}</div>
 
-      <Button icon="fa-solid fa-plus" class="p-button-rounded p-button-text toolbar-button" />
-
+      <Button icon="fa-solid fa-circle-plus" class="p-button-rounded p-button-text toolbar-button" />
+      <Button icon="fa-solid fa-rotate-right" class="p-button-rounded p-button-text toolbar-button" @click="resetTimeline" />
       <Button :icon="panning ? 'fa-solid fa-hand-back-fist' : 'fa-solid fa-hand'" class="p-button-rounded p-button-text toolbar-button" @click="panTimeline" />
+
+      <i class="toolbar-separator"></i>
 
       <Button icon="fa-solid fa-backward-fast" class="p-button-rounded p-button-text toolbar-button" @click="fastTimeline(-1)" />
       <Button icon="fa-solid fa-backward-step" class="p-button-rounded p-button-text toolbar-button" @click="stepTimeline(-1)" />
@@ -32,117 +34,66 @@ import { ref, computed, onMounted } from 'vue'
 import globals from "@/globals"
 import { Timeline } from 'animation-timeline-js'
 import commonUtils from '@/modules/utils/common'
+import structureStorage from "@/modules/structure/structureStorage"
 export default {
   setup() {
 
     const { convertMsToMinutesSecondsMs } = commonUtils()
+    const { getRowKeyframes } = structureStorage()
 
-    const step = globals.timeline_step
+    const settingsTml = globals.timeline
+    const settingsRepr = globals.representations
 
     let timer = ref(0)
     let playing = ref(false)
     let panning = ref(false)
 
-    const model = { rows: [
-        {
-          selected: false,
-          draggable: false,
-          id: 'Representations',
-          height: 35,
-          keyframes: [
-            {
-              val: 0,
-              //strokeColor: '#ff0000',
-              selected: true,
-              group: 'a',
-              id: 'kfa1'
-            },
-            {
-              //strokeColor: '#ff0000',
-              val: 1000,
-              group: 'a',
-              id: 'kfa2'
-            },
-            /*{
-              val: 4000,
-              group: 'b',
-            },
-            {
-              val: 5000,
-              group: 'b',
-            }*/
-          ],
-        },
-        {
-          id: 'Labels',
-          selected: false,
-          hidden: false,
-          height: 35,
-          keyframes: [
-            /*{
-              cursor: 'default',
-              val: 2000,
-            },
-            {
-              val: 2600,
-            },*/
-          ],
-        }/*,
-        {
-          id: 'Labels2',
-          selected: false,
-          hidden: false,
-          keyframes: [
-            {
-              cursor: 'default',
-              val: 2000,
-            },
-            {
-              val: 2600,
-            },
-          ],
-        }*/
-    ]
-    }
-
+    // timeline model
+    const model = settingsTml.model
+    // **********************
+    // TODO: MAKE THIS MODEL REACTIVE THROUG COMPUTED (HOW?) 
+    // IT SHOULDN'T READ FROM GLOBALS BUT FROM structureStorage() FOR EXAMPLE!!!!
+    // **********************
+    
     // custom options
-    const customOptions = { 
-        id: 'tml', 
-        headerHeight: 45, 
-        //tickColor: '#ff0000', 
-        snapStep: step,
-        rowsStyle: { 
-          groupFillColor: '#a6c9ba',
-          keyframesStyle: { 
-            fillColor: '#fff',
-            selectedFillColor: '#00cc00'
-          }
-        },
-        timelineStyle: {
-            fillColor: '#ffffff',
-            strokeColor: '#ffffff'
-        }
-      }
+    const customOptions = settingsTml.options
 
     let timeline
+    let init_zoom
 
     onMounted(() => {
 
-      // *************
+      // update model with initial keyframes
+      const initialKeyframes = getRowKeyframes(settingsRepr.first_name)
+      model.rows.filter(item => item.id === 'Representations')[0].keyframes.push(...initialKeyframes)
+
       // create timeline
       timeline = new Timeline(customOptions, model);
-      // *************
 
       // timeline events
-      timeline.onTimeChanged(function (event) {
+      timeline.onTimeChanged((event) => {
         //console.log(event.val + 'ms source:' + event.source);
         timer.value = event.val
+      });
+
+      timeline.onSelected((obj) => { 
+        if(obj.selected.length === 0) {
+          console.log('No keyframe selected!')
+        } else if (obj.selected.length === 1) {
+          console.log(`Selecting ${obj.selected[0].id}`)
+          // if KF selected, proceed to activate "saving structure status"
+        } else {
+          console.log('Selecting more than one KF!!!')
+        }
       });
 
       // NOT WORKING (ALWAYS SELECTION BY DEFAULT)
       timeline.setInteractionMode(null);
 
-      // create rows
+      // init timeline vars
+      init_zoom = timeline.getZoom()
+
+      // create rows (outline block)
       const options = timeline.getOptions();
       var outlineContainer = document.getElementById('tml-outline-container');
       var headerElement = document.getElementById('tml-outline-header');
@@ -157,6 +108,19 @@ export default {
       });
 
     });
+
+    const resetTimeline = () => {
+      timer.value = 0
+      if(playing.value) {
+        playing.value = false
+        clearInterval(interval)
+      }
+      panning.value = false
+      timeline.setScrollLeft(0)
+      timeline.setTime(timer.value)
+      timeline.setZoom(init_zoom)
+      timeline.setInteractionMode(null)
+    }
 
     const panTimeline = () => {
       if (timeline) {
@@ -174,7 +138,7 @@ export default {
         if(!playing.value) {
           playing.value = true
           interval = setInterval(function () {
-              timer.value += step
+              timer.value += settingsTml.step
               timeline.setTime(timer.value)
 
               //toolbarTimer.value = convertMsToMinutesSecondsMs(timer)
@@ -186,7 +150,7 @@ export default {
                   }
               })*/
 
-          }, step)
+          }, settingsTml.step)
         } else {
           playing.value = false
           clearInterval(interval)
@@ -200,7 +164,7 @@ export default {
           playing.value = false
           clearInterval(interval)
         }
-        timer.value += step*dir
+        timer.value += settingsTml.step*dir
         timeline.setTime(timer.value)
         // correct if timer < 0
         timer.value = (timer.value < 0) ? 0 : timer.value
@@ -208,19 +172,22 @@ export default {
     }
 
     const fastTimeline = (dir) => {
+      if(playing.value) {
+        playing.value = false
+        clearInterval(interval)
+      }
       if(dir  === -1) {
-        if(playing.value) {
-          playing.value = false
-          clearInterval(interval)
-        }
+        // back to initial position and reset timer to 0
+        timeline.setScrollLeft(0)
         timer.value = 0
         timeline.setTime(timer.value)
       } else {
-        // GO TO THE LAST KEYFRAME
+        // GO TO THE LAST KEYFRAME (CALCULATE FROM MODEL)
       }
     }
 
     return {
+      resetTimeline,
       panTimeline, panning,
       playTimeline, playing, toolbarTimer,
       stepTimeline,
@@ -254,15 +221,10 @@ export default {
 
   #tml > div { overflow-y: hidden!important; }
 
-  #tml-content {
-    display: flex;
-    height: 100%;
-    /*height: 45%;
-    max-height: 70%;*/
-  }
+  #tml-content { display: flex; height: 100%; }
 
   .tml-toolbar {
-    padding-left: 20px;
+    /*padding-left: 20px;*/
     max-height: 36px;
     height: 36px;
     position: relative;
@@ -272,22 +234,17 @@ export default {
     background-color: #373837;
   }
 
-  #timer { color:#fff; font-family: monospace; font-size:20px; padding-top: .4rem; padding-right: 5.8rem; }
+  #timer { width:13%; min-width: 150px; color:#fff; font-family: monospace; font-size:20px; padding-top: .4rem; margin-right: .5rem; /*padding-right: 5.8rem;*/ }
 
   .toolbar-button { color:#fff!important; }
   .toolbar-button:hover { color:#6b9080!important; background: transparent; }
 
-  .tml-outline-header {
-    height: 30px;
-  }
+  .toolbar-separator { background:#aaa!important; width:1px; height: 60%; margin:.5rem; }
 
-  .tml-outline-scroll-container {
-    overflow: hidden;
-  }
+  .tml-outline-header { height: 30px; }
+  .tml-outline-scroll-container { overflow: hidden; }
 
-  .tml-outline-items {
-    border-top: 1px solid #555;
-  }
+  .tml-outline-items { border-top: 1px solid #555; }
 
   .tml-outline-node {
     padding-left: 20px;
@@ -295,7 +252,6 @@ export default {
     display: flex;
     align-items: center;
     width: 100%;
-    /*font-family: Roboto, 'Helvetica Neue', sans-serif;*/
     color: white;
     user-select: none;
     height: 30px;
@@ -303,7 +259,8 @@ export default {
   }
 
   .tml-outline {
-    width: 250px;
+    /*width: 250px;*/
+    width:15%;
     min-width: 150px;
     overflow: hidden;
     display: flex;

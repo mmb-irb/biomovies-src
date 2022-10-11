@@ -1,5 +1,47 @@
 module.exports = {
-  timeline_step: 100,
+  timeline: {
+    step: 100,
+    model: { 
+      rows: [
+        {
+          selected: false,
+          draggable: false,
+          id: 'Representations',
+          height: 35,
+          keyframes: [],
+        },
+        {
+          id: 'Labels',
+          selected: false,
+          hidden: false,
+          height: 35,
+          keyframes: [],
+        }
+      ]
+    },
+    options: { 
+      id: 'tml', 
+      headerHeight: 45, 
+      //tickColor: '#ff0000', 
+      snapStep: 100,
+      rowsStyle: { 
+        groupFillColor: '#a6c9ba',
+        keyframesStyle: { 
+          fillColor: '#fff',
+          selectedFillColor: '#00cc00'
+        }
+      },
+      timelineStyle: {
+          fillColor: '#ffffff',
+          strokeColor: '#ffffff'
+      }
+    }
+  },
+  representations: {
+    kf_min: 0,
+    kf_gap: 1000,
+    first_name: 'repr_1'
+  },
   representation: [
       { name: 'None', id: 'none' },
       { name: 'Backbone', id: 'backbone' },

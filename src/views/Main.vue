@@ -14,8 +14,8 @@
 import { ref, computed } from "vue"
 import useFlags from '@/modules/common/useFlags'
 import Viewport from "@/components/representation/Viewport"
-import Controls from "@/components/representation/Controls"
-import Timeline from "@/components/representation/Timeline"
+import Controls from "@/components/controls/Controls"
+import Timeline from "@/components/timeline/Timeline"
 import Tools from "@/components/representation/Tools"
 export default {
   components: { Viewport, Tools, Controls, Timeline },
