@@ -15,7 +15,7 @@
 </template>
 
 <script>
-import { inject, ref } from "vue"
+import { inject, ref } from 'vue'
 export default {
   setup() {
 

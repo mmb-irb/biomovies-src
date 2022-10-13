@@ -20,7 +20,7 @@
 
 <script>
 import { computed, ref, onMounted } from 'vue'
-import globals from "@/globals"
+import globals from '@/globals'
 import useStage from "@/modules/ngl/useStage"
 import useRepresentations from '@/modules/representations/useRepresentations'
 export default {

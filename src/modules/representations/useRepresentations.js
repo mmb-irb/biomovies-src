@@ -3,10 +3,9 @@ let currentRepresentation = ref(null)
 
 export default function useRepresentations() {
 
-    // NAVIGATION
-
-    const setCurrentRepresentation = async (value) => {
+    const setCurrentRepresentation = (value) => {
         currentRepresentation.value = value
+        //console.log(currentRepresentation.value.name)
     }
 
     return { 

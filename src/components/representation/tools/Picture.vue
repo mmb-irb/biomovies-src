@@ -4,7 +4,7 @@
 </template>
 
 <script>
-import { ref, computed } from "vue";
+import { ref, computed } from 'vue';
 //import globals from '@/globals'
 //import structureStorage from '@/modules/structure/structureStorage'
 //import useModals from '@/modules/common/useModals'

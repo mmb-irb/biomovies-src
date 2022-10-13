@@ -1,5 +1,7 @@
-//import { computed } from 'vue'
-import structureStorage from "@/modules/structure/structureStorage"
+import { ref } from 'vue'
+import structureStorage from '@/modules/structure/structureStorage'
+let currentComponent = ref(null)
+let currentComponentName = ref(null)
 
 // Stage interactions
 export default function useComponents() {
@@ -26,13 +28,23 @@ export default function useComponents() {
                 // set visibility to false until all structures are loaded
                 //component.setVisibility(false)
 
+                currentComponent.value = component
+                currentComponentName.value = id
+
                 return component
             })
 
     }
 
+    const setComponentVisibility = (state, stage) => {
+        stage.getComponentsByName(currentComponentName.value).list[0].setVisibility(state)
+    }
+
     return {
-        loadFileToStage
+        currentComponent,
+        currentComponentName,
+        loadFileToStage,
+        setComponentVisibility
     }
 
 }

@@ -11,7 +11,7 @@
 </template>
 
 <script>
-import { ref, computed } from "vue"
+import { ref, computed } from 'vue'
 import useFlags from '@/modules/common/useFlags'
 import Viewport from "@/components/representation/Viewport"
 import Controls from "@/components/controls/Controls"

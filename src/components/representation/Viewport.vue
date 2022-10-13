@@ -7,14 +7,19 @@
 </template>
 
 <script>
-import { ref, onMounted } from "vue"
-import globals from "@/globals"
+import { ref, onMounted } from 'vue'
+import globals from '@/globals'
 import useFlags from '@/modules/common/useFlags'
 import useStage from '@/modules/ngl/useStage'
 import useComponents from '@/modules/ngl/useComponents'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import mouseObserver from '@/modules/ngl/mouseObserver'
-//import * as NGL from "ngl"
+
+
+//import { MouseActions } from "ngl"
+
+
+
 export default {
   props: ["file", "path"],
   setup(props) {
@@ -57,7 +62,7 @@ export default {
         console.log(ol);
       });*/
 
-      Promise.resolve(loadFileToStage(stage, blob, "pdb", "filename", settingsRepr.first_name)).then((ol) => {
+      Promise.resolve(loadFileToStage(stage, blob, "pdb", "comp1", settingsRepr.first_name)).then((ol) => {
         //console.log(ol.reprList);
         setFlagStatus('stageLoaded', true)
 
@@ -66,6 +71,16 @@ export default {
         setCurrentRepresentation(ol.reprList[0])
 
         checkMouseSignals(stage)
+
+        /*stage.mouseControls.clear()
+        //stage.mouseControls.remove( "scroll" )
+        //stage.mouseControls.remove( "drag-*" )
+        setTimeout(() => {
+          stage.mouseControls.add( "scroll", MouseActions.zoomScroll )
+          stage.mouseControls.add("drag-left", MouseActions.rotateDrag);
+          stage.mouseControls.add("drag-right", MouseActions.panDrag);
+        }, 2000);*/        
+
       })
     });
 

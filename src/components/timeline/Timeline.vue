@@ -31,15 +31,29 @@
 
 <script>
 import { ref, computed, onMounted } from 'vue'
-import globals from "@/globals"
+import globals from '@/globals'
 import { Timeline } from 'animation-timeline-js'
 import commonUtils from '@/modules/utils/common'
-import structureStorage from "@/modules/structure/structureStorage"
+import useTimeline from '@/modules/timeline/useTimeline'
+import useStage from '@/modules/ngl/useStage'
+import mouseControls from '@/modules/ngl/mouseControls'
+import structureStorage from '@/modules/structure/structureStorage'
+import structureSettings from '@/modules/structure/structureSettings'
+//import useRepresentations from '@/modules/representations/useRepresentations'
+import useComponents from '@/modules/ngl/useComponents'
 export default {
   setup() {
 
     const { convertMsToMinutesSecondsMs } = commonUtils()
     const { getRowKeyframes } = structureStorage()
+    const { setKeyframe } = structureSettings()
+    const { checkTimer } = useTimeline()
+    const { enableControls, disableControls } = mouseControls()
+    const { getStage } = useStage()
+    // const { currentRepresentation } = useRepresentations()
+    const { setComponentVisibility } = useComponents()
+
+    const stage = getStage()
 
     const settingsTml = globals.timeline
     const settingsRepr = globals.representations
@@ -70,10 +84,32 @@ export default {
       // create timeline
       timeline = new Timeline(customOptions, model);
 
+      //console.log(currRepr.value)
+
       // timeline events
       timeline.onTimeChanged((event) => {
         //console.log(event.val + 'ms source:' + event.source);
         timer.value = event.val
+        // returns type of frame: keyframe (kf), frame (fr) or blank (bk)
+        const moment = checkTimer(timer.value)
+        switch(moment.type) {
+          case 'kf':  //currComp.setVisibility(true)
+                      setComponentVisibility(true, stage)
+                      enableControls(stage)
+                      setKeyframe(moment.frame)
+                      break;
+          case 'fr':  //currComp.setVisibility(true)
+                      setComponentVisibility(true, stage)
+                      disableControls(stage)
+                      setKeyframe(null)
+                      break;
+          case 'bk':  //currComp.setVisibility(false)
+                      setComponentVisibility(false, stage)
+                      disableControls(stage)
+                      setKeyframe(null)
+                      break;
+        }
+
       });
 
       timeline.onSelected((obj) => { 
