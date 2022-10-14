@@ -1,5 +1,6 @@
 import globals from '@/globals'
 import { reactive } from 'vue'
+import matrixUtils from '@/modules/utils/matrix'
 
 // structure with all the representations of the project
 const storedRepresentations = reactive([])
@@ -10,6 +11,8 @@ const mappedFrames = reactive({})
 
 // stores data to project value
 export default function structureStorage() {
+
+    const { decomposeMatrix4, getVector3Position, getQuaternionPosition, composeMatrix4 } = matrixUtils()
 
     // add keyframes
     const addMapKeyframes = (kfs) => {
@@ -75,6 +78,59 @@ export default function structureStorage() {
         return storedRepresentations.filter(item => item.id === repr_id)[0].keyframes
     }
 
+    const getKeyframeOrientation = (kf) => {
+        const repr_id = kf.match(globals.timeline.kf_regex)[1]
+        const orientation = storedRepresentations.filter(item => item.id === repr_id)[0]
+                                .keyframes.filter(item => item.id === kf)[0].orientation
+
+        return orientation
+    }
+
+    const setKeyframeOrientation = (kf, orientation) => {
+        const repr_id = kf.match(globals.timeline.kf_regex)[1]
+        storedRepresentations.filter(item => item.id === repr_id)[0]
+            .keyframes.filter(item => item.id === kf)[0].orientation = orientation
+    }
+
+    // calculate percentage of the interpolation according to current timer
+    const calculateAlphaInterpolation = (timer, kfs) => {
+        // get total representation time (t1 - t0)
+        const total = Math.abs(kfs[0].val - kfs[1].val)
+        // calculate number of frames 
+        const num_frames = (total / globals.timeline.step)
+        // calculate frame interval on a 0-1 scale
+        const fr_int = 1 / num_frames
+        // calculate current frame in the transition (NOT SURE)
+        const curr_fr = Math.ceil(((timer - kfs[0].val) / total) * num_frames)
+        // calculate alpha for lerp / slerp
+        const alpha = curr_fr*fr_int
+
+        return alpha
+    }
+
+    const getFrameOrientation = (timer, repr_id) => {
+        // get keyframes
+        const kfs = storedRepresentations.filter(item => item.id === repr_id)[0].keyframes
+        // get alhpa for lerp / slerp
+        const alpha = calculateAlphaInterpolation(timer, kfs)
+
+        // KF0
+        const kf0 = decomposeMatrix4(kfs[0].orientation)
+
+        // KF1
+        const kf1 = decomposeMatrix4(kfs[1].orientation)
+
+        // calculate interpolatio for each parameter
+        const fr_translation = getVector3Position(kf0.translation, kf1.translation, alpha)
+        const fr_rotation = getQuaternionPosition(kf0.rotation, kf1.rotation, alpha)
+        const fr_scale = getVector3Position(kf0.scale, kf1.scale, alpha)
+
+        const frame_orientation = composeMatrix4(fr_translation, fr_rotation, fr_scale)
+
+        return frame_orientation
+        
+    }
+
     return { 
         storedRepresentations,
         mappedKeyframes, 
@@ -82,6 +138,9 @@ export default function structureStorage() {
         storeNewRepresentation,
         getStoredRepresentationsList,
         getRowKeyframes,
+        getKeyframeOrientation,
+        getFrameOrientation,
+        setKeyframeOrientation
     }
 
 }

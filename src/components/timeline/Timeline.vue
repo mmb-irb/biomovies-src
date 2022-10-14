@@ -37,23 +37,27 @@ import commonUtils from '@/modules/utils/common'
 import useTimeline from '@/modules/timeline/useTimeline'
 import useStage from '@/modules/ngl/useStage'
 import mouseControls from '@/modules/ngl/mouseControls'
+import animationControls from '@/modules/ngl/animationControls'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
-//import useRepresentations from '@/modules/representations/useRepresentations'
+import useRepresentations from '@/modules/representations/useRepresentations'
 import useComponents from '@/modules/ngl/useComponents'
 export default {
   setup() {
 
     const { convertMsToMinutesSecondsMs } = commonUtils()
-    const { getRowKeyframes } = structureStorage()
+    const { getRowKeyframes, getKeyframeOrientation, getFrameOrientation } = structureStorage()
     const { setKeyframe } = structureSettings()
     const { checkTimer } = useTimeline()
     const { enableControls, disableControls } = mouseControls()
+    const { setStageOrientation } = animationControls()
     const { getStage } = useStage()
-    // const { currentRepresentation } = useRepresentations()
+    const { currentRepresentationName } = useRepresentations()
     const { setComponentVisibility } = useComponents()
 
     const stage = getStage()
+
+    const currRepr = computed(() => currentRepresentationName.value)
 
     const settingsTml = globals.timeline
     const settingsRepr = globals.representations
@@ -84,29 +88,40 @@ export default {
       // create timeline
       timeline = new Timeline(customOptions, model);
 
-      //console.log(currRepr.value)
+      // MIRAR COM ESBRINAR D'ENTRADA SI SOC EN UN KF I MOSTRAR-NE L'ORIENTACIÓ INICIAL?????
+      console.log()
 
       // timeline events
       timeline.onTimeChanged((event) => {
+        disableControls(stage)
+        setKeyframe(null)
+        timeline.deselectAll()
         //console.log(event.val + 'ms source:' + event.source);
         timer.value = event.val
         // returns type of frame: keyframe (kf), frame (fr) or blank (bk)
         const moment = checkTimer(timer.value)
+        let orientation
         switch(moment.type) {
           case 'kf':  //currComp.setVisibility(true)
                       setComponentVisibility(true, stage)
-                      enableControls(stage)
-                      setKeyframe(moment.frame)
+                      //enableControls(stage)
+                      //setKeyframe(moment.frame)
+                      // set keyframe to orientation according to storage
+                      orientation = getKeyframeOrientation(moment.frame)
+                      setStageOrientation(stage, orientation)
                       break;
           case 'fr':  //currComp.setVisibility(true)
                       setComponentVisibility(true, stage)
-                      disableControls(stage)
-                      setKeyframe(null)
+                      //disableControls(stage)
+                      //setKeyframe(null)
+                      // set frame to orientation according to I don't know what :___(
+                      orientation = getFrameOrientation(timer.value, currRepr.value)
+                      setStageOrientation(stage, orientation)
                       break;
           case 'bk':  //currComp.setVisibility(false)
                       setComponentVisibility(false, stage)
-                      disableControls(stage)
-                      setKeyframe(null)
+                      //disableControls(stage)
+                      //setKeyframe(null)
                       break;
         }
 
@@ -117,6 +132,12 @@ export default {
           console.log('No keyframe selected!')
         } else if (obj.selected.length === 1) {
           console.log(`Selecting ${obj.selected[0].id}`)
+          timer.value = obj.selected[0].val
+          timeline.setTime(timer.value)
+          const moment = checkTimer(timer.value)
+          enableControls(stage)
+          setKeyframe(moment.frame)
+          console.log(timeline.getSelectedKeyframes())
           // if KF selected, proceed to activate "saving structure status"
         } else {
           console.log('Selecting more than one KF!!!')

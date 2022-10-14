@@ -21,9 +21,9 @@ export default function useComponents() {
                 //component.addRepresentation( "cartoon", { sele: "*",  opacity:0.7, color:'sstruc' } )
                 const newRepr = component.addRepresentation( "licorice", { name: repr_name, sele: "*",  color:'sstruc' } )
 
-                storeNewRepresentation(repr_name, newRepr, stage.viewerControls.getOrientation())
-
                 stage.autoView()
+
+                storeNewRepresentation(repr_name, newRepr, stage.viewerControls.getOrientation())
 
                 // set visibility to false until all structures are loaded
                 //component.setVisibility(false)

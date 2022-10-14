@@ -1,6 +1,7 @@
 //import { Vector3 } from "ngl"
-import * as THREE from 'three';
+//import * as THREE from 'three';
 import structureSettings from '@/modules/structure/structureSettings'
+import structureStorage from '@/modules/structure/structureStorage'
 
 export default function mouseObserver() {
 
@@ -11,6 +12,7 @@ export default function mouseObserver() {
     let init_sc = new THREE.Vector3()*/
 
     const { getKeyframe } = structureSettings()
+    const { setKeyframeOrientation } = structureStorage()
 
     const saveOrientation = function(orientation) {
 
@@ -19,7 +21,9 @@ export default function mouseObserver() {
         if(kf) {
             console.log(orientation)
 
-            // IF I'M IN A FEYFRAME, CREATE A STRSTORAGE FUNCTION TO UPDATE THE ORIENTATION FOR THIS KF
+            setKeyframeOrientation(kf, orientation)
+
+            // IF I'M IN A KEYFRAME, CREATE A STORAGE FUNCTION TO UPDATE THE ORIENTATION FOR THIS KF
             // ONCE THIS IS SAVED, I'VE TO UPDATE ORIENTATION WHEN I'M IN A KF OF THE TIMELINE
             // AFTER THAT, TRY THE INTERPOLATION XD
 
