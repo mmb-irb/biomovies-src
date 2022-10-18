@@ -29,6 +29,8 @@ module.exports.openFile = (win) => {
 
         shared.projectStarted = true
     }
+
+    return paths
 }
 
 module.exports.saveFile = (win, data) => {

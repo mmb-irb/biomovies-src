@@ -2,9 +2,10 @@
 node_modules
 /dist
 /TOREMOVE
-background.js
+background.bk.js
 /videos
 *.TOREMOVE.*
+*.deprecated.*
 
 
 # local env files

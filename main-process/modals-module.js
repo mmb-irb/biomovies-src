@@ -2,19 +2,17 @@ const { BrowserWindow, screen } = require('electron')
 const settings = require('./settings')
 const shared = require('./shared-vars')
 
-module.exports.openMainWindow = () => {
-    /*const primaryDisplay = screen.getPrimaryDisplay()
-    const mwin_height = primaryDisplay.size.height - settings.window_margin_v - settings.timeline_window.height
-    console.log(mwin_height)*/
+/*module.exports.openMainWindow = () => {
+    //const primaryDisplay = screen.getPrimaryDisplay()
+    //const mwin_height = primaryDisplay.size.height - settings.window_margin_v - settings.timeline_window.height
+    //console.log(mwin_height)
     let win = new BrowserWindow(
         {
             width: settings.main_window.width,
             height: settings.main_window.height,
-            /*x: settings.main_window.x,
-            y: settings.main_window.y,*/
             // hide for maximizing
             show: false,
-            icon: "@/assets/icon.png",
+            icon: "assets/icon.png",
             webPreferences: {
                 nodeIntegration: true,
                 contextIsolation: false
@@ -31,6 +29,24 @@ module.exports.openMainWindow = () => {
 
     // if dev mode, open console automatically
     if(process.env.DEBUG) win.webContents.openDevTools()
+
+    return win
+}*/
+
+module.exports.openMainWindow = () => {
+    const win = new BrowserWindow({
+        width: settings.main_window.width,
+        height: settings.main_window.height,
+        icon: "../main-process/assets/icon.icns",
+        webPreferences: {
+          
+          // Use pluginOptions.nodeIntegration, leave this alone
+          // See nklayman.github.io/vue-cli-plugin-electron-builder/guide/security.html#node-integration for more info
+          nodeIntegration: true,
+          contextIsolation: false
+          //enableRemoteModule: process.env.ELECTRON_NODE_INTEGRATION
+        }
+      })
 
     return win
 }
@@ -116,10 +132,17 @@ module.exports.openLowResVideo = (parent) => {
             }
         })
     //lowreswin.loadFile("about.html")
+    // **************************
+    // **************************
+    // **************************
+    // CHECK BACKGROUND!!!!
     // WILL NOT WORK IN PROD, SEE:
     // https://stackoverflow.com/questions/53990214/how-to-fix-blank-page-if-i-am-using-vue-router-with-electron-js
     const url = process.env.DEBUG ? process.env.DEV_URL : `file://${__dirname}/dist-vue/index.html`   
     lowreswin.loadURL(`${url}/video/low`)
+    // **************************
+    // **************************
+    // **************************
     // ************************
     lowreswin.setMenu(null)
     // ************************

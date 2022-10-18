@@ -42,8 +42,8 @@ const template = [
                 click() {
                     console.log("create new project")
                     const win = BrowserWindow.getFocusedWindow()
-                    openFile(win)
-                    resizeWindow(win)
+                    const path = openFile(win)
+                    if(path !== undefined) resizeWindow(win)
                     //openControlsWindow(win)
                     //openTimelineWindow(win)
                 }
