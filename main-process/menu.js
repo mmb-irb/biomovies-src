@@ -1,6 +1,6 @@
 const { Menu, shell, BrowserWindow, dialog } = require('electron')
 const { openFile, saveFile } = require('./fs-module')
-const { /*openControlsWindow, openTimelineWindow,*/ resizeWindow, openLowResVideo, openAbout } = require('./modals-module')
+const { /*openControlsWindow, openTimelineWindow,*/ resizeWindow, openLowResVideo/*, openAbout*/ } = require('./modals-module')
 const shared = require('./shared-vars')
 const { name } = require('../package.json')
 const isMac = process.platform === 'darwin'

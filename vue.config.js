@@ -10,7 +10,7 @@ module.exports = {
         builderOptions: {
           win: {
             // TODO (at least 256x256): https://www.electron.build/icons#windows-nsis
-            icon: "build/logo.png"
+            icon: "build/icon.png"
           },
           linux: {
             // TODO (the filename must contain the size): https://www.electron.build/icons#linux

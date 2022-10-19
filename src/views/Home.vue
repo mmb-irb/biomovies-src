@@ -68,7 +68,7 @@ export default {
 
 <style>
 #main-logo {
-  width: 30%;
+  width: 40%;
   max-width: 488px;
   margin-top: 100px;
 }

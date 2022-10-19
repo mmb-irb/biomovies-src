@@ -167,6 +167,10 @@ module.exports.openLowResVideo = (parent) => {
     // viewport to 100% (TODO) in order to record only it
     parent.webContents.send('full-screen', true);
 
+    // this hangs the app in windows
+    // TODO: test in a real windows (maybe it's a matter of memory in the UTM windows)
+    // parent.setMenu(null)
+
     // when lowres window closed, main window to normal state
     lowreswin.on('closed', function () {
         console.log("Close lowres video modal")
@@ -175,7 +179,7 @@ module.exports.openLowResVideo = (parent) => {
     });
 }
 
-module.exports.openAbout = (parent) => {
+/*module.exports.openAbout = (parent) => {
     let aboutwin = new BrowserWindow({ 
         width: settings.about_window.width, 
         height: settings.about_window.height, 
@@ -196,4 +200,4 @@ module.exports.openAbout = (parent) => {
     //aboutwin.setMenu(null)
     shared.aboutwin = aboutwin
     //console.log(aboutwin)
-}
+}*/
