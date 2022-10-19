@@ -138,7 +138,7 @@ app.setAboutPanelOptions({
   copyright: copyright,
   website: website,
   // NOT WORKING FOR WIN (& LINUX?)
-  iconPath: "../build/logo.png"
+  iconPath: "../build/icon.png"
 });
 
 

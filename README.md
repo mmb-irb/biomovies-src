@@ -1,5 +1,7 @@
 # biomovies
 
+<img src="src/assets/logo.png" width="300" />
+
 ## Project setup
 ```
 npm install

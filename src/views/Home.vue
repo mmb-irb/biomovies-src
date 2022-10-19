@@ -1,6 +1,6 @@
 <template>
   <div class="home">
-    <img alt="Main logo" v-if="!loadingProject" src="@/assets/logo.png" id="main-logo" />
+    <img alt="Main logo" v-if="!loadingProject" src="@/assets/logo_opacity.png" id="main-logo" />
     <SpeedDial
       v-if="!loadingProject"
       :model="items"
