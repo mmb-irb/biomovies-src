@@ -1,7 +1,7 @@
 
 
 import { app, protocol, BrowserWindow, ipcMain, Menu } from 'electron'
-import { createProtocol } from 'vue-cli-plugin-electron-builder/lib'
+//import { createProtocol } from 'vue-cli-plugin-electron-builder/lib'
 import installExtension, { VUEJS3_DEVTOOLS } from 'electron-devtools-installer'
 const isDevelopment = process.env.NODE_ENV !== 'production'
 
@@ -10,7 +10,8 @@ const menu = require('../main-process/menu')
 const { getVideoSources } = require('../main-process/render')
 const { openFile, saveFile, saveImage, saveVideo } = require('../main-process/fs-module')
 const { openMainWindow, /*openControlsWindow, openTimelineWindow*/ resizeWindow } = require('../main-process/modals-module')
-//const shared = require('../main-process/shared-vars')
+const { loadRoute } = require('../main-process/routing')
+const { name, version, contributors, copyright, versionName, website } = require('../package.json')
 
 // Scheme must be registered before the app is ready
 protocol.registerSchemesAsPrivileged([
@@ -25,7 +26,9 @@ async function createWindow() {
   // Create the browser window.
   win = openMainWindow()
 
-  if (process.env.WEBPACK_DEV_SERVER_URL) {
+  loadRoute(win, '')
+
+  /*if (process.env.WEBPACK_DEV_SERVER_URL) {
     // Load the url of the dev server if in development mode
     await win.loadURL(process.env.WEBPACK_DEV_SERVER_URL)
     if (!process.env.IS_TEST) win.webContents.openDevTools()
@@ -33,7 +36,7 @@ async function createWindow() {
     createProtocol('app')
     // Load the index.html when not in development
     win.loadURL('app://./index.html')
-  }
+  }*/
 
 }
 
@@ -93,31 +96,45 @@ app.on('ready', async () => {
     //const win = BrowserWindow.getFocusedWindow()
     saveVideo(win, buffer)
     
+  })
+
+  // start recording low-res video
+  ipcMain.on('start-record-low', async(event) => {
+      
+      const id = await getVideoSources()
+
+      //const win = BrowserWindow.getFocusedWindow()
+      win.webContents.send('start-record-low', id);
+
+      console.log(id)
+
+  })
+
+  // start recording low-res video
+  ipcMain.on('stop-record-low', async(event) => {
+      
+      //const win = BrowserWindow.getFocusedWindow()
+      win.webContents.send('stop-record-low');
+
+      //console.log(id)
+
+  })
+
 })
 
-// start recording low-res video
-ipcMain.on('start-record-low', async(event) => {
-    
-    const id = await getVideoSources()
+app.setAboutPanelOptions({
+  applicationName: name, 
+  applicationVersion: version,
+  version: versionName,
+  credits: contributors.join(', '),
+  authors: contributors.join(', '),
+  copyright: copyright,
+  website: website,
+  // NOT WORKING FOR WIN (& LINUX?)
+  iconPath: "../build/logo.png"
+});
 
-    //const win = BrowserWindow.getFocusedWindow()
-    win.webContents.send('start-record-low', id);
 
-    console.log(id)
-
-})
-
-// start recording low-res video
-ipcMain.on('stop-record-low', async(event) => {
-    
-    //const win = BrowserWindow.getFocusedWindow()
-    win.webContents.send('stop-record-low');
-
-    //console.log(id)
-
-})
-
-})
 
 // Exit cleanly on request from parent process in development mode.
 if (isDevelopment) {

@@ -7,6 +7,9 @@ background.bk.js
 *.TOREMOVE.*
 *.deprecated.*
 
+# PROVISIONALLY?
+.env
+
 
 # local env files
 .env.local

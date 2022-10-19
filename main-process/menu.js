@@ -30,7 +30,13 @@ const template = [
         { type: 'separator' },
         { role: 'quit' }
         ]
-    }] : []),
+    }] : [{
+        label: name,
+        submenu: [
+        { role: 'about' },
+        { role: 'quit' }
+        ]
+    }]),
 
     // { role: 'fileMenu' }
     {

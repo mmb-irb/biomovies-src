@@ -75,5 +75,5 @@ export default {
 </script>
 
 <style>
-  #record-clock { font-family: Roboto Mono; font-size: 20px; }
+  #record-clock { font-family: Roboto Mono; font-size: 20px; color:#555; }
 </style>

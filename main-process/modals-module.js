@@ -1,6 +1,7 @@
 const { BrowserWindow, screen } = require('electron')
 const settings = require('./settings')
 const shared = require('./shared-vars')
+const { loadRoute } = require('./routing')
 
 /*module.exports.openMainWindow = () => {
     //const primaryDisplay = screen.getPrimaryDisplay()
@@ -37,7 +38,7 @@ module.exports.openMainWindow = () => {
     const win = new BrowserWindow({
         width: settings.main_window.width,
         height: settings.main_window.height,
-        icon: "../main-process/assets/icon.icns",
+        //icon: __dirname + "assets/icon.png",
         webPreferences: {
           
           // Use pluginOptions.nodeIntegration, leave this alone
@@ -131,6 +132,9 @@ module.exports.openLowResVideo = (parent) => {
                 contextIsolation: false
             }
         })
+
+        loadRoute(lowreswin, '#video/low')
+
     //lowreswin.loadFile("about.html")
     // **************************
     // **************************
@@ -138,12 +142,23 @@ module.exports.openLowResVideo = (parent) => {
     // CHECK BACKGROUND!!!!
     // WILL NOT WORK IN PROD, SEE:
     // https://stackoverflow.com/questions/53990214/how-to-fix-blank-page-if-i-am-using-vue-router-with-electron-js
-    const url = process.env.DEBUG ? process.env.DEV_URL : `file://${__dirname}/dist-vue/index.html`   
-    lowreswin.loadURL(`${url}/video/low`)
+    //const url = process.env.DEBUG ? process.env.DEV_URL : `file://${__dirname}/dist-vue/index.html`   
+    //lowreswin.loadURL(`${url}/video/low`)
     // **************************
     // **************************
     // **************************
     // ************************
+
+    /*if (process.env.WEBPACK_DEV_SERVER_URL) {
+    // Load the url of the dev server if in development mode
+    await win.loadURL(process.env.WEBPACK_DEV_SERVER_URL)
+    if (!process.env.IS_TEST) win.webContents.openDevTools()
+  } else {
+    createProtocol('app')
+    // Load the index.html when not in development
+    win.loadURL('app://./index.html#video/low')
+  }*/
+
     lowreswin.setMenu(null)
     // ************************
 
