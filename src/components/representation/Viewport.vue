@@ -33,14 +33,18 @@ export default {
     const settingsRepr = globals.representations
 
     const pdb_path = ref(props.path);
-    const pdb_file = ref(props.file);
+    //const pdb_file = ref(props.file);
 
     //console.log(pdb_file)
 
     const { createStage } = useStage();
     const { loadFileToStage } = useComponents();
 
-    const blob = new Blob([pdb_file.value], { type: "text/plain" });
+    // *****************
+    let blob
+    
+    //const blob = new Blob([pdb_file.value], { type: "text/plain" });
+    // *****************
 
     let stage
 
@@ -48,7 +52,15 @@ export default {
 
     //const array_promises = [];
 
-    onMounted(() => {
+    /*const getBlob = async () => {
+      ipcRenderer.send('file-content', pdb_path.value);
+      ipcRenderer.invoke('file-content', (event, content) => {
+        blob = new Blob([content], { type: "text/plain" });
+        console.log(blob)
+      });
+    }*/
+
+    onMounted(async() => {
       stage = createStage("viewport");
 
         //////////////////////////////7
@@ -61,6 +73,19 @@ export default {
       Promise.all(array_promises).then(function (ol) {
         console.log(ol);
       });*/
+
+      //await ipcRenderer.send('file-content', pdb_path.value);
+      //await getBlob()
+
+      await (async () => {
+          // send  / on in one instruction
+          const content = await ipcRenderer.invoke('file-content', pdb_path.value);
+          blob = new Blob([content], { type: "text/plain" });
+      })();
+
+      //console.log(blob)
+
+      //blob = new Blob([pdb_file.value], { type: "text/plain" });
 
       Promise.resolve(loadFileToStage(stage, blob, "pdb", "comp1", settingsRepr.first_name)).then((ol) => {
         //console.log(ol.reprList);

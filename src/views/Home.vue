@@ -27,12 +27,10 @@ export default {
     let loadingProject = ref(false)
 
     // get initial pdb 
-    ipcRenderer.on("file-open", (event, file, path) => {
-      // guardar el pdb en memòria en una variable?
-      // O POTSER MILLOR PASSAR NOMÉS EL PATH EN EL CAS QUE SIGUI IN PDB I OBRIR-LO AL VIEWPORT!!!!
-      // EN UN FUTUR GUARDAR-HO EN UNA NOVA CARPETA AMB TOT EL PROJECTE
+    ipcRenderer.on("file-open", (event, /*file,*/ path) => {
+      // passing only path
       loadingProject.value = true
-      $router.push({ name: 'Main', params: { file: file, path: path } }) 
+      $router.push({ name: 'Main', params: { /*file: file,*/ path: path } }) 
     });
 
     // get name of open file and put it into title

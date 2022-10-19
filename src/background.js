@@ -8,7 +8,7 @@ const isDevelopment = process.env.NODE_ENV !== 'production'
 //const settings = require('../main-process/settings')
 const menu = require('../main-process/menu')
 const { getVideoSources } = require('../main-process/render')
-const { openFile, saveFile, saveImage, saveVideo } = require('../main-process/fs-module')
+const { openFile, openFileContent, saveFile, saveImage, saveVideo } = require('../main-process/fs-module')
 const { openMainWindow, /*openControlsWindow, openTimelineWindow*/ resizeWindow } = require('../main-process/modals-module')
 const { loadRoute } = require('../main-process/routing')
 const { name, version, contributors, copyright, versionName, website } = require('../package.json')
@@ -78,6 +78,13 @@ app.on('ready', async () => {
     if(path !== undefined) resizeWindow(win)
     //openControlsWindow(win)
     //openTimelineWindow(win)
+  })
+
+  // get pdb content
+  ipcMain.handle('file-content', (event, path) => {
+    console.log(`getting content of the file ${path}`)
+    const content = openFileContent(path, win)
+    return content
   })
 
   // *************

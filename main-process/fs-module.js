@@ -3,6 +3,15 @@ const fs  = require('fs')
 const path = require('path');
 const shared = require('./shared-vars')
 
+module.exports.openFileContent = (pth, win) => {
+    console.log(`getting ${pth} content`)
+
+    const content = fs.readFileSync(pth).toString()
+    //win.webContents.send('file-content', content)
+
+    return content
+}
+
 module.exports.openFile = (win) => {
     const option = {
         title: 'Open file',
@@ -19,12 +28,12 @@ module.exports.openFile = (win) => {
     if(paths && paths.length > 0) {
         console.log(`opening ${paths[0]}`)
 
-        const content = fs.readFileSync(paths[0]).toString()
+        //const content = fs.readFileSync(paths[0]).toString()
         
         // send file path (not content for now)
         //win.webContents.send('file-open', content, paths[0])
-        win.webContents.send('file-open', content, paths[0])
-        // send file name
+        win.webContents.send('file-open', /*content,*/ paths[0])
+        // send file name for putting it into window's title
         win.webContents.send('file-path', path.basename(paths[0]))
 
         shared.projectStarted = true

@@ -16,17 +16,12 @@
     "start": "DEBUG=true electron ./src/background.js",
     "lint": "vue-cli-service lint",
     "electron:serve": "DEBUG=true vue-cli-service electron:serve",
-    "electron:build": "vue-cli-service electron:build",
+    "electron:build:mac": "vue-cli-service electron:build --mac",
     "electron:build:linux": "vue-cli-service electron:build --linux",
-    "electron:build:linux:arm64": "SNAPCRAFT_BUILD_ENVIRONMENT=host vue-cli-service electron:build --linux snap --arm64",
+    "electron:build:linux:arm64": "vue-cli-service electron:build --linux --arm64",
     "electron:build:win": "vue-cli-service electron:build --win",
-    "dev:mac-NO": "electron-builder --mac --dir",
-    "build-vscode-NO": "vue-cli-service build --dest main-process/dist-vue",
-    "dev:linux-NO": "electron-builder --linux --dir",
-    "electron:build-NO": "vue-cli-service electron:build",
     "postinstall-NO": "electron-builder install-app-deps",
-    "postuninstall-NO": "electron-builder install-app-deps",
-    "pro:linux-NO": "electron-builder --linux"
+    "postuninstall-NO": "electron-builder install-app-deps"
   },
   "main": "background.js",
   "dependencies": {

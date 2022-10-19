@@ -13,16 +13,6 @@ const template = [
         label: name,
         submenu: [
         { role: 'about' },
-        /*
-            {
-                label: `About ${name}`,
-                click() {
-                    const win = BrowserWindow.getFocusedWindow()
-                    openAbout(win)                    
-                }
-            },*/
-        /*{ type: 'separator' },
-        { role: 'services' },*/
         { type: 'separator' },
         { role: 'hide' },
         { role: 'hideOthers' },
@@ -34,6 +24,7 @@ const template = [
         label: name,
         submenu: [
         { role: 'about' },
+        { type: 'separator' },
         { role: 'quit' }
         ]
     }]),

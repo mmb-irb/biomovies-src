@@ -3,7 +3,8 @@
   <Tools v-if="stageLoaded" />
 
   <!--<Viewport v-if="loadViewport" v-show="!disableComponents" :project_id="project_id" />-->
-  <Viewport :path="pdb_path" :file="pdb_file" />
+  <!--<Viewport :path="pdb_path" :file="pdb_file" />-->
+  <Viewport :path="pdb_path" />
 
   <Controls v-if="stageLoaded" />
 
@@ -25,12 +26,12 @@ export default {
     const { flags } = useFlags()
 
     const pdb_path = ref(props.path);
-    const pdb_file = ref(props.file);
+    //const pdb_file = ref(props.file);
 
     const stageLoaded = computed(() => flags.stageLoaded)
 
     return { 
-      pdb_path, pdb_file,
+      pdb_path, //pdb_file,
       stageLoaded
     }
 
