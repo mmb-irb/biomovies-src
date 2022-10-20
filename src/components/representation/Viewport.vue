@@ -176,26 +176,19 @@ export default {
       return medR;
     }
 
-    // when main window is resized
-    ipcRenderer.on("main-win-resize", async (event, sz) => {
+    // call to stage.handleResize() in any resize of the main window (full screen or common resize)
+		window.addEventListener( "resize", () => {
       stage.handleResize()
-    });
+    }, false );
 
     // when stage is full screen (recording low res video)
-    // TODO: SCALE WHEN RESIZE
-    // let orientationFS
     ipcRenderer.on("full-screen", async (event, state) => {
-      stage.handleResize()
       if(state) {
-        //orientationFS = stage.viewerControls.getOrientation()
-        //console.log(stage.viewerControls.getOrientation().elements)
         document.querySelector("#stage").style.width = "100%"
         document.querySelector("#stage").style.height = "100%"
-        //console.log(stage.viewerControls.getOrientation().elements)
       } else {
         document.querySelector("#stage").style.width = "75%"
         document.querySelector("#stage").style.height = "80%"
-        //stage.animationControls.orient(orientationFS.elements, 0);
       }
     });
 
@@ -229,7 +222,7 @@ export default {
   width:75%; 
   height:80%; 
   z-index:10;
-  /*background: #f1f1f1; */
+  /*background: #000; */
 }
 #viewport {
   width: 100%;

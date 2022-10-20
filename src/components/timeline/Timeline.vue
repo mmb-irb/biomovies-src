@@ -46,9 +46,9 @@ export default {
   setup() {
 
     const { convertMsToMinutesSecondsMs } = commonUtils()
-    const { getRowKeyframes, getKeyframeOrientation, getFrameOrientation } = structureStorage()
-    const { setKeyframe } = structureSettings()
-    const { checkTimer } = useTimeline()
+    const { getRowKeyframes, getKeyframeOrientation, getFrameOrientation, setKeyframeValue } = structureStorage()
+    const { setKeyframe, getKeyframe } = structureSettings()
+    const { checkTimer, setFrameActions } = useTimeline()
     const { enableControls, disableControls } = mouseControls()
     const { setStageOrientation } = animationControls()
     const { getStage } = useStage()
@@ -58,6 +58,7 @@ export default {
     const stage = getStage()
 
     const currRepr = computed(() => currentRepresentationName.value)
+    const currKF = computed(() => getKeyframe())
 
     const settingsTml = globals.timeline
     const settingsRepr = globals.representations
@@ -89,9 +90,10 @@ export default {
       timeline = new Timeline(customOptions, model);
 
       // MIRAR COM ESBRINAR D'ENTRADA SI SOC EN UN KF I MOSTRAR-NE L'ORIENTACIÓ INICIAL?????
-      console.log()
+      // console.log()
 
-      // timeline events
+      // TIMELINE EVENTS
+      // on time change (wether via player or ticker)
       timeline.onTimeChanged((event) => {
         disableControls(stage)
         setKeyframe(null)
@@ -100,48 +102,55 @@ export default {
         timer.value = event.val
         // returns type of frame: keyframe (kf), frame (fr) or blank (bk)
         const moment = checkTimer(timer.value)
-        let orientation
+        setFrameActions(moment, stage, timer.value, currRepr.value)
+        /*let orientation
         switch(moment.type) {
-          case 'kf':  //currComp.setVisibility(true)
-                      setComponentVisibility(true, stage)
-                      //enableControls(stage)
-                      //setKeyframe(moment.frame)
+          case 'kf':  setComponentVisibility(true, stage)
                       // set keyframe to orientation according to storage
                       orientation = getKeyframeOrientation(moment.frame)
                       setStageOrientation(stage, orientation)
                       break;
-          case 'fr':  //currComp.setVisibility(true)
-                      setComponentVisibility(true, stage)
-                      //disableControls(stage)
-                      //setKeyframe(null)
+          case 'fr':  setComponentVisibility(true, stage)
                       // set frame to orientation according to I don't know what :___(
                       orientation = getFrameOrientation(timer.value, currRepr.value)
                       setStageOrientation(stage, orientation)
                       break;
-          case 'bk':  //currComp.setVisibility(false)
-                      setComponentVisibility(false, stage)
-                      //disableControls(stage)
-                      //setKeyframe(null)
+          case 'bk':  setComponentVisibility(false, stage)
                       break;
-        }
+        }*/
 
       });
 
+      // custom when opening existing project????
+      timeline.setTime(0)
+      // THAT'S VERY TRICKY!!!
+      setKeyframe('kf_repr_1_1')
+
+      // click on a frame of the timeline
       timeline.onSelected((obj) => { 
         if(obj.selected.length === 0) {
           console.log('No keyframe selected!')
         } else if (obj.selected.length === 1) {
           console.log(`Selecting ${obj.selected[0].id}`)
           timer.value = obj.selected[0].val
+          // this function is called more than once ???? O_o'
           timeline.setTime(timer.value)
           const moment = checkTimer(timer.value)
           enableControls(stage)
+          // AIXÒ DEIXA DE FUNCIONAR EN ALGUN MOMENT!!!!!!!
           setKeyframe(moment.frame)
-          console.log(timeline.getSelectedKeyframes())
+          //console.log(timeline.getSelectedKeyframes())
           // if KF selected, proceed to activate "saving structure status"
         } else {
           console.log('Selecting more than one KF!!!')
         }
+      });
+
+      timeline.onDrag(function (obj) {
+        //timeline.setTime(obj.val)
+        setKeyframeValue(currKF.value, obj.val)
+        const moment = checkTimer(timer.value)
+        setFrameActions(moment, stage, timer.value, currRepr.value)
       });
 
       // NOT WORKING (ALWAYS SELECTION BY DEFAULT)
@@ -166,6 +175,8 @@ export default {
 
     });
 
+    // TIMELINE MENU
+    // reset timeline
     const resetTimeline = () => {
       timer.value = 0
       if(playing.value) {
@@ -179,6 +190,7 @@ export default {
       timeline.setInteractionMode(null)
     }
 
+    // drag and drop timeline
     const panTimeline = () => {
       if (timeline) {
         // NULL NOT WORKING (ALWAYS SELECTION BY DEFAULT)
@@ -188,9 +200,10 @@ export default {
       }
     }
 
+    // play timeline
     let interval
     const toolbarTimer = computed(() => convertMsToMinutesSecondsMs(timer.value))
-    const playTimeline= () => {
+    const playTimeline = () => {
       if (timeline) {
         if(!playing.value) {
           playing.value = true
@@ -215,6 +228,7 @@ export default {
       }
     }
 
+    // move one step 
     const stepTimeline = (dir) => {
       if (timeline && timer.value >= 0) {
         if(playing.value) {
@@ -228,6 +242,7 @@ export default {
       }
     }
 
+    // go to first / last frame of the whole timeline
     const fastTimeline = (dir) => {
       if(playing.value) {
         playing.value = false

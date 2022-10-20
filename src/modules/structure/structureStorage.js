@@ -20,8 +20,10 @@ export default function structureStorage() {
     }
 
     // edit keyframes
-    const editMapKeyframes = (kfs) => {
-        // TO EDIT KFs 
+    const editMapKeyframes = (kf, t) => {
+        var k = Object.keys(mappedKeyframes).find(key => mappedKeyframes[key] === kf)
+        delete mappedKeyframes[k];
+        mappedKeyframes[t] = kf
     }
 
     // add single frames
@@ -92,6 +94,20 @@ export default function structureStorage() {
             .keyframes.filter(item => item.id === kf)[0].orientation = orientation
     }
 
+    const setKeyframeValue = (kf, time) => {
+        console.log(kf, time)
+        const repr_id = kf.match(globals.timeline.kf_regex)[1]
+        // modify kf in storedRepresentations
+        var kfs_pair = storedRepresentations.filter(item => item.id === repr_id)[0]
+        .keyframes
+        kfs_pair.filter(item => item.id === kf)[0].val = time
+        // modify kf in mappedKeyframes
+        editMapKeyframes(kf, time)
+        // modify kf in mappedFrames
+        mapFrames([ { [kfs_pair[0].val]: kfs_pair[0].id }, { [kfs_pair[1].val]: kfs_pair[1].id }], repr_id)
+
+    }
+
     // calculate percentage of the interpolation according to current timer
     const calculateAlphaInterpolation = (timer, kfs) => {
         // get total representation time (t1 - t0)
@@ -140,7 +156,8 @@ export default function structureStorage() {
         getRowKeyframes,
         getKeyframeOrientation,
         getFrameOrientation,
-        setKeyframeOrientation
+        setKeyframeOrientation,
+        setKeyframeValue
     }
 
 }

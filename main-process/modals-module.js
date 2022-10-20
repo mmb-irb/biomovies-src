@@ -122,8 +122,11 @@ module.exports.openLowResVideo = (parent) => {
             x: lrwin_x,
             y: settings.lowres_window.y,
             frame:true,
-            resizable: true, 
+            // only resizable in development mode
+            resizable: process.env.DEBUG, 
+            minimizable: false,
             parent: parent, 
+            fullscreen: false,
             ////////////////////
             modal: false,
             ////////////////////
@@ -160,6 +163,7 @@ module.exports.openLowResVideo = (parent) => {
   }*/
 
     lowreswin.setMenu(null)
+    lowreswin.setFullScreen(false)
     // ************************
 
     // when lowres window open, main window to fullscreen

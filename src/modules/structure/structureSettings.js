@@ -1,8 +1,7 @@
 import { reactive } from 'vue'
 
 const settings = reactive({
-    // THAT'S TRICKY!!!!!
-    currentKeyframe: 'kf_repr_1_1'
+    currentKeyframe: null//'kf_repr_1_1'
 })
 
 // navigation for settings module
@@ -12,7 +11,7 @@ export default function structureSettings() {
         settings.currentKeyframe = kf
     }
 
-    const getKeyframe = (kf) => {
+    const getKeyframe = () => {
         return settings.currentKeyframe
     }
 

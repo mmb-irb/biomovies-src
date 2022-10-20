@@ -6,6 +6,7 @@ const { name } = require('../package.json')
 const isMac = process.platform === 'darwin'
 
 // if (process.platform != 'darwin') { // MAKE A PUSH TO TEMPLATE AND CREATE A VERSION OF appMenu FOR WIN AND LINUX
+// MAYBE NOT NECESSARY IF THE WINDOWS VERSION WORKS IN LINUX
 
 const template = [
     // { role: 'appMenu' }
