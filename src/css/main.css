@@ -60,3 +60,7 @@ body, html { scrollbar-color: #858f98 #f1f1f1; scrollbar-width: thin; }
 .p-dropdown:not(.p-disabled):hover { border-color: #5e738b; }
 .p-dropdown:not(.p-disabled).p-focus { border-color: #5e738b; box-shadow: 0 0 0 0.2rem rgba(94,115,139,0.3); }
 .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight { background: #dcebe5; }
+
+/* tooltips */
+.p-tooltip { z-index:10; }
+.p-tooltip .p-tooltip-text { font-size:14px!important;  padding: .25rem .5rem; }

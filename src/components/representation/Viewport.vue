@@ -95,16 +95,7 @@ export default {
 
         setCurrentRepresentation(ol.reprList[0])
 
-        checkMouseSignals(stage)
-
-        /*stage.mouseControls.clear()
-        //stage.mouseControls.remove( "scroll" )
-        //stage.mouseControls.remove( "drag-*" )
-        setTimeout(() => {
-          stage.mouseControls.add( "scroll", MouseActions.zoomScroll )
-          stage.mouseControls.add("drag-left", MouseActions.rotateDrag);
-          stage.mouseControls.add("drag-right", MouseActions.panDrag);
-        }, 2000);*/        
+        checkMouseSignals(stage)      
 
       })
     });

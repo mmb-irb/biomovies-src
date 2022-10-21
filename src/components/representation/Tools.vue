@@ -1,38 +1,24 @@
 <template>
     <div id="tools" >
         <div>
-        <!--<Reload :stage="stage" />
-        <Rotate v-if="isShared" :stage="stage" />
-        <Center :stage="stage" />
-        <Background v-if="!isShared" />
-        <FullScreen :stage="stage" />
-        <Picture v-if="isShared && !disabled" :stage="stage" />
-        <Align v-if="!isShared && isAlignable" />
-        <Player v-if="isShared && showPlayer" :stage="stage" />
-        <Embed v-if="isShared && !disabled" :isDraft="isDraft" />
-        <Measurements v-if="!isShared" />
-        <NavigationMode v-if="!isShared" />
-        <Camera v-if="!isShared" :stage="stage" />
-        <QR v-if="isShared && !disabled" :isDraft="isDraft" />
-        <Help :isShared="isShared" />
-        <Visit v-if="isShared" :isDraft="isDraft" />
-        <ProjectSettings v-if="!isShared" />-->
-        <Rotate :stage="stage" />
-        <Picture :stage="stage" />
-        <!--<Video :stage="stage" />-->
+        <Center />
+        <Background />
+        <Measurements />
+        <NavigationMode />
+        <Camera />
         </div>
     </div>
 </template>
 
 <script>
-//import { computed } from 'vue'
-import useStage from "@/modules/ngl/useStage"
-import Rotate from '@/components/representation/tools/Rotate'
-import Picture from '@/components/representation/tools/Picture'
-//import Video from '@/components/representation/tools/Video'
+import useStage from '@/modules/ngl/useStage'
+import Center from '@/components/representation/tools/Center'
+import Background from '@/components/representation/tools/Background'
+import Measurements from '@/components/representation/tools/Measurements'
+import NavigationMode from '@/components/representation/tools/NavigationMode'
+import Camera from '@/components/representation/tools/Camera'
 export default {
-    components: { Rotate, Picture/*, Video*/ },
-    //props: ['isDraft', 'showPlayer'],
+    components: { Center, Background, Measurements, NavigationMode, Camera },
     setup() {
 
         const { ipcRenderer } = window.require("electron");
@@ -46,16 +32,6 @@ export default {
             else document.querySelector("#tools").style.display = 'block';
         });
 
-        //console.log(stage)
-
-        //const { flags } = useFlags()
-        //const { getNumStructures } = structureSettings()
-        
-        /*const isShared = computed(() => flags.isShared)
-        const disabled = computed(() => flags.responsive600)
-        const isAlignable = computed(() => getNumStructures() > 1)
-        const stage = getStage()
-        return { stage, isShared, isAlignable, disabled }*/
         return { stage }
     }
 }

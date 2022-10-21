@@ -1,7 +1,9 @@
 import { reactive } from 'vue'
 
 const settings = reactive({
-    currentKeyframe: null//'kf_repr_1_1'
+    currentKeyframe: null,
+    bgColor: 'f1f1f1',
+    cameraType: 'perspective'
 })
 
 // navigation for settings module
@@ -15,10 +17,20 @@ export default function structureSettings() {
         return settings.currentKeyframe
     }
 
+    const setProperty = (prop, val) => {
+        settings[prop] = val
+    }
+
+    const getProperty = (prop) => {
+        return settings[prop]
+    }
+
     return {
         settings,
         setKeyframe,
-        getKeyframe
+        getKeyframe,
+        setProperty,
+        getProperty
     }
 
 }

@@ -4,7 +4,8 @@
 
       <div id="timer">{{ toolbarTimer }}</div>
 
-      <Button icon="fa-solid fa-circle-plus" class="p-button-rounded p-button-text toolbar-button" />
+      <!--<Button icon="fa-solid fa-circle-plus" class="p-button-rounded p-button-text toolbar-button" />-->
+      <ButtonNew />
       <Button icon="fa-solid fa-rotate-right" class="p-button-rounded p-button-text toolbar-button" @click="resetTimeline" />
       <Button :icon="panning ? 'fa-solid fa-hand-back-fist' : 'fa-solid fa-hand'" class="p-button-rounded p-button-text toolbar-button" @click="panTimeline" />
 
@@ -37,23 +38,25 @@ import commonUtils from '@/modules/utils/common'
 import useTimeline from '@/modules/timeline/useTimeline'
 import useStage from '@/modules/ngl/useStage'
 import mouseControls from '@/modules/ngl/mouseControls'
-import animationControls from '@/modules/ngl/animationControls'
+//import animationControls from '@/modules/ngl/animationControls'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
 import useRepresentations from '@/modules/representations/useRepresentations'
-import useComponents from '@/modules/ngl/useComponents'
+import ButtonNew from '@/components/timeline/ButtonNew'
+//import useComponents from '@/modules/ngl/useComponents'
 export default {
+  components: { ButtonNew },
   setup() {
 
     const { convertMsToMinutesSecondsMs } = commonUtils()
-    const { getRowKeyframes, getKeyframeOrientation, getFrameOrientation, setKeyframeValue } = structureStorage()
+    const { getRowKeyframes, /*getKeyframeOrientation, getFrameOrientation,*/ setKeyframeValue } = structureStorage()
     const { setKeyframe, getKeyframe } = structureSettings()
     const { checkTimer, setFrameActions } = useTimeline()
     const { enableControls, disableControls } = mouseControls()
-    const { setStageOrientation } = animationControls()
+    //const { setStageOrientation } = animationControls()
     const { getStage } = useStage()
     const { currentRepresentationName } = useRepresentations()
-    const { setComponentVisibility } = useComponents()
+    //const { setComponentVisibility } = useComponents()
 
     const stage = getStage()
 
@@ -89,6 +92,12 @@ export default {
       // create timeline
       timeline = new Timeline(customOptions, model);
 
+      // returns type of frame: keyframe (kf), frame (fr) or blank (bk)
+      const moment = computed(() => checkTimer(timer.value))
+      
+      // CONTROLS DISABLED BY DEFAULT??? ONLY IF SAVE PROJECT SAVES CURRENT TIMELINE POSITION AS WELL
+      // disableControls(stage)
+
       // MIRAR COM ESBRINAR D'ENTRADA SI SOC EN UN KF I MOSTRAR-NE L'ORIENTACIÓ INICIAL?????
       // console.log()
 
@@ -100,25 +109,8 @@ export default {
         timeline.deselectAll()
         //console.log(event.val + 'ms source:' + event.source);
         timer.value = event.val
-        // returns type of frame: keyframe (kf), frame (fr) or blank (bk)
-        const moment = checkTimer(timer.value)
-        setFrameActions(moment, stage, timer.value, currRepr.value)
-        /*let orientation
-        switch(moment.type) {
-          case 'kf':  setComponentVisibility(true, stage)
-                      // set keyframe to orientation according to storage
-                      orientation = getKeyframeOrientation(moment.frame)
-                      setStageOrientation(stage, orientation)
-                      break;
-          case 'fr':  setComponentVisibility(true, stage)
-                      // set frame to orientation according to I don't know what :___(
-                      orientation = getFrameOrientation(timer.value, currRepr.value)
-                      setStageOrientation(stage, orientation)
-                      break;
-          case 'bk':  setComponentVisibility(false, stage)
-                      break;
-        }*/
-
+        // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
+        setFrameActions(moment.value, stage, timer.value, currRepr.value)
       });
 
       // custom when opening existing project????
@@ -135,10 +127,9 @@ export default {
           timer.value = obj.selected[0].val
           // this function is called more than once ???? O_o'
           timeline.setTime(timer.value)
-          const moment = checkTimer(timer.value)
           enableControls(stage)
           // AIXÒ DEIXA DE FUNCIONAR EN ALGUN MOMENT!!!!!!!
-          setKeyframe(moment.frame)
+          setKeyframe(moment.value.frame)
           //console.log(timeline.getSelectedKeyframes())
           // if KF selected, proceed to activate "saving structure status"
         } else {
@@ -147,10 +138,20 @@ export default {
       });
 
       timeline.onDrag(function (obj) {
-        //timeline.setTime(obj.val)
-        setKeyframeValue(currKF.value, obj.val)
-        const moment = checkTimer(timer.value)
-        setFrameActions(moment, stage, timer.value, currRepr.value)
+        if(!obj.target.group) {
+          console.log(`dragging keyframe ${currKF.value}`)
+          // change current keyframe 
+          setKeyframeValue(currKF.value, obj.val)
+          // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
+          setFrameActions(moment.value, stage, timer.value, currRepr.value)
+        } else {
+          console.log(`dragging group ${obj.target.group.group}`)
+          // change both keyframes
+          setKeyframeValue(obj.target.keyframes[0].id, obj.target.keyframes[0].val)
+          setKeyframeValue(obj.target.keyframes[1].id, obj.target.keyframes[1].val)
+          // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
+          setFrameActions(moment.value, stage, timer.value, currRepr.value)
+        }
       });
 
       // NOT WORKING (ALWAYS SELECTION BY DEFAULT)

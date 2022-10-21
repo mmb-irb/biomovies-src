@@ -1,0 +1,61 @@
+<template>
+  <SplitButton label="New" icon="fa-solid fa-plus" :model="items" class="p-button-rounded btn-new"></SplitButton>
+</template>
+
+<script>
+import { ref } from 'vue'
+import useRepresentations from '@/modules/representations/useRepresentations'
+export default {
+    setup() {
+
+        const { createNewRepresentation } = useRepresentations()
+
+        const items = ref([
+            {
+                label: 'Representation',
+                icon: 'fa-solid fa-arrows-turn-to-dots',
+                command: () => {
+                    createNewRepresentation()
+                }
+            },
+            {
+                label: 'Transition',
+                icon: 'fa-solid fa-hourglass fa-rotate-90',
+                command: () => {
+                    console.log("New transition")
+                }
+            }
+        ]);
+
+        return  { items }
+    }
+
+}
+</script>
+
+<style>
+    .btn-new .p-button { 
+        margin-top:.4rem;
+        background: #fff; 
+        border: 1px solid #fff; 
+        color:#6b9080;
+        padding:.5rem .2rem .5rem .5rem; 
+        font-size: 14px;
+        height: 1.5rem;
+        font-weight: 600;
+    }
+    .btn-new .p-button.p-button-icon-only { width:1.5rem; }
+    .btn-new .p-button.p-button-icon-only .pi { font-size:12px; }
+    /* trick for sibling rollover */
+    .btn-new { height: 0; }
+    .btn-new:hover .p-button { background: #a4c3b2;  border-color: #a4c3b2; color:#fff; }
+    .btn-new .p-button:hover,  .btn-new .p-button:hover ~ .p-button { color:#6b9080; background: #fff; border-color: #fff; }
+
+    .p-tieredmenu.p-component { font-size: 14px; margin-top:2rem; }
+    .btn-new > .p-button:not(.p-button-icon-only):enabled:hover {
+        background: #fff;
+        border-color: #fff;
+        color:#6b9080;
+        cursor: default;
+    }
+</style>

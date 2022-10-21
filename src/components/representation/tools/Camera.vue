@@ -1,0 +1,35 @@
+<template>
+  <Button icon="fas fa-video" class="p-shadow-2" v-tooltip.right="ttp" @click="handleClick" />
+</template>
+
+<script>
+import { computed } from 'vue'
+import structureSettings from '@/modules/structure/structureSettings'
+import useStage from '@/modules/ngl/useStage'
+export default {
+  props: ['stage'],
+  setup(props) {
+
+    const { getProperty, setProperty } = structureSettings()
+    const { getStage } = useStage()
+
+    const cameraType = computed(() => getProperty('cameraType'))
+    const ttp = computed(() => "Switch camera mode to " + (cameraType.value === 'perspective' ? 'orthographic' : 'perspective'))
+    const stage = getStage()
+
+    stage.setParameters({ cameraType: cameraType.value })
+
+    const handleClick = () => {
+      var camT = cameraType.value === 'perspective' ? 'orthographic' : 'perspective' 
+      setProperty('cameraType', camT)
+      stage.setParameters({ cameraType: camT })
+    }
+
+    return { ttp, handleClick }
+  }
+}
+</script>
+
+<style>
+
+</style>

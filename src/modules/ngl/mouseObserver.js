@@ -72,7 +72,8 @@ export default function mouseObserver() {
 
     return {
 
-        checkMouseSignals
+        checkMouseSignals,
+        saveOrientation
 
     }
 

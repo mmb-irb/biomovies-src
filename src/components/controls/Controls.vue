@@ -26,7 +26,7 @@ import useRepresentations from '@/modules/representations/useRepresentations'
 export default {
   setup() {
 
-    const { getStage } = useStage();
+    const { getStage } = useStage()
     const { currentRepresentation } = useRepresentations()
 
     // **********

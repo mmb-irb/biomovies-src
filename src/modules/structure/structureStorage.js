@@ -52,6 +52,7 @@ export default function structureStorage() {
             keyframes: [
                 {
                     val: globals.representations.kf_min,
+                    // THAT SELECTS BY DEFAULT FIRST KF!!! IS IT A GOOD IDEA?
                     selected: true,
                     group: name,
                     id: `kf_${name}_1`,
