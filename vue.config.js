@@ -1,25 +1,57 @@
 module.exports = {
-    /*devServer: {
-        host: 'http://localhost:8080',
-        https: false
-        hotReload: false
-      },*/
     publicPath: '/',
     pluginOptions: {
       electronBuilder: {
         builderOptions: {
           win: {
-            // TODO (at least 256x256): https://www.electron.build/icons#windows-nsis
-            icon: "build/icon.png"
+            // https://www.electron.build/icons#windows-nsis
+            icon: "build/icon.png",
+            /*"target": [
+              {
+                "target": "zip",
+                "arch": [
+                  "x64"
+                ]
+              },
+              {
+                "target": "msi",
+                "arch": [
+                  "x64"
+                ]
+              }
+            ]*/
           },
           linux: {
-            // TODO (the filename must contain the size): https://www.electron.build/icons#linux
-            icon: "build/512x512.png"
+            // https://www.electron.build/icons#linux
+            icon: "build/512x512.png",
+            /*target: {
+              target: 'default',
+              arch: [
+                'x64',
+                'arm64'
+              ]
+            }*/
           },
           mac: {
-            // TODO (at least 512x512): https://www.electron.build/icons#macos
-            icon: "build/icon.icns"
-          }
+            // https://www.electron.build/icons#macos
+            icon: "build/icon.icns",
+            // ACTIVATE FOR BUILDING INTEL VERSION
+            /*target: {
+              target: 'dmg',
+              arch: [
+                'x64',
+                'arm64'
+              ],
+            }*/
+          },
+          // NOT NECESSARY IF NOT CHANGING background.png NAME OR WINDOW SIZE
+          /*dmg: {
+            background: "build/background.png",
+            window: {
+              width: 540,
+              height: 380
+            }
+          }*/
         }
       }
     }

@@ -4,7 +4,6 @@
 
       <div id="timer">{{ toolbarTimer }}</div>
 
-      <!--<Button icon="fa-solid fa-circle-plus" class="p-button-rounded p-button-text toolbar-button" />-->
       <ButtonNew />
       <Button icon="fa-solid fa-rotate-right" class="p-button-rounded p-button-text toolbar-button" @click="resetTimeline" />
       <Button :icon="panning ? 'fa-solid fa-hand-back-fist' : 'fa-solid fa-hand'" class="p-button-rounded p-button-text toolbar-button" @click="panTimeline" />

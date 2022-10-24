@@ -1,32 +1,35 @@
-const { Menu, shell, BrowserWindow, dialog } = require('electron')
+const { Menu, shell, BrowserWindow, dialog, app } = require('electron')
 const { openFile, saveFile } = require('./fs-module')
 const { /*openControlsWindow, openTimelineWindow,*/ resizeWindow, openLowResVideo/*, openAbout*/ } = require('./modals-module')
 const shared = require('./shared-vars')
 const { name } = require('../package.json')
 const isMac = process.platform === 'darwin'
 
-// if (process.platform != 'darwin') { // MAKE A PUSH TO TEMPLATE AND CREATE A VERSION OF appMenu FOR WIN AND LINUX
-// MAYBE NOT NECESSARY IF THE WINDOWS VERSION WORKS IN LINUX
-
 const template = [
     // { role: 'appMenu' }
     ...(isMac ? [{
         label: name,
         submenu: [
-        { role: 'about' },
-        { type: 'separator' },
-        { role: 'hide' },
-        { role: 'hideOthers' },
-        { role: 'unhide' },
-        { type: 'separator' },
-        { role: 'quit' }
+            { role: 'about' },
+            { type: 'separator' },
+            { role: 'hide' },
+            { role: 'hideOthers' },
+            { role: 'unhide' },
+            { type: 'separator' },
+            { role: 'quit' }
         ]
     }] : [{
         label: name,
         submenu: [
-        { role: 'about' },
-        { type: 'separator' },
-        { role: 'quit' }
+            //{ role: 'about' },
+            {
+                role: 'about',
+                label: 'About',
+                // NOT WORKING FOR LINUX
+                click: () => app.showAboutPanel(),
+            },
+            { type: 'separator' },
+            { role: 'quit' }
         ]
     }]),
 
