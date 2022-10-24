@@ -25,7 +25,6 @@ const template = [
             {
                 role: 'about',
                 label: 'About',
-                // NOT WORKING FOR LINUX
                 click: () => app.showAboutPanel(),
             },
             { type: 'separator' },

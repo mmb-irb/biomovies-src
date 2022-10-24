@@ -5,7 +5,7 @@ module.exports = {
         builderOptions: {
           win: {
             // https://www.electron.build/icons#windows-nsis
-            icon: "build/icon.png",
+            icon: 'build/icon.png',
             /*"target": [
               {
                 "target": "zip",
@@ -23,18 +23,31 @@ module.exports = {
           },
           linux: {
             // https://www.electron.build/icons#linux
-            icon: "build/512x512.png",
-            /*target: {
-              target: 'default',
-              arch: [
-                'x64',
-                'arm64'
-              ]
-            }*/
+            icon: 'build/',
+            //icon: 'dist/.icon-set/icon_256x256.png',
+            target: [
+              {
+                target: 'deb',
+                arch: [
+                  // ENABLE FOR BUILDING x64 .DEB
+                  //'x64',
+                  'arm64'
+                ]
+              },
+              // ENABLE FOR BUILDING AppImage
+              /*{
+                target: 'default',
+                arch: [
+                  'x64',
+                  //'arm64'
+                ]
+              }*/
+            ],
           },
           mac: {
             // https://www.electron.build/icons#macos
-            icon: "build/icon.icns",
+            icon: 'build/icon.icns',
+            //darkModeSupport: true,
             // ACTIVATE FOR BUILDING INTEL VERSION
             /*target: {
               target: 'dmg',

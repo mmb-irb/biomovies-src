@@ -5,6 +5,7 @@ import { app, protocol, BrowserWindow, ipcMain, Menu } from 'electron'
 import installExtension, { VUEJS3_DEVTOOLS } from 'electron-devtools-installer'
 const isDevelopment = process.env.NODE_ENV !== 'production'
 
+const path = require('path')
 //const settings = require('../main-process/settings')
 const menu = require('../main-process/menu')
 const { getVideoSources } = require('../main-process/render')
@@ -134,11 +135,12 @@ app.setAboutPanelOptions({
   applicationVersion: version,
   version: versionName,
   credits: contributors.join(', '),
-  authors: contributors.join(', '),
+  authors: contributors,
   copyright: copyright,
   website: website,
-  // NOT WORKING FOR WIN (& LINUX?)
-  iconPath: "../build/icon.png"
+  // NOT WORKING NEITHER FOR WIN NOR LINUX
+  // THE WAY TO FIX THAT IS TO UNPACK THE app.asar FILE AND CHECK THE ICONS PATH THERE
+  //iconPath: path.join(__dirname, 'build/')
 });
 
 

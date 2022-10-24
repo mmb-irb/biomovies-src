@@ -18,7 +18,6 @@
     "electron:serve": "DEBUG=true vue-cli-service electron:serve",
     "electron:build:mac": "vue-cli-service electron:build --mac",
     "electron:build:linux": "vue-cli-service electron:build --linux",
-    "electron:build:linux:arm64": "vue-cli-service electron:build --linux --arm64",
     "electron:build:win": "vue-cli-service electron:build --win",
     "postinstall-NO": "electron-builder install-app-deps",
     "postuninstall-NO": "electron-builder install-app-deps"
