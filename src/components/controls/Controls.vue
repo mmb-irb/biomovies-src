@@ -1,6 +1,6 @@
 <template>
   <div id="controls">
-    <div class="grid">
+    <div v-if="isKeyFrame" class="grid">
         <div class="col-12 pt-5">
           <Dropdown 
             v-model="modelRepr" 
@@ -23,11 +23,18 @@ import { computed, ref, onMounted } from 'vue'
 import globals from '@/globals'
 import useStage from "@/modules/ngl/useStage"
 import useRepresentations from '@/modules/representations/useRepresentations'
+import structureSettings from '@/modules/structure/structureSettings'
 export default {
   setup() {
 
+    // TODO: CREATE NEW REPRESENTATION AT NGL LEVEL. THAT MEANS THAT IF currentRepresentation == repr_1.1 & currentRepresentationName == repr_1
+    // THE NEW ONE MUST BE repr_1.2
+
+    // TODO: DISABLE CREATE NEW REPRESENTATIONS WHEN NO KF SELECTED
+
     const { getStage } = useStage()
     const { currentRepresentation } = useRepresentations()
+    const { getKeyframe } = structureSettings()
 
     // **********
     let modelRepr = ref({ name: 'None', id: 'none' })
@@ -36,13 +43,19 @@ export default {
 
     const currRepr = computed(() => currentRepresentation.value)
     const stage = getStage()
+    const isKeyFrame = computed(() => getKeyframe() !== null)
+    //console.log(getKeyframe())
 
     const selectRepresentation = (e) => {
+      // THAT WON'T WORK WITH MORE REPRESENTATION GROUPS!!!
       var viewer = stage.compList[0]
       var cr = stage.getRepresentationsByName(currRepr.value.name).list[0]
       viewer.removeRepresentation(cr)
+      console.log(currRepr.value.name)
       // ESTIC CREANT UNA NOVA REPRESENTACIÓ AMB EL MATEIX NOM. TRICKY!!!
       if(e.value.id !== "none") viewer.addRepresentation( e.value.id, { name: currRepr.value.name, sele: "*",  color:'sstruc' })
+
+      // CADA COP QUE CANVIEM DE REPRESENTACIÓ HAURÍEM D'ACTUALITZAR storedRepresentations A structureStorage
 
     }
 
@@ -54,6 +67,7 @@ export default {
     });
 
     return {
+      isKeyFrame,
       modelRepr, reprList,
       selectRepresentation
     }

@@ -20,6 +20,7 @@ module.exports = {
       ]
     },
     kf_regex: /kf_(.*)_\d/,
+    f_regex: /(.*)_\d/,
     options: { 
       id: 'tml', 
       headerHeight: 45, 

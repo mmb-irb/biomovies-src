@@ -4,6 +4,8 @@ import matrixUtils from '@/modules/utils/matrix'
 
 // structure with all the representations of the project
 const storedRepresentations = reactive([])
+// structure with all the representation names /id's of the project
+const representationNames = reactive({})
 // keyframes mapped in { timer: kf_id } pairs
 const mappedKeyframes = reactive({})
 // frames (not kf's) mapped in { timer: kf_id } pairs
@@ -46,12 +48,12 @@ export default function structureStorage() {
 
     // TODO: GET MAX KF TO ASSIGN value to 1st KF
 
-    const storeNewRepresentation = (name, repr, orientation) => {
+    const storeNewRepresentation = (name, repr, orientation, time) => {
         const new_repr = {
             id: name,
             keyframes: [
                 {
-                    val: globals.representations.kf_min,
+                    val: time[0],
                     // THAT SELECTS BY DEFAULT FIRST KF!!! IS IT A GOOD IDEA?
                     selected: true,
                     group: name,
@@ -59,7 +61,7 @@ export default function structureStorage() {
                     orientation: orientation
                 },
                 {
-                    val: globals.representations.kf_gap,
+                    val: time[1],
                     group: name,
                     id: `kf_${name}_2`,
                     orientation: orientation
@@ -69,8 +71,12 @@ export default function structureStorage() {
         }
 
         storedRepresentations.push(new_repr)
-        addMapKeyframes([ { [globals.representations.kf_min]: `kf_${name}_1` }, { [globals.representations.kf_gap]: `kf_${name}_2` }])
-        mapFrames([ { [globals.representations.kf_min]: `kf_${name}_1` }, { [globals.representations.kf_gap]: `kf_${name}_2` }], name)
+        const repr_id = name.match(/repr_(\d)/)[1]
+        representationNames[repr_id] = [`${name}.1`]
+        addMapKeyframes([ { [time[0]]: `kf_${name}_1` }, { [time[1]]: `kf_${name}_2` }])
+        mapFrames([ { [time[0]]: `kf_${name}_1` }, { [time[1]]: `kf_${name}_2` }], name)
+
+        //console.log(storedRepresentations)
     }
 
     const getStoredRepresentationsList = () => {
@@ -150,6 +156,7 @@ export default function structureStorage() {
 
     return { 
         storedRepresentations,
+        representationNames,
         mappedKeyframes, 
         mappedFrames,
         storeNewRepresentation,

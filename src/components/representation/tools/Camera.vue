@@ -7,8 +7,7 @@ import { computed } from 'vue'
 import structureSettings from '@/modules/structure/structureSettings'
 import useStage from '@/modules/ngl/useStage'
 export default {
-  props: ['stage'],
-  setup(props) {
+  setup() {
 
     const { getProperty, setProperty } = structureSettings()
     const { getStage } = useStage()

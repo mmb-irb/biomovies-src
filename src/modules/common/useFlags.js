@@ -3,6 +3,7 @@ import { reactive } from 'vue'
 const flags = reactive({
     //menuEnabled: true,
     stageLoaded: false,
+    timelineLoaded: false,
     /*sidebarEnabled: false,
     legendEnabled: false, 
     zoomWindowEnabled: false, 

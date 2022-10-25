@@ -6,7 +6,7 @@
   <!--<Viewport :path="pdb_path" :file="pdb_file" />-->
   <Viewport :path="pdb_path" />
 
-  <Controls v-if="stageLoaded" />
+  <Controls v-if="stageLoaded && timelineLoaded" />
 
   <Timeline v-if="stageLoaded" />
 </template>
@@ -29,10 +29,11 @@ export default {
     //const pdb_file = ref(props.file);
 
     const stageLoaded = computed(() => flags.stageLoaded)
+    const timelineLoaded = computed(() => flags.timelineLoaded)
 
     return { 
       pdb_path, //pdb_file,
-      stageLoaded
+      stageLoaded, timelineLoaded
     }
 
   },

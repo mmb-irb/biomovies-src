@@ -32,10 +32,11 @@
 <script>
 import { ref, computed, onMounted } from 'vue'
 import globals from '@/globals'
-import { Timeline } from 'animation-timeline-js'
+//import { Timeline } from 'animation-timeline-js'
 import commonUtils from '@/modules/utils/common'
 import useTimeline from '@/modules/timeline/useTimeline'
 import useStage from '@/modules/ngl/useStage'
+import useFlags from '@/modules/common/useFlags'
 import mouseControls from '@/modules/ngl/mouseControls'
 //import animationControls from '@/modules/ngl/animationControls'
 import structureStorage from '@/modules/structure/structureStorage'
@@ -49,12 +50,13 @@ export default {
 
     const { convertMsToMinutesSecondsMs } = commonUtils()
     const { getRowKeyframes, /*getKeyframeOrientation, getFrameOrientation,*/ setKeyframeValue } = structureStorage()
-    const { setKeyframe, getKeyframe } = structureSettings()
+    const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe } = structureSettings()
     const { checkTimer, setFrameActions } = useTimeline()
     const { enableControls, disableControls } = mouseControls()
     //const { setStageOrientation } = animationControls()
     const { getStage } = useStage()
-    const { currentRepresentationName } = useRepresentations()
+    const { setFlagStatus } = useFlags()
+    const { currentRepresentationName, getRepresentationByName, setCurrentRepresentation } = useRepresentations()
     //const { setComponentVisibility } = useComponents()
 
     const stage = getStage()
@@ -70,26 +72,30 @@ export default {
     let panning = ref(false)
 
     // timeline model
-    const model = settingsTml.model
-    // **********************
-    // TODO: MAKE THIS MODEL REACTIVE THROUG COMPUTED (HOW?) 
-    // IT SHOULDN'T READ FROM GLOBALS BUT FROM structureStorage() FOR EXAMPLE!!!!
-    // **********************
+    //const model = settingsTml.model
+    const cmodel = computed(() => timelineModel)
+    //console.log(cmodel.value.rows[0])
     
     // custom options
     const customOptions = settingsTml.options
 
-    let timeline
+    //let timeline
+    //const timeline = timeline
     let init_zoom
 
     onMounted(() => {
 
       // update model with initial keyframes
       const initialKeyframes = getRowKeyframes(settingsRepr.first_name)
-      model.rows.filter(item => item.id === 'Representations')[0].keyframes.push(...initialKeyframes)
+      cmodel.value.rows.filter(item => item.id === 'Representations')[0].keyframes.push(...initialKeyframes)
+
+      //console.log(model.value)
 
       // create timeline
-      timeline = new Timeline(customOptions, model);
+      //timeline = new Timeline(customOptions, cmodel.value);
+      //timeline = new Timeline()
+      timeline.initialize(customOptions)
+      timeline.setModel(cmodel.value);
 
       // returns type of frame: keyframe (kf), frame (fr) or blank (bk)
       const moment = computed(() => checkTimer(timer.value))
@@ -114,8 +120,9 @@ export default {
 
       // custom when opening existing project????
       timeline.setTime(0)
-      // THAT'S VERY TRICKY!!!
-      setKeyframe('kf_repr_1_1')
+      // select first kf according to model
+      const firstKFSelected = getFirstKeyframe()
+      setKeyframe(firstKFSelected)
 
       // click on a frame of the timeline
       timeline.onSelected((obj) => { 
@@ -130,6 +137,9 @@ export default {
           // AIXÒ DEIXA DE FUNCIONAR EN ALGUN MOMENT!!!!!!!
           setKeyframe(moment.value.frame)
           //console.log(timeline.getSelectedKeyframes())
+          // change current representation
+          var rep = getRepresentationByName(moment.value.representation)
+          setCurrentRepresentation(rep, moment.value.representation)
           // if KF selected, proceed to activate "saving structure status"
         } else {
           console.log('Selecting more than one KF!!!')
@@ -164,7 +174,7 @@ export default {
       var outlineContainer = document.getElementById('tml-outline-container');
       var headerElement = document.getElementById('tml-outline-header');
       headerElement.style.maxHeight = headerElement.style.minHeight = options.headerHeight + 'px';
-      model.rows.forEach(function (row, index) {
+      cmodel.value.rows.forEach(function (row, index) {
         var div = document.createElement('div');
         div.classList.add('tml-outline-node');
         div.style.maxHeight = div.style.minHeight = (row.height || options.rowsStyle.height) + 'px';
@@ -172,6 +182,8 @@ export default {
         div.innerText = row.id ;
         outlineContainer.appendChild(div);
       });
+
+      setFlagStatus('timelineLoaded', true)
 
     });
 

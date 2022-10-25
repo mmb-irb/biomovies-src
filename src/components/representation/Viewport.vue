@@ -87,13 +87,16 @@ export default {
 
       //blob = new Blob([pdb_file.value], { type: "text/plain" });
 
-      Promise.resolve(loadFileToStage(stage, blob, "pdb", "comp1", settingsRepr.first_name)).then((ol) => {
+      // THIS settingsRepr.first_name and '1' AS REPSENTATION ID ONLY WHEN WE OPEN NEW FILE
+      const repr_name = settingsRepr.first_name
+      const repr_id = '1'
+      Promise.resolve(loadFileToStage(stage, blob, "pdb", "comp1", repr_name, repr_id)).then((ol) => {
         //console.log(ol.reprList);
         setFlagStatus('stageLoaded', true)
 
         stage.handleResize()
 
-        setCurrentRepresentation(ol.reprList[0])
+        setCurrentRepresentation(ol.reprList[0], repr_name)
 
         checkMouseSignals(stage)      
 

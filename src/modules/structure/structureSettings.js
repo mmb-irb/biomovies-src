@@ -1,4 +1,6 @@
 import { reactive } from 'vue'
+import { Timeline } from 'animation-timeline-js'
+import globals from '@/globals'
 
 const settings = reactive({
     currentKeyframe: null,
@@ -6,11 +8,23 @@ const settings = reactive({
     cameraType: 'perspective'
 })
 
+const timelineModel = reactive(globals.timeline.model)
+
+const timeline = reactive(new Timeline())
+
 // navigation for settings module
 export default function structureSettings() {
 
     const setKeyframe = (kf) => {
         settings.currentKeyframe = kf
+        if(kf) 
+            timelineModel.rows.filter(item => item.id === 'Representations')[0].keyframes
+                .filter(item => item.id === kf)[0].selected = true
+    }
+
+    const getFirstKeyframe = () => {
+        return timelineModel.rows.filter(item => item.id === 'Representations')[0].keyframes
+        .filter(item => item.selected === true)[0].id
     }
 
     const getKeyframe = () => {
@@ -27,7 +41,10 @@ export default function structureSettings() {
 
     return {
         settings,
+        timeline,
+        timelineModel,
         setKeyframe,
+        getFirstKeyframe,
         getKeyframe,
         setProperty,
         getProperty
