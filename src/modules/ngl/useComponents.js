@@ -19,7 +19,7 @@ export default function useComponents() {
 
                 //component.addRepresentation( "ball+stick", { sele: "*",  radius: .2 } )
                 //component.addRepresentation( "cartoon", { sele: "*",  opacity:0.7, color:'sstruc' } )
-                const newRepr = component.addRepresentation( "licorice", { name: repr_name, sele: "*",  color:'sstruc' } )
+                const newRepr = component.addRepresentation( "licorice", { name: `${repr_name}`, sele: "*",  color:'sstruc' } )
 
                 stage.autoView()
 

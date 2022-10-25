@@ -13,6 +13,8 @@ export default function useRepresentations() {
         console.log("New representation")
 
         /*
+        0) FIRST OFF, CHANGE REPRESENTATIONS NAMES TO A NAME COMPATIBLE WITH GROUPS OF REPRESENTATIONS (SEE globals.js). THEN, CHANGE EVERYTHING (KEYFRAMES AND SO ON)
+
         1) get all representations name and calculate new name from the last representation
         
         2) const newRepr = component.addRepresentation( "licorice", { name: repr_name, sele: "*",  color:'sstruc' } )
