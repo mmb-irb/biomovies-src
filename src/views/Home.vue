@@ -16,8 +16,11 @@
 
 <script>
 import { inject, ref } from 'vue'
+import structureSettings from '@/modules/structure/structureSettings'
 export default {
   setup() {
+
+    const { setProperty } = structureSettings()
 
     const $router = inject('$router')
     const app_name = inject('$app_name')
@@ -35,7 +38,8 @@ export default {
 
     // get name of open file and put it into title
     ipcRenderer.on("file-path", (event, msg) => {
-      document.title = `${app_name} - ${msg}`;
+      document.title = `${app_name} - ${msg}`
+      setProperty('currentFile', msg)
     });
 
     const items = ref([

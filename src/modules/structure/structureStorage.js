@@ -57,12 +57,20 @@ export default function structureStorage() {
                     // THAT SELECTS BY DEFAULT FIRST KF!!! IS IT A GOOD IDEA?
                     selected: true,
                     group: name,
+                    // ************
+                    /*max: time[1],
+                    min: time[0],*/
+                    // ************
                     id: `kf_${name}_1`,
                     orientation: orientation
                 },
                 {
                     val: time[1],
                     group: name,
+                    // ************
+                    /*max: time[1],
+                    min: time[0],*/
+                    // ************
                     id: `kf_${name}_2`,
                     orientation: orientation
                 }
@@ -132,6 +140,7 @@ export default function structureStorage() {
     }
 
     const getFrameOrientation = (timer, repr_id) => {
+
         // get keyframes
         const kfs = storedRepresentations.filter(item => item.id === repr_id)[0].keyframes
         // get alhpa for lerp / slerp

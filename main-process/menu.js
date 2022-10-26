@@ -61,6 +61,16 @@ const template = [
                 }
             },
             {
+                label: 'Open Recent',
+                role: 'recentdocuments',
+                submenu: [
+                  {
+                    label: 'Clear Recent',
+                    role: 'clearrecentdocuments'
+                  }
+                ]
+            },
+            {
                 type: 'separator'
             },
             {
@@ -142,15 +152,68 @@ const template = [
         ]
     },
     {
+        label: 'Window',
+        submenu: [
+            { role: 'minimize' },
+            { role: 'zoom' },
+            { type: 'separator' },
+            {
+                label: 'Move to Retina / Whatever',
+                click() {
+                    /* put this option and the separator below in a conditional with a variable (like isMac) depending on
+                    the number of displays. On click, move ???? HOW????*/
+                }
+            },
+            { type: 'separator' },
+            { role: 'close' }
+        ]
+      },
+    {
         role: 'help',
+        // for disabling the search box
+        //label: 'help',
         submenu: [
             {
                 label: 'Documentation',
                 click() {
+                    // link to read the docs
                     shell.openExternal('https://www.electronjs.org/docs/latest/api/menu#class-menu')
                 }
             },
-            
+            {
+                label: 'Release Notes',
+                click() {
+                    // link to read the docs release notes
+                    shell.openExternal('https://www.electronjs.org/docs/latest/api/menu#class-menu')
+                }
+            },
+            {
+                type: 'separator'
+            },
+            {
+                label: 'Tutorials',
+                click() {
+                    // link to read the docs tutorials????
+                    shell.openExternal('https://www.electronjs.org/docs/latest/api/menu#class-menu')
+                }
+            },
+            {
+                type: 'separator'
+            },
+            {
+                label: 'Source Code',
+                click() {
+                    // As open source, should it have a link to the repo?
+                    shell.openExternal('https://www.electronjs.org/docs/latest/api/menu#class-menu')
+                }
+            },
+            {
+                label: 'License',
+                click() {
+                    // link to license (read the docs?? github???)
+                    shell.openExternal('https://www.electronjs.org/docs/latest/api/menu#class-menu')
+                }
+            }
         ]
     }
 ]
@@ -163,10 +226,10 @@ if (process.env.DEBUG) {
             submenu: [
                 {
                     role: 'toggledevtools'
-                },
+                }/*,
                 {
                     role: 'reload'
-                }
+                }*/
             ]
         }
     )

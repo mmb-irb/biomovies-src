@@ -5,7 +5,8 @@ import globals from '@/globals'
 const settings = reactive({
     currentKeyframe: null,
     bgColor: 'f1f1f1',
-    cameraType: 'perspective'
+    cameraType: 'perspective',
+    currentFile: null
 })
 
 const timelineModel = reactive(globals.timeline.model)
@@ -17,13 +18,13 @@ export default function structureSettings() {
 
     const setKeyframe = (kf) => {
         settings.currentKeyframe = kf
-        if(kf) 
-            timelineModel.rows.filter(item => item.id === 'Representations')[0].keyframes
+        if(kf)
+            timelineModel.rows.filter(item => item.id === settings.currentFile)[0].keyframes
                 .filter(item => item.id === kf)[0].selected = true
     }
 
     const getFirstKeyframe = () => {
-        return timelineModel.rows.filter(item => item.id === 'Representations')[0].keyframes
+        return timelineModel.rows.filter(item => item.id === settings.currentFile)[0].keyframes
         .filter(item => item.selected === true)[0].id
     }
 

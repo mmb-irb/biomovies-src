@@ -9,14 +9,14 @@ module.exports = {
           id: 'Representations',
           height: 35,
           keyframes: [],
-        },
+        }/*,
         {
           id: 'Labels',
           selected: false,
           hidden: false,
           height: 35,
           keyframes: [],
-        }
+        }*/
       ]
     },
     kf_regex: /kf_(.*)_\d/,

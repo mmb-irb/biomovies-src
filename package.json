@@ -10,7 +10,7 @@
   "contributors": ["Genís Bayarri", "Adam Hospital", "Modesto Orozco"],
   "copyright": "© Molecular Modeling and Bioinformatics Group. IRB Barcelona.",
   "website": "https://mmb.irbbarcelona.org/biomovies",
-  "versionName": "First release",
+  "versionName": "Alpha release",
   "scripts": {
     "serve": "vue-cli-service serve",
     "start": "DEBUG=true electron ./src/background.js",

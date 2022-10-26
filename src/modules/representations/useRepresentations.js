@@ -3,7 +3,8 @@ import useStage from "@/modules/ngl/useStage"
 import useComponents from '@/modules/ngl/useComponents'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
-import { representations } from '../../globals'
+import mouseControls from '@/modules/ngl/mouseControls'
+import globals from '@/globals'
 
 let currentRepresentation = ref(null)
 let currentRepresentationName = ref(null)
@@ -13,7 +14,8 @@ export default function useRepresentations() {
     const { getStage } = useStage()
     const { currentComponentName } = useComponents()
     const { representationNames, storeNewRepresentation, getRowKeyframes } = structureStorage()
-    const { timeline, timelineModel, setKeyframe } = structureSettings()
+    const { timeline, timelineModel, setKeyframe, getProperty } = structureSettings()
+    const { enableControls } = mouseControls()
 
     const stage = getStage()
     const currCompName = computed(() => currentComponentName.value)
@@ -42,30 +44,42 @@ export default function useRepresentations() {
         // create new representation
         const newRepr = currComp.addRepresentation( "licorice", { name: `${new_repr_name}.1`, sele: "*",  color:'sstruc' } )
 
-        // PROVISIONAL UNTIL IT WORKS
-        const kfs_time = [1100, 2100]
-        storeNewRepresentation(new_repr_name, newRepr, stage.viewerControls.getOrientation(), kfs_time)
+        // get keyframes from previous representation
+        const prevKeyframes = getRowKeyframes(prev_repr_name)
+        //set new keyframes time according to last kf of previous representation
+        const kfs_time = [prevKeyframes[1].val + globals.timeline.step, prevKeyframes[1].val + globals.timeline.step + globals.representations.kf_gap]
+        // store representation
+        storeNewRepresentation(new_repr_name, newRepr, prevKeyframes[1].orientation, kfs_time)
 
+        // get keyframes from new representation
         const newKeyframes = getRowKeyframes(new_repr_name)
-        timelineModel.rows.filter(item => item.id === 'Representations')[0].keyframes.push(...newKeyframes)
+        // update timeline model
+        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes.push(...newKeyframes)
 
-        //console.log(timelineModel)
-        timeline.setTime(1100)
-        // set keyframe (first of new)
-        //console.log(newKeyframes)
-        setKeyframe('kf_repr_2_1')
+        // sets previous representation maximum value
+        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
+                        .keyframes.filter(item => item.id === prevKeyframes[1].id)[0].max = prevKeyframes[1].val
+        // sets new representation minimum value
+        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
+                        .keyframes.filter(item => item.id === newKeyframes[0].id)[0].min = newKeyframes[0].val
 
+        // set time timeline to first frame of the new representation
+        timeline.setTime(newKeyframes[0].val)
+        // set keyframe to first frame of the new representation
+        setKeyframe(newKeyframes[0].id)
+
+        // enable mouse controls
+        enableControls(stage)
+
+        // set current representation
         setCurrentRepresentation(newRepr, new_repr_name)
 
         /*
-        * calculate new keyframe times (from prev last frame)
-        * put time of the first one (timeline.setTime())
-        * set keyframe (get name of the first KF of the new representation)
-        * calculate new orientation from the second keyframe of the last representation
         * recalculate ALL when moving representations :______)
         */
     }
 
+    // TODO IN A SINGLE FOR????
     const setRepresentationsVisibility = (representation, status) => {
         // set all representations in the group 'representation' to true
         const re = new RegExp(`${representation}.*`, 'gm')

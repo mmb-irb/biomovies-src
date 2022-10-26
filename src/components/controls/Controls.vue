@@ -1,7 +1,10 @@
 <template>
   <div id="controls">
     <div v-if="isKeyFrame" class="grid">
-        <div class="col-12 pt-5">
+        <div class="col-12 mt-3">
+          <p>{{ repr_name }}</p>
+        </div>
+        <div class="col-12">
           <Dropdown 
             v-model="modelRepr" 
             :options="reprList" 
@@ -42,6 +45,7 @@ export default {
     const reprList = globals.representation
 
     const currRepr = computed(() => currentRepresentation.value)
+    const repr_name = computed(() => currRepr.value.name)
     const stage = getStage()
     const isKeyFrame = computed(() => getKeyframe() !== null)
     //console.log(getKeyframe())
@@ -69,7 +73,9 @@ export default {
     return {
       isKeyFrame,
       modelRepr, reprList,
-      selectRepresentation
+      selectRepresentation,
+
+      repr_name
     }
 
   }

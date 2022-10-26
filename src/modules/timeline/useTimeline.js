@@ -14,21 +14,22 @@ export default function useTimeline() {
     const checkTimer = (t) => {
         if(mappedKeyframes[t]) {
             // CURRENT REPRESENTATION VISIBLE AND ABILITY TO INTERACT WITH THE STAGE
-            console.log(`time: ${t} / keyframe / repr: ${mappedKeyframes[t].match(globals.timeline.kf_regex)[1]}`)
+            //console.log(`time: ${t} / keyframe / repr: ${mappedKeyframes[t].match(globals.timeline.kf_regex)[1]}`)
             return { type: 'kf', frame: mappedKeyframes[t], representation: mappedKeyframes[t].match(globals.timeline.kf_regex)[1] }
         } else if(mappedFrames[t]) {
             // CURRENT REPRESENTATION VISIBLE, BUT NOT ABLE TO INTERACT WITH THE STAGE
-            console.log(`time: ${t} / frame / repr: ${mappedFrames[t].match(globals.timeline.f_regex)[1]}`)
+            //console.log(`time: ${t} / frame / repr: ${mappedFrames[t].match(globals.timeline.f_regex)[1]}`)
             return { type: 'fr', representation: mappedFrames[t].match(globals.timeline.f_regex)[1] }
         } else { 
             // ALL REPRESENTATIONS .setVisible(false)
-            console.log(`time: ${t} / blank`)
+            //console.log(`time: ${t} / blank`)
             return { type: 'bk' }
         }
     }
 
     const setFrameActions = (moment, stage, timer, currRepr) => {
         let orientation
+        //console.log(moment.representation)
         switch(moment.type) {
           case 'kf':  // set current component to visible
                       setComponentVisibility(true, stage)
@@ -41,7 +42,7 @@ export default function useTimeline() {
           case 'fr':  // set current component to visible
                       setComponentVisibility(true, stage)
                       // set frame to orientation according to I don't know what :___(
-                      orientation = getFrameOrientation(timer, currRepr)
+                      orientation = getFrameOrientation(timer, moment.representation)
                       setStageOrientation(stage, orientation)
                       break;
           case 'bk':  // set current component to invisible

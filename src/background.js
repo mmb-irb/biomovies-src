@@ -14,6 +14,9 @@ const { openMainWindow, /*openControlsWindow, openTimelineWindow*/ resizeWindow 
 const { loadRoute } = require('../main-process/routing')
 const { name, version, contributors, copyright, versionName, website } = require('../package.json')
 
+/*const { exec } = require('child_process')
+exec("system_profiler -json SPDisplaysDataType", (error, stdout, stderr) => { console.log(stdout) })*/
+
 // Scheme must be registered before the app is ready
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { secure: true, standard: true } }

@@ -1,4 +1,4 @@
-const { desktopCapturer, BrowserWindow } = require('electron');
+const { desktopCapturer/*, BrowserWindow*/ } = require('electron');
 const { name } = require('../package.json')
 
 module.exports.getVideoSources = async () => {

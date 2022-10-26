@@ -50,7 +50,7 @@ export default {
 
     const { convertMsToMinutesSecondsMs } = commonUtils()
     const { getRowKeyframes, /*getKeyframeOrientation, getFrameOrientation,*/ setKeyframeValue } = structureStorage()
-    const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe } = structureSettings()
+    const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty } = structureSettings()
     const { checkTimer, setFrameActions } = useTimeline()
     const { enableControls, disableControls } = mouseControls()
     //const { setStageOrientation } = animationControls()
@@ -74,6 +74,8 @@ export default {
     // timeline model
     //const model = settingsTml.model
     const cmodel = computed(() => timelineModel)
+    // update row name with file name
+    timelineModel.rows[0].id = getProperty('currentFile')
     //console.log(cmodel.value.rows[0])
     
     // custom options
@@ -87,7 +89,7 @@ export default {
 
       // update model with initial keyframes
       const initialKeyframes = getRowKeyframes(settingsRepr.first_name)
-      cmodel.value.rows.filter(item => item.id === 'Representations')[0].keyframes.push(...initialKeyframes)
+      cmodel.value.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes.push(...initialKeyframes)
 
       //console.log(model.value)
 
@@ -333,13 +335,17 @@ export default {
   .tml-outline-node {
     padding-left: 20px;
     font-size: 16px !important;
-    display: flex;
-    align-items: center;
+    /*display: flex;*/
+    padding-top:.4rem;
+    text-align: left;
     width: 100%;
     color: white;
     user-select: none;
     height: 30px;
     border-bottom: 1px solid #555;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .tml-outline {

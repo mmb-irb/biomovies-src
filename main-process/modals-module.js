@@ -57,7 +57,7 @@ module.exports.resizeWindow = (win) => {
     win.setBounds({ x: settings.main_window.x, y: settings.main_window.y, width: primaryDisplay.size.width, height: primaryDisplay.size.height }, true)
 }
 
-module.exports.openControlsWindow = (parent) => {
+/*module.exports.openControlsWindow = (parent) => {
     console.log("Open NGL controls")                       
     const primaryDisplay = screen.getPrimaryDisplay()
     const cwin_width = primaryDisplay.size.width - settings.main_window.width - settings.window_margin_h
@@ -82,9 +82,9 @@ module.exports.openControlsWindow = (parent) => {
     const url = process.env.DEBUG ? process.env.DEV_URL : `file://${__dirname}/dist-vue/index.html`   
     aboutwin.loadURL(`${url}/controls`)
     parent.focus();   
-}
+}*/
 
-module.exports.openTimelineWindow = (parent) => {
+/*module.exports.openTimelineWindow = (parent) => {
     console.log("Open timeline")                       
     const primaryDisplay = screen.getPrimaryDisplay()
     //console.log(primaryDisplay.size.height - settings.main_window.height)
@@ -109,18 +109,19 @@ module.exports.openTimelineWindow = (parent) => {
     const url = process.env.DEBUG ? process.env.DEV_URL : `file://${__dirname}/dist-vue/index.html`   
     aboutwin.loadURL(`${url}/timeline`)
     parent.focus();   
-}
+}*/
 
 module.exports.openLowResVideo = (parent) => {
     console.log("Open lowres video modal")
     const primaryDisplay = screen.getPrimaryDisplay()
-    const lrwin_x = settings.main_window.width + settings.window_margin_h
+    const lrwin_x = primaryDisplay.workAreaSize.width / 2 - settings.lowres_window.width / 2
+    const lrwin_y = primaryDisplay.workAreaSize.height / 2 - settings.lowres_window.height / 2
     let lowreswin = new BrowserWindow(
         { 
             width: settings.lowres_window.width, 
             height: settings.lowres_window.height,
             x: lrwin_x,
-            y: settings.lowres_window.y,
+            y: lrwin_y,
             frame:true,
             // only resizable in development mode
             resizable: process.env.DEBUG, 
