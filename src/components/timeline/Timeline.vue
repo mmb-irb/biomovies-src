@@ -110,6 +110,13 @@ export default {
 
       // TIMELINE EVENTS
       // on time change (wether via player or ticker)
+      /*************************************** */
+      /*************************************** */
+      /*************************************** */
+      // TODO: TRY TO PUT ALL timeline FUNCTIONS IN useTimeline.js?????
+      /*************************************** */
+      /*************************************** */
+      /*************************************** */
       timeline.onTimeChanged((event) => {
         disableControls(stage)
         setKeyframe(null)

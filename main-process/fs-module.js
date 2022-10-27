@@ -12,6 +12,15 @@ module.exports.openFileContent = (pth, win) => {
     return content
 }
 
+module.exports.openTrajectoryContent = (pth) => {
+    console.log(`getting ${pth} trajectory`)
+
+    const content = fs.readFileSync(pth)
+    //win.webContents.send('file-content', content)
+
+    return content
+}
+
 module.exports.openFile = (win) => {
     const option = {
         title: 'Open file',

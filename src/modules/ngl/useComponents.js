@@ -1,20 +1,26 @@
 import { ref } from 'vue'
 import globals from '@/globals'
 import structureStorage from '@/modules/structure/structureStorage'
+import * as NGL from 'ngl'
+
 let currentComponent = ref(null)
 let currentComponentName = ref(null)
 
 // Stage interactions
 export default function useComponents() {
 
+    const { ipcRenderer } = window.require("electron");
+
     const { storeNewRepresentation } = structureStorage()
 
     const loadFileToStage = (stage, blob, ext, id, repr_name, repr_id) => {
         
+        let blob_trj
+
         const extension = (ext === undefined) ? 'pdb' : ext
         //console.log(stage, blob, extension, id)
         return stage.loadFile(blob, { defaultRepresentation: false, ext: extension, name: id })
-            .then(function (component) {
+            .then(async (component) => {
                 // representation name
                 const rname = `${repr_name}.${repr_id}`
 
@@ -39,6 +45,34 @@ export default function useComponents() {
                 // save current component
                 currentComponent.value = component
                 currentComponentName.value = id
+
+                
+                // **************************************
+                // **************************************
+                // TRAJECTORY
+                /*await (async () => {
+                    // send / on in one instruction
+                    //var hardcoded_path = 'ligSAS.traj.dcd'
+                    //var hardcoded_path = 'md.imaged.rot.xtc'
+                    //var hardcoded_path = 'TRA000005_traj.trr'
+                    var hardcoded_path = 'TRA000005_traj.netcdf'
+                    const content = await ipcRenderer.invoke('traj-content', hardcoded_path)
+                    //console.log(content.length)
+                    blob_trj = new Blob([content], { type: "application/octet-stream" })
+                    //console.log(blob_trj)                    
+                })();
+
+                var framesPromise = NGL.autoLoad( blob_trj, { ext: "nctraj" })
+                    .then( function( frames ){
+                        var traj = component.addTrajectory( frames ).trajectory;
+                        var totalFrames = traj.frames.length;
+                        console.log(traj)
+                        traj.player.play();
+                    })
+                */
+                // see BCE for the rest of the trajectories code
+                // **************************************
+                // **************************************
 
                 return component
             })
