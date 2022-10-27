@@ -6,7 +6,8 @@ const settings = reactive({
     currentKeyframe: null,
     bgColor: 'f1f1f1',
     cameraType: 'perspective',
-    currentFile: null
+    currentFile: null,
+    timelineStep: globals.timeline.step
 })
 
 const timelineModel = reactive(globals.timeline.model)

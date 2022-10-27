@@ -21,13 +21,13 @@ module.exports.openTrajectoryContent = (pth) => {
     return content
 }
 
-module.exports.openFile = (win) => {
+module.exports.openSingleFile = (win, extensions) => {
     const option = {
         title: 'Open file',
         filters: [
             {
                 name: 'file',
-                extensions: ['pdb']
+                extensions: extensions
             }
         ]
     }
@@ -47,6 +47,42 @@ module.exports.openFile = (win) => {
 
         shared.projectStarted = true
     }
+
+    return paths
+}
+
+module.exports.openTrajectoryFiles = (win, extensions) => {
+    const option = {
+        title: 'Open files',
+        filters: [
+            {
+                name: 'file',
+                extensions: extensions
+            }
+        ],
+        properties: ['openFile', 'multiSelections']
+    }
+
+    const paths = dialog.showOpenDialogSync(win, option)
+
+    console.log(paths)
+
+    // control that paths.length == 2, otherwise, send error
+    // if paths.length == 2, control that one is a pdb and the other one of extensions. otherwise, send error
+
+    /*if(paths && paths.length > 0) {
+        console.log(`opening ${paths[0]}`)
+
+        //const content = fs.readFileSync(paths[0]).toString()
+        
+        // send file path (not content for now)
+        //win.webContents.send('file-open', content, paths[0])
+        win.webContents.send('file-open', paths[0])
+        // send file name for putting it into window's title
+        win.webContents.send('file-path', path.basename(paths[0]))
+
+        shared.projectStarted = true
+    }*/
 
     return paths
 }

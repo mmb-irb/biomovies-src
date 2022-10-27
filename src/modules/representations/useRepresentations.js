@@ -14,11 +14,12 @@ export default function useRepresentations() {
     const { getStage } = useStage()
     const { currentComponentName } = useComponents()
     const { representationNames, storeNewRepresentation, getRowKeyframes } = structureStorage()
-    const { timeline, timelineModel, setKeyframe, getProperty } = structureSettings()
+    const { settings, timeline, timelineModel, setKeyframe, getProperty } = structureSettings()
     const { enableControls } = mouseControls()
 
     const stage = getStage()
     const currCompName = computed(() => currentComponentName.value)
+    const timelineStep = computed(() => settings.timelineStep)
 
     const setCurrentRepresentation = (value, name) => {
         currentRepresentation.value = value
@@ -47,7 +48,10 @@ export default function useRepresentations() {
         // get keyframes from previous representation
         const prevKeyframes = getRowKeyframes(prev_repr_name)
         //set new keyframes time according to last kf of previous representation
-        const kfs_time = [prevKeyframes[1].val + globals.timeline.step, prevKeyframes[1].val + globals.timeline.step + globals.representations.kf_gap]
+        //const kfs_time = [prevKeyframes[1].val + globals.timeline.step, prevKeyframes[1].val + globals.timeline.step + globals.representations.kf_gap]
+        // *******************
+        const kfs_time = [prevKeyframes[1].val + timelineStep.value, prevKeyframes[1].val + timelineStep.value + globals.representations.kf_gap]
+        // *******************
         // store representation
         storeNewRepresentation(new_repr_name, newRepr, prevKeyframes[1].orientation, kfs_time)
 
@@ -76,6 +80,7 @@ export default function useRepresentations() {
 
         /*
         * recalculate ALL when moving representations :______)
+        * think of how to recalculate the gaps between representations when frame rate is changed
         */
     }
 

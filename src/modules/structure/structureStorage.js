@@ -1,6 +1,10 @@
 import globals from '@/globals'
-import { reactive } from 'vue'
+import { reactive, computed } from 'vue'
 import matrixUtils from '@/modules/utils/matrix'
+import structureSettings from '@/modules/structure/structureSettings'
+
+const { settings } = structureSettings()
+const timelineStep = computed(() => settings.timelineStep)
 
 // structure with all the representations of the project
 const storedRepresentations = reactive([])
@@ -39,10 +43,15 @@ export default function structureStorage() {
         // calculate frames between the 2 kfs
         var init = parseInt(Object.entries(kfs[0])[0][0])
         var end = parseInt(Object.entries(kfs[1])[0][0])
-        for (var i = init + globals.timeline.step; i < end; i += globals.timeline.step) {
+        // *******************
+        for (var i = init + timelineStep.value; i < end; i += timelineStep.value) {
+        // *******************
+        //for (var i = init + globals.timeline.step; i < end; i += globals.timeline.step) {
             // add new frames to mappedFrames
             mappedFrames[i] = `${r}_${i}`
         }
+
+        //console.log(timelineStep.value, mappedFrames)
 
     }
 
@@ -128,7 +137,11 @@ export default function structureStorage() {
         // get total representation time (t1 - t0)
         const total = Math.abs(kfs[0].val - kfs[1].val)
         // calculate number of frames 
-        const num_frames = (total / globals.timeline.step)
+        // *******************
+        const num_frames = (total / timelineStep.value)
+        // *******************
+        //console.log(timelineStep.value)
+        //const num_frames = (total / globals.timeline.step)
         // calculate frame interval on a 0-1 scale
         const fr_int = 1 / num_frames
         // calculate current frame in the transition (NOT SURE)
@@ -168,6 +181,7 @@ export default function structureStorage() {
         representationNames,
         mappedKeyframes, 
         mappedFrames,
+        mapFrames,
         storeNewRepresentation,
         getStoredRepresentationsList,
         getRowKeyframes,

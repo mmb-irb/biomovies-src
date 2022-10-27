@@ -11,7 +11,8 @@ import Dropdown from 'primevue/dropdown'
 import ProgressSpinner from 'primevue/progressspinner'
 import ColorPicker from 'primevue/colorpicker'
 import Tooltip from 'primevue/tooltip'
-import SplitButton from 'primevue/splitbutton';
+import SplitButton from 'primevue/splitbutton'
+import SelectButton from 'primevue/selectbutton'
 
 import App from '@/App.vue'
 import router from '@/router'
@@ -42,6 +43,7 @@ app.component('Dropdown', Dropdown)
 app.component('ProgressSpinner', ProgressSpinner)
 app.component('ColorPicker', ColorPicker)
 app.component('SplitButton', SplitButton)
+app.component('SelectButton', SelectButton)
 
 // create directives
 app.directive('tooltip', Tooltip)

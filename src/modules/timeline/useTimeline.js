@@ -1,15 +1,25 @@
+import { reactive } from 'vue'
 import globals from '@/globals'
 import structureStorage from '@/modules/structure/structureStorage'
 import animationControls from '@/modules/ngl/animationControls'
 import useComponents from '@/modules/ngl/useComponents'
 import useRepresentations from '../representations/useRepresentations'
+import mouseControls from '@/modules/ngl/mouseControls'
+import structureSettings from '@/modules/structure/structureSettings'
+
+const removeRepresentation = reactive({
+    status: false,
+    name: null
+})
 
 export default function useTimeline() {
 
-    const { mappedKeyframes, mappedFrames, getKeyframeOrientation, getFrameOrientation } = structureStorage()
+    const { mappedKeyframes, mappedFrames, getKeyframeOrientation, getFrameOrientation, setKeyframeValue } = structureStorage()
     const { setStageOrientation } = animationControls()
     const { setComponentVisibility } = useComponents()
-    const { setRepresentationsVisibility } = useRepresentations()
+    const { setRepresentationsVisibility, getRepresentationByName, setCurrentRepresentation } = useRepresentations()
+    const { setKeyframe } = structureSettings()
+    const { enableControls, disableControls } = mouseControls()
 
     const checkTimer = (t) => {
         if(mappedKeyframes[t]) {
@@ -51,9 +61,97 @@ export default function useTimeline() {
         }
     }
 
+    // ********************
+    // TIMELINE EVENTS
+    // ********************
+
+    // on time change (wether via player or ticker)
+    const onTimeChanged = (event, timeline, stage, moment, timer, currRepr) => {
+        disableControls(stage)
+        setKeyframe(null)
+        timeline.deselectAll()
+        //console.log(event.val + 'ms source:' + event.source);
+        timer.value = event.val
+        // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
+        setFrameActions(moment.value, stage, timer.value, currRepr.value)
+    }
+
+    // click on a frame of the timeline
+    const onSelected = (obj, timeline, stage, moment, timer) => {
+        // resetting remove representation
+        removeRepresentation.status = false
+        removeRepresentation.name = null
+        
+        if(obj.selected.length === 0) {
+            console.log('No keyframe selected!')
+        } else if (obj.selected.length === 1) {
+            console.log(`Selecting ${obj.selected[0].id}`)
+            timer.value = obj.selected[0].val
+            // this function is called more than once ???? O_o'
+            timeline.setTime(timer.value)
+            enableControls(stage)
+            // AIXÒ DEIXA DE FUNCIONAR EN ALGUN MOMENT!!!!!!!
+            setKeyframe(moment.value.frame)
+            //console.log(timeline.getSelectedKeyframes())
+            // change current representation
+            var rep = getRepresentationByName(moment.value.representation)
+            setCurrentRepresentation(rep, moment.value.representation)
+            // if KF selected, proceed to activate "saving structure status"
+        } else {
+            console.log('Selecting more than one KF!!!')
+            if(obj.selected.length === 2) {
+                //console.log(`Selecting ${obj.selected[0].id} and ${obj.selected[1].id}`)
+                //console.log(obj.selected[0].id.match(globals.timeline.kf_regex)[1])
+                // check if both are part of the same representation
+                var r = obj.selected[0].id.match(globals.timeline.kf_regex)[1]
+                if(obj.selected[0].id.includes(r) && obj.selected[1].id.includes(r)) {
+                    //console.log('Both KFs are part of the same representation')
+                    removeRepresentation.status = true
+                    removeRepresentation.name = r
+                }
+            }
+        }
+    }
+
+    // drag either group or keyframe
+    const onDrag = (obj, stage, moment, timer, currKF, currRepr) => {
+        if(!obj.target.group) {
+            console.log(`dragging keyframe ${currKF.value}`)
+            // change current keyframe 
+            setKeyframeValue(currKF.value, obj.val)
+            // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
+            setFrameActions(moment.value, stage, timer.value, currRepr.value)
+        } else {
+            console.log(`dragging group ${obj.target.group.group}`)
+            // change both keyframes
+            setKeyframeValue(obj.target.keyframes[0].id, obj.target.keyframes[0].val)
+            setKeyframeValue(obj.target.keyframes[1].id, obj.target.keyframes[1].val)
+            // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
+            setFrameActions(moment.value, stage, timer.value, currRepr.value)
+        }
+    }
+
+    // create rows (outline block)
+    const createRows = (options, outlineContainer, headerElement, cmodel) => {
+        headerElement.style.maxHeight = headerElement.style.minHeight = options.headerHeight + 'px';
+        cmodel.value.rows.forEach(function (row, index) {
+            var div = document.createElement('div');
+            div.classList.add('tml-outline-node');
+            div.style.maxHeight = div.style.minHeight = (row.height || options.rowsStyle.height) + 'px';
+            div.style.marginBottom = options.rowsStyle.marginBottom + 'px';
+            div.innerText = row.id ;
+            outlineContainer.appendChild(div);
+        });
+    }
+
     return { 
+        removeRepresentation,
         checkTimer,
-        setFrameActions
+        setFrameActions,
+        onTimeChanged,
+        onSelected,
+        onDrag,
+        createRows
     }
 
 }

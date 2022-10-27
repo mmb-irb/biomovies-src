@@ -38,6 +38,8 @@ module.exports.openMainWindow = () => {
     const win = new BrowserWindow({
         width: settings.main_window.width,
         height: settings.main_window.height,
+        minWidth: settings.main_window.width,
+        minHeight: settings.main_window.height,
         //icon: __dirname + "assets/icon.png",
         webPreferences: {
           

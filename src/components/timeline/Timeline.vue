@@ -5,6 +5,10 @@
       <div id="timer">{{ toolbarTimer }}</div>
 
       <ButtonNew />
+      <Button icon="fa-solid fa-trash-can" :disabled="!remRepr.status" class="p-button-rounded p-button-text toolbar-button" @click="deleteRepresentation" />
+
+      <i class="toolbar-separator"></i>
+
       <Button icon="fa-solid fa-rotate-right" class="p-button-rounded p-button-text toolbar-button" @click="resetTimeline" />
       <Button :icon="panning ? 'fa-solid fa-hand-back-fist' : 'fa-solid fa-hand'" class="p-button-rounded p-button-text toolbar-button" @click="panTimeline" />
 
@@ -15,6 +19,10 @@
       <Button :icon="playing ? 'fa-solid fa-pause' : 'fa-solid fa-play'" class="p-button-rounded p-button-text toolbar-button" @click="playTimeline" />
       <Button icon="fa-solid fa-forward-step" class="p-button-rounded p-button-text toolbar-button" @click="stepTimeline(1)" />
       <Button icon="fa-solid fa-forward-fast" class="p-button-rounded p-button-text toolbar-button" />
+
+      <div id="frame-btn">
+        <SelectButton v-model="frameRate" :options="frameOptions"  optionLabel="name" @change="changeFrameRate" />
+      </div>
 
     </div>
     <div id="tml-content">
@@ -30,14 +38,14 @@
 </template>
 
 <script>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, reactive } from 'vue'
 import globals from '@/globals'
 //import { Timeline } from 'animation-timeline-js'
 import commonUtils from '@/modules/utils/common'
 import useTimeline from '@/modules/timeline/useTimeline'
 import useStage from '@/modules/ngl/useStage'
 import useFlags from '@/modules/common/useFlags'
-import mouseControls from '@/modules/ngl/mouseControls'
+//import mouseControls from '@/modules/ngl/mouseControls'
 //import animationControls from '@/modules/ngl/animationControls'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
@@ -49,27 +57,31 @@ export default {
   setup() {
 
     const { convertMsToMinutesSecondsMs } = commonUtils()
-    const { getRowKeyframes, /*getKeyframeOrientation, getFrameOrientation,*/ setKeyframeValue } = structureStorage()
-    const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty } = structureSettings()
-    const { checkTimer, setFrameActions } = useTimeline()
-    const { enableControls, disableControls } = mouseControls()
+    const { storedRepresentations, getRowKeyframes, mapFrames/*getKeyframeOrientation, getFrameOrientation, setKeyframeValue*/ } = structureStorage()
+    const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty } = structureSettings()
+    const { removeRepresentation, checkTimer, /*setFrameActions,*/ onTimeChanged, onSelected, onDrag, createRows } = useTimeline()
+    //const { enableControls, disableControls } = mouseControls()
     //const { setStageOrientation } = animationControls()
     const { getStage } = useStage()
     const { setFlagStatus } = useFlags()
-    const { currentRepresentationName, getRepresentationByName, setCurrentRepresentation } = useRepresentations()
+    const { currentRepresentationName/*, getRepresentationByName, setCurrentRepresentation*/ } = useRepresentations()
     //const { setComponentVisibility } = useComponents()
 
     const stage = getStage()
 
     const currRepr = computed(() => currentRepresentationName.value)
     const currKF = computed(() => getKeyframe())
+    const remRepr = computed(() => removeRepresentation)
 
     const settingsTml = globals.timeline
     const settingsRepr = globals.representations
 
+    const frameOptions = globals.frameOptions
+
     let timer = ref(0)
     let playing = ref(false)
     let panning = ref(false)
+    let frameRate = ref(globals.frameOptions.filter(item => item.value === getProperty('timelineStep'))[0])
 
     // timeline model
     //const model = settingsTml.model
@@ -80,6 +92,8 @@ export default {
     
     // custom options
     const customOptions = settingsTml.options
+    const snapStep = computed(() => getProperty('timelineStep'))
+    customOptions.snapStep = getProperty('timelineStep')
 
     //let timeline
     //const timeline = timeline
@@ -93,9 +107,7 @@ export default {
 
       //console.log(model.value)
 
-      // create timeline
-      //timeline = new Timeline(customOptions, cmodel.value);
-      //timeline = new Timeline()
+      // init timeline with options and models
       timeline.initialize(customOptions)
       timeline.setModel(cmodel.value);
 
@@ -110,14 +122,7 @@ export default {
 
       // TIMELINE EVENTS
       // on time change (wether via player or ticker)
-      /*************************************** */
-      /*************************************** */
-      /*************************************** */
-      // TODO: TRY TO PUT ALL timeline FUNCTIONS IN useTimeline.js?????
-      /*************************************** */
-      /*************************************** */
-      /*************************************** */
-      timeline.onTimeChanged((event) => {
+      /*timeline.onTimeChanged((event) => {
         disableControls(stage)
         setKeyframe(null)
         timeline.deselectAll()
@@ -125,7 +130,8 @@ export default {
         timer.value = event.val
         // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
         setFrameActions(moment.value, stage, timer.value, currRepr.value)
-      });
+      });*/
+      timeline.onTimeChanged((event) => onTimeChanged(event, timeline, stage, moment, timer, currRepr));
 
       // custom when opening existing project????
       timeline.setTime(0)
@@ -134,7 +140,7 @@ export default {
       setKeyframe(firstKFSelected)
 
       // click on a frame of the timeline
-      timeline.onSelected((obj) => { 
+      /*timeline.onSelected((obj) => { 
         if(obj.selected.length === 0) {
           console.log('No keyframe selected!')
         } else if (obj.selected.length === 1) {
@@ -153,9 +159,10 @@ export default {
         } else {
           console.log('Selecting more than one KF!!!')
         }
-      });
+      });*/
+      timeline.onSelected((obj) => onSelected(obj, timeline, stage, moment, timer))
 
-      timeline.onDrag(function (obj) {
+      /*timeline.onDrag(function (obj) {
         if(!obj.target.group) {
           console.log(`dragging keyframe ${currKF.value}`)
           // change current keyframe 
@@ -170,7 +177,8 @@ export default {
           // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
           setFrameActions(moment.value, stage, timer.value, currRepr.value)
         }
-      });
+      });*/
+      timeline.onDrag((obj) => onDrag(obj, stage, moment, timer, currKF, currRepr))
 
       // NOT WORKING (ALWAYS SELECTION BY DEFAULT)
       timeline.setInteractionMode(null);
@@ -179,7 +187,7 @@ export default {
       init_zoom = timeline.getZoom()
 
       // create rows (outline block)
-      const options = timeline.getOptions();
+      /*const options = timeline.getOptions();
       var outlineContainer = document.getElementById('tml-outline-container');
       var headerElement = document.getElementById('tml-outline-header');
       headerElement.style.maxHeight = headerElement.style.minHeight = options.headerHeight + 'px';
@@ -190,11 +198,20 @@ export default {
         div.style.marginBottom = options.rowsStyle.marginBottom + 'px';
         div.innerText = row.id ;
         outlineContainer.appendChild(div);
-      });
+      });*/
+      const options = timeline.getOptions();
+      const outlineContainer = document.getElementById('tml-outline-container');
+      const headerElement = document.getElementById('tml-outline-header');
+      createRows(options, outlineContainer, headerElement, cmodel)
 
       setFlagStatus('timelineLoaded', true)
 
     });
+
+    // remove representation (here??)
+    const deleteRepresentation = () => {
+      console.log(`removing representation ${remRepr.value.name}`)
+    }
 
     // TIMELINE MENU
     // reset timeline
@@ -229,7 +246,10 @@ export default {
         if(!playing.value) {
           playing.value = true
           interval = setInterval(function () {
-              timer.value += settingsTml.step
+              // *******************
+              //timer.value += settingsTml.step
+              // *******************
+              timer.value += snapStep.value
               timeline.setTime(timer.value)
 
               //toolbarTimer.value = convertMsToMinutesSecondsMs(timer)
@@ -241,7 +261,10 @@ export default {
                   }
               })*/
 
-          }, settingsTml.step)
+          //}, settingsTml.step)
+          // *******************
+          }, snapStep.value)
+          // *******************
         } else {
           playing.value = false
           clearInterval(interval)
@@ -256,7 +279,10 @@ export default {
           playing.value = false
           clearInterval(interval)
         }
-        timer.value += settingsTml.step*dir
+        // *******************
+        //timer.value += settingsTml.step*dir
+        timer.value += snapStep.value*dir
+        // *******************
         timeline.setTime(timer.value)
         // correct if timer < 0
         timer.value = (timer.value < 0) ? 0 : timer.value
@@ -279,12 +305,32 @@ export default {
       }
     }
 
+    const changeFrameRate = () => {
+      // set new frame rate
+      setProperty('timelineStep', frameRate.value.value)
+      // get total representations
+      const arr_reprs = storedRepresentations.map(item => item.id)
+      // for each representation, recalculate mappedFrames
+      arr_reprs.forEach(repr => {
+        var kfs = storedRepresentations.filter(item => item.id === repr)[0].keyframes
+        mapFrames([ { [kfs[0].val]: kfs[0].id }, { [kfs[1].val]: kfs[1].id }], repr)
+      });
+      // modify and set timeline options with new snapStep
+      customOptions.snapStep = frameRate.value.value
+      timeline.setOptions(customOptions)
+      // set time to 0 in order to avoid problems with the new step 
+      timeline.setTime(0)
+      // NOW I MUST RECALCULATE THE DIFFERENCE BETWEEN REPRESENTATIONS WITH THE NEW STEP!!!!!!
+    }
+
     return {
+      deleteRepresentation, remRepr,
       resetTimeline,
       panTimeline, panning,
       playTimeline, playing, toolbarTimer,
       stepTimeline,
-      fastTimeline
+      fastTimeline,
+      changeFrameRate, frameRate, frameOptions
     }
 
   }
@@ -366,4 +412,22 @@ export default {
     align-items: stretch;
     align-content: stretch;
   }
+
+  #frame-btn {
+    position: absolute;
+    right: .5rem;
+    top:.4rem
+  }
+
+  #frame-btn .p-selectbutton .p-button.p-highlight {
+    background: #a6c9ba;
+    border-color: #a6c9ba;
+    color: #ffffff;
+  }
+
+  #frame-btn .p-selectbutton .p-button {
+    font-size: 11px;
+    padding: .2rem .5rem;
+  }
+
 </style>

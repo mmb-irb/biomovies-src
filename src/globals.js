@@ -25,7 +25,7 @@ module.exports = {
       id: 'tml', 
       headerHeight: 45, 
       //tickColor: '#ff0000', 
-      snapStep: 100,
+      //snapStep: 100,
       rowsStyle: { 
         groupFillColor: '#a6c9ba',
         keyframesStyle: { 
@@ -58,5 +58,10 @@ module.exports = {
       { name: 'Surface', id: 'surface' },
       { name: 'Trace', id: 'trace' },
       { name: 'Tube', id: 'tube' },
-    ],
+  ],
+  frameOptions: [
+    { name: '10fps', value: 100 },
+    { name: '20fps', value: 50 },
+    { name: '25fps', value: 40 }
+  ]
 }

@@ -1,5 +1,5 @@
 const { Menu, shell, BrowserWindow, dialog, app } = require('electron')
-const { openFile, saveFile } = require('./fs-module')
+const { openSingleFile, openTrajectoryFiles, saveFile } = require('./fs-module')
 const { /*openControlsWindow, openTimelineWindow,*/ resizeWindow, openLowResVideo/*, openAbout*/ } = require('./modals-module')
 const shared = require('./shared-vars')
 const { name } = require('../package.json')
@@ -37,22 +37,41 @@ const template = [
         label: 'Project',
         submenu: [
             {
-                label: 'New project',
+                label: 'New Project',
                 accelerator: 'CommandOrControl+Shift+N',
                 click() {
                     console.log("create new project")
                     const win = BrowserWindow.getFocusedWindow()
-                    const path = openFile(win)
+                    const path = openSingleFile(win, ['pdb'])
                     if(path !== undefined) resizeWindow(win)
                     //openControlsWindow(win)
                     //openTimelineWindow(win)
                 }
             },
             {
+                label: 'New Project with Trajectory',
+                accelerator: 'CommandOrControl+Shift+T',
+                click() {
+                    console.log("create new project with trajectory")
+                    const win = BrowserWindow.getFocusedWindow()
+                    const path = openTrajectoryFiles(win, ['pdb', 'xtc', 'netcdf', 'dcd'])
+                    /* if not pdb + ONE trajectory, show warning!!!!
+                    dialog.showMessageBox({
+                            title: 'Warning',
+                            buttons: ['Ok'],
+                            type: 'warning',
+                            message: 'For creating a video you must open an existing project or create a new one.',
+                        });*/
+                    /*if(path !== undefined) {
+                        resizeWindow(win)
+                    }*/
+                }
+            },
+            {
                 type: 'separator'
             },
             {
-                label: 'Open project',
+                label: 'Open Project',
                 accelerator: 'CommandOrControl+Shift+O',
                 click() {
                     console.log("open existing project")
@@ -62,6 +81,7 @@ const template = [
             },
             {
                 label: 'Open Recent',
+                accelerator: 'CommandOrControl+Shift+R',
                 role: 'recentdocuments',
                 submenu: [
                   {
@@ -74,7 +94,7 @@ const template = [
                 type: 'separator'
             },
             {
-                label: 'Save project',
+                label: 'Save Project',
                 accelerator: 'CommandOrControl+S',
                 click() {
                     console.log("Save current project")
@@ -83,7 +103,7 @@ const template = [
                 }
             },
             {
-                label: 'Save project As',
+                label: 'Save Project As',
                 accelerator: 'CommandOrControl+Shift+S',
                 click() {
                     console.log("Save current project as")
@@ -95,7 +115,7 @@ const template = [
                 type: 'separator'
             },
             {
-                label: 'Close project',
+                label: 'Close Project',
                 accelerator: 'CommandOrControl+W',
                 click() {
                     if(shared.projectStarted) {
