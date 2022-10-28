@@ -1,53 +1,77 @@
 <template>
   <div class="home">     
     <div class="relative p-4 border-round font-bold" style="margin: .5vh .5vw; height: 99vh; width: 99vw;">
-        <div class="absolute top-0 left-0 bg-green-500 p-2 text-white font-bold border-round" style="width: 49.25vw; height: 49.25vh">
+        <div class="absolute top-0 left-0 text-white font-bold border-round" style="width: 49.25vw; height: 49.25vh">
             <div class="flex align-items-stretch flex-wrap card-container blue-container" style="min-height: 100%">
-              <div class="flex align-items-center px-4 bg-blue-500 font-bold text-white border-round" style="margin: .5vh .5vw; width: 99vw;">
-                Create new project
+              <div class="flex align-items-center font-bold text-white border-round " style="width: 100vw;">
+                <Button label="Create new project" icon="fa fa-circle-plus" class="p-button-lg superbutton text-3xl" @click="createProject(1)" />
               </div>
-              <div class="flex align-items-center px-4 bg-blue-500 font-bold text-white border-rouns" style="margin: .5vh .5vw; width: 99vw;">
-                Create new project with trajectory
+              <div class="flex align-items-center font-bold text-white border-rouns" style="width: 100vw;margin-top:.3rem;">
+                <Button label="Create new project with trajectory" icon="fa fa-circle-plus" class="p-button-lg superbutton text-3xl" @click="createProject(2)" />
               </div>
           </div>
         </div>
-        <div class="absolute top-0 right-0 bg-green-500 p-4 text-white font-bold border-round" style="width: 49.25vw; height: 49.25vh; text-align:left">
-            Recent
+        <div class="absolute top-0 right-0 green-block p-4 text-black-alpha-40 font-bold border-round" style="width: 49.25vw; height: 49.25vh; text-align:left">
+          <div class="grid">
+            <div class="col text-black-alpha-40 text-xl">Common shortcuts</div>
+          </div>
+          <div class="grid">
+              <div class="col" style="text-align:right">Create new project</div>
+              <div class="col" style="text-align:left"><span class="keyboard">⇧</span> <span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">N</span></div>
+          </div>
+          <div class="grid">
+              <div class="col" style="text-align:right">Create new project with trajectory</div>
+              <div class="col" style="text-align:left"><span class="keyboard">⇧</span> <span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">T</span></div>
+          </div>
+          <div class="grid">
+              <div class="col" style="text-align:right">Open project</div>
+              <div class="col" style="text-align:left"><span class="keyboard">⇧</span> <span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">O</span></div>
+          </div>
+          <div class="grid">
+              <div class="col" style="text-align:right">Open recent</div>
+              <div class="col" style="text-align:left"><span class="keyboard">⇧</span> <span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">R</span></div>
+          </div>
+          <div class="grid">
+              <div class="col" style="text-align:right">Documentation</div>
+              <div class="col" style="text-align:left"><span class="keyboard">⇧</span> <span class="keyboard">D</span></div>
+          </div>
+          <div class="grid">
+              <div class="col" style="text-align:right">Quit</div>
+              <div class="col" style="text-align:left"><span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">Q</span></div>
+          </div>
         </div>
-        <div class="absolute bottom-0 left-0 bg-green-500 p-4 text-white font-bold border-round" style="width: 49.25vw; height: 49.25vh; text-align:left">
-            TODO: pass isMac variable from background!<br>
-            Create new project (⇧ + ⌘ + N)<br>
-            Create new project with trajectory (⇧ + ⌘ + T)<br>
-            Open project (⇧ + ⌘ + O)<br>
-            Open recent (⇧ + ⌘ + R)<br>
-            Quit (⌘ + Q)<br>
+        <div class="absolute bottom-0 left-0 green-block p-4 text-white font-bold border-round" style="width: 49.25vw; height: 49.25vh; text-align:left">
+          <div class="grid">
+            <div class="col text-black-alpha-40 text-xl">Help</div>
+          </div>
+          <div class="grid">
+            <div class="col" ><a href="#" target="_blank">General documentation</a></div>
+          </div>
+          <div class="grid">
+            <div class="col" ><a href="#" target="_blank">Get started with {{ app_name }}</a></div>
+          </div>
+          <div class="grid">
+            <div class="col" ><a href="#" target="_blank">FAQs</a></div>
+          </div>
+          <div class="grid">
+            <div class="col" ><a href="#" target="_blank">Tutorials</a></div>
+          </div>
+          <div class="grid">
+            <div class="col" ><a href="#" target="_blank">License</a></div>
+          </div>
         </div>
-        <div class="absolute bottom-0 right-0 p-4 text-black-alpha-90 font-bold border-round" style="width: 49.25vw; height: 49.25vh">
-            <img alt="Main logo" src="@/assets/logo_opacity.png" id="main-logo" />
-        </div>
+        <div class="absolute bottom-0 right-0 corner-bg" style="width: 49.25vw; height: 49.25vh"></div>
     </div>
-      
-    
 
-    <!--<img alt="Main logo" v-if="!loadingProject" src="@/assets/logo_opacity.png" id="main-logo" />
-    <SpeedDial
-      v-if="!loadingProject"
-      :model="items"
-      :radius="80"
-      direction="up"
-      :transitionDelay="150"
-      type="semi-circle"
-      :tooltipOptions="{ position: 'top' }"
-    />
-    <ProgressSpinner v-if="loadingProject" style="width:50px;height:50px" strokeWidth="8" fill="var(--surface-ground)" animationDuration=".5s"/>-->
+    <!--<ProgressSpinner v-if="loadingProject" style="width:50px;height:50px" strokeWidth="8" fill="var(--surface-ground)" animationDuration=".5s"/>-->
   </div>
 </template>
 
 <script>
-import { inject, ref } from 'vue'
+import { inject, ref, onMounted } from 'vue'
 import structureSettings from '@/modules/structure/structureSettings'
 export default {
-  setup() {
+  setup () {
 
     const { setProperty } = structureSettings()
 
@@ -57,6 +81,13 @@ export default {
     const { ipcRenderer } = window.require("electron");
 
     let loadingProject = ref(false)
+
+    let ctrl_cmd = ref('')
+    onMounted(async () => {
+      // check platform
+      var isMac = await ipcRenderer.invoke('platform')
+      ctrl_cmd.value = isMac ? '⌘' : 'Ctrl'
+    })
 
     // get initial pdb 
     ipcRenderer.on("file-open", (event, /*file,*/ path) => {
@@ -71,41 +102,38 @@ export default {
       setProperty('currentFile', msg)
     });
 
-    const items = ref([
-      {
-        label: "Need help?",
-        icon: "fa-solid fa-circle-question",
-        command: () => {
-          // open help
-          // window.location.href = "https://vuejs.org/";
-        },
-      },
-      {
-        label: "Create new project",
-        icon: "fa-solid fa-folder-plus",
-        command: () => {
-          ipcRenderer.send("file-open");
-        },
-      },
-      {
-        label: "Open existing project",
-        icon: "fa-solid fa-folder-open",
-        command: () => {},
-      },
-    ]);
+    const createProject = (type) => {
+      if(type === 1) ipcRenderer.send("new-project")
+      else ipcRenderer.send("new-project-traj")
+    }
 
-    return { items, loadingProject };
+    return { 
+      app_name,
+      ctrl_cmd,
+      createProject
+    };
   },
 };
 </script>
 
 <style>
-#main-logo {
-  /*width: 40%;
-  max-width: 488px;
-  margin-top: 100px;*/
+.green-block {
+  background-color: #c2d8cc;
 }
-.block-home {
-  background:#ccc;
+.superbutton { width: 100%; height: 100%; }
+.superbutton span.p-button-icon { font-size: 80px!important; }
+.superbutton span.p-button-label { text-align: left; padding-left: 1rem; }
+.corner-bg { 
+  background-image: url('../assets/logo_opacity.png');
+  background-size: 50%;
+  background-repeat: no-repeat;
+  background-position: center center; 
+  opacity: 0.75;
+}
+.keyboard {
+  background:rgb(135, 135, 135);
+  color: #fff;
+  padding:0 .2rem;
+  border-radius: 3px;
 }
 </style>

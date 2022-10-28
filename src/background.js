@@ -9,7 +9,7 @@ const path = require('path')
 //const settings = require('../main-process/settings')
 const menu = require('../main-process/menu')
 const { getVideoSources } = require('../main-process/render')
-const { openFile, openFileContent, openTrajectoryContent, saveFile, saveImage, saveVideo } = require('../main-process/fs-module')
+const { openSingleFile, openTrajectoryFiles, openFileContent, openTrajectoryContent, saveFile, saveImage, saveVideo } = require('../main-process/fs-module')
 const { openMainWindow, /*openControlsWindow, openTimelineWindow*/ resizeWindow } = require('../main-process/modals-module')
 const { loadRoute } = require('../main-process/routing')
 const { name, version, contributors, copyright, versionName, website } = require('../package.json')
@@ -73,15 +73,21 @@ app.on('ready', async () => {
   }
   createWindow()
 
-  // open new pdb
-  ipcMain.on('file-open', (event, message) => {
-    console.log("opening file")
-    //const win = BrowserWindow.getFocusedWindow()
-    //const primaryWin = BrowserWindow.getFocusedWindow().id
-    const path = openFile(win)
+  // open new pdb from home button
+  ipcMain.on('new-project', (event, message) => {
+    console.log("create new project")
+    const win = BrowserWindow.getFocusedWindow()
+    const path = openSingleFile(win, ['pdb'])
     if(path !== undefined) resizeWindow(win)
-    //openControlsWindow(win)
-    //openTimelineWindow(win)
+  })
+
+  // open new pdb + traj from home button
+  ipcMain.on('new-project-traj', (event, message) => {
+    console.log("create new project with trajectory")
+    const win = BrowserWindow.getFocusedWindow()
+    const path = openTrajectoryFiles(win, ['pdb', 'xtc', 'netcdf', 'dcd'])
+    // TO DO!!!
+    //if(path !== undefined) resizeWindow(win)
   })
 
   // get pdb content
@@ -138,6 +144,18 @@ app.on('ready', async () => {
 
   })
 
+  // check platform and send to front end
+  ipcMain.handle('platform', (event) => {
+    const isMac = process.platform === 'darwin'
+    return isMac
+  })
+
+  // opens all the frontend links with target="_blank" in a browser
+  win.webContents.on('new-window', function(e, url) {
+    e.preventDefault();
+    require('electron').shell.openExternal(url);
+  });
+  
 })
 
 app.setAboutPanelOptions({

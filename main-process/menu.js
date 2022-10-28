@@ -124,7 +124,7 @@ const template = [
                         win.webContents.send('editor-channel', 'file-save')*/
                     }
                 }
-            }   
+            }
         ]
     },
     {
@@ -195,6 +195,7 @@ const template = [
         submenu: [
             {
                 label: 'Documentation',
+                accelerator: 'Shift+D',
                 click() {
                     // link to read the docs
                     shell.openExternal('https://www.electronjs.org/docs/latest/api/menu#class-menu')
