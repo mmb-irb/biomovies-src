@@ -38,7 +38,7 @@ export default {
 </script>
 
 <style>
-    #tools { position: absolute; z-index: 3; left: 1%; top: 1%;  width:40px; z-index:20; }
+    #tools { position: absolute; left: 1%; top: 1%;  width:40px; z-index:20; }
     #tools .p-button.p-button-icon-only { width:auto; width:2.2rem; height:2rem; margin-top:.2rem; }
     @media (max-width: 600px) {
         #tools { left: 0; bottom: 2%; top:auto; width:100%; }

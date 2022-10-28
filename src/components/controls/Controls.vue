@@ -37,8 +37,11 @@ export default {
 
     const { getStage } = useStage()
     const { currentRepresentation } = useRepresentations()
-    const { getKeyframe } = structureSettings()
+    const { getKeyframe, setLoading } = structureSettings()
 
+    // trick to give time to show the progress spinner
+    setTimeout(() => setLoading(false), 1000)
+    
     // **********
     let modelRepr = ref({ name: 'None', id: 'none' })
     // *******

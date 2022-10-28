@@ -50,26 +50,26 @@ export default function useComponents() {
                 // **************************************
                 // **************************************
                 // TRAJECTORY
-                /*await (async () => {
+               /* await (async () => {
                     // send / on in one instruction
                     //var hardcoded_path = 'ligSAS.traj.dcd'
-                    //var hardcoded_path = 'md.imaged.rot.xtc'
+                    var hardcoded_path = 'md.imaged.rot.xtc'
                     //var hardcoded_path = 'TRA000005_traj.trr'
-                    var hardcoded_path = 'TRA000005_traj.netcdf'
+                    //var hardcoded_path = 'TRA000005_traj.netcdf'
                     const content = await ipcRenderer.invoke('traj-content', hardcoded_path)
                     //console.log(content.length)
                     blob_trj = new Blob([content], { type: "application/octet-stream" })
                     //console.log(blob_trj)                    
                 })();
 
-                var framesPromise = NGL.autoLoad( blob_trj, { ext: "nctraj" })
+                var framesPromise = NGL.autoLoad( blob_trj, { ext: "xtc" })
                     .then( function( frames ){
                         var traj = component.addTrajectory( frames ).trajectory;
                         var totalFrames = traj.frames.length;
                         console.log(traj)
                         traj.player.play();
-                    })
-                */
+                    })*/
+                
                 // see BCE for the rest of the trajectories code
                 // **************************************
                 // **************************************

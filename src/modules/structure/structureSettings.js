@@ -1,6 +1,8 @@
-import { reactive } from 'vue'
+import { reactive, ref } from 'vue'
 import { Timeline } from 'animation-timeline-js'
 import globals from '@/globals'
+
+const loading = ref(false)
 
 const settings = reactive({
     currentKeyframe: null,
@@ -16,6 +18,11 @@ const timeline = reactive(new Timeline())
 
 // navigation for settings module
 export default function structureSettings() {
+
+    const setLoading = (val) => {
+        loading.value = val
+        console.log(loading.value)
+    }
 
     const setKeyframe = (kf) => {
         settings.currentKeyframe = kf
@@ -42,9 +49,11 @@ export default function structureSettings() {
     }
 
     return {
+        loading,
         settings,
         timeline,
         timelineModel,
+        setLoading,
         setKeyframe,
         getFirstKeyframe,
         getKeyframe,

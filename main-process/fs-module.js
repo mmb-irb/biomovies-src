@@ -46,9 +46,15 @@ module.exports.openSingleFile = (win, extensions) => {
         win.webContents.send('file-path', path.basename(paths[0]))
 
         shared.projectStarted = true
+
+        return paths
+    } else {
+
+        return undefined
+        
     }
 
-    return paths
+    
 }
 
 module.exports.openTrajectoryFiles = (win, extensions) => {

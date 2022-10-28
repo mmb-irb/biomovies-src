@@ -1,6 +1,7 @@
 <template>
-  <div class="home">     
-    <div class="relative p-4 border-round font-bold" style="margin: .5vh .5vw; height: 99vh; width: 99vw;">
+  <div class="home">
+    <LoaderProject v-if="loadingProject" />
+    <div v-else class="relative p-4 border-round font-bold" style="margin: .5vh .5vw; height: 99vh; width: 99vw;">
         <div class="absolute top-0 left-0 text-white font-bold border-round" style="width: 49.25vw; height: 49.25vh">
             <div class="flex align-items-stretch flex-wrap card-container blue-container" style="min-height: 100%">
               <div class="flex align-items-center font-bold text-white border-round " style="width: 100vw;">
@@ -62,25 +63,25 @@
         </div>
         <div class="absolute bottom-0 right-0 corner-bg" style="width: 49.25vw; height: 49.25vh"></div>
     </div>
-
-    <!--<ProgressSpinner v-if="loadingProject" style="width:50px;height:50px" strokeWidth="8" fill="var(--surface-ground)" animationDuration=".5s"/>-->
   </div>
 </template>
 
 <script>
-import { inject, ref, onMounted } from 'vue'
+import { inject, ref, computed, onMounted } from 'vue'
 import structureSettings from '@/modules/structure/structureSettings'
+import LoaderProject from '@/components/common/LoaderProject'
 export default {
+  components: { LoaderProject },
   setup () {
 
-    const { setProperty } = structureSettings()
+    const { setProperty, loading, setLoading } = structureSettings()
 
     const $router = inject('$router')
     const app_name = inject('$app_name')
 
     const { ipcRenderer } = window.require("electron");
 
-    let loadingProject = ref(false)
+    const loadingProject = computed(() => loading.value)
 
     let ctrl_cmd = ref('')
     onMounted(async () => {
@@ -92,7 +93,7 @@ export default {
     // get initial pdb 
     ipcRenderer.on("file-open", (event, /*file,*/ path) => {
       // passing only path
-      loadingProject.value = true
+      setLoading(true)
       $router.push({ name: 'Main', params: { /*file: file,*/ path: path } }) 
     });
 
@@ -108,6 +109,7 @@ export default {
     }
 
     return { 
+      loadingProject,
       app_name,
       ctrl_cmd,
       createProject
