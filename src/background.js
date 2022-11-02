@@ -123,12 +123,12 @@ app.on('ready', async () => {
   })
 
   // start recording low-res video
-  ipcMain.on('start-record-low', async(event) => {
+  ipcMain.on('start-record-low', async(event, compress) => {
       
       const id = await getVideoSources()
 
       //const win = BrowserWindow.getFocusedWindow()
-      win.webContents.send('start-record-low', id);
+      win.webContents.send('start-record-low', id, compress);
 
       console.log(id)
 

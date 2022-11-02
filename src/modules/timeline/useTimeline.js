@@ -87,8 +87,13 @@ export default function useTimeline() {
         } else if (obj.selected.length === 1) {
             console.log(`Selecting ${obj.selected[0].id}`)
             timer.value = obj.selected[0].val
+            // ******************************
+            // TO CHECK THAT!!!!! IT'S CALLED TWO TIMES!!!!!
             // this function is called more than once ???? O_o'
+            // I don't like to put the cursor on the selected, KF; but at this moment, if I don't do that,
+            // it doesn't work
             timeline.setTime(timer.value)
+            // ******************************
             enableControls(stage)
             // AIXÒ DEIXA DE FUNCIONAR EN ALGUN MOMENT!!!!!!!
             setKeyframe(moment.value.frame)

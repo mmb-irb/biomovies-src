@@ -21,7 +21,6 @@ export default function structureSettings() {
 
     const setLoading = (val) => {
         loading.value = val
-        console.log(loading.value)
     }
 
     const setKeyframe = (kf) => {

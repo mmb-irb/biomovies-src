@@ -50,7 +50,7 @@ export default function useComponents() {
                 // **************************************
                 // **************************************
                 // TRAJECTORY
-               /* await (async () => {
+               /*await (async () => {
                     // send / on in one instruction
                     //var hardcoded_path = 'ligSAS.traj.dcd'
                     var hardcoded_path = 'md.imaged.rot.xtc'

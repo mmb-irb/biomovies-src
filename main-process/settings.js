@@ -21,12 +21,12 @@ module.exports = {
     },
     lowres_window: {
         width: 300,
-        height: 150,
+        height: 200,
         x: 900,
         y: 0
     },
-    about_window: {
+    /*about_window: {
         width: 300,
         height: 200
-    }
+    }*/
 }

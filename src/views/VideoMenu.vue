@@ -6,6 +6,10 @@
     @click="handleClick"
   />
   <div class="mt-3" id="record-clock">00:00:00</div>
+  <div class="mt-3" id="">
+    <Checkbox inputId="compress" v-model="compress" :binary="true" :disabled="recording" />
+    <label for="compress">Compress video</label>
+  </div>
 </template>
 
 <script>
@@ -15,6 +19,7 @@ export default {
   setup(props) {
 
     const recording = ref(false);
+    const compress = ref(false)
 
     const { ipcRenderer } = window.require("electron");
 
@@ -31,7 +36,7 @@ export default {
 
           console.log("start recording video!!");
 
-          ipcRenderer.send("start-record-low");
+          ipcRenderer.send("start-record-low", compress.value);
 
           timerInterval = setInterval(() => {
             timer++;
@@ -69,11 +74,12 @@ export default {
       }
     };
 
-    return { recording, handleClick };
+    return { recording, compress, handleClick };
   },
 };
 </script>
 
 <style>
   #record-clock { font-family: Roboto Mono; font-size: 20px; color:#555; }
+  label[for=compress] { color:#555; margin-left: .5rem; font-size:16px; }
 </style>

@@ -121,6 +121,7 @@ export default {
 <style>
 .green-block {
   background-color: #c2d8cc;
+  user-select: none;
 }
 .superbutton { width: 100%; height: 100%; }
 .superbutton span.p-button-icon { font-size: 80px!important; }

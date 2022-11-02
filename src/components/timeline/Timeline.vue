@@ -373,7 +373,7 @@ export default {
     background-color: #373837;
   }
 
-  #timer { width:13%; min-width: 150px; color:#fff; font-family: monospace; font-size:20px; padding-top: .4rem; margin-right: .5rem; /*padding-right: 5.8rem;*/ }
+  #timer { width:13%; min-width: 150px; color:#fff; font-family: monospace; font-size:20px; padding-top: .4rem; margin-right: .5rem; user-select: none; }
 
   .toolbar-button { color:#fff!important; }
   .toolbar-button:hover { color:#6b9080!important; background: transparent; }
