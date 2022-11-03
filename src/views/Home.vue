@@ -136,7 +136,7 @@ export default {
 .keyboard {
   background:rgb(135, 135, 135);
   color: #fff;
-  padding:0 .2rem;
+  padding:.1rem .2rem 0 .2rem;
   border-radius: 3px;
 }
 </style>

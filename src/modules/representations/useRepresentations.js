@@ -14,7 +14,7 @@ export default function useRepresentations() {
     const { getStage } = useStage()
     const { currentComponentName } = useComponents()
     const { representationNames, storeNewRepresentation, getRowKeyframes } = structureStorage()
-    const { settings, timeline, timelineModel, setKeyframe, getProperty } = structureSettings()
+    const { settings, timeline, timelineModel, setKeyframe, getProperty, addNewRepresentation } = structureSettings()
     const { enableControls } = mouseControls()
 
     const stage = getStage()
@@ -77,6 +77,9 @@ export default function useRepresentations() {
 
         // set current representation
         setCurrentRepresentation(newRepr, new_repr_name)
+
+        // create new representation in settings
+        addNewRepresentation(new_repr_name)
 
         /*
         * recalculate ALL when moving representations :______)

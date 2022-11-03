@@ -168,7 +168,27 @@ const template = [
                         });
                     }
                 }
-            },       
+            },
+            {
+                label: 'Create GIF',
+                accelerator: 'Shift+G',
+                click() {
+                    if(shared.projectStarted) {
+                        // ONLY IF PROJECT STARTED
+                        /*const win = BrowserWindow.getFocusedWindow()
+                        openLowResVideo(win)*/
+                        console.log("GIF")
+                    } else {
+                        console.log("warning, no project started")
+                        dialog.showMessageBox({
+                            title: 'Warning',
+                            buttons: ['Ok'],
+                            type: 'warning',
+                            message: 'For creating a GIF you must open an existing project or create a new one.',
+                        });
+                    }
+                }
+            }     
         ]
     },
     {

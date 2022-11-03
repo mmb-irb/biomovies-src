@@ -1,11 +1,14 @@
 import { reactive } from 'vue'
 //import { Stage, Selection, DatasourceRegistry, MdsrvDatasource, /*setListingDatasource,*/ setTrajectoryDatasource, TrajectoryPlayer } from 'ngl'
 import * as NGL from 'ngl'
+import structureSettings from '@/modules/structure/structureSettings'
 
 let stage = reactive({})
 let selection = reactive({})
 
 export default function useStage() {
+
+    const { getProperty } = structureSettings()
 
     const createStage = function (layer) {
 
@@ -22,7 +25,7 @@ export default function useStage() {
         /*NGL.setListingDatasource(mdsrvDatasource)
         NGL.setTrajectoryDatasource(mdsrvDatasource)*/
 
-        stage = new NGL.Stage(layer, { tooltip:false/*, cameraType: 'perspective'*/ })
+        stage = new NGL.Stage(layer, { /*tooltip: getProperty('stageTooltips') , cameraType: getProperty('cameraType')*/ })
         //console.log('stage created')
         return stage 
     }

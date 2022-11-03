@@ -1,59 +1,64 @@
 <template>
   <div id="controls">
-    <div v-if="isKeyFrame" class="grid">
-        <div class="col-12 mt-3">
-          <p>{{ repr_name }}</p>
-        </div>
-        <div class="col-12">
-          <Dropdown 
-            v-model="modelRepr" 
-            :options="reprList" 
-            optionLabel="name"
-            @change="selectRepresentation"
-          />
-        </div>
-    </div>
-    <div class="grid">
-        <div class="col-12 pt-5" style="height:800px;">
-          Super fake content
+    <div v-if="isKeyFrame">
+        <DynamicRepresentation
+        v-for="(item, index) in representationsList"
+        :key="index"
+        :item="item"
+        :parentName="currentRepresentationName"
+        />
+
+        <div class="controls-repr">
+          <Button icon="fa-solid fa-plus" class="p-button-rounded" @click="createNewRepresentation" />
         </div>
     </div>
+    <div class="mt-3" v-else>Please, select a keyframe in the timeline to edit representations</div>
   </div>
 </template>
 
 <script>
 import { computed, ref, onMounted } from 'vue'
 import globals from '@/globals'
-import useStage from "@/modules/ngl/useStage"
+//import useStage from "@/modules/ngl/useStage"
 import useRepresentations from '@/modules/representations/useRepresentations'
 import structureSettings from '@/modules/structure/structureSettings'
+import DynamicRepresentation from '@/components/controls/DynamicRepresentation'
 export default {
+  components: { DynamicRepresentation },
   setup() {
 
     // TODO: CREATE NEW REPRESENTATION AT NGL LEVEL. THAT MEANS THAT IF currentRepresentation == repr_1.1 & currentRepresentationName == repr_1
     // THE NEW ONE MUST BE repr_1.2
 
-    // TODO: DISABLE CREATE NEW REPRESENTATIONS WHEN NO KF SELECTED
-
-    const { getStage } = useStage()
-    const { currentRepresentation } = useRepresentations()
-    const { getKeyframe, setLoading } = structureSettings()
+    //const { getStage } = useStage()
+    const { /*currentRepresentation,*/ currentRepresentationName } = useRepresentations()
+    const { representations, getKeyframe, setLoading, updateRepresentationProp } = structureSettings()
 
     // trick to give time to show the progress spinner
     setTimeout(() => setLoading(false), 1000)
     
     // **********
-    let modelRepr = ref({ name: 'None', id: 'none' })
+    //let modelRepr = ref({ name: 'None', id: 'none' })
     // *******
-    const reprList = globals.representation
+    //const reprList = globals.representation
 
-    const currRepr = computed(() => currentRepresentation.value)
-    const repr_name = computed(() => currRepr.value.name)
-    const stage = getStage()
+    // provisional trick 
+    /*let count = 1
+    let representations = ref([
+      { name: `repr${count}` }
+    ]);
+    count ++*/
+    //const count = computed(() => representations.filter(item => item.id === currentRepresentationName.value)[0].list)
+    const representationsList = computed(() => representations.filter(item => item.id === currentRepresentationName.value)[0].list)
+
+    //const currRepr = computed(() => currentRepresentation.value)
+    //console.log(currRepr)
+    //const repr_name = computed(() => currRepr.value.name)
+    //const stage = getStage()
     const isKeyFrame = computed(() => getKeyframe() !== null)
     //console.log(getKeyframe())
 
-    const selectRepresentation = (e) => {
+    /*const selectRepresentation = (e) => {
       // THAT WON'T WORK WITH MORE REPRESENTATION GROUPS!!!
       var viewer = stage.compList[0]
       var cr = stage.getRepresentationsByName(currRepr.value.name).list[0]
@@ -64,6 +69,18 @@ export default {
 
       // CADA COP QUE CANVIEM DE REPRESENTACIÓ HAURÍEM D'ACTUALITZAR storedRepresentations A structureStorage
 
+    }*/
+
+    const createNewRepresentation = () => {
+      var c = representations.filter(item => item.id === currentRepresentationName.value)[0].count
+      c ++
+      console.log(`create new representation ${currentRepresentationName.value}.${c}`)
+      representations.filter(item => item.id === currentRepresentationName.value)[0].list
+        .push({ 
+          name: `${currentRepresentationName.value}.${c}`,
+          properties: globals.representations.initSettings
+        })
+      updateRepresentationProp(currentRepresentationName.value, 'count', c)
     }
 
     onMounted(async () => {
@@ -74,11 +91,13 @@ export default {
     });
 
     return {
+      //representations, 
+      representationsList,
       isKeyFrame,
-      modelRepr, reprList,
-      selectRepresentation,
-
-      repr_name
+      //modelRepr, reprList,
+      //selectRepresentation,
+      createNewRepresentation,
+      currentRepresentationName
     }
 
   }
@@ -96,4 +115,9 @@ export default {
     z-index:1;
     overflow-y: auto!important;
   }
+  .controls-repr { 
+    padding: 1rem;
+    display: flex;
+    justify-content: flex-end;
+  }  
 </style>

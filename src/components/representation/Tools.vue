@@ -4,8 +4,11 @@
         <Center />
         <Background />
         <Measurements />
+        <!-- TO REMOVE???? NO STAGE SELECTION
         <NavigationMode />
+        -->
         <Camera />
+        <Tooltips />
         </div>
     </div>
 </template>
@@ -17,8 +20,9 @@ import Background from '@/components/representation/tools/Background'
 import Measurements from '@/components/representation/tools/Measurements'
 import NavigationMode from '@/components/representation/tools/NavigationMode'
 import Camera from '@/components/representation/tools/Camera'
+import Tooltips from '@/components/representation/tools/Tooltips'
 export default {
-    components: { Center, Background, Measurements, NavigationMode, Camera },
+    components: { Center, Background, Measurements, NavigationMode, Camera, Tooltips },
     setup() {
 
         const { ipcRenderer } = window.require("electron");

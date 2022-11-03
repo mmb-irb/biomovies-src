@@ -7,10 +7,24 @@ const loading = ref(false)
 const settings = reactive({
     currentKeyframe: null,
     bgColor: 'f1f1f1',
+    stageTooltips: false,
     cameraType: 'perspective',
     currentFile: null,
     timelineStep: globals.timeline.step
 })
+
+let representations = reactive([
+    {
+        id: globals.representations.first_name,
+        list: [
+            { 
+                name: `${globals.representations.first_name}.1`,
+                properties: globals.representations.initSettings
+            }
+        ],
+        count: 1
+    }
+])
 
 const timelineModel = reactive(globals.timeline.model)
 
@@ -47,9 +61,46 @@ export default function structureSettings() {
         return settings[prop]
     }
 
+    const removeRepresentationFromList = (parent, child) => {
+        var list = representations.filter(item => item.id === parent)[0].list.filter(item => item.name !== child)
+        representations.filter(item => item.id === parent)[0].list = list
+    }
+
+    const addNewRepresentation = (name) => {
+        representations.push({
+            id: name,
+            list: [
+                { 
+                    name: `${name}.1`,
+                    properties: globals.representations.initSettings
+                }
+            ],
+            count: 1
+        })
+    }
+
+    const updateRepresentationProp = (parent, prop, value) => {
+        representations.filter(item => item.id === parent)[0][prop] = value
+    }
+
+    // TO IMPLEMENT
+    const updateRepresentationListName = (parent, child, value) => {
+        representations.filter(item => item.id === parent)[0].list
+            .filter(item => item.name === child)[0].name = value
+    }
+
+    // THIS PART IS NOT WORKING: IT'S SAVING IN ALL REPRESENTATIONS
+    const updateRepresentationListProp = (parent, child, prop, value) => {
+        representations.filter(item => item.id === parent)[0].list
+            .filter(item => item.name === child)[0].properties[prop] = value
+
+        console.log(representations)
+    }
+
     return {
         loading,
         settings,
+        representations,
         timeline,
         timelineModel,
         setLoading,
@@ -57,7 +108,12 @@ export default function structureSettings() {
         getFirstKeyframe,
         getKeyframe,
         setProperty,
-        getProperty
+        getProperty,
+        removeRepresentationFromList,
+        addNewRepresentation,
+        updateRepresentationProp,
+        updateRepresentationListName,
+        updateRepresentationListProp
     }
 
 }
