@@ -77,10 +77,24 @@ export default {
       console.log(`create new representation ${currentRepresentationName.value}.${c}`)
       representations.filter(item => item.id === currentRepresentationName.value)[0].list
         .push({ 
+          id: `${currentRepresentationName.value}.${c}`,
           name: `${currentRepresentationName.value}.${c}`,
-          properties: globals.representations.initSettings
+          show: true,
+          visible: true,
+          properties: {
+            selection: globals.representations.initSettings.selection,
+            selectionText: '',
+            style: globals.representations.initSettings.style,
+            colorScheme: globals.representations.initSettings.colorScheme,
+            color: globals.representations.initSettings.color,
+            opacity: globals.representations.initSettings.opacity
+          }
         })
       updateRepresentationProp(currentRepresentationName.value, 'count', c)
+
+      /**************** */
+      console.log(representations)
+      /**************** */
     }
 
     onMounted(async () => {

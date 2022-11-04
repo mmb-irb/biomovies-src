@@ -43,7 +43,7 @@ const template = [
                     console.log("create new project")
                     const win = BrowserWindow.getFocusedWindow()
                     const path = openSingleFile(win, ['pdb'])
-                    if(path !== undefined) resizeWindow(win)
+                    if(path !== undefined) resizeWindow(win, 1)
                     //openControlsWindow(win)
                     //openTimelineWindow(win)
                 }
@@ -120,6 +120,10 @@ const template = [
                 click() {
                     if(shared.projectStarted) {
                         console.log("Close current project")
+                        const win = BrowserWindow.getFocusedWindow()
+                        win.webContents.send('file-close')
+                        resizeWindow(win, 2)
+
                         /*const win = BrowserWindow.getFocusedWindow()
                         win.webContents.send('editor-channel', 'file-save')*/
                     }

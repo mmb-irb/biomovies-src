@@ -28,7 +28,7 @@
 </template>
 
 <script>
-import { ref, computed } from 'vue'
+import { inject, ref, computed } from 'vue'
 import structureSettings from '@/modules/structure/structureSettings'
 import useFlags from '@/modules/common/useFlags'
 import Viewport from '@/components/representation/Viewport'
@@ -41,7 +41,11 @@ export default {
   props: ["file", "path"],
   setup(props) {
 
-    const { loading } = structureSettings()
+    const { ipcRenderer } = window.require("electron")
+
+    const $router = inject('$router')
+
+    const { loading, setLoading } = structureSettings()
     const { flags } = useFlags()
 
     const pdb_path = ref(props.path);
@@ -50,6 +54,11 @@ export default {
     const loadingProject = computed(() => loading.value)
     const stageLoaded = computed(() => flags.stageLoaded)
     const timelineLoaded = computed(() => flags.timelineLoaded)
+
+    ipcRenderer.on("file-close", (event) => {
+      setLoading(true)
+      $router.push({ name: 'Home', params: { closing: true } }) 
+    });
 
     return { 
       loadingProject,

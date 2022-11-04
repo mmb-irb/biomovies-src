@@ -54,12 +54,21 @@ module.exports.openMainWindow = () => {
     return win
 }
 
-module.exports.resizeWindow = (win) => {
-    // this timeout avoids overlap between home and main screens
-    setTimeout(() => {
-        const primaryDisplay = screen.getPrimaryDisplay()
-        win.setBounds({ x: settings.main_window.x, y: settings.main_window.y, width: primaryDisplay.size.width, height: primaryDisplay.size.height }, true)
-    }, 100)
+module.exports.resizeWindow = (win, type) => {
+    // incrase window size
+    if(type === 1) {
+        // this timeout avoids overlap between home and main screens
+        setTimeout(() => {
+            const primaryDisplay = screen.getPrimaryDisplay()
+            win.setBounds({ x: settings.main_window.x, y: settings.main_window.y, width: primaryDisplay.size.width, height: primaryDisplay.size.height }, true)
+        }, 100)
+    // reduce window size
+    } else {
+        // this timeout avoids overlap between home and main screens
+        setTimeout(() => {
+            win.setBounds({ x: settings.main_window.x, y: settings.main_window.y, width: settings.main_window.width, height: settings.main_window.height }, true)
+        }, 100)
+    }
 }
 
 /*module.exports.openControlsWindow = (parent) => {

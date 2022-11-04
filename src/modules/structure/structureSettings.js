@@ -18,8 +18,18 @@ let representations = reactive([
         id: globals.representations.first_name,
         list: [
             { 
+                id: `${globals.representations.first_name}.1`,
                 name: `${globals.representations.first_name}.1`,
-                properties: globals.representations.initSettings
+                show: true,
+                visible: true,
+                properties: {
+                    selection: globals.representations.initSettings.selection,
+                    selectionText: '',
+                    style: globals.representations.initSettings.style,
+                    colorScheme: globals.representations.initSettings.colorScheme,
+                    color: globals.representations.initSettings.color,
+                    opacity: globals.representations.initSettings.opacity
+                }
             }
         ],
         count: 1
@@ -62,7 +72,7 @@ export default function structureSettings() {
     }
 
     const removeRepresentationFromList = (parent, child) => {
-        var list = representations.filter(item => item.id === parent)[0].list.filter(item => item.name !== child)
+        var list = representations.filter(item => item.id === parent)[0].list.filter(item => item.id !== child)
         representations.filter(item => item.id === parent)[0].list = list
     }
 
@@ -71,45 +81,57 @@ export default function structureSettings() {
             id: name,
             list: [
                 { 
+                    id: `${name}.1`,
                     name: `${name}.1`,
-                    properties: globals.representations.initSettings
+                    show: true,
+                    visible: true,
+                    properties: {
+                        selection: globals.representations.initSettings.selection,
+                        selectionText: '',
+                        style: globals.representations.initSettings.style,
+                        colorScheme: globals.representations.initSettings.colorScheme,
+                        color: globals.representations.initSettings.color,
+                        opacity: globals.representations.initSettings.opacity
+                      }
                 }
             ],
             count: 1
         })
     }
 
+    // update main representation property 
     const updateRepresentationProp = (parent, prop, value) => {
         representations.filter(item => item.id === parent)[0][prop] = value
     }
 
-    // TO IMPLEMENT
-    const updateRepresentationListName = (parent, child, value) => {
+    // update 1st level property from representation
+    const updateRepresentationList = (parent, child, prop, value) => {
         representations.filter(item => item.id === parent)[0].list
-            .filter(item => item.name === child)[0].name = value
+            .filter(item => item.id === child)[0][prop] = value
+
+        console.log(representations)
     }
 
-    // THIS PART IS NOT WORKING: IT'S SAVING IN ALL REPRESENTATIONS
+    // update representation name
+    /*const updateRepresentationListName = (parent, child, value) => {
+        representations.filter(item => item.id === parent)[0].list
+            .filter(item => item.id === child)[0].name = value
+
+        console.log(representations)
+    }
+
+    // update representation show property
+    const updateRepresentationListShow = (parent, child, value) => {
+        representations.filter(item => item.id === parent)[0].list
+            .filter(item => item.id === child)[0].show = value
+    }*/
+
+    // update representation property
     const updateRepresentationListProp = (parent, child, prop, value) => {
-        /*representations.filter(item => item.id === parent)[0].list
-            .filter(item => item.name === child)[0].properties[prop] = value*/
+        representations.filter(item => item.id === parent)[0].list
+            .filter(item => item.id === child)[0].properties[prop] = value
 
-        /*representations.filter(item => item.id === 'repr_1')[0].list
-            .filter(item => item.name === 'repr_1.2')[0].properties.style = value*/
-
-        //representations.filter(item => item.id == parent)[0].list.filter(item => item.name == child)[0].properties[prop] = value
-
-        var list = representations.filter(item => item.id === parent)[0].list
-        list.filter(item => item.name === child)[0].properties[prop] = value
-
-        representations.filter(item => item.id === parent)[0].list = list
-
-
-        console.log(representations[0].list[0].name)
-        console.log(representations[0].list[0].properties[prop])
-        console.log(representations[0].list[1].name)
-        console.log(representations[0].list[1].properties[prop])
-
+        //console.log(representations)
     }
 
     return {
@@ -127,7 +149,9 @@ export default function structureSettings() {
         removeRepresentationFromList,
         addNewRepresentation,
         updateRepresentationProp,
-        updateRepresentationListName,
+        /*updateRepresentationListName,
+        updateRepresentationListShow,*/
+        updateRepresentationList,
         updateRepresentationListProp
     }
 

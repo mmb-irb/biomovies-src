@@ -3,14 +3,14 @@
     <div class="col-6">
         <div class="p-inputgroup">
             <InputText type="text" v-model="settings.name" placeholder="Representation name" class="text-selection p-inputtext-sm" />
-            <Button icon="fa-solid fa-check" class="p-button-sm switch-sel"/>
+            <Button icon="fa-solid fa-check" class="p-button-sm switch-sel" @click="changeName"/>
         </div>
     </div>
     <div class="col-6 repr-menu">
         <Button :icon="visible ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash'" class="p-button-rounded p-button-outlined repr-button" @click="toggleVisibility" />
         <Button icon="fa-solid fa-clone" class="p-button-rounded p-button-outlined repr-button" :disabled="!visible" />
         <Button icon="fa-solid fa-trash-can" class="p-button-rounded p-button-outlined repr-button danger" @click="removeRepresentation" :disabled="!canRemove" />
-        <Button :icon="show ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" class="p-button-rounded p-button-outlined collapse-button" @click="show = !show"  :disabled="!visible" />
+        <Button :icon="show ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" class="p-button-rounded p-button-outlined collapse-button" @click="show = !show" :disabled="!visible" />
     </div>
     <div class="grid mt-1" v-if="show">
         <div class="col-12">
@@ -27,7 +27,7 @@
                 <div class="p-inputgroup">
                     <Button icon="fa-regular fa-rectangle-list" class="switch-sel p-button-secondary" @click="switchSelection" />
                     <InputText type="text" v-model="selection" placeholder="Custom selection" class="text-selection p-inputtext-sm" />
-                    <Button icon="fa-solid fa-check" class="p-button-sm"/>
+                    <Button icon="fa-solid fa-check" class="p-button-sm" @click="setCustomSelection"/>
                 </div>
             </div>
         </div>
@@ -74,100 +74,156 @@ export default {
     props: ["item", "parentName"],
     setup(props) {
 
-        const { representations, removeRepresentationFromList, updateRepresentationListName, updateRepresentationListProp } = structureSettings()
+        const { 
+            representations, 
+            removeRepresentationFromList, 
+            updateRepresentationList, 
+            updateRepresentationListProp
+        } = structureSettings()
 
-        let show = ref(true)
         // settings of this representation 
         let settings = computed(() => props.item)
         let canRemove = computed(() => representations.filter(item => item.id === props.parentName)[0].list.length > 1)
-        
-        let visible = ref(true)
+
+        /* REPRESENTATION MENU */
+
+        // controls if representation is collapsed or not
+        const show = computed({
+            get: () => settings.value.show,
+            set: val => updateRepresentationList(props.parentName, settings.value.id, 'show', val)
+        })
+
+        // controls if representation is visible or not
+        const visible = computed({
+            get: () => settings.value.visible,
+            set: val => updateRepresentationList(props.parentName, settings.value.id, 'visible', val)
+        })
         const toggleVisibility = () => {
             visible.value = !visible.value
             if(!visible.value) {
                 show.value = false
             }
         }
+
+        // *********************
+        // *********************
+        // TODO: CLONE REPRESENTATION!!!!!!
+        // *********************
+        // *********************
+
+        const removeRepresentation = () => {
+            console.log(`removing ${settings.value.id}`)
+            removeRepresentationFromList(props.parentName, settings.value.id)
+        }
+
+        /* NAME */ 
+
+        const changeName = () => {
+            //console.log(settings.value.name)
+            updateRepresentationList(props.parentName, settings.value.id, 'name', settings.value.name)
+        }
         
-        let customSelection = ref(false)
-        // **********
-        //let modelSelection = ref({ name: 'All', id: '*' })
-        let modelSelection = ref(settings.value.properties.selection)
-        // *******
+        /* SELECTION */
+
+        const customSelection = computed(() => settings.value.properties.selection.id === 'custom')
+        const modelSelection = computed({
+            get: () => settings.value.properties.selection,
+            set: val => updateRepresentationListProp(props.parentName, settings.value.id, 'selection', val)
+        })
         const listSelection = globals.selection
-        const selection = ref(null)
+        const selection = computed({
+            get: () => {
+                if(settings.value.properties.selection.id === 'custom'){
+                    return settings.value.properties.selectionText
+                } else return ''
+            },
+            set: val => updateRepresentationListProp(props.parentName, settings.value.id, 'selectionText', val)
+        })
+        // not working yet, make it computed!!
         let lastSel = settings.value.properties.selection.id
 
         const selectSelection = (e) => {
             if(e.value.id === 'custom') {
-                customSelection.value = true
+                //customSelection.value = true
             } else {
                 lastSel = e.value.id
-                console.log(e.value.id)
+                //updateRepresentationListProp(props.parentName, settings.value.id, 'selectionText', e.value.id)
             }
         }
 
         const switchSelection = () => {
-            customSelection.value = false
+            //customSelection.value = false
             // back to last selection before custom
             modelSelection.value = globals.selection.filter(item => item.id === lastSel)[0]
         }
 
-        // **********
-        //let modelStyle = ref({ name: 'Licorice', id: 'licorice' })
-        let modelStyle = ref(settings.value.properties.style)
-        // *******
+        const setCustomSelection = () => {
+            //console.log(selection.value)
+            updateRepresentationListProp(props.parentName, settings.value.id, 'selectionText', selection.value)
+        }
+
+        /* STYLE */
+
+        const modelStyle = computed({
+            get: () => settings.value.properties.style,
+            set: val => updateRepresentationListProp(props.parentName, settings.value.id, 'style', val)
+        })
         const listStyle = globals.style
 
         const selectStyle = (e) => {
-            console.log(props.parentName, settings.value.name, 'style', e.value.id)
-            updateRepresentationListProp(props.parentName, settings.value.name, 'style', e.value)
+            //console.log(props.parentName, settings.value.id, 'style', e.value.id)
+            updateRepresentationListProp(props.parentName, settings.value.id, 'style', e.value)
         }
+
+        /* COLOR */
 
         // **********
         //let modelColor = ref({ name: 'Secondary structure', id: 'sstruc', color:'#9600fa' })
-        let modelColor = ref(settings.value.properties.colorScheme)
+        //let modelColor = ref(settings.value.properties.colorScheme)
+        const modelColor = computed({
+            get: () => settings.value.properties.colorScheme,
+            set: val => updateRepresentationListProp(props.parentName, settings.value.id, 'colorScheme', val)
+        })
         // *******
         const listColor = globals.colorScheme
-        const colorUniform = ref(false)
-        const color = ref('f1f1f1')
+        //const colorUniform = ref(false)
+        const colorUniform = computed(() => settings.value.properties.colorScheme.id === 'uniform')
+        //const color = ref('f1f1f1')
+        const color = computed({
+            get: () => {
+                //console.log(settings.value.properties.colorScheme.color)
+              return  settings.value.properties.color
+            },
+            set: val => {
+                // sembla que entra aquí només crear una nova representació i guarda el darrer valor O_O'
+                //console.log(settings.value.properties.colorScheme)
+                let col = val
+                if (!col.startsWith('#') && col.length < 7) col = '#' + val
+                updateRepresentationListProp(props.parentName, settings.value.id, 'color', col)
+            }
+        })
 
         const selectColor = (e) => {
             console.log(e.value.id)
-
-            colorUniform.value = e.value.id === 'uniform'
+            //colorUniform.value = e.value.id === 'uniform'
         }
 
         watch(color, (col, prevColor) => {
             if (color.value !== undefined && colorUniform.value) color.value = col
         })
 
-        const opacity = ref(100);
+        /* OPACITY */
 
-        /*const opacity = computed({
-            get: () => 100, //Math.round(currReprSettings.value.opacity * 100),
-            set: val => changeOpacity(val)
-        })
-
-        const changeOpacity = (value) => {
-            //console.log(value)
-            updateRepresentationProperty('opacity', (value / 100))
-            setOpacityRepresentation(stage, value, re.value, true)
-                .then((r) => {
-                    if(r.code != 404) console.log(r.message)
-                    else console.error(r.message)
-                })
-        }*/
-
-        const removeRepresentation = () => {
-            console.log(`removing ${settings.value.name}`)
-            removeRepresentationFromList(props.parentName, settings.value.name)
-        }
+        const opacity = computed({
+            get: () => Math.round(settings.value.properties.opacity * 100),
+            set: val => updateRepresentationListProp(props.parentName, settings.value.id, 'opacity', val / 100)
+        })        
 
         return {
             show, settings, canRemove,
             toggleVisibility, visible,
-            selection, customSelection, modelSelection, listSelection, selectSelection, switchSelection,
+            changeName,
+            selection, customSelection, modelSelection, listSelection, selectSelection, switchSelection, setCustomSelection,
             modelStyle, listStyle, selectStyle,
             modelColor, listColor, selectColor, colorUniform, color, 
             opacity,

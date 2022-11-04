@@ -78,7 +78,7 @@ app.on('ready', async () => {
     console.log("create new project")
     const win = BrowserWindow.getFocusedWindow()
     const path = openSingleFile(win, ['pdb'])
-    if(path !== undefined) resizeWindow(win)
+    if(path !== undefined) resizeWindow(win, 1)
   })
 
   // open new pdb + traj from home button
@@ -87,7 +87,7 @@ app.on('ready', async () => {
     const win = BrowserWindow.getFocusedWindow()
     const path = openTrajectoryFiles(win, ['pdb', 'xtc', 'netcdf', 'dcd'])
     // TO DO!!!
-    //if(path !== undefined) resizeWindow(win)
+    //if(path !== undefined) resizeWindow(win, 1)
   })
 
   // get pdb content

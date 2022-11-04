@@ -72,7 +72,8 @@ import structureSettings from '@/modules/structure/structureSettings'
 import LoaderProject from '@/components/common/LoaderProject'
 export default {
   components: { LoaderProject },
-  setup () {
+  props: ["closing"],
+  setup (props) {
 
     const { setProperty, loading, setLoading } = structureSettings()
 
@@ -88,6 +89,14 @@ export default {
       // check platform
       var isMac = await ipcRenderer.invoke('platform')
       ctrl_cmd.value = isMac ? '⌘' : 'Ctrl'
+
+      document.title = `${app_name}`
+
+      if(props.closing) {
+        // if I come from closing a project, reset vars???
+        setTimeout(() => setLoading(false), 1000)
+      }
+
     })
 
     // get initial pdb 

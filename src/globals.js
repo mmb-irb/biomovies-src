@@ -48,6 +48,7 @@ module.exports = {
       selection: { name: 'All', id: '*' },
       style: { name: 'Licorice', id: 'licorice' },
       colorScheme: { name: 'Secondary structure', id: 'sstruc', color:'#9600fa' },
+      color: '#f1f1f1',
       opacity: 1
     }
   },
