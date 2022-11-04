@@ -9,6 +9,9 @@ import useStage from '@/modules/ngl/useStage'
 export default {
   setup() {
 
+    // NOT WORKING WHEN NEW REPRESENTATION, MOVING TIMELINE; ETC
+    // TRY TO PUT IN A LEGEND
+
     const { getProperty, setProperty } = structureSettings()
     const { getStage } = useStage()
 

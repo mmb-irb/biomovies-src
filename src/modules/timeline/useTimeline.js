@@ -58,6 +58,8 @@ export default function useTimeline() {
           case 'bk':  // set current component to invisible
                       setComponentVisibility(false, stage)
                       break;
+            
+            
         }
     }
 
@@ -149,6 +151,24 @@ export default function useTimeline() {
         });
     }
 
+    // check if cursor reaches timeline bounds
+    const moveTimelineIntoTheBounds = (timeline) => {
+        if (timeline) {
+          if (timeline._startPos || timeline._scrollAreaClickOrDragStarted) {
+            // User is manipulating items, don't move screen in this case.
+            return;
+          }
+          const fromPx = timeline.getScrollLeft();
+          const toPx = timeline.getScrollLeft() + timeline.getClientWidth();
+  
+          let positionInPixels = timeline.valToPx(timeline.getTime()) + timeline._leftMargin();
+          // Scroll to timeline position if timeline is out of the bounds:
+          if (positionInPixels <= fromPx || positionInPixels >= toPx) {
+            timeline.setScrollLeft(positionInPixels);
+          }
+        }
+      }
+
     return { 
         removeRepresentation,
         checkTimer,
@@ -156,7 +176,8 @@ export default function useTimeline() {
         onTimeChanged,
         onSelected,
         onDrag,
-        createRows
+        createRows,
+        moveTimelineIntoTheBounds
     }
 
 }

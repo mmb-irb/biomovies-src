@@ -59,7 +59,7 @@ export default {
     const { convertMsToMinutesSecondsMs } = commonUtils()
     const { storedRepresentations, getRowKeyframes, mapFrames/*getKeyframeOrientation, getFrameOrientation, setKeyframeValue*/ } = structureStorage()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty } = structureSettings()
-    const { removeRepresentation, checkTimer, /*setFrameActions,*/ onTimeChanged, onSelected, onDrag, createRows } = useTimeline()
+    const { removeRepresentation, checkTimer, /*setFrameActions,*/ onTimeChanged, onSelected, onDrag, createRows, moveTimelineIntoTheBounds } = useTimeline()
     //const { enableControls, disableControls } = mouseControls()
     //const { setStageOrientation } = animationControls()
     const { getStage } = useStage()
@@ -251,6 +251,8 @@ export default {
               // *******************
               timer.value += snapStep.value
               timeline.setTime(timer.value)
+              // check if cursor reaches timeline bounds
+              moveTimelineIntoTheBounds(timeline)
 
               //toolbarTimer.value = convertMsToMinutesSecondsMs(timer)
 
@@ -286,6 +288,8 @@ export default {
         timeline.setTime(timer.value)
         // correct if timer < 0
         timer.value = (timer.value < 0) ? 0 : timer.value
+        // check if cursor reaches timeline bounds
+        moveTimelineIntoTheBounds(timeline)
       }
     }
 
@@ -342,9 +346,10 @@ export default {
     position:absolute; 
     left:0; 
     top:80%; 
-    width:100%; 
-    /*height:20%; */
-    height: 300px;
+    width:100%;
+    height: 20%;
+    /*width:100%;
+    height: 100%;*/
     background:#1e1e1e; 
     z-index:1;
   }
@@ -353,7 +358,7 @@ export default {
     box-sizing: border-box;
     flex-grow: 8;
     width: 100%;
-    height: 90%;
+    height: 100%;
     overflow-x: scroll!important;
     overflow-y: hidden!important;
   }

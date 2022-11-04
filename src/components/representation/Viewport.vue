@@ -101,14 +101,23 @@ export default {
 
         checkMouseSignals(stage)      
 
-      })
-    });
+        /*const elem = document.querySelector("#viewport")
+        let resizeObserver = new ResizeObserver((e) => {
+          console.log(`${e[0].contentRect.width}px`, `${e[0].contentRect.height}px`);
+          //document.querySelector("#viewport div canvas").style.width = `${e[0].contentRect.width}px`
+          //document.querySelector("#viewport div canvas").style.height = `${e[0].contentRect.height}px`
+          //stage.handleResize()
+        });
+        resizeObserver.observe(elem);*/
 
+      })
+
+    });
     
     // call to stage.handleResize() in any resize of the main window (full screen or common resize)
 		window.addEventListener( "resize", () => {
       stage.handleResize()
-    }, false );
+    }, false ); 
 
     // when stage is full screen (recording low res video)
     ipcRenderer.on("full-screen", async (event, state) => {
@@ -153,6 +162,8 @@ export default {
   width:75%; 
   height:80%; 
   z-index:10;
+  /*width:100%; 
+  height:100%;*/
   /*background: #000; */
 }
 #viewport {

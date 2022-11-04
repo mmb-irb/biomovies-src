@@ -16,6 +16,9 @@ import SelectButton from 'primevue/selectbutton'
 import Checkbox from 'primevue/checkbox'
 import Slider from 'primevue/slider'
 
+/*import Splitter from 'primevue/splitter'
+import SplitterPanel from 'primevue/splitterpanel'*/
+
 import App from '@/App.vue'
 import router from '@/router'
 
@@ -48,6 +51,9 @@ app.component('SplitButton', SplitButton)
 app.component('SelectButton', SelectButton)
 app.component('Checkbox', Checkbox)
 app.component('Slider', Slider)
+
+/*app.component('Splitter', Splitter)
+app.component('SplitterPanel', SplitterPanel)*/
 
 // create directives
 app.directive('tooltip', Tooltip)

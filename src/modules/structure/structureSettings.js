@@ -91,10 +91,25 @@ export default function structureSettings() {
 
     // THIS PART IS NOT WORKING: IT'S SAVING IN ALL REPRESENTATIONS
     const updateRepresentationListProp = (parent, child, prop, value) => {
-        representations.filter(item => item.id === parent)[0].list
-            .filter(item => item.name === child)[0].properties[prop] = value
+        /*representations.filter(item => item.id === parent)[0].list
+            .filter(item => item.name === child)[0].properties[prop] = value*/
 
-        console.log(representations)
+        /*representations.filter(item => item.id === 'repr_1')[0].list
+            .filter(item => item.name === 'repr_1.2')[0].properties.style = value*/
+
+        //representations.filter(item => item.id == parent)[0].list.filter(item => item.name == child)[0].properties[prop] = value
+
+        var list = representations.filter(item => item.id === parent)[0].list
+        list.filter(item => item.name === child)[0].properties[prop] = value
+
+        representations.filter(item => item.id === parent)[0].list = list
+
+
+        console.log(representations[0].list[0].name)
+        console.log(representations[0].list[0].properties[prop])
+        console.log(representations[0].list[1].name)
+        console.log(representations[0].list[1].properties[prop])
+
     }
 
     return {
