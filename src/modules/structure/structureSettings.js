@@ -26,6 +26,7 @@ let representations = reactive([
                     selection: globals.representations.initSettings.selection,
                     selectionText: '',
                     style: globals.representations.initSettings.style,
+                    radius: globals.representations.initSettings.radius,
                     colorScheme: globals.representations.initSettings.colorScheme,
                     color: globals.representations.initSettings.color,
                     opacity: globals.representations.initSettings.opacity
@@ -71,12 +72,14 @@ export default function structureSettings() {
         return settings[prop]
     }
 
+    /* REPRESENTATIONS */
+
     const removeRepresentationFromList = (parent, child) => {
         var list = representations.filter(item => item.id === parent)[0].list.filter(item => item.id !== child)
         representations.filter(item => item.id === parent)[0].list = list
     }
 
-    const addNewRepresentation = (name) => {
+    const addFirstRepresentation = (name) => {
         representations.push({
             id: name,
             list: [
@@ -89,6 +92,7 @@ export default function structureSettings() {
                         selection: globals.representations.initSettings.selection,
                         selectionText: '',
                         style: globals.representations.initSettings.style,
+                        radius: globals.representations.initSettings.radius,
                         colorScheme: globals.representations.initSettings.colorScheme,
                         color: globals.representations.initSettings.color,
                         opacity: globals.representations.initSettings.opacity
@@ -97,6 +101,31 @@ export default function structureSettings() {
             ],
             count: 1
         })
+    }
+
+    const addNewRepresentation = (repr) => {
+        var c = representations.filter(item => item.id === repr)[0].count
+        c ++
+        console.log(`create new representation ${repr}.${c}`)
+        representations.filter(item => item.id === repr)[0].list
+            .push({ 
+                id: `${repr}.${c}`,
+                name: `${repr}.${c}`,
+                show: true,
+                visible: true,
+                properties: {
+                    selection: globals.representations.initSettings.selection,
+                    selectionText: '',
+                    style: globals.representations.initSettings.style,
+                    radius: globals.representations.initSettings.radius,
+                    colorScheme: globals.representations.initSettings.colorScheme,
+                    color: globals.representations.initSettings.color,
+                    opacity: globals.representations.initSettings.opacity
+                }
+            })
+        updateRepresentationProp(repr, 'count', c)
+
+        console.log(representations)
     }
 
     // update main representation property 
@@ -109,25 +138,38 @@ export default function structureSettings() {
         representations.filter(item => item.id === parent)[0].list
             .filter(item => item.id === child)[0][prop] = value
 
-        console.log(representations)
+        //console.log(representations)
     }
 
-    // update representation name
-    /*const updateRepresentationListName = (parent, child, value) => {
-        representations.filter(item => item.id === parent)[0].list
-            .filter(item => item.id === child)[0].name = value
+    const cloneRepresentationFromList = (repr, child) => {
+        var r = representations.filter(item => item.id === repr)[0].list.filter(item => item.id === child)[0]
+        //representations.filter(item => item.id === parent)[0].list = list
 
-        console.log(representations)
+        var c = representations.filter(item => item.id === repr)[0].count
+        c ++
+        console.log(`cloning new representation ${repr}.${c} from ${r.id}`)
+        representations.filter(item => item.id === repr)[0].list
+            .push({ 
+                id: `${repr}.${c}`,
+                name: `${repr}.${c}`,
+                show: true,
+                visible: true,
+                properties: {
+                    selection: r.properties.selection,
+                    selectionText: r.properties.selectionText,
+                    style: r.properties.style,
+                    radius: r.properties.radius,
+                    colorScheme: r.properties.colorScheme,
+                    color: r.properties.color,
+                    opacity: r.properties.opacity
+                }
+            })
+        updateRepresentationProp(repr, 'count', c)
     }
-
-    // update representation show property
-    const updateRepresentationListShow = (parent, child, value) => {
-        representations.filter(item => item.id === parent)[0].list
-            .filter(item => item.id === child)[0].show = value
-    }*/
 
     // update representation property
     const updateRepresentationListProp = (parent, child, prop, value) => {
+        console.log(child)
         representations.filter(item => item.id === parent)[0].list
             .filter(item => item.id === child)[0].properties[prop] = value
 
@@ -147,11 +189,11 @@ export default function structureSettings() {
         setProperty,
         getProperty,
         removeRepresentationFromList,
+        addFirstRepresentation,
         addNewRepresentation,
         updateRepresentationProp,
-        /*updateRepresentationListName,
-        updateRepresentationListShow,*/
         updateRepresentationList,
+        cloneRepresentationFromList,
         updateRepresentationListProp
     }
 

@@ -1,6 +1,12 @@
 <template>
   <div id="controls">
     <div v-if="isKeyFrame">
+
+        <div class="controls-repr">
+          <Button :icon="allVisible ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash'" class="p-button-rounded mr-2" @click="toggleVisibility" />
+          <Button :icon="allShown ? 'fa-solid fa-angles-up' : 'fa-solid fa-angles-down'" class="p-button-rounded" @click="toggleCollapsed" :disabled="!allVisible" />
+        </div>
+
         <DynamicRepresentation
         v-for="(item, index) in representationsList"
         :key="index"
@@ -32,7 +38,7 @@ export default {
 
     //const { getStage } = useStage()
     const { /*currentRepresentation,*/ currentRepresentationName } = useRepresentations()
-    const { representations, getKeyframe, setLoading, updateRepresentationProp } = structureSettings()
+    const { representations, getKeyframe, setLoading, addNewRepresentation } = structureSettings()
 
     // trick to give time to show the progress spinner
     setTimeout(() => setLoading(false), 1000)
@@ -42,13 +48,6 @@ export default {
     // *******
     //const reprList = globals.representation
 
-    // provisional trick 
-    /*let count = 1
-    let representations = ref([
-      { name: `repr${count}` }
-    ]);
-    count ++*/
-    //const count = computed(() => representations.filter(item => item.id === currentRepresentationName.value)[0].list)
     const representationsList = computed(() => representations.filter(item => item.id === currentRepresentationName.value)[0].list)
 
     //const currRepr = computed(() => currentRepresentation.value)
@@ -57,6 +56,15 @@ export default {
     //const stage = getStage()
     const isKeyFrame = computed(() => getKeyframe() !== null)
     //console.log(getKeyframe())
+
+    const allVisible = computed(() => {
+      var all_visibles = representations.filter(item => item.id === currentRepresentationName.value)[0].list.map(item => (item.visible))
+      return all_visibles.every(item => item === true)
+    })
+    const allShown = computed(() => {
+      var all_shown = representations.filter(item => item.id === currentRepresentationName.value)[0].list.map(item => (item.show))
+      return all_shown.every(item => item === true)
+    })
 
     /*const selectRepresentation = (e) => {
       // THAT WON'T WORK WITH MORE REPRESENTATION GROUPS!!!
@@ -72,29 +80,29 @@ export default {
     }*/
 
     const createNewRepresentation = () => {
-      var c = representations.filter(item => item.id === currentRepresentationName.value)[0].count
-      c ++
-      console.log(`create new representation ${currentRepresentationName.value}.${c}`)
-      representations.filter(item => item.id === currentRepresentationName.value)[0].list
-        .push({ 
-          id: `${currentRepresentationName.value}.${c}`,
-          name: `${currentRepresentationName.value}.${c}`,
-          show: true,
-          visible: true,
-          properties: {
-            selection: globals.representations.initSettings.selection,
-            selectionText: '',
-            style: globals.representations.initSettings.style,
-            colorScheme: globals.representations.initSettings.colorScheme,
-            color: globals.representations.initSettings.color,
-            opacity: globals.representations.initSettings.opacity
-          }
-        })
-      updateRepresentationProp(currentRepresentationName.value, 'count', c)
+      addNewRepresentation(currentRepresentationName.value)
+    }
 
-      /**************** */
-      console.log(representations)
-      /**************** */
+    const updateShow = (val) => {
+      var list = representations.filter(item => item.id === currentRepresentationName.value)[0].list
+      list.forEach(item => {
+        item.show = val
+      });
+    }
+
+    const toggleVisibility = () => {
+      var visibility = allVisible.value ? false : true
+      var list = representations.filter(item => item.id === currentRepresentationName.value)[0].list
+      list.forEach(item => {
+        item.visible = visibility
+      });
+
+      if(!visibility) updateShow(false)
+    }
+
+    const toggleCollapsed = () => {
+      var show = allShown.value ? false : true
+      updateShow(show)
     }
 
     onMounted(async () => {
@@ -108,10 +116,11 @@ export default {
       //representations, 
       representationsList,
       isKeyFrame,
+      allVisible, allShown,
       //modelRepr, reprList,
       //selectRepresentation,
-      createNewRepresentation,
-      currentRepresentationName
+      createNewRepresentation, toggleVisibility, toggleCollapsed,
+      currentRepresentationName,
     }
 
   }
@@ -132,7 +141,7 @@ export default {
     overflow-y: auto!important;
   }
   .controls-repr { 
-    padding: 1rem;
+    padding: 1rem 1rem .3rem 1rem;
     display: flex;
     justify-content: flex-end;
   }  

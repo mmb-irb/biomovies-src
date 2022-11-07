@@ -8,7 +8,7 @@
     </div>
     <div class="col-6 repr-menu">
         <Button :icon="visible ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash'" class="p-button-rounded p-button-outlined repr-button" @click="toggleVisibility" />
-        <Button icon="fa-solid fa-clone" class="p-button-rounded p-button-outlined repr-button" :disabled="!visible" />
+        <Button icon="fa-solid fa-clone" class="p-button-rounded p-button-outlined repr-button" :disabled="!visible" @click="cloneRepresentation" />
         <Button icon="fa-solid fa-trash-can" class="p-button-rounded p-button-outlined repr-button danger" @click="removeRepresentation" :disabled="!canRemove" />
         <Button :icon="show ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" class="p-button-rounded p-button-outlined collapse-button" @click="show = !show" :disabled="!visible" />
     </div>
@@ -30,6 +30,11 @@
                     <Button icon="fa-solid fa-check" class="p-button-sm" @click="setCustomSelection"/>
                 </div>
             </div>
+        </div>
+        <div class="col-6"><label class="label-repr">Opacity</label></div>
+        <div class="col-6 slider-value">{{ opacity }}</div>
+        <div class="col-12">
+            <Slider v-model="opacity" class="opacity-slider" :min="0" :max="100" :step="1" />
         </div>
         <div class="col-6">
             <label class="label-repr">Style</label>
@@ -57,10 +62,10 @@
             </div>
             </div>
         </div>
-        <div class="col-6"><label class="label-repr">Opacity</label></div>
-        <div class="col-6 slider-value">{{ opacity }}</div>
-        <div class="col-12">
-            <Slider v-model="opacity" class="opacity-slider" :min="0" :max="100" :step="1" />
+        <div class="col-6" v-if="hasRadius"><label class="label-repr">Radius</label></div>
+        <div class="col-6 slider-value" v-if="hasRadius">{{ radius }}</div>
+        <div class="col-12" v-if="hasRadius">
+            <Slider v-model="radius" class="opacity-slider" :min="min_radius" :max="max_radius" :step="1" />
         </div>
     </div>
 </div>
@@ -78,6 +83,7 @@ export default {
             representations, 
             removeRepresentationFromList, 
             updateRepresentationList, 
+            cloneRepresentationFromList,
             updateRepresentationListProp
         } = structureSettings()
 
@@ -105,11 +111,10 @@ export default {
             }
         }
 
-        // *********************
-        // *********************
-        // TODO: CLONE REPRESENTATION!!!!!!
-        // *********************
-        // *********************
+        const cloneRepresentation = () => {
+            console.log(`cloning ${settings.value.id}`)
+            cloneRepresentationFromList(props.parentName, settings.value.id)
+        }
 
         const removeRepresentation = () => {
             console.log(`removing ${settings.value.id}`)
@@ -177,25 +182,15 @@ export default {
 
         /* COLOR */
 
-        // **********
-        //let modelColor = ref({ name: 'Secondary structure', id: 'sstruc', color:'#9600fa' })
-        //let modelColor = ref(settings.value.properties.colorScheme)
         const modelColor = computed({
             get: () => settings.value.properties.colorScheme,
             set: val => updateRepresentationListProp(props.parentName, settings.value.id, 'colorScheme', val)
         })
-        // *******
         const listColor = globals.colorScheme
-        //const colorUniform = ref(false)
         const colorUniform = computed(() => settings.value.properties.colorScheme.id === 'uniform')
-        //const color = ref('f1f1f1')
         const color = computed({
-            get: () => {
-                //console.log(settings.value.properties.colorScheme.color)
-              return  settings.value.properties.color
-            },
+            get: () => settings.value.properties.color,
             set: val => {
-                // sembla que entra aquí només crear una nova representació i guarda el darrer valor O_O'
                 //console.log(settings.value.properties.colorScheme)
                 let col = val
                 if (!col.startsWith('#') && col.length < 7) col = '#' + val
@@ -203,6 +198,7 @@ export default {
             }
         })
 
+        // DOING NOTHING
         const selectColor = (e) => {
             console.log(e.value.id)
             //colorUniform.value = e.value.id === 'uniform'
@@ -219,15 +215,32 @@ export default {
             set: val => updateRepresentationListProp(props.parentName, settings.value.id, 'opacity', val / 100)
         })        
 
+        /* RADIUS */
+
+        const hasRadius = computed(() => !(settings.value.properties.style.id == 'hyperball' 
+                                            || settings.value.properties.style.id == 'line' 
+                                            || settings.value.properties.style.id == 'surface' 
+                                            || settings.value.properties.style.id == 'ribbon'
+                                            || settings.value.properties.style.id == 'rope'
+                                            || settings.value.properties.style.id == 'trace'
+                                            || settings.value.properties.style.id == 'tube'))
+
+        const radius = computed({
+            get: () => hasRadius.value ? settings.value.properties.radius : null,
+            set: val => updateRepresentationListProp(props.parentName, settings.value.id, 'radius', val)
+        })
+        const min_radius = computed(() => hasRadius.value ? globals.style.filter(item => item.id === settings.value.properties.style.id)[0].radius.min : null)
+        const max_radius = computed(() => hasRadius.value ? globals.style.filter(item => item.id === settings.value.properties.style.id)[0].radius.max : null)
+
         return {
             show, settings, canRemove,
-            toggleVisibility, visible,
+            toggleVisibility, visible, removeRepresentation, cloneRepresentation,
             changeName,
             selection, customSelection, modelSelection, listSelection, selectSelection, switchSelection, setCustomSelection,
             modelStyle, listStyle, selectStyle,
             modelColor, listColor, selectColor, colorUniform, color, 
             opacity,
-            removeRepresentation
+            hasRadius, radius, min_radius, max_radius
         }
 
     }
@@ -235,7 +248,7 @@ export default {
 </script>
 
 <style>
-    .block-repr { background: #434844; padding: .6rem 0; }
+    .block-repr { background: #434844; padding: .6rem 0; width: calc(100% - 6px); left:3px; position: relative;border-radius: 3px; }
     .block-repr .col-6, .block-repr .col-12 { padding-top:0; }
     .repr-menu { padding-bottom: 0!important; display: flex; justify-content: space-evenly; }
     .repr-menu .repr-button {
@@ -262,7 +275,6 @@ export default {
     .text-selection { width: 100%; border:none; }
     .switch-sel { height: 2.2rem; }
     .cust-sel { display: flex; }
-    /*.opacity-slider { width: 95%; margin: auto;}*/
     /* slider */
     .opacity-slider.p-slider.p-slider-horizontal { width: 90%; margin: 0 5%; background: #ccc; }
     .opacity-slider.p-slider .p-slider-range { background: #fff; }
