@@ -3,7 +3,10 @@
     <!--<div id="viewport" :class="hasBg ? 'bg-viewport': ''">-->
     <div id="viewport"></div>
     <!--<video id="video-test"></video>-->
+
+    <Legend  />
   </div>
+  
 </template>
 
 <script>
@@ -16,8 +19,9 @@ import useRepresentations from '@/modules/representations/useRepresentations'
 import structureSettings from '@/modules/structure/structureSettings'
 import useRecorder from '@/modules/videos/useRecorder'
 import mouseObserver from '@/modules/ngl/mouseObserver'
-
+import Legend from '@/components/representation/Legend'
 export default {
+  components: { Legend },
   props: ["file", "path"],
   setup(props) {
 

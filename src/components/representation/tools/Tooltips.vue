@@ -5,18 +5,19 @@
 <script>
 import { computed } from 'vue'
 import structureSettings from '@/modules/structure/structureSettings'
+import useFlags from '@/modules/common/useFlags'
 import useStage from '@/modules/ngl/useStage'
+import useLegend from '@/modules/viewport/useLegend'
 export default {
   setup() {
 
-    // NOT WORKING WHEN NEW REPRESENTATION, MOVING TIMELINE; ETC
-    // TRY TO PUT IN A LEGEND
-
     const { getProperty, setProperty } = structureSettings()
     const { getStage } = useStage()
+    const { setFlagStatus } = useFlags()
+    const { updateLegend } = useLegend()
 
     const tooltips = computed(() => getProperty('stageTooltips'))
-    const ttp = computed(() => tooltips.value ? 'Disable stage tooltips' : 'Enable stage tooltips')
+    const ttp = computed(() => tooltips.value ? 'Disable legend' : 'Enable legend')
     const stage = getStage()
 
     stage.setParameters({ tooltip: tooltips.value })
@@ -24,7 +25,10 @@ export default {
     const handleClick = () => {
       var ttps = !tooltips.value
       setProperty('stageTooltips', ttps)
-      stage.setParameters({ tooltip: ttps })
+      //stage.setParameters({ tooltip: ttps })
+      setFlagStatus('legendEnabled', ttps)
+
+      if(!ttps) updateLegend({})
     }
 
     return { ttp, tooltips, handleClick }

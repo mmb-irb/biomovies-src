@@ -72,7 +72,7 @@
 </template>
 
 <script>
-import { ref, computed, watch } from 'vue'
+import { computed, watch } from 'vue'
 import globals from '@/globals'
 import structureSettings from '@/modules/structure/structureSettings'
 export default {
