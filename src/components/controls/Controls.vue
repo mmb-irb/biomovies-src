@@ -23,42 +23,33 @@
 </template>
 
 <script>
-import { computed, ref, onMounted } from 'vue'
-import globals from '@/globals'
-//import useStage from "@/modules/ngl/useStage"
+import { computed/*, onMounted*/ } from 'vue'
+import useStage from '@/modules/ngl/useStage'
 import useRepresentations from '@/modules/representations/useRepresentations'
+import useComponents from '@/modules/ngl/useComponents'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
+import drawRepresentation from '@/modules/ngl/drawRepresentation'
+import globals from '@/globals'
 import DynamicRepresentation from '@/components/controls/DynamicRepresentation'
 export default {
   components: { DynamicRepresentation },
   setup() {
 
-    // TODO: CREATE NEW REPRESENTATION AT NGL LEVEL. THAT MEANS THAT IF currentRepresentation == repr_1.1 & currentRepresentationName == repr_1
-    // THE NEW ONE MUST BE repr_1.2
-
-    //const { getStage } = useStage()
-    const { /*currentRepresentation,*/ currentRepresentationName } = useRepresentations()
-    const { /*representations,*/ getKeyframe, setLoading/*, addNewRepresentation*/ } = structureSettings()
+    const { getStage } = useStage()
+    const { currentRepresentationName } = useRepresentations()
+    const { getKeyframe, setLoading } = structureSettings()
     const { representations, addNewRepresentation } = structureStorage()
+    const { currentComponentName } = useComponents()
+    const { drawNewRepresentation } = drawRepresentation()
     
-
     // trick to give time to show the progress spinner
     setTimeout(() => setLoading(false), 1000)
-    
-    // **********
-    //let modelRepr = ref({ name: 'None', id: 'none' })
-    // *******
-    //const reprList = globals.representation
 
+    const stage = getStage()
     const representationsList = computed(() => representations.filter(item => item.id === currentRepresentationName.value)[0].list)
-
-    //const currRepr = computed(() => currentRepresentation.value)
-    //console.log(currRepr)
-    //const repr_name = computed(() => currRepr.value.name)
-    //const stage = getStage()
     const isKeyFrame = computed(() => getKeyframe() !== null)
-    //console.log(getKeyframe())
+    const currCompName = computed(() => currentComponentName.value)
 
     const allVisible = computed(() => {
       var all_visibles = representations.filter(item => item.id === currentRepresentationName.value)[0].list.map(item => (item.visible))
@@ -69,21 +60,18 @@ export default {
       return all_shown.every(item => item === true)
     })
 
-    /*const selectRepresentation = (e) => {
-      // THAT WON'T WORK WITH MORE REPRESENTATION GROUPS!!!
-      var viewer = stage.compList[0]
-      var cr = stage.getRepresentationsByName(currRepr.value.name).list[0]
-      viewer.removeRepresentation(cr)
-      console.log(currRepr.value.name)
-      // ESTIC CREANT UNA NOVA REPRESENTACIÓ AMB EL MATEIX NOM. TRICKY!!!
-      if(e.value.id !== "none") viewer.addRepresentation( e.value.id, { name: currRepr.value.name, sele: "*",  color:'sstruc' })
-
-      // CADA COP QUE CANVIEM DE REPRESENTACIÓ HAURÍEM D'ACTUALITZAR storedRepresentations A structureStorage
-
-    }*/
-
     const createNewRepresentation = () => {
-      addNewRepresentation(currentRepresentationName.value)
+      var o = addNewRepresentation(currentRepresentationName.value)
+      var comp = stage.getComponentsByName(currCompName.value).list[0]
+      console.log(o.props)
+      const props = {
+          sele: o.props.selection.id,
+          radius: o.props.radius / 10,
+          opacity: o.props.opacity,
+          visible: true,
+          color: o.props.colorScheme.id,
+      }
+      drawNewRepresentation(comp, globals.representations.initRepresentation.style, o.name, props)
     }
 
     const updateShow = (val) => {
@@ -100,6 +88,14 @@ export default {
         item.visible = visibility
       });
 
+      /// *******************
+      /// *******************
+      /// *******************
+      // TODO: SET ALL REPRESENTATIONS TO VISIBLE / INVISIBLE 
+      /// *******************
+      /// *******************
+      /// *******************
+
       if(!visibility) updateShow(false)
     }
 
@@ -108,20 +104,14 @@ export default {
       updateShow(show)
     }
 
-    onMounted(async () => {
+    /*onMounted(async () => {
 
-      //currRepr = await ipcRenderer.invoke('curr-repr');
-      //console.log(`currently working on ${currRepr}`)
-
-    });
+    });*/
 
     return {
-      //representations, 
       representationsList,
       isKeyFrame,
       allVisible, allShown,
-      //modelRepr, reprList,
-      //selectRepresentation,
       createNewRepresentation, toggleVisibility, toggleCollapsed,
       currentRepresentationName,
     }

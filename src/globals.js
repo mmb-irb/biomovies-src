@@ -44,10 +44,14 @@ module.exports = {
     kf_min: 0,
     kf_gap: 1000,
     first_name: 'repr_1',
+    initRepresentation: {
+      style: 'licorice',
+      properties: { sele: '*', radius: .2, color:'sstruc' }
+    },
     initSettings: {
       selection: { name: 'All', id: '*' },
-      style: { name: 'Licorice', id: 'licorice', radius: { min: 1, max: 10} },
-      radius: 5,
+      style: { name: 'Licorice', id: 'licorice', radius: { min: 1, max: 10, def: 2 } },
+      radius: 2,
       colorScheme: { name: 'Secondary structure', id: 'sstruc', color:'#9600fa' },
       color: '#f1f1f1',
       opacity: 1
@@ -104,15 +108,15 @@ module.exports = {
     { name: 'Custom', id: 'custom' }
   ],
   style: [
-    { name: 'Backbone', id: 'backbone', radius: { min: 1, max: 10} },
-    { name: 'Ball and stick', id: 'ball+stick', radius: { min: 1, max: 6} },
-    { name: 'Cartoon', id: 'cartoon', radius: { min: 1, max: 10} },
+    { name: 'Backbone', id: 'backbone', radius: { min: 1, max: 10, def: 4 } },
+    { name: 'Ball and stick', id: 'ball+stick', radius: { min: 1, max: 6, def: 3 } },
+    { name: 'Cartoon', id: 'cartoon', radius: { min: 1, max: 10, def: 4 } },
     { name: 'Hyperball', id: 'hyperball' },
-    { name: 'Licorice', id: 'licorice', radius: { min: 1, max: 10} },
+    { name: 'Licorice', id: 'licorice', radius: { min: 1, max: 10, def: 2 } },
     { name: 'Line', id: 'line' },
     { name: 'Ribbon', id: 'ribbon' },
     { name: 'Rope', id: 'rope' },
-    { name: 'Spacefill', id: 'spacefill', radius: { min: 10, max: 30} },
+    { name: 'Spacefill', id: 'spacefill', radius: { min: 10, max: 30, def: 15 } },
     { name: 'Surface', id: 'surface' },
     { name: 'Trace', id: 'trace' },
     { name: 'Tube', id: 'tube' },

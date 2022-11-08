@@ -37,7 +37,7 @@
             <Slider v-model="opacity" class="opacity-slider" :min="0" :max="100" :step="1" />
         </div>
         <div class="col-6">
-            <label class="label-repr">Style</label>
+            <label class="label-repr">Molecular Representation</label>
             <Dropdown 
             v-model="modelStyle" 
             :options="listStyle" 
@@ -75,6 +75,8 @@
 import { computed, watch } from 'vue'
 import globals from '@/globals'
 import structureStorage from '@/modules/structure/structureStorage'
+import useRepresentations from '@/modules/representations/useRepresentations'
+import useStage from '@/modules/ngl/useStage'
 export default {
     props: ["item", "parentName"],
     setup(props) {
@@ -86,6 +88,19 @@ export default {
             cloneRepresentationFromList,
             updateRepresentationListProp
         } = structureStorage()
+
+        const { 
+            setSelectionRepresentation,
+            setOpacityRepresentation,
+            setRadiusRepresentation,
+            setColorRepresentation,
+            setMolecularRepresentation,
+            setVisibilityRepresentation
+        } = useRepresentations()
+
+        const { getStage } = useStage()
+
+        const stage = getStage()
 
         // settings of this representation 
         let settings = computed(() => props.item)
@@ -102,7 +117,10 @@ export default {
         // controls if representation is visible or not
         const visible = computed({
             get: () => settings.value.visible,
-            set: val => updateRepresentationList(props.parentName, settings.value.id, 'visible', val)
+            set: val => {
+                updateRepresentationList(props.parentName, settings.value.id, 'visible', val)
+                setVisibilityRepresentation(stage, settings.value.id, val)
+            }
         })
         const toggleVisibility = () => {
             visible.value = !visible.value
@@ -110,6 +128,16 @@ export default {
                 show.value = false
             }
         }
+
+        /// *******************
+        /// *******************
+        /// *******************
+        // TODO: CREATE NEW WHEN CLONE
+        // USE MODELSTYLE SETTER
+        // USE useRepresentations.setMolecularRepresentation WITHOUT removeRepresentation()
+        /// *******************
+        /// *******************
+        /// *******************
 
         const cloneRepresentation = () => {
             console.log(`cloning ${settings.value.id}`)
@@ -130,12 +158,16 @@ export default {
         
         /* SELECTION */
 
+        // wehther or not custom is selected
         const customSelection = computed(() => settings.value.properties.selection.id === 'custom')
+        // value of selection dropdown
         const modelSelection = computed({
             get: () => settings.value.properties.selection,
             set: val => updateRepresentationListProp(props.parentName, settings.value.id, 'selection', val)
         })
+        // list of all possible selections
         const listSelection = globals.selection
+        // custom selection string
         const selection = computed({
             get: () => {
                 if(settings.value.properties.selection.id === 'custom'){
@@ -152,7 +184,10 @@ export default {
                 //customSelection.value = true
             } else {
                 lastSel = e.value.id
-                //updateRepresentationListProp(props.parentName, settings.value.id, 'selectionText', e.value.id)
+
+                // update representation selection
+                setSelectionRepresentation(stage, settings.value.id, modelSelection.value.id)
+
             }
         }
 
@@ -165,26 +200,47 @@ export default {
         const setCustomSelection = () => {
             //console.log(selection.value)
             updateRepresentationListProp(props.parentName, settings.value.id, 'selectionText', selection.value)
+
+            // update representation selection
+            setSelectionRepresentation(stage, settings.value.id, selection.value)
         }
 
         /* STYLE */
 
         const modelStyle = computed({
             get: () => settings.value.properties.style,
-            set: val => updateRepresentationListProp(props.parentName, settings.value.id, 'style', val)
+            set: val => {
+                updateRepresentationListProp(props.parentName, settings.value.id, 'style', val)
+                // get defalt radius for the current molecular representation
+                var newR = globals.style.filter(item => item.id === val.id)[0].radius ? globals.style.filter(item => item.id === val.id)[0].radius.def : null
+                const propsCurrRepr = {
+                    sele: (modelSelection.value.id === 'custom') ? selection.value : modelSelection.value.id,
+                    radius: newR / 10,
+                    opacity: opacity.value / 100,
+                    visible: visible,
+                    color: (modelColor.value.id === 'uniform') ? color.value : modelColor.value.id,
+                }
+                setMolecularRepresentation(stage, settings.value.id, val.id, propsCurrRepr)
+                // update radius with default for new molecular representation
+                updateRepresentationListProp(props.parentName, settings.value.id, 'radius', newR)
+            }
         })
         const listStyle = globals.style
 
+        // DOING NOTHING
         const selectStyle = (e) => {
             //console.log(props.parentName, settings.value.id, 'style', e.value.id)
-            updateRepresentationListProp(props.parentName, settings.value.id, 'style', e.value)
+            //updateRepresentationListProp(props.parentName, settings.value.id, 'style', e.value)
         }
 
         /* COLOR */
 
         const modelColor = computed({
             get: () => settings.value.properties.colorScheme,
-            set: val => updateRepresentationListProp(props.parentName, settings.value.id, 'colorScheme', val)
+            set: val => {
+                updateRepresentationListProp(props.parentName, settings.value.id, 'colorScheme', val)
+                setColorRepresentation(stage, settings.value.id, val.id, color.value)
+            }
         })
         const listColor = globals.colorScheme
         const colorUniform = computed(() => settings.value.properties.colorScheme.id === 'uniform')
@@ -195,6 +251,8 @@ export default {
                 let col = val
                 if (!col.startsWith('#') && col.length < 7) col = '#' + val
                 updateRepresentationListProp(props.parentName, settings.value.id, 'color', col)
+
+                setColorRepresentation(stage, settings.value.id, 'uniform', col)
             }
         })
 
@@ -212,7 +270,10 @@ export default {
 
         const opacity = computed({
             get: () => Math.round(settings.value.properties.opacity * 100),
-            set: val => updateRepresentationListProp(props.parentName, settings.value.id, 'opacity', val / 100)
+            set: val => {
+                updateRepresentationListProp(props.parentName, settings.value.id, 'opacity', val / 100)
+                setOpacityRepresentation(stage, settings.value.id, val)
+            }
         })        
 
         /* RADIUS */
@@ -227,7 +288,10 @@ export default {
 
         const radius = computed({
             get: () => hasRadius.value ? settings.value.properties.radius : null,
-            set: val => updateRepresentationListProp(props.parentName, settings.value.id, 'radius', val)
+            set: val => {
+                updateRepresentationListProp(props.parentName, settings.value.id, 'radius', val)
+                setRadiusRepresentation(stage, settings.value.id, val)
+            }
         })
         const min_radius = computed(() => hasRadius.value ? globals.style.filter(item => item.id === settings.value.properties.style.id)[0].radius.min : null)
         const max_radius = computed(() => hasRadius.value ? globals.style.filter(item => item.id === settings.value.properties.style.id)[0].radius.max : null)

@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 import globals from '@/globals'
 import structureStorage from '@/modules/structure/structureStorage'
-import * as NGL from 'ngl'
+//import * as NGL from 'ngl'
 
 let currentComponent = ref(null)
 let currentComponentName = ref(null)
@@ -30,7 +30,12 @@ export default function useComponents() {
                 //component.addRepresentation( "cartoon", { sele: "*",  opacity:0.7, color:'sstruc' } )
 
                 // create 1st representation for this component
-                const newRepr = component.addRepresentation( "licorice", { name: rname, sele: "*",  color:'sstruc' } )
+                const newRepr = component.addRepresentation( globals.representations.initRepresentation.style, { 
+                    name: rname, 
+                    sele: globals.representations.initRepresentation.properties.sele, 
+                    radius: globals.representations.initRepresentation.properties.radius,
+                    color: globals.representations.initRepresentation.properties.color
+                } )
                 // autoView
                 stage.autoView()
 
@@ -50,6 +55,8 @@ export default function useComponents() {
                 // **************************************
                 // **************************************
                 // TRAJECTORY
+                // TODO NEW FUNCTION loadFileAndTrajToStage????
+                // THIS NEW FUNCTION COULD RECEIVE TWO BLOBS (ONE FOR THE STRUCTURE AND THE OTHER FOR THE TRAJECTORY) AND LOAD THEM WITH THIS CODE BELOW
                /*await (async () => {
                     // send / on in one instruction
                     //var hardcoded_path = 'ligSAS.traj.dcd'

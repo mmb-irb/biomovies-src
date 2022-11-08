@@ -240,26 +240,33 @@ export default function structureStorage() {
     const addNewRepresentation = (repr) => {
         var c = representations.filter(item => item.id === repr)[0].count
         c ++
-        console.log(`create new representation ${repr}.${c}`)
+        var name = `${repr}.${c}`
+        var props = {
+            selection: globals.representations.initSettings.selection,
+            selectionText: '',
+            style: globals.representations.initSettings.style,
+            radius: globals.representations.initSettings.radius,
+            colorScheme: globals.representations.initSettings.colorScheme,
+            color: globals.representations.initSettings.color,
+            opacity: globals.representations.initSettings.opacity
+        }
+        console.log(`create new representation ${name}`)
         representations.filter(item => item.id === repr)[0].list
             .push({ 
-                id: `${repr}.${c}`,
-                name: `${repr}.${c}`,
+                id: name,
+                name: name,
                 show: true,
                 visible: true,
-                properties: {
-                    selection: globals.representations.initSettings.selection,
-                    selectionText: '',
-                    style: globals.representations.initSettings.style,
-                    radius: globals.representations.initSettings.radius,
-                    colorScheme: globals.representations.initSettings.colorScheme,
-                    color: globals.representations.initSettings.color,
-                    opacity: globals.representations.initSettings.opacity
-                }
+                properties: props
             })
         updateRepresentationProp(repr, 'count', c)
 
-        console.log(representations)
+        // TODO: CREATE NGL REPRESENTATION
+        // SEE useRepresentations.createNewRepresentation
+
+        //console.log(representations)
+
+        return { name, props }
     }
 
     // update main representation property 
@@ -303,7 +310,7 @@ export default function structureStorage() {
 
     // update representation property
     const updateRepresentationListProp = (parent, child, prop, value) => {
-        console.log(child)
+        //console.log(child)
         representations.filter(item => item.id === parent)[0].list
             .filter(item => item.id === child)[0].properties[prop] = value
 

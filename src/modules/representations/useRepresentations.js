@@ -1,9 +1,10 @@
 import { ref, computed } from 'vue'
-import useStage from "@/modules/ngl/useStage"
+import useStage from '@/modules/ngl/useStage'
 import useComponents from '@/modules/ngl/useComponents'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
 import mouseControls from '@/modules/ngl/mouseControls'
+import drawRepresentation from '@/modules/ngl/drawRepresentation'
 import globals from '@/globals'
 
 let currentRepresentation = ref(null)
@@ -12,13 +13,15 @@ let currentRepresentationName = ref(null)
 export default function useRepresentations() {
 
     const { getStage } = useStage()
-    const { currentComponentName } = useComponents()
+    const { currentComponentName/*, currentComponent*/ } = useComponents()
     const { representationNames, storeNewRepresentation, getRowKeyframes, addFirstRepresentation } = structureStorage()
     const { settings, timeline, timelineModel, setKeyframe, getProperty } = structureSettings()
     const { enableControls } = mouseControls()
+    const { drawNewRepresentation } = drawRepresentation()
 
     const stage = getStage()
     const currCompName = computed(() => currentComponentName.value)
+    //const currComp = computed(() => currentComponent.value)
     const timelineStep = computed(() => settings.timelineStep)
 
     const setCurrentRepresentation = (value, name) => {
@@ -43,7 +46,13 @@ export default function useRepresentations() {
         // get current component
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
         // create new representation
-        const newRepr = currComp.addRepresentation( "licorice", { name: `${new_repr_name}.1`, sele: "*",  color:'sstruc' } )
+        //const newRepr = currComp.addRepresentation( 'licorice', { name: `${new_repr_name}.1`, sele: '*',  color:'sstruc' } )
+        const newRepr = currComp.addRepresentation( globals.representations.initRepresentation.style, { 
+            name: `${new_repr_name}.1`, 
+            sele: globals.representations.initRepresentation.properties.sele, 
+            radius: globals.representations.initRepresentation.properties.radius,
+            color: globals.representations.initRepresentation.properties.color
+        } )
 
         // get keyframes from previous representation
         const prevKeyframes = getRowKeyframes(prev_repr_name)
@@ -108,13 +117,61 @@ export default function useRepresentations() {
         return stage.getRepresentationsByName(re).list[0]
     }
 
+    const setSelectionRepresentation = (stage, repname, selection) => {
+        stage.getRepresentationsByName(repname).list.forEach(function( item ){
+            item.setSelection( selection )
+        })
+    }
+
+    const setOpacityRepresentation = (stage, repname, opacity) => {
+        for(const item of stage.getRepresentationsByName(repname).list) {
+            item.setParameters( { opacity: (opacity / 100) } )
+        }
+    }
+
+    const setRadiusRepresentation = (stage, repname, radius) => {
+        for(const item of stage.getRepresentationsByName(repname).list) {
+            item.setParameters( { radius: (radius / 10) } )
+        }
+    }
+
+    const setColorRepresentation = (stage, repname, colorScheme, color) => {
+        for(const item of stage.getRepresentationsByName(repname).list) {
+            if(colorScheme === 'uniform') item.setColor( color )
+            else item.setColor( colorScheme )
+        }
+    }
+
+    const setMolecularRepresentation = (stage, repname, mol_repr, props) => {
+        // get current component
+        var comp = stage.getComponentsByName(currCompName.value).list[0]
+        // get current representation
+        var cr = stage.getRepresentationsByName(repname).list[0]
+        // remove current representation
+        comp.removeRepresentation(cr)
+        // create new representation
+        drawNewRepresentation(comp, mol_repr, repname, props)
+    }
+
+    const setVisibilityRepresentation = (stage, repname, status) => {
+        for(const item of stage.getRepresentationsByName(repname).list) {
+            item.setVisibility( status )
+        }
+    }
+
     return { 
         currentRepresentation,
         currentRepresentationName,
         setCurrentRepresentation,
         createNewRepresentation,
         setRepresentationsVisibility,
-        getRepresentationByName
+        getRepresentationByName,
+        setSelectionRepresentation,
+        setOpacityRepresentation,
+        setRadiusRepresentation,
+        setColorRepresentation,
+        setMolecularRepresentation,
+        setVisibilityRepresentation
     }
 
 }

@@ -100,7 +100,8 @@ export default function useTimeline() {
             // it doesn't work
             // THIS CALL MAKES THAT THE FUNCION onSelected IS CALLED AGAIN. TAKE A LOOK TO SEE WHAT HAPPENS 
             // WITH THIS FUNCTION DISABLED
-            //timeline.setTime(timer.value)
+            // if this function is desabled, when I select a KF, what I'm visualizing does not correspond with the selected KF
+            timeline.setTime(timer.value)
             // ******************************
             enableControls(stage)
             // AIXÒ DEIXA DE FUNCIONAR EN ALGUN MOMENT!!!!!!!
@@ -143,7 +144,6 @@ export default function useTimeline() {
             // nothing at this moment?
         }
 
-        
     }
 
     // drag either group or keyframe

@@ -25,7 +25,7 @@ export default function useStage() {
         /*NGL.setListingDatasource(mdsrvDatasource)
         NGL.setTrajectoryDatasource(mdsrvDatasource)*/
 
-        stage = new NGL.Stage(layer, { /*tooltip: getProperty('stageTooltips') , cameraType: getProperty('cameraType')*/ })
+        stage = new NGL.Stage(layer, { tooltip:false })
         //console.log('stage created')
         return stage 
     }
