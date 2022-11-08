@@ -18,7 +18,7 @@ export default function useTimeline() {
     const { setStageOrientation } = animationControls()
     const { setComponentVisibility } = useComponents()
     const { setRepresentationsVisibility, getRepresentationByName, setCurrentRepresentation } = useRepresentations()
-    const { setKeyframe } = structureSettings()
+    const { setKeyframe, setGroup } = structureSettings()
     const { enableControls, disableControls } = mouseControls()
 
     const checkTimer = (t) => {
@@ -83,18 +83,24 @@ export default function useTimeline() {
         // resetting remove representation
         removeRepresentation.status = false
         removeRepresentation.name = null
+
+        //console.log(obj)
         
         if(obj.selected.length === 0) {
             console.log('No keyframe selected!')
         } else if (obj.selected.length === 1) {
-            console.log(`Selecting ${obj.selected[0].id}`)
+            // leaving this empty disables the option of selecting more than one keyframe via ctrl + click
+
+            console.log(`Selecting ${obj.selected[0].id} keyframe`)
             timer.value = obj.selected[0].val
             // ******************************
             // TO CHECK THAT!!!!! IT'S CALLED TWO TIMES!!!!!
             // this function is called more than once ???? O_o'
             // I don't like to put the cursor on the selected, KF; but at this moment, if I don't do that,
             // it doesn't work
-            timeline.setTime(timer.value)
+            // THIS CALL MAKES THAT THE FUNCION onSelected IS CALLED AGAIN. TAKE A LOOK TO SEE WHAT HAPPENS 
+            // WITH THIS FUNCTION DISABLED
+            //timeline.setTime(timer.value)
             // ******************************
             enableControls(stage)
             // AIXÒ DEIXA DE FUNCIONAR EN ALGUN MOMENT!!!!!!!
@@ -103,7 +109,7 @@ export default function useTimeline() {
             // change current representation
             var rep = getRepresentationByName(moment.value.representation)
             setCurrentRepresentation(rep, moment.value.representation)
-            // if KF selected, proceed to activate "saving structure status"
+
         } else {
             console.log('Selecting more than one KF!!!')
             if(obj.selected.length === 2) {
@@ -118,6 +124,26 @@ export default function useTimeline() {
                 }
             }
         }
+    }
+
+    const onMouseDown = (obj, timeline, stage, moment, timer) => {
+        
+        if(obj.target && obj.target.type === 'group') {
+
+            // TODO (WHEN POSSIBLE): CHANGE GROUP COLOR ON SELECTED
+            console.log(`Selecting ${obj.target.group.group} group`)
+            // not working, when mouseup timelinModel changes and all keyframes are deselected again
+            // *****************
+            //setGroup(obj.target.group.group, obj.target.group.keyframes[0].model.id)
+            //setKeyframe(obj.target.group.keyframes[0].model.id)
+            //setKeyframe(obj.target.group.keyframes[1].model.id)
+            // *****************
+
+        } else if(obj.target && obj.target.type === 'keyframe') {
+            // nothing at this moment?
+        }
+
+        
     }
 
     // drag either group or keyframe
@@ -175,6 +201,7 @@ export default function useTimeline() {
         setFrameActions,
         onTimeChanged,
         onSelected,
+        onMouseDown,
         onDrag,
         createRows,
         moveTimelineIntoTheBounds

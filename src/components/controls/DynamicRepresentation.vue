@@ -74,7 +74,7 @@
 <script>
 import { computed, watch } from 'vue'
 import globals from '@/globals'
-import structureSettings from '@/modules/structure/structureSettings'
+import structureStorage from '@/modules/structure/structureStorage'
 export default {
     props: ["item", "parentName"],
     setup(props) {
@@ -85,7 +85,7 @@ export default {
             updateRepresentationList, 
             cloneRepresentationFromList,
             updateRepresentationListProp
-        } = structureSettings()
+        } = structureStorage()
 
         // settings of this representation 
         let settings = computed(() => props.item)

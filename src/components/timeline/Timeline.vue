@@ -59,7 +59,7 @@ export default {
     const { convertMsToMinutesSecondsMs } = commonUtils()
     const { storedRepresentations, getRowKeyframes, mapFrames/*getKeyframeOrientation, getFrameOrientation, setKeyframeValue*/ } = structureStorage()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty } = structureSettings()
-    const { removeRepresentation, checkTimer, /*setFrameActions,*/ onTimeChanged, onSelected, onDrag, createRows, moveTimelineIntoTheBounds } = useTimeline()
+    const { removeRepresentation, checkTimer, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds } = useTimeline()
     //const { enableControls, disableControls } = mouseControls()
     //const { setStageOrientation } = animationControls()
     const { getStage } = useStage()
@@ -161,6 +161,8 @@ export default {
         }
       });*/
       timeline.onSelected((obj) => onSelected(obj, timeline, stage, moment, timer))
+
+      timeline.onMouseDown((obj) => onMouseDown(obj, timeline, stage, moment, timer))
 
       /*timeline.onDrag(function (obj) {
         if(!obj.target.group) {

@@ -1,9 +1,6 @@
 <template>
   <div id="stage">
-    <!--<div id="viewport" :class="hasBg ? 'bg-viewport': ''">-->
     <div id="viewport"></div>
-    <!--<video id="video-test"></video>-->
-
     <Legend  />
   </div>
   

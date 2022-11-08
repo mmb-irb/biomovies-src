@@ -15,10 +15,38 @@ const mappedKeyframes = reactive({})
 // frames (not kf's) mapped in { timer: kf_id } pairs
 const mappedFrames = reactive({})
 
+let representations = reactive([
+    {
+        id: globals.representations.first_name,
+        list: [
+            { 
+                id: `${globals.representations.first_name}.1`,
+                name: `${globals.representations.first_name}.1`,
+                show: true,
+                visible: true,
+                properties: {
+                    selection: globals.representations.initSettings.selection,
+                    selectionText: '',
+                    style: globals.representations.initSettings.style,
+                    radius: globals.representations.initSettings.radius,
+                    colorScheme: globals.representations.initSettings.colorScheme,
+                    color: globals.representations.initSettings.color,
+                    opacity: globals.representations.initSettings.opacity
+                }
+            }
+        ],
+        count: 1
+    }
+])
+
 // stores data to project value
 export default function structureStorage() {
 
     const { decomposeMatrix4, getVector3Position, getQuaternionPosition, composeMatrix4 } = matrixUtils()
+
+    /********** */
+    /* TIMELINE */
+    /********** */
 
     // add keyframes
     const addMapKeyframes = (kfs) => {
@@ -56,7 +84,6 @@ export default function structureStorage() {
     }
 
     // TODO: GET MAX KF TO ASSIGN value to 1st KF
-
     const storeNewRepresentation = (name, repr, orientation, time) => {
         const new_repr = {
             id: name,
@@ -76,6 +103,7 @@ export default function structureStorage() {
                 {
                     val: time[1],
                     group: name,
+                    selected: false,
                     // ************
                     /*max: time[1],
                     min: time[0],*/
@@ -176,11 +204,118 @@ export default function structureStorage() {
         
     }
 
+    /***************** */
+    /* REPRESENTATIONS */
+    /***************** */
+
+    const removeRepresentationFromList = (parent, child) => {
+        var list = representations.filter(item => item.id === parent)[0].list.filter(item => item.id !== child)
+        representations.filter(item => item.id === parent)[0].list = list
+    }
+
+    const addFirstRepresentation = (name) => {
+        representations.push({
+            id: name,
+            list: [
+                { 
+                    id: `${name}.1`,
+                    name: `${name}.1`,
+                    show: true,
+                    visible: true,
+                    properties: {
+                        selection: globals.representations.initSettings.selection,
+                        selectionText: '',
+                        style: globals.representations.initSettings.style,
+                        radius: globals.representations.initSettings.radius,
+                        colorScheme: globals.representations.initSettings.colorScheme,
+                        color: globals.representations.initSettings.color,
+                        opacity: globals.representations.initSettings.opacity
+                      }
+                }
+            ],
+            count: 1
+        })
+    }
+
+    const addNewRepresentation = (repr) => {
+        var c = representations.filter(item => item.id === repr)[0].count
+        c ++
+        console.log(`create new representation ${repr}.${c}`)
+        representations.filter(item => item.id === repr)[0].list
+            .push({ 
+                id: `${repr}.${c}`,
+                name: `${repr}.${c}`,
+                show: true,
+                visible: true,
+                properties: {
+                    selection: globals.representations.initSettings.selection,
+                    selectionText: '',
+                    style: globals.representations.initSettings.style,
+                    radius: globals.representations.initSettings.radius,
+                    colorScheme: globals.representations.initSettings.colorScheme,
+                    color: globals.representations.initSettings.color,
+                    opacity: globals.representations.initSettings.opacity
+                }
+            })
+        updateRepresentationProp(repr, 'count', c)
+
+        console.log(representations)
+    }
+
+    // update main representation property 
+    const updateRepresentationProp = (parent, prop, value) => {
+        representations.filter(item => item.id === parent)[0][prop] = value
+    }
+
+    // update 1st level property from representation
+    const updateRepresentationList = (parent, child, prop, value) => {
+        representations.filter(item => item.id === parent)[0].list
+            .filter(item => item.id === child)[0][prop] = value
+
+        //console.log(representations)
+    }
+
+    const cloneRepresentationFromList = (repr, child) => {
+        var r = representations.filter(item => item.id === repr)[0].list.filter(item => item.id === child)[0]
+        //representations.filter(item => item.id === parent)[0].list = list
+
+        var c = representations.filter(item => item.id === repr)[0].count
+        c ++
+        console.log(`cloning new representation ${repr}.${c} from ${r.id}`)
+        representations.filter(item => item.id === repr)[0].list
+            .push({ 
+                id: `${repr}.${c}`,
+                name: `${repr}.${c}`,
+                show: true,
+                visible: true,
+                properties: {
+                    selection: r.properties.selection,
+                    selectionText: r.properties.selectionText,
+                    style: r.properties.style,
+                    radius: r.properties.radius,
+                    colorScheme: r.properties.colorScheme,
+                    color: r.properties.color,
+                    opacity: r.properties.opacity
+                }
+            })
+        updateRepresentationProp(repr, 'count', c)
+    }
+
+    // update representation property
+    const updateRepresentationListProp = (parent, child, prop, value) => {
+        console.log(child)
+        representations.filter(item => item.id === parent)[0].list
+            .filter(item => item.id === child)[0].properties[prop] = value
+
+        //console.log(representations)
+    }
+
     return { 
         storedRepresentations,
         representationNames,
         mappedKeyframes, 
         mappedFrames,
+        representations,
         mapFrames,
         storeNewRepresentation,
         getStoredRepresentationsList,
@@ -188,7 +323,14 @@ export default function structureStorage() {
         getKeyframeOrientation,
         getFrameOrientation,
         setKeyframeOrientation,
-        setKeyframeValue
+        setKeyframeValue,
+        removeRepresentationFromList,
+        addFirstRepresentation,
+        addNewRepresentation,
+        updateRepresentationProp,
+        updateRepresentationList,
+        cloneRepresentationFromList,
+        updateRepresentationListProp
     }
 
 }

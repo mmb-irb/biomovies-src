@@ -13,7 +13,7 @@ const settings = reactive({
     timelineStep: globals.timeline.step
 })
 
-let representations = reactive([
+/*let representations = reactive([
     {
         id: globals.representations.first_name,
         list: [
@@ -35,7 +35,7 @@ let representations = reactive([
         ],
         count: 1
     }
-])
+])*/
 
 const timelineModel = reactive(globals.timeline.model)
 
@@ -55,6 +55,19 @@ export default function structureSettings() {
                 .filter(item => item.id === kf)[0].selected = true
     }
 
+    // sets two keyframes at the same time when selecting group in timeline
+    const setGroup = (g, kf1) => {
+        settings.currentKeyframe = kf1
+        timelineModel.rows.filter(item => item.id === settings.currentFile)[0].keyframes
+            .filter(item => item.group === g)
+            .map((item) => { 
+                item.selected = true; 
+                return item
+              });
+
+        console.log(timelineModel)
+    }
+
     const getFirstKeyframe = () => {
         return timelineModel.rows.filter(item => item.id === settings.currentFile)[0].keyframes
         .filter(item => item.selected === true)[0].id
@@ -72,7 +85,7 @@ export default function structureSettings() {
         return settings[prop]
     }
 
-    /* REPRESENTATIONS */
+    /* REPRESENTATIONS TOREMOVE
 
     const removeRepresentationFromList = (parent, child) => {
         var list = representations.filter(item => item.id === parent)[0].list.filter(item => item.id !== child)
@@ -174,27 +187,28 @@ export default function structureSettings() {
             .filter(item => item.id === child)[0].properties[prop] = value
 
         //console.log(representations)
-    }
+    }*/
 
     return {
         loading,
         settings,
-        representations,
+        //representations,
         timeline,
         timelineModel,
         setLoading,
         setKeyframe,
+        setGroup,
         getFirstKeyframe,
         getKeyframe,
         setProperty,
         getProperty,
-        removeRepresentationFromList,
+        /*removeRepresentationFromList,
         addFirstRepresentation,
         addNewRepresentation,
         updateRepresentationProp,
         updateRepresentationList,
         cloneRepresentationFromList,
-        updateRepresentationListProp
+        updateRepresentationListProp*/
     }
 
 }

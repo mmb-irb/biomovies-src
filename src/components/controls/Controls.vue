@@ -28,6 +28,7 @@ import globals from '@/globals'
 //import useStage from "@/modules/ngl/useStage"
 import useRepresentations from '@/modules/representations/useRepresentations'
 import structureSettings from '@/modules/structure/structureSettings'
+import structureStorage from '@/modules/structure/structureStorage'
 import DynamicRepresentation from '@/components/controls/DynamicRepresentation'
 export default {
   components: { DynamicRepresentation },
@@ -38,7 +39,9 @@ export default {
 
     //const { getStage } = useStage()
     const { /*currentRepresentation,*/ currentRepresentationName } = useRepresentations()
-    const { representations, getKeyframe, setLoading, addNewRepresentation } = structureSettings()
+    const { /*representations,*/ getKeyframe, setLoading/*, addNewRepresentation*/ } = structureSettings()
+    const { representations, addNewRepresentation } = structureStorage()
+    
 
     // trick to give time to show the progress spinner
     setTimeout(() => setLoading(false), 1000)

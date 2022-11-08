@@ -36,14 +36,6 @@ export default {
         text-align: right;
         color: #fff;
         padding: 10px 15px;
-        -moz-transition-duration: 0.4s;
-        -webkit-transition-duration: 0.4s;
-        -o-transition-duration: 0.4s;
-        transition-duration: 0.4s;
-        -moz-transition-timing-function: ease;
-        -webkit-transition-timing-function: ease;
-        -o-transition-timing-function: ease;
-        transition-timing-function: ease;
     }
     #legend span { text-transform: uppercase; font-weight: 600; word-break: break-all;}
     #legend span.lowercase-legend { text-transform: lowercase!important;}

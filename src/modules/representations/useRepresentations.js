@@ -13,8 +13,8 @@ export default function useRepresentations() {
 
     const { getStage } = useStage()
     const { currentComponentName } = useComponents()
-    const { representationNames, storeNewRepresentation, getRowKeyframes } = structureStorage()
-    const { settings, timeline, timelineModel, setKeyframe, getProperty, addFirstRepresentation } = structureSettings()
+    const { representationNames, storeNewRepresentation, getRowKeyframes, addFirstRepresentation } = structureStorage()
+    const { settings, timeline, timelineModel, setKeyframe, getProperty } = structureSettings()
     const { enableControls } = mouseControls()
 
     const stage = getStage()
