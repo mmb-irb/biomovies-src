@@ -12,8 +12,8 @@ export default {
 
         const items = ref([
             {
-                label: 'Representation',
-                icon: 'fa-solid fa-arrows-turn-to-dots',
+                label: 'Clip',
+                icon: 'fa-solid fa-film',
                 command: () => {
                     createNewRepresentation()
                 }

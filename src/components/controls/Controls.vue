@@ -37,7 +37,7 @@ export default {
   setup() {
 
     const { getStage } = useStage()
-    const { currentRepresentationName } = useRepresentations()
+    const { currentRepresentationName, setVisibilityGroup } = useRepresentations()
     const { getKeyframe, setLoading } = structureSettings()
     const { representations, addNewRepresentation } = structureStorage()
     const { currentComponentName } = useComponents()
@@ -63,7 +63,7 @@ export default {
     const createNewRepresentation = () => {
       var o = addNewRepresentation(currentRepresentationName.value)
       var comp = stage.getComponentsByName(currCompName.value).list[0]
-      console.log(o.props)
+      //console.log(o.props)
       const props = {
           sele: o.props.selection.id,
           radius: o.props.radius / 10,
@@ -88,13 +88,7 @@ export default {
         item.visible = visibility
       });
 
-      /// *******************
-      /// *******************
-      /// *******************
-      // TODO: SET ALL REPRESENTATIONS TO VISIBLE / INVISIBLE 
-      /// *******************
-      /// *******************
-      /// *******************
+      setVisibilityGroup(stage, currentRepresentationName.value, visibility)
 
       if(!visibility) updateShow(false)
     }

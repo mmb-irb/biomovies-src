@@ -8,7 +8,7 @@
     </div>
     <div class="col-6 repr-menu">
         <Button :icon="visible ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash'" class="p-button-rounded p-button-outlined repr-button" @click="toggleVisibility" />
-        <Button icon="fa-solid fa-clone" class="p-button-rounded p-button-outlined repr-button" :disabled="!visible" @click="cloneRepresentation" />
+        <Button icon="fa-solid fa-clone" class="p-button-rounded p-button-outlined repr-button" :disabled="!visible" @click="cloneCurrentRepresentation" />
         <Button icon="fa-solid fa-trash-can" class="p-button-rounded p-button-outlined repr-button danger" @click="removeRepresentation" :disabled="!canRemove" />
         <Button :icon="show ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" class="p-button-rounded p-button-outlined collapse-button" @click="show = !show" :disabled="!visible" />
     </div>
@@ -22,7 +22,14 @@
             optionLabel="name"
             @change="selectSelection"
             inputClass="p-inputtext-sm"
-            />
+            >
+                <template #option="slotProps">
+                    <div :class="slotProps.option.id === 'custom' ? 'custom-dropdown' : ''">
+                        <i v-if="slotProps.option.id === 'custom'" class="fa-solid fa-pen-to-square"></i>
+                        {{slotProps.option.name}}
+                    </div>
+                </template>
+            </Dropdown>
             <div v-else class="cust-sel">
                 <div class="p-inputgroup">
                     <Button icon="fa-regular fa-rectangle-list" class="switch-sel p-button-secondary" @click="switchSelection" />
@@ -94,8 +101,10 @@ export default {
             setOpacityRepresentation,
             setRadiusRepresentation,
             setColorRepresentation,
+            cloneRepresentation,
             setMolecularRepresentation,
-            setVisibilityRepresentation
+            setVisibilityRepresentation,
+            deleteRepresentation
         } = useRepresentations()
 
         const { getStage } = useStage()
@@ -129,24 +138,23 @@ export default {
             }
         }
 
-        /// *******************
-        /// *******************
-        /// *******************
-        // TODO: CREATE NEW WHEN CLONE
-        // USE MODELSTYLE SETTER
-        // USE useRepresentations.setMolecularRepresentation WITHOUT removeRepresentation()
-        /// *******************
-        /// *******************
-        /// *******************
-
-        const cloneRepresentation = () => {
-            console.log(`cloning ${settings.value.id}`)
-            cloneRepresentationFromList(props.parentName, settings.value.id)
+        const cloneCurrentRepresentation = () => {
+            var o = cloneRepresentationFromList(props.parentName, settings.value.id)
+            //console.log(o.props)
+            const newProps = {
+                sele: (o.props.selection.id === 'custom') ? o.props.selectionText : o.props.selection.id,
+                radius: o.props.radius / 10,
+                opacity: o.props.opacity,
+                visible: true,
+                color: (o.props.colorScheme.id === 'uniform') ? o.props.color : o.props.colorScheme.id,
+            }
+            cloneRepresentation(stage, o.name, o.props.style.id, newProps)            
         }
 
         const removeRepresentation = () => {
             console.log(`removing ${settings.value.id}`)
             removeRepresentationFromList(props.parentName, settings.value.id)
+            deleteRepresentation(stage, settings.value.id)
         }
 
         /* NAME */ 
@@ -217,7 +225,7 @@ export default {
                     sele: (modelSelection.value.id === 'custom') ? selection.value : modelSelection.value.id,
                     radius: newR / 10,
                     opacity: opacity.value / 100,
-                    visible: visible,
+                    visible: visible.value,
                     color: (modelColor.value.id === 'uniform') ? color.value : modelColor.value.id,
                 }
                 setMolecularRepresentation(stage, settings.value.id, val.id, propsCurrRepr)
@@ -298,7 +306,7 @@ export default {
 
         return {
             show, settings, canRemove,
-            toggleVisibility, visible, removeRepresentation, cloneRepresentation,
+            toggleVisibility, visible, removeRepresentation, cloneCurrentRepresentation,
             changeName,
             selection, customSelection, modelSelection, listSelection, selectSelection, switchSelection, setCustomSelection,
             modelStyle, listStyle, selectStyle,
@@ -339,6 +347,7 @@ export default {
     .text-selection { width: 100%; border:none; }
     .switch-sel { height: 2.2rem; }
     .cust-sel { display: flex; }
+    .custom-dropdown { color: #84ab9a; }
     /* slider */
     .opacity-slider.p-slider.p-slider-horizontal { width: 90%; margin: 0 5%; background: #ccc; }
     .opacity-slider.p-slider .p-slider-range { background: #fff; }

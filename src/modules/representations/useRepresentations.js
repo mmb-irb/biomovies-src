@@ -142,6 +142,19 @@ export default function useRepresentations() {
         }
     }
 
+    const cloneRepresentation = (stage, repname, style, props) => {
+
+        //console.log(currentRepresentationName.value)
+
+        // get current component
+        var comp = stage.getComponentsByName(currCompName.value).list[0]
+        // create new representation
+        drawNewRepresentation(comp, style, repname, props)
+
+        //console.log(style, repname, props)
+
+    }
+
     const setMolecularRepresentation = (stage, repname, mol_repr, props) => {
         // get current component
         var comp = stage.getComponentsByName(currCompName.value).list[0]
@@ -159,6 +172,19 @@ export default function useRepresentations() {
         }
     }
 
+    const setVisibilityGroup = (stage, groupname, status) => {
+        const re = new RegExp('(' + groupname + '.\\d+)', 'g')
+        for(const item of stage.getRepresentationsByName(re).list) {
+            item.setVisibility( status )
+        }
+    }
+
+    const deleteRepresentation = (stage, repname) => {
+        for(const item of stage.getRepresentationsByName(repname).list) {
+            item.dispose()
+        }
+    }
+
     return { 
         currentRepresentation,
         currentRepresentationName,
@@ -170,8 +196,11 @@ export default function useRepresentations() {
         setOpacityRepresentation,
         setRadiusRepresentation,
         setColorRepresentation,
+        cloneRepresentation,
         setMolecularRepresentation,
-        setVisibilityRepresentation
+        setVisibilityRepresentation,
+        setVisibilityGroup,
+        deleteRepresentation
     }
 
 }

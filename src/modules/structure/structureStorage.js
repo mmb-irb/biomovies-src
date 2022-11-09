@@ -288,24 +288,28 @@ export default function structureStorage() {
 
         var c = representations.filter(item => item.id === repr)[0].count
         c ++
-        console.log(`cloning new representation ${repr}.${c} from ${r.id}`)
+        var name = `${repr}.${c}`
+        var props = {
+            selection: r.properties.selection,
+            selectionText: r.properties.selectionText,
+            style: r.properties.style,
+            radius: r.properties.radius,
+            colorScheme: r.properties.colorScheme,
+            color: r.properties.color,
+            opacity: r.properties.opacity
+        }
+        console.log(`cloning new representation ${name} from ${r.id}`)
         representations.filter(item => item.id === repr)[0].list
             .push({ 
-                id: `${repr}.${c}`,
-                name: `${repr}.${c}`,
+                id: name,
+                name: name,
                 show: true,
                 visible: true,
-                properties: {
-                    selection: r.properties.selection,
-                    selectionText: r.properties.selectionText,
-                    style: r.properties.style,
-                    radius: r.properties.radius,
-                    colorScheme: r.properties.colorScheme,
-                    color: r.properties.color,
-                    opacity: r.properties.opacity
-                }
+                properties: props
             })
         updateRepresentationProp(repr, 'count', c)
+
+        return { name, props }
     }
 
     // update representation property
