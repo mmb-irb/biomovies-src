@@ -18,7 +18,7 @@ export default function useTimeline() {
     const { setStageOrientation } = animationControls()
     const { setComponentVisibility } = useComponents()
     const { setRepresentationsVisibility, getRepresentationByName, setCurrentRepresentation } = useRepresentations()
-    const { setKeyframe, setGroup } = structureSettings()
+    const { setKeyframe, setGroup, deselectAllKeyFrames } = structureSettings()
     const { enableControls, disableControls } = mouseControls()
 
     const checkTimer = (t) => {
@@ -78,18 +78,27 @@ export default function useTimeline() {
         setFrameActions(moment.value, stage, timer.value, currRepr.value)
     }
 
+    // variable to control if obj.preventDefault() when selecting group
+    let groupSelected = false
+
     // click on a frame of the timeline
     const onSelected = (obj, timeline, stage, moment, timer) => {
         // resetting remove representation
         removeRepresentation.status = false
         removeRepresentation.name = null
-
+        
         //console.log(obj)
         
         if(obj.selected.length === 0) {
+            groupSelected = false
             console.log('No keyframe selected!')
         } else if (obj.selected.length === 1) {
             // leaving this empty disables the option of selecting more than one keyframe via ctrl + click
+
+            // **********
+            groupSelected = false
+            //************** */
+
 
             console.log(`Selecting ${obj.selected[0].id} keyframe`)
             timer.value = obj.selected[0].val
@@ -112,8 +121,10 @@ export default function useTimeline() {
             setCurrentRepresentation(rep, moment.value.representation)
 
         } else {
+
             console.log('Selecting more than one KF!!!')
             if(obj.selected.length === 2) {
+                console.log(obj)
                 //console.log(`Selecting ${obj.selected[0].id} and ${obj.selected[1].id}`)
                 //console.log(obj.selected[0].id.match(globals.timeline.kf_regex)[1])
                 // check if both are part of the same representation
@@ -128,26 +139,34 @@ export default function useTimeline() {
     }
 
     const onMouseDown = (obj, timeline, stage, moment, timer) => {
-        
+
+        //console.log(obj)
         if(obj.target && obj.target.type === 'group') {
 
             // TODO (WHEN POSSIBLE): CHANGE GROUP COLOR ON SELECTED
             console.log(`Selecting ${obj.target.group.group} group`)
-            // not working, when mouseup timelinModel changes and all keyframes are deselected again
-            // *****************
-            //setGroup(obj.target.group.group, obj.target.group.keyframes[0].model.id)
-            //setKeyframe(obj.target.group.keyframes[0].model.id)
-            //setKeyframe(obj.target.group.keyframes[1].model.id)
-            // *****************
+            // call to obj.preventDefault() only first time 
+            if(!groupSelected) obj.preventDefault()
+            groupSelected = true
+            //console.log(obj.target.keyframes)
+            timeline.select(obj.target.keyframes)
+            setGroup(obj.target.group.group, obj.target.group.keyframes[0].model.id)
+            var rep = getRepresentationByName(obj.target.group.group)
+            //console.log(rep, obj.target.group.group)
+            setCurrentRepresentation(rep, obj.target.group.group)
 
+            //console.log(timeline.getModel())
         } else if(obj.target && obj.target.type === 'keyframe') {
+            groupSelected = false
             // nothing at this moment?
+            deselectAllKeyFrames()
         }
 
     }
 
     // drag either group or keyframe
     const onDrag = (obj, stage, moment, timer, currKF, currRepr) => {
+        //console.log(obj)
         if(!obj.target.group) {
             console.log(`dragging keyframe ${currKF.value}`)
             // change current keyframe 

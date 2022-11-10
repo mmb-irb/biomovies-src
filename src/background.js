@@ -26,6 +26,11 @@ process.env['ELECTRON_DISABLE_SECURITY_WARNINGS'] = true;
 
 let win
 
+// TEMPORAL FOLDER
+// *****************
+// console.log(app.getPath("temp"))
+// *****************
+
 async function createWindow() {
   // Create the browser window.
   win = openMainWindow()
