@@ -9,6 +9,7 @@
         -->
         <Camera />
         <Tooltips />
+        <Picture />
         </div>
     </div>
 </template>
@@ -19,10 +20,11 @@ import Center from '@/components/representation/tools/Center'
 import Background from '@/components/representation/tools/Background'
 import Measurements from '@/components/representation/tools/Measurements'
 import NavigationMode from '@/components/representation/tools/NavigationMode'
+import Picture from '@/components/representation/tools/Picture'
 import Camera from '@/components/representation/tools/Camera'
 import Tooltips from '@/components/representation/tools/Tooltips'
 export default {
-    components: { Center, Background, Measurements, NavigationMode, Camera, Tooltips },
+    components: { Center, Background, Measurements, NavigationMode, Camera, Tooltips, Picture },
     setup() {
 
         const { ipcRenderer } = window.require("electron");

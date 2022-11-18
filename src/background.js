@@ -1,13 +1,12 @@
-
-
 import { app, protocol, BrowserWindow, ipcMain, Menu } from 'electron'
 //import { createProtocol } from 'vue-cli-plugin-electron-builder/lib'
 import installExtension, { VUEJS3_DEVTOOLS } from 'electron-devtools-installer'
 const isDevelopment = process.env.NODE_ENV !== 'production'
 
-const path = require('path')
+//const path = require('path')
 //const settings = require('../main-process/settings')
 const menu = require('../main-process/menu')
+//const shared = require('../main-process/shared-vars')
 const { getVideoSources } = require('../main-process/render')
 const { openSingleFile, openTrajectoryFiles, openFileContent, openTrajectoryContent, saveFile, saveImage, saveVideo } = require('../main-process/fs-module')
 const { openMainWindow, /*openControlsWindow, openTimelineWindow*/ resizeWindow } = require('../main-process/modals-module')

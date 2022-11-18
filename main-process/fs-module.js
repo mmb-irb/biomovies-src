@@ -1,5 +1,5 @@
 const { dialog } = require('electron')
-const fs  = require('fs')
+const fs  = require('fs');
 const path = require('path');
 const shared = require('./shared-vars')
 

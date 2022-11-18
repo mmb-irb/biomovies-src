@@ -1,9 +1,11 @@
-const { Menu, shell, BrowserWindow, dialog, app } = require('electron')
+const { Menu, shell, BrowserWindow, dialog, app, screen } = require('electron')
 const { openSingleFile, openTrajectoryFiles, saveFile } = require('./fs-module')
 const { /*openControlsWindow, openTimelineWindow,*/ resizeWindow, openLowResVideo/*, openAbout*/ } = require('./modals-module')
 const shared = require('./shared-vars')
 const { name } = require('../package.json')
 const isMac = process.platform === 'darwin'
+
+console.log(shared)
 
 const template = [
     // { role: 'appMenu' }
@@ -135,7 +137,28 @@ const template = [
         label: 'Video',
         submenu: [
             {
-                label: 'Create LowRes Video',
+                label: 'Create Full Screen Video',
+                accelerator: 'Shift+V',
+                click() {
+                    if(shared.projectStarted) {
+                        // ONLY IF PROJECT STARTED
+                        /*const win = BrowserWindow.getFocusedWindow()
+                        openLowResVideo(win)*/
+                        const primaryDisplay = screen.getPrimaryDisplay()
+                        console.log(`HIGH RES VIDEO (${primaryDisplay.size.width}x${primaryDisplay.size.height})`)
+                    } else {
+                        console.log("warning, no project started")
+                        dialog.showMessageBox({
+                            title: 'Warning',
+                            buttons: ['Ok'],
+                            type: 'warning',
+                            message: 'For creating a video you must open an existing project or create a new one.',
+                        });
+                    }
+                }
+            },
+            {
+                label: 'Create Small Video',
                 accelerator: 'CommandOrControl+Shift+V',
                 click() {
                     if(shared.projectStarted) {
@@ -154,27 +177,7 @@ const template = [
                 }
             },
             {
-                label: 'Create HighRes Video',
-                accelerator: 'Shift+V',
-                click() {
-                    if(shared.projectStarted) {
-                        // ONLY IF PROJECT STARTED
-                        /*const win = BrowserWindow.getFocusedWindow()
-                        openLowResVideo(win)*/
-                        console.log("HIGH RES VIDEO")
-                    } else {
-                        console.log("warning, no project started")
-                        dialog.showMessageBox({
-                            title: 'Warning',
-                            buttons: ['Ok'],
-                            type: 'warning',
-                            message: 'For creating a video you must open an existing project or create a new one.',
-                        });
-                    }
-                }
-            },
-            {
-                label: 'Create GIF',
+                label: 'Create animated GIF',
                 accelerator: 'Shift+G',
                 click() {
                     if(shared.projectStarted) {
