@@ -79,17 +79,59 @@ Once the project is finished, write a minihelp explaining how the *vue.config.js
 
 ## Acknowledgements
 
-This application would never have been possible without using some third party libraries:
+This application would never have been possible without using some third party frameworks / libraries:
+
+### Electron JS
+
+Electron is a free and open-source software framework developed and maintained by GitHub. The framework is designed to create desktop applications using web technologies (mainly HTML, CSS, and JavaScript, though other technologies such as frontend frameworks and Web Assembly are possible) which are rendered using a flavor of the Chromium browser engine, and a backend using the Node.js runtime environment. Additionally, it also uses various APIs to allow things such as native integration with Node services, and an Inter-process communication module.
+
+#### Official website
+
+https://www.electronjs.org/
+
+#### GitHub Repository
+
+https://github.com/electron/electron
+
+© [Electron](https://github.com/electron). MIT License.
+
+### Vue JS
+
+Vue.js is a JavaScript framework for building user interfaces. It builds on top of standard HTML, CSS, and JavaScript and provides a declarative and component-based programming model that helps you efficiently develop user interfaces, be they simple or complex.
+
+#### Official website
+
+https://vuejs.org/
+
+#### GitHub Repository
+
+https://github.com/vuejs/core
+
+© [Vue JS](https://github.com/vuejs). MIT License.
+
+### PrimeVue
+
+PrimeVue is a rich set of open source UI Components for Vue. See [PrimeVue homepage](https://github.com/primefaces/primevue#:~:text=for%20Vue.%20See-,PrimeVue%20homepage,-for%20live%20showcase) for live showcase and documentation.
+
+#### Official website
+
+https://www.primefaces.org/primevue/
+
+#### GitHub Repository
+
+https://github.com/primefaces/primevue
+
+© [Primefaces](https://github.com/primefaces). MIT License.
 
 ### NGL Viewer
 
 NGL Viewer is a collection of tools for web-based molecular graphics. WebGL is employed to display molecules like proteins and DNA/RNA with a variety of representations.
 
-#### GitHub Repository:
+#### GitHub Repository
 
 https://github.com/nglviewer/ngl
 
-#### Citation: 
+#### Citation
 
 * [NGL viewer: web-based molecular graphics for large complexes](http://dx.doi.org/10.1093/bioinformatics/bty419)
 * [NGL Viewer: a web application for molecular visualization](http://dx.doi.org/10.1093/nar/gkv402)
@@ -100,11 +142,11 @@ https://github.com/nglviewer/ngl
 
 FFmpeg.wasm is a pure WebAssembly / JavaScript port of FFmpeg. It enables video & audio record, convert and stream right inside browsers.
 
-#### Official website:
+#### Official website
 
 https://ffmpegwasm.netlify.app/
 
-#### GitHub Repository:
+#### GitHub Repository
 
 https://github.com/ffmpegwasm/ffmpeg.wasm
 
@@ -114,7 +156,7 @@ https://github.com/ffmpegwasm/ffmpeg.wasm
 
 Animation timeline is a TypeScript, no-dependency, canvas component designed to visualize and manipulate animation keyframes.
 
-#### GitHub Repository:
+#### GitHub Repository
 
 https://github.com/ievgennaida/animation-timeline-control
 
