@@ -108,7 +108,7 @@ https://ffmpegwasm.netlify.app/
 
 https://github.com/ffmpegwasm/ffmpeg.wasm
 
-© [Jerome Wu](https://github.com/jeromewu). MIT License.
+© [Wen-Chieh Wu](https://github.com/jeromewu). MIT License.
 
 ### Animation Timeline Control
 
