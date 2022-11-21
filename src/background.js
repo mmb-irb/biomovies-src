@@ -67,6 +67,10 @@ app.on('activate', () => {
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
 app.on('ready', async () => {
+
+  // set menu here or the open recent is disabled
+  Menu.setApplicationMenu(menu)
+
   if (isDevelopment && !process.env.IS_TEST) {
     // Install Vue Devtools
     try {
@@ -191,5 +195,3 @@ if (isDevelopment) {
     })
   }
 }
-
-Menu.setApplicationMenu(menu)

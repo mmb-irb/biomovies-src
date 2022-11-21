@@ -3,6 +3,14 @@ module.exports = {
     pluginOptions: {
       electronBuilder: {
         builderOptions: {
+          fileAssociations: [
+            {
+              ext: 'biomovies',
+              name: 'Biomovies File',
+              role: 'Editor',
+              icon: 'build/biomovies.icns'
+            }
+          ],
           win: {
             // https://www.electron.build/icons#windows-nsis
             icon: 'build/icon.png',
