@@ -76,3 +76,47 @@ Common Windows installation, double click **.exe** file.
 # TODO
 
 Once the project is finished, write a minihelp explaining how the *vue.config.js* file works and how to generate a single version of each OS.
+
+## Acknowledgements
+
+This application would never have been possible without using some third party libraries:
+
+### NGL Viewer
+
+NGL Viewer is a collection of tools for web-based molecular graphics. WebGL is employed to display molecules like proteins and DNA/RNA with a variety of representations.
+
+#### GitHub Repository:
+
+https://github.com/nglviewer/ngl
+
+#### Citation: 
+
+* [NGL viewer: web-based molecular graphics for large complexes](http://dx.doi.org/10.1093/bioinformatics/bty419)
+* [NGL Viewer: a web application for molecular visualization](http://dx.doi.org/10.1093/nar/gkv402)
+
+© [Alexander Rose](https://github.com/arose). MIT License.
+
+### FFMPEG WASM
+
+FFmpeg.wasm is a pure WebAssembly / JavaScript port of FFmpeg. It enables video & audio record, convert and stream right inside browsers.
+
+#### Official website:
+
+https://ffmpegwasm.netlify.app/
+
+#### GitHub Repository:
+
+https://github.com/ffmpegwasm/ffmpeg.wasm
+
+© [Jerome Wu](https://github.com/jeromewu). MIT License.
+
+### Animation Timeline Control
+
+Animation timeline is a TypeScript, no-dependency, canvas component designed to visualize and manipulate animation keyframes.
+
+#### GitHub Repository:
+
+https://github.com/ievgennaida/animation-timeline-control
+
+© [Ievgen Naida](https://github.com/ievgennaida). MIT License.
+
