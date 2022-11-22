@@ -92,8 +92,7 @@ module.exports.openTrajectoryFiles = (win, extensions) => {
                 name: 'file',
                 extensions: extensions
             }
-        ],
-        properties: ['openFile', 'multiSelections']
+        ]
     }
 
     const paths = dialog.showOpenDialogSync(win, option)
@@ -118,6 +117,26 @@ module.exports.openTrajectoryFiles = (win, extensions) => {
     }*/
 
     return paths
+}
+
+module.exports.openProject = (win, extensions) => {
+    const option = {
+        title: 'Open files',
+        filters: [
+            {
+                name: 'file',
+                extensions: extensions
+            }
+        ],
+        properties: ['openFile', 'multiSelections']
+    }
+
+    const paths = dialog.showOpenDialogSync(win, option)
+
+    console.log(paths)
+
+    return paths;
+    
 }
 
 module.exports.saveFile = (win, data) => {

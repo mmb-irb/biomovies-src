@@ -8,7 +8,7 @@ const isDevelopment = process.env.NODE_ENV !== 'production'
 const menu = require('../main-process/menu')
 //const shared = require('../main-process/shared-vars')
 const { getVideoSources } = require('../main-process/render')
-const { openSingleFile, openRecentFile, openTrajectoryFiles, openFileContent, openTrajectoryContent, saveFile, saveImage, saveVideo } = require('../main-process/fs-module')
+const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, openFileContent, openTrajectoryContent, saveFile, saveImage, saveVideo } = require('../main-process/fs-module')
 const { openMainWindow, /*openControlsWindow, openTimelineWindow*/ resizeWindow } = require('../main-process/modals-module')
 const { loadRoute } = require('../main-process/routing')
 const { name, version, contributors, copyright, versionName, website } = require('../package.json')
@@ -100,7 +100,7 @@ app.on('ready', async () => {
   createWindow()
 
   // open new pdb from home button
-  ipcMain.on('new-project', (event, message) => {
+  ipcMain.on('new-project', (event) => {
     console.log("create new project")
     const win = BrowserWindow.getFocusedWindow()
     const path = openSingleFile(win, ['pdb'])
@@ -108,12 +108,20 @@ app.on('ready', async () => {
   })
 
   // open new pdb + traj from home button
-  ipcMain.on('new-project-traj', (event, message) => {
+  ipcMain.on('new-project-traj', (event) => {
     console.log("create new project with trajectory")
     const win = BrowserWindow.getFocusedWindow()
     const path = openTrajectoryFiles(win, ['pdb', 'xtc', 'netcdf', 'dcd'])
     // TO DO!!!
     //if(path !== undefined) resizeWindow(win, 1)
+  })
+
+  // open existing project
+  ipcMain.on('open-project', (event, message) => {
+    console.log("open project")
+    const win = BrowserWindow.getFocusedWindow()
+    const path = openProject(win, ['biomovies'])
+    if(path !== undefined) resizeWindow(win, 1)
   })
 
   // get pdb content

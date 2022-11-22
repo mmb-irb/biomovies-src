@@ -1,5 +1,5 @@
 const { Menu, shell, BrowserWindow, dialog, app, screen } = require('electron')
-const { openSingleFile, openTrajectoryFiles, saveFile } = require('./fs-module')
+const { openSingleFile, openTrajectoryFiles, openProject, saveFile } = require('./fs-module')
 const { /*openControlsWindow, openTimelineWindow,*/ resizeWindow, openLowResVideo/*, openAbout*/ } = require('./modals-module')
 const shared = require('./shared-vars')
 const { name } = require('../package.json')
@@ -77,8 +77,9 @@ const template = [
                 accelerator: 'CommandOrControl+Shift+O',
                 click() {
                     console.log("open existing project")
-                    /*const win = BrowserWindow.getFocusedWindow()
-                    openFile(win)*/
+                    const win = BrowserWindow.getFocusedWindow()
+                    const path = openProject(win, ['biomovies'])
+                    if(path !== undefined) resizeWindow(win, 1)
                 }
             },
             {

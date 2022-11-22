@@ -32,7 +32,7 @@ import '@fortawesome/fontawesome-free/css/all.min.css'
 // main css
 import '@/css/main.css'
 // package properties
-import { name, version } from '../package.json'
+import packageJson from '../package.json'
 
 const app = createApp(App)
 app.use(router)
@@ -63,5 +63,4 @@ app.mount('#app')
 // provide / inject globally modules
 app.provide('$router', router)
 // provide / inject globally variables
-app.provide('$app_name', name)
-app.provide('$app_version', version)
+app.provide('$package', packageJson)

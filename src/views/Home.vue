@@ -2,7 +2,7 @@
   <div class="home">
     <LoaderProject v-if="loadingProject" />
     <div v-else class="relative p-4 border-round font-bold" style="margin: .5vh .5vw; height: 99vh; width: 99vw;">
-        <div class="absolute top-0 left-0 text-white font-bold border-round" style="width: 49.25vw; height: 49.25vh">
+        <div class="absolute top-0 left-0 font-bold border-round" style="width: 49.25vw; height: 49.25vh">
             <div class="flex align-items-stretch flex-wrap card-container blue-container" style="min-height: 100%">
               <div class="flex align-items-center font-bold text-white border-round " style="width: 100vw;">
                 <Button label="Create new project" icon="fa fa-circle-plus" class="p-button-lg superbutton text-3xl" @click="createProject(1)" />
@@ -41,7 +41,7 @@
               <div class="col" style="text-align:left"><span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">Q</span></div>
           </div>
         </div>
-        <div class="absolute bottom-0 left-0 green-block p-4 text-white font-bold border-round" style="width: 49.25vw; height: 49.25vh; text-align:left">
+        <div class="absolute bottom-0 left-0 green-block p-4 font-bold border-round" style="width: 49.25vw; height: 49.25vh; text-align:left">
           <div class="grid">
             <div class="col text-black-alpha-40 text-xl">Help</div>
           </div>
@@ -49,7 +49,10 @@
             <div class="col" ><a href="#" target="_blank">General documentation</a></div>
           </div>
           <div class="grid">
-            <div class="col" ><a href="#" target="_blank">Get started with {{ app_name }}</a></div>
+            <div class="col" ><a href="#" target="_blank">Get started with {{ pckg.name }}</a></div>
+          </div>
+          <div class="grid">
+            <div class="col" ><a href="#" target="_blank">Create a video with {{ pckg.name }}</a></div>
           </div>
           <div class="grid">
             <div class="col" ><a href="#" target="_blank">FAQs</a></div>
@@ -60,8 +63,18 @@
           <div class="grid">
             <div class="col" ><a href="#" target="_blank">License</a></div>
           </div>
+          <div class="text-sm text-black-alpha-40" style="position:absolute;bottom:0;">
+            {{ pckg.copyright }}
+          </div>
         </div>
-        <div class="absolute bottom-0 right-0 corner-bg" style="width: 49.25vw; height: 49.25vh"></div>
+        <div class="absolute bottom-0 right-0 corner-bg" style="width: 49.25vw; height: 49.25vh">
+          <div class="flex align-items-stretch flex-wrap card-container " style="min-height: 100%">
+              <div class="flex align-items-center font-bold border-round" style="width: 100vw;height:25vh;">
+                <Button label="Open project" icon="fa-solid fa-folder-open" class="p-button-lg superbutton text-3xl" @click="openProject" />
+              </div>
+              <div class="text-sm text-black-alpha-30" style="position:absolute; bottom:0; left:1.2rem;">v{{ pckg.version }} ({{ pckg.versionName }})</div>
+          </div>
+        </div>
     </div>
   </div>
 </template>
@@ -78,7 +91,7 @@ export default {
     const { setProperty, loading, setLoading } = structureSettings()
 
     const $router = inject('$router')
-    const app_name = inject('$app_name')
+    const pckg = inject('$package')
 
     const { ipcRenderer } = window.require("electron");
 
@@ -90,7 +103,7 @@ export default {
       var isMac = await ipcRenderer.invoke('platform')
       ctrl_cmd.value = isMac ? '⌘' : 'Ctrl'
 
-      document.title = `${app_name}`
+      document.title = `${pckg.name}`
 
       if(props.closing) {
         // if I come from closing a project, reset vars???
@@ -108,7 +121,7 @@ export default {
 
     // get name of open file and put it into title
     ipcRenderer.on("file-path", (event, msg) => {
-      document.title = `${app_name} - ${msg}`
+      document.title = `${pckg.name} - ${msg}`
       setProperty('currentFile', msg)
     });
 
@@ -117,11 +130,17 @@ export default {
       else ipcRenderer.send("new-project-traj")
     }
 
+    const openProject = () => {
+      ipcRenderer.send("open-project")
+    }
+
+
     return { 
       loadingProject,
-      app_name,
+      pckg,
       ctrl_cmd,
-      createProject
+      createProject,
+      openProject
     };
   },
 };
@@ -133,14 +152,15 @@ export default {
   user-select: none;
 }
 .superbutton { width: 100%; height: 100%; }
-.superbutton span.p-button-icon { font-size: 80px!important; }
-.superbutton span.p-button-label { text-align: left; padding-left: 1rem; }
+.superbutton50 { width: 100%; height: 50%; }
+.superbutton span.p-button-icon, .superbutton50 span.p-button-icon { font-size: 80px!important; }
+.superbutton span.p-button-label, .superbutton50 span.p-button-label { text-align: left; padding-left: 1rem; }
 .corner-bg { 
   background-image: url('../assets/logo_opacity.png');
-  background-size: 50%;
+  background-size: 35%;
   background-repeat: no-repeat;
-  background-position: center center; 
-  opacity: 0.75;
+  background-position: right bottom; 
+  opacity: 1;
 }
 .keyboard {
   background:rgb(135, 135, 135);
