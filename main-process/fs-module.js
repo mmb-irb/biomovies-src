@@ -1,4 +1,4 @@
-const { dialog } = require('electron')
+const { dialog, app } = require('electron')
 const fs  = require('fs');
 const path = require('path');
 const shared = require('./shared-vars')
@@ -47,6 +47,8 @@ module.exports.openSingleFile = (win, extensions) => {
 
         shared.projectStarted = true
 
+        app.addRecentDocument(paths[0])
+
         return paths
     } else {
 
@@ -54,6 +56,31 @@ module.exports.openSingleFile = (win, extensions) => {
         
     }
 
+    
+}
+
+// ***************************
+// ***************************
+// TODO: MODIFY WHEN USING pdb AND biomovies FILES
+// ***************************
+// ***************************
+module.exports.openRecentFile = (win, pth) => {
+    console.log(`opening recent ${pth}`)
+
+    //const content = fs.readFileSync(paths[0]).toString()
+    
+    // send file path (not content for now)
+    //win.webContents.send('file-open', content, paths[0])
+        
+    win.webContents.send('file-open', /*content,*/ pth)
+    // send file name for putting it into window's title
+    win.webContents.send('file-path', path.basename(pth))
+
+    // si no existeix win, crear una nova funestra!?!?!?!
+
+    shared.projectStarted = true
+
+    return pth
     
 }
 

@@ -125,7 +125,7 @@ module.exports.resizeWindow = (win, type) => {
     parent.focus();   
 }*/
 
-module.exports.openLowResVideo = (parent) => {
+module.exports.openLowResVideo = async (parent) => {
     console.log("Open lowres video modal")
     const primaryDisplay = screen.getPrimaryDisplay()
     const lrwin_x = primaryDisplay.workAreaSize.width / 2 - settings.lowres_window.width / 2

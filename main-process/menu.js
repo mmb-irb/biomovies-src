@@ -5,7 +5,7 @@ const shared = require('./shared-vars')
 const { name } = require('../package.json')
 const isMac = process.platform === 'darwin'
 
-console.log(shared)
+//console.log(shared)
 
 const template = [
     // { role: 'appMenu' }

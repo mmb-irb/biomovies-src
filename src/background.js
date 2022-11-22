@@ -8,7 +8,7 @@ const isDevelopment = process.env.NODE_ENV !== 'production'
 const menu = require('../main-process/menu')
 //const shared = require('../main-process/shared-vars')
 const { getVideoSources } = require('../main-process/render')
-const { openSingleFile, openTrajectoryFiles, openFileContent, openTrajectoryContent, saveFile, saveImage, saveVideo } = require('../main-process/fs-module')
+const { openSingleFile, openRecentFile, openTrajectoryFiles, openFileContent, openTrajectoryContent, saveFile, saveImage, saveVideo } = require('../main-process/fs-module')
 const { openMainWindow, /*openControlsWindow, openTimelineWindow*/ resizeWindow } = require('../main-process/modals-module')
 const { loadRoute } = require('../main-process/routing')
 const { name, version, contributors, copyright, versionName, website } = require('../package.json')
@@ -34,7 +34,7 @@ async function createWindow() {
   // Create the browser window.
   win = openMainWindow()
 
-  loadRoute(win, '')
+  await loadRoute(win, '')
 
   /*if (process.env.WEBPACK_DEV_SERVER_URL) {
     // Load the url of the dev server if in development mode
@@ -46,12 +46,30 @@ async function createWindow() {
     win.loadURL('app://./index.html')
   }*/
 
+  return win;
+
 }
+
+// ***************************
+// ***************************
+// TODO: MODIFY WHEN USING pdb AND biomovies FILES
+// ***************************
+// ***************************
+app.on('open-file', async (event, filePath) => {
+  event.preventDefault();
+  let wndw = BrowserWindow.getFocusedWindow()
+  if(!wndw) wndw = await createWindow()
+  const path = openRecentFile(wndw, filePath)
+  if(path !== undefined) resizeWindow(wndw, 1)  
+});
 
 // Quit when all windows are closed.
 app.on('window-all-closed', () => {
   // On macOS it is common for applications and their menu bar
   // to stay active until the user quits explicitly with Cmd + Q
+
+  // DISABLE BECAUSE OF RECENTS BUG IN DOCK MENU
+
   if (process.platform !== 'darwin') {
     app.quit()
   }
