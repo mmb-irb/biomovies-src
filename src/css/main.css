@@ -78,16 +78,16 @@ body, html { scrollbar-color: #858f98 #f1f1f1; scrollbar-width: thin; }
 @keyframes p-progress-spinner-color {
     100%,
     0% {
-        stroke: #58826f;
+        stroke: #58826f!important;
     }
     40% {
-        stroke: #c3d9cd;
+        stroke: #c3d9cd!important;
     }
     66% {
-        stroke: #58826f;
+        stroke: #58826f!important;
     }
     80%,
     90% {
-        stroke: #c3d9cd;
+        stroke: #c3d9cd!important;
     }
 }

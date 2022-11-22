@@ -77,9 +77,9 @@ Common Windows installation, double click **.exe** file.
 
 Once the project is finished, write a minihelp explaining how the *vue.config.js* file works and how to generate a single version of each OS.
 
-## Acknowledgements
+## Frameworks
 
-This application would never have been possible without using some third party frameworks / libraries:
+Frameworks used for building this application:
 
 ### Electron JS
 
@@ -109,6 +109,10 @@ https://github.com/vuejs/core
 
 © [Vue JS](https://github.com/vuejs). MIT License.
 
+## Components
+
+Components used to enrich and improve the user interface and the user experience:
+
 ### PrimeVue
 
 PrimeVue is a rich set of open source UI Components for Vue. See [PrimeVue homepage](https://github.com/primefaces/primevue#:~:text=for%20Vue.%20See-,PrimeVue%20homepage,-for%20live%20showcase) for live showcase and documentation.
@@ -122,6 +126,10 @@ https://www.primefaces.org/primevue/
 https://github.com/primefaces/primevue
 
 © [Primefaces](https://github.com/primefaces). MIT License.
+
+## Third party libraries
+
+This application would never have been possible without using some third party libraries:
 
 ### NGL Viewer
 

@@ -137,7 +137,7 @@ const template = [
         label: 'Video',
         submenu: [
             {
-                label: 'Create Full Screen Video',
+                label: 'Create HD Video',
                 accelerator: 'Shift+V',
                 click() {
                     if(shared.projectStarted) {
@@ -158,7 +158,7 @@ const template = [
                 }
             },
             {
-                label: 'Create Small Video',
+                label: 'Create Fast Video',
                 accelerator: 'CommandOrControl+Shift+V',
                 click() {
                     if(shared.projectStarted) {
