@@ -1,6 +1,58 @@
 /* GOOGLE FONTS */
-@import url('https://fonts.googleapis.com/css?family=Open+Sans:400,300,600,700&subset=all');
-@import url('https://fonts.googleapis.com/css?family=Roboto+Mono:400&subset=all');
+/*@import url('https://fonts.googleapis.com/css?family=Open+Sans:400,300,600,700&subset=all');
+@import url('https://fonts.googleapis.com/css?family=Roboto+Mono:400&subset=all');*/
+
+@font-face {
+    font-family: "Open Sans";
+    src: local("Open Sans"), url(../fonts/open-sans-v34-latin-300.ttf) format("truetype");
+    font-weight: 300;
+}
+@font-face {
+    font-family: "Open Sans";
+    src: local("Open Sans"), url(../fonts/open-sans-v34-latin-regular.ttf) format("truetype");
+    font-weight: normal;
+}
+@font-face {
+    font-family: "Open Sans";
+    src: local("Open Sans"), url(../fonts/open-sans-v34-latin-500.ttf) format("truetype");
+    font-weight: 500;
+}
+@font-face {
+    font-family: "Open Sans";
+    src: local("Open Sans"), url(../fonts/open-sans-v34-latin-600.ttf) format("truetype");
+    font-weight: 600;
+}
+@font-face {
+    font-family: "Open Sans";
+    src: local("Open Sans"), url(../fonts/open-sans-v34-latin-700.ttf) format("truetype");
+    font-weight: 700;
+}
+
+@font-face {
+    font-family: "Roboto Mono";
+    src: local("Roboto Mono"), url(../fonts/roboto-mono-v22-latin-regular.ttf) format("truetype");
+}
+
+@font-face {
+    font-family: "Avenir";
+    src: local("Avenir"), url(../fonts/avenir_lt_std_35_light.ttf) format("truetype");
+    font-weight: 300;
+}
+@font-face {
+    font-family: "Avenir";
+    src: local("Avenir"), url(../fonts/avenir_lt_std_45_book.ttf) format("truetype");
+    font-weight: normal;
+}
+@font-face {
+    font-family: "Avenir";
+    src: local("Avenir"), url(../fonts/avenir_lt_std_65_medium.ttf) format("truetype");
+    font-weight: 500;
+}
+@font-face {
+    font-family: "Avenir";
+    src: local("Avenir"), url(../fonts/avenir_lt_std_85_heavy.ttf) format("truetype");
+    font-weight: 600;
+}
 
 /* GENERIC STYLES */
 body, html { margin:0; height:100%; overflow: hidden; scroll-behavior: smooth; }

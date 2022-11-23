@@ -200,6 +200,7 @@ const template = [
         ]
     },
     {
+        id: 'windowMenu',
         label: 'Window',
         submenu: [
             { role: 'minimize' },
@@ -209,7 +210,9 @@ const template = [
                 label: 'Move to Retina / Whatever',
                 click() {
                     /* put this option and the separator below in a conditional with a variable (like isMac) depending on
-                    the number of displays. On click, move ???? HOW????*/
+                    the number of displays. On click, move ???? HOW????
+                    https://dev.to/abulhasanlakhani/conditionally-appending-developer-tools-menuitem-to-an-existing-menu-in-electron-236k
+                    */
                 }
             },
             { type: 'separator' },

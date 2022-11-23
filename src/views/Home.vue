@@ -151,10 +151,10 @@ export default {
   background-color: #c2d8cc;
   user-select: none;
 }
-.superbutton { width: 100%; height: 100%; }
-.superbutton50 { width: 100%; height: 50%; }
-.superbutton span.p-button-icon, .superbutton50 span.p-button-icon { font-size: 80px!important; }
-.superbutton span.p-button-label, .superbutton50 span.p-button-label { text-align: left; padding-left: 1rem; }
+.superbutton { font-family: Avenir!important; width: 100%; height: 100%; font-weight:500!important; }
+/*.superbutton50 { width: 100%; height: 50%; }*/
+.superbutton span.p-button-icon/*, .superbutton50 span.p-button-icon*/ { font-size: 80px!important; }
+.superbutton span.p-button-label/*, .superbutton50 span.p-button-label*/ { text-align: left; padding-left: 1rem; }
 .corner-bg { 
   background-image: url('../assets/logo_opacity.png');
   background-size: 35%;
@@ -165,7 +165,7 @@ export default {
 .keyboard {
   background:rgb(135, 135, 135);
   color: #fff;
-  padding:.1rem .2rem 0 .2rem;
+  padding:.2rem .2rem 0 .2rem;
   border-radius: 3px;
 }
 </style>
