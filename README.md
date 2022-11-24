@@ -12,6 +12,13 @@ npm install
 npm run electron:serve
 ```
 
+Unpack app.asar file:
+
+```
+npm install -g asar
+npx asar extract /path/to/app.asar destfolder 
+```
+
 ## Build
 
 ### mac

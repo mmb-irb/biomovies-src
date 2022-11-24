@@ -19,6 +19,7 @@ setup() {
     const color = ref(getProperty('bgColor'))
     // set init color
     document.querySelector("#viewport").style.backgroundColor = '#' + color.value
+    //document.querySelector("#stage").style.backgroundColor = '#' + color.value
 
     const handleClick = () => {
         cpVisible.value = !cpVisible.value;
@@ -26,6 +27,7 @@ setup() {
 
     watch(color, (color, prevColor) => {
         document.querySelector("#viewport").style.backgroundColor = '#' + color
+        //document.querySelector("#stage").style.backgroundColor = '#' + color
         setProperty('bgColor', color)
     })
 

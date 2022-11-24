@@ -1,5 +1,5 @@
 <template>
-  <LoaderProject v-if="loadingProject" />
+<LoaderProject v-if="loadingProject" />
   <div>
     <Tools v-if="stageLoaded" />
     <Viewport :path="pdb_path" />
@@ -7,19 +7,18 @@
     <Timeline v-if="stageLoaded" />
 
     <!--<Splitter layout="vertical" style="height: 100vh">
-      <SplitterPanel :size="80" :minSize="70">
+      <SplitterPanel :size="95" :minSize="70">
           <Splitter>
               <SplitterPanel class="flex" :size="75" :minSize="60">
                 <Tools v-if="stageLoaded" />
                 <Viewport :path="pdb_path" />
               </SplitterPanel>
               <SplitterPanel class="" :size="25" :minSize="15">
-                <Controls />
                 <Controls v-if="stageLoaded && timelineLoaded" />
               </SplitterPanel>
           </Splitter>
       </SplitterPanel>
-      <SplitterPanel class="" :size="20" :minSize="15">
+      <SplitterPanel class="" :size="5" :minSize="10">
           <Timeline v-if="stageLoaded" />
       </SplitterPanel>
     </Splitter>-->

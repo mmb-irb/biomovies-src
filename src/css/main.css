@@ -126,6 +126,11 @@ body, html { scrollbar-color: #858f98 #f1f1f1; scrollbar-width: thin; }
 /* input text */
 .p-inputtext:enabled:hover { border-color: #5e8b77; }
 
+/* splitter */
+.p-splitter .p-splitter-gutter { background: #dce5e1; z-index: 24; }
+.p-splitter .p-splitter-gutter .p-splitter-gutter-handle { background: #5e8b77; }
+.p-splitter .p-splitter-gutter .p-splitter-gutter-handle:focus { box-shadow: 0 0 0 0.2rem #5e8b77; }
+
 /* progress spinner */
 @keyframes p-progress-spinner-color {
     100%,

@@ -36,6 +36,7 @@ const template = [
 
     // { role: 'fileMenu' }
     {
+        id: 'projectMenu',
         label: 'Project',
         submenu: [
             {
@@ -135,6 +136,7 @@ const template = [
         ]
     },
     {
+        id: 'videoMenu',
         label: 'Video',
         submenu: [
             {
@@ -206,20 +208,11 @@ const template = [
             { role: 'minimize' },
             { role: 'zoom' },
             { type: 'separator' },
-            {
-                label: 'Move to Retina / Whatever',
-                click() {
-                    /* put this option and the separator below in a conditional with a variable (like isMac) depending on
-                    the number of displays. On click, move ???? HOW????
-                    https://dev.to/abulhasanlakhani/conditionally-appending-developer-tools-menuitem-to-an-existing-menu-in-electron-236k
-                    */
-                }
-            },
-            { type: 'separator' },
             { role: 'close' }
         ]
       },
     {
+        id: 'helpMenu',
         role: 'help',
         // for disabling the search box
         //label: 'help',
