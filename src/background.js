@@ -1,4 +1,4 @@
-import { app, protocol, BrowserWindow, ipcMain, Menu } from 'electron'
+import { app, protocol, BrowserWindow, ipcMain, Menu, Notification } from 'electron'
 //import { createProtocol } from 'vue-cli-plugin-electron-builder/lib'
 import installExtension, { VUEJS3_DEVTOOLS } from 'electron-devtools-installer'
 const isDevelopment = process.env.NODE_ENV !== 'production'
@@ -95,6 +95,11 @@ app.on('ready', async () => {
     }
   }
   createWindow()
+
+  // open notification on the background (not necessarily sending an order from the renderer)
+  ipcMain.on('notification', (event, options) => {
+    new Notification(options).show()
+  })
 
   // open new pdb from home button
   ipcMain.on('new-project', (event) => {
