@@ -38,13 +38,15 @@ export default function mouseObserver() {
 
     }
 
-    // TODO
-    /*const chainImpostor = (ch) => {
+    
+    const chainImpostor = (ch) => {
         if(ch === '') {
-            if(getChains(currReprVal.value).length > 1) return '@'
-            else return 'A'
+            /*if(getChains(currReprVal.value).length > 1) return '@'
+            else return 'A'*/
+            // TODO: MUST PROCESS STRUCTURE? TEST WITH SOME WEIRD PDBs
+            return 'A'
         } else return ch
-    }*/
+    }
 
     const drawLegend = (pickingProxy) => {
         // atoms
@@ -64,8 +66,8 @@ export default function mouseObserver() {
             }
             updateLegend({
                 model: pickingProxy.atom.modelIndex,
-                //chainname: chainImpostor(pickingProxy.atom.chainname),
-                chainname: pickingProxy.atom.chainname,
+                chainname: chainImpostor(pickingProxy.atom.chainname),
+                //chainname: pickingProxy.atom.chainname,
                 resname: residue_name,
                 resno: pickingProxy.atom.resno,
                 atomname: pickingProxy.atom.atomname
@@ -83,8 +85,8 @@ export default function mouseObserver() {
             }
             updateLegend({
                 model: pickingProxy.bond.atom1.modelIndex,
-                //chainname: chainImpostor(pickingProxy.bond.atom1.chainname),
-                chainname: pickingProxy.bond.atom1.chainname,
+                chainname: chainImpostor(pickingProxy.bond.atom1.chainname),
+                //chainname: pickingProxy.bond.atom1.chainname,
                 resname: residue_name,
                 resno: pickingProxy.bond.atom1.resno,
                 atomname: pickingProxy.bond.atom1.atomname + '-' + pickingProxy.bond.atom2.atomname
@@ -118,8 +120,8 @@ export default function mouseObserver() {
         if (pickingProxy && pickingProxy.atom) {
 
             const model = pickingProxy.atom.modelIndex
-            //const chain = chainImpostor(pickingProxy.atom.chainname)
-            const chain = pickingProxy.atom.chainname
+            const chain = chainImpostor(pickingProxy.atom.chainname)
+            //const chain = pickingProxy.atom.chainname
             const resnum = pickingProxy.atom.resno
             const atomname = pickingProxy.atom.atomname
 
@@ -169,8 +171,8 @@ export default function mouseObserver() {
         if (pickingProxy && pickingProxy.atom) {
 
             const model = pickingProxy.atom.modelIndex
-            //const chain = chainImpostor(pickingProxy.atom.chainname)
-            const chain = pickingProxy.atom.chainname
+            const chain = chainImpostor(pickingProxy.atom.chainname)
+            //const chain = pickingProxy.atom.chainname
             const resnum = pickingProxy.atom.resno
             const atomname = pickingProxy.atom.atomname
 

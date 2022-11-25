@@ -35,13 +35,12 @@ export default function useStage() {
         return stage
     }
     
-    /*const createSelection = function (sel) {
+    const createSelection = function (sel) {
         selection = new NGL.Selection(sel)
-        //console.log('stage created')
         return selection 
     }
 
-    const createTrajectoryPlayer = function (traj, settings) {
+    /*const createTrajectoryPlayer = function (traj, settings) {
         return new NGL.TrajectoryPlayer( traj, {
             step: settings.step,
             timeout:settings.timeout,
@@ -105,8 +104,8 @@ export default function useStage() {
         selection, 
         createStage, 
         getStage, 
-        /*createSelection, 
-        createTrajectoryPlayer, 
+        createSelection, 
+        /*createTrajectoryPlayer, 
         createSuperposition, 
         calculateDistance, 
         calculateAngle, 

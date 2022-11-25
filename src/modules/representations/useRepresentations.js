@@ -158,10 +158,12 @@ export default function useRepresentations() {
     const setMolecularRepresentation = (stage, repname, mol_repr, props) => {
         // get current component
         var comp = stage.getComponentsByName(currCompName.value).list[0]
-        // get current representation
-        var cr = stage.getRepresentationsByName(repname).list[0]
-        // remove current representation
-        comp.removeRepresentation(cr)
+        // get current representation(s)
+        const re = new RegExp(`.*\\b${repname}\\b.*`, 'gm')
+        // remove current representation(s)
+        for(const item of stage.getRepresentationsByName(re).list) {
+            comp.removeRepresentation(item)
+        }
         // create new representation
         drawNewRepresentation(comp, mol_repr, repname, props)
     }
