@@ -35,6 +35,7 @@ let representations = reactive([
                 }
             }
         ],
+        others: [],
         count: 1
     }
 ])
@@ -233,8 +234,30 @@ export default function structureStorage() {
                       }
                 }
             ],
+            others: [],
             count: 1
         })
+    }
+
+    const addNewDistance = (repr, newr, properties) => {
+        //var c = representations.filter(item => item.id === repr)[0].count
+        //c ++
+        var name = newr
+        var props = properties
+        console.log(`create new distance ${name}`)
+        representations.filter(item => item.id === repr)[0].others
+            .push({ 
+                id: name,
+                name: name,
+                show: true,
+                visible: true,
+                properties: props
+            })
+        //updateRepresentationProp(repr, 'count', c)
+
+        console.log(representations)
+
+        //return { name, props }
     }
 
     const addNewRepresentation = (repr) => {
@@ -337,6 +360,7 @@ export default function structureStorage() {
         setKeyframeValue,
         removeRepresentationFromList,
         addFirstRepresentation,
+        addNewDistance,
         addNewRepresentation,
         updateRepresentationProp,
         updateRepresentationList,

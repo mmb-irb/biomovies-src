@@ -6,6 +6,8 @@
     <Controls v-if="stageLoaded && timelineLoaded" />
     <Timeline v-if="stageLoaded" />
 
+    <ModalMeasurements v-if="stageLoaded" />
+
     <!--<Splitter layout="vertical" style="height: 100vh">
       <SplitterPanel :size="95" :minSize="70">
           <Splitter>
@@ -35,8 +37,9 @@ import Controls from '@/components/controls/Controls'
 import Timeline from '@/components/timeline/Timeline'
 import Tools from '@/components/representation/Tools'
 import LoaderProject from '@/components/common/LoaderProject'
+import ModalMeasurements from '@/components/representation/modals/ModalMeasurements'
 export default {
-  components: { Viewport, Tools, Controls, Timeline, LoaderProject },
+  components: { Viewport, Tools, Controls, Timeline, LoaderProject, ModalMeasurements },
   props: ["file", "path"],
   setup(props) {
 

@@ -15,6 +15,7 @@ import useRepresentations from '@/modules/representations/useRepresentations'
 import structureSettings from '@/modules/structure/structureSettings'
 import useRecorder from '@/modules/videos/useRecorder'
 import mouseObserver from '@/modules/ngl/mouseObserver'
+import mouseControls from '@/modules/ngl/mouseControls'
 import Legend from '@/components/representation/Legend'
 export default {
   components: { Legend },
@@ -27,7 +28,8 @@ export default {
     const { setCurrentRepresentation } = useRepresentations()
     const { setLoading } = structureSettings()
     const { getStream } = useRecorder()
-    const { checkMouseSignals } = mouseObserver()
+    const { checkMouseSignals, getDistance, getAngle } = mouseObserver()
+    const { disableClickPick/*, redefineClickPick*/ } = mouseControls()
     const { createStage } = useStage();
     const { loadFileToStage } = useComponents();
 
@@ -61,6 +63,13 @@ export default {
         setCurrentRepresentation(ol.reprList[0], repr_name)
 
         checkMouseSignals(stage)
+
+        // distances
+        disableClickPick(stage)
+        // get distance
+        stage.mouseControls.add('clickPick+left', (stage, pickingProxy) => getDistance(stage, pickingProxy))
+        // get angle
+        stage.mouseControls.add('clickPick+right-ctrl', (stage, pickingProxy) => getAngle(stage, pickingProxy))
 
       })
 

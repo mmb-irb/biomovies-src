@@ -1,13 +1,13 @@
-import * as THREE from 'three'
+import { Vector3, Quaternion, Matrix4 } from 'three'
 
 export default function matrixUtils() {
 
     // decompose matrix4 orientation element in translation, rotation and orientation
     const decomposeMatrix4 = (matrix) => {
 
-        var translation = new THREE.Vector3()
-        var rotation = new THREE.Quaternion()
-        var scale = new THREE.Vector3()
+        var translation = new Vector3()
+        var rotation = new Quaternion()
+        var scale = new Vector3()
         matrix.decompose(translation, rotation, scale);
 
         return { 
@@ -30,7 +30,7 @@ export default function matrixUtils() {
 
     const composeMatrix4 = (translation, rotation, scale) => {
 
-        const matrix = new THREE.Matrix4();
+        const matrix = new Matrix4();
         matrix.compose(translation, rotation, scale);
 
         return matrix

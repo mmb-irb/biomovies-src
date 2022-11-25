@@ -15,6 +15,10 @@ import SplitButton from 'primevue/splitbutton'
 import SelectButton from 'primevue/selectbutton'
 import Checkbox from 'primevue/checkbox'
 import Slider from 'primevue/slider'
+import InputNumber from 'primevue/inputnumber'
+import TabView from 'primevue/tabview'
+import TabPanel from 'primevue/tabpanel'
+import Dialog from 'primevue/dialog'
 
 /*import Splitter from 'primevue/splitter'
 import SplitterPanel from 'primevue/splitterpanel'*/
@@ -51,6 +55,10 @@ app.component('SplitButton', SplitButton)
 app.component('SelectButton', SelectButton)
 app.component('Checkbox', Checkbox)
 app.component('Slider', Slider)
+app.component('InputNumber', InputNumber)
+app.component('TabView', TabView)
+app.component('TabPanel', TabPanel)
+app.component('Dialog', Dialog)
 
 /*app.component('Splitter', Splitter)
 app.component('SplitterPanel', SplitterPanel)*/

@@ -3,7 +3,7 @@ import globals from '@/globals'
 import structureStorage from '@/modules/structure/structureStorage'
 import animationControls from '@/modules/ngl/animationControls'
 import useComponents from '@/modules/ngl/useComponents'
-import useRepresentations from '../representations/useRepresentations'
+import useRepresentations from '@/modules/representations/useRepresentations'
 import mouseControls from '@/modules/ngl/mouseControls'
 import structureSettings from '@/modules/structure/structureSettings'
 

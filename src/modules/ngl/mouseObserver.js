@@ -1,15 +1,31 @@
+import { computed } from 'vue'
 import globals from '@/globals'
 import useLegend from '@/modules/viewport/useLegend'
 import useFlags from '@/modules/common/useFlags'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
+import vector3Utils from '@/modules/utils/vector3'
+import useComponents from '@/modules/ngl/useComponents'
+import useMeasurements from '@/modules/structure/useMeasurements'
+import useRepresentations from '@/modules/representations/useRepresentations'
 
 export default function mouseObserver() {
 
     const { flags } = useFlags()
     const { updateLegend } = useLegend()
     const { getKeyframe } = structureSettings()
-    const { setKeyframeOrientation } = structureStorage()
+    const { setKeyframeOrientation, addNewDistance } = structureStorage()
+    const { calculateDistance, calculateAngle } = vector3Utils()
+    const { currentComponentName } = useComponents()
+    const { addMeasurement, createDistance, createAngle } = useMeasurements()
+    const { currentRepresentationName } = useRepresentations()
+    
+    const currCompName = computed(() => currentComponentName.value)
+    const currReprName = computed(() => currentRepresentationName.value)
+    //const isKeyFrame = computed(() => getKeyframe() !== null)
+
+    let atomPair = []
+    let atomTriple = []
 
     const saveOrientation = function(orientation) {
 
@@ -98,11 +114,112 @@ export default function mouseObserver() {
 
     }
 
+    const getDistance = (stage, pickingProxy) => {
+        if (pickingProxy && pickingProxy.atom) {
+
+            const model = pickingProxy.atom.modelIndex
+            //const chain = chainImpostor(pickingProxy.atom.chainname)
+            const chain = pickingProxy.atom.chainname
+            const resnum = pickingProxy.atom.resno
+            const atomname = pickingProxy.atom.atomname
+
+            atomPair.push({
+                //sele: `${resnum}:${(chain === '@' ? '' : chain)}.${atomname}/${model}`,
+                sele: `${resnum}:${chain}.${atomname}/${model}`,
+                coords: {
+                    x: pickingProxy.atom.x,
+                    y: pickingProxy.atom.y,
+                    z: pickingProxy.atom.z
+                }
+            })
+
+            if(atomPair.length === 2) {        
+
+                //console.log(atomPair)
+
+                const atom1 = atomPair[0]
+                const atom2 = atomPair[1]
+
+                const dist = calculateDistance(atom1.coords, atom2.coords)
+                const uuid = Math.random().toString(36).slice(-6)
+                const ap = {
+                    id: uuid,
+                    repr: currReprName.value,
+                    sele: [ atom1.sele, atom2.sele ],
+                    dist: dist,
+                    color: '#000000',
+                    size: 5
+                }
+
+                // get current component
+                var component = stage.getComponentsByName(currCompName.value).list[0]
+                // create new representation
+                const nd = createDistance(ap, component, currReprName.value)
+                addNewDistance(currReprName.value, nd.name, nd.props)
+                addMeasurement('distances', ap)
+
+                atomPair = []
+
+            }
+
+        }
+    }
+
+    const getAngle = (stage, pickingProxy) => {
+        if (pickingProxy && pickingProxy.atom) {
+
+            const model = pickingProxy.atom.modelIndex
+            //const chain = chainImpostor(pickingProxy.atom.chainname)
+            const chain = pickingProxy.atom.chainname
+            const resnum = pickingProxy.atom.resno
+            const atomname = pickingProxy.atom.atomname
+
+            atomTriple.push({
+                //sele: `${resnum}:${(chain === '@' ? '' : chain)}.${atomname}/${model}`,
+                sele: `${resnum}:${chain}.${atomname}/${model}`,
+                coords: {
+                    x: pickingProxy.atom.x,
+                    y: pickingProxy.atom.y,
+                    z: pickingProxy.atom.z
+                }
+            })
+
+            if(atomTriple.length === 3) {
+
+                const atom1 = atomTriple[0]
+                const atom2 = atomTriple[1]
+                const atom3 = atomTriple[2]
+
+                const angle = calculateAngle(atom1.coords, atom2.coords, atom3.coords)
+                const uuid = Math.random().toString(36).slice(-6)
+                const at = {
+                    id: uuid,
+                    repr: currReprName.value,
+                    sele: [ atom1.sele, atom2.sele, atom3.sele ],
+                    angle: angle,
+                    color: '#5e826b',
+                    size: 5
+                }
+
+                // get current component
+                var component = stage.getComponentsByName(currCompName.value).list[0]
+                // create new representation
+                const nd = createAngle(at, component, currReprName.value)
+                addNewDistance(currReprName.value, nd.name, nd.props)
+                addMeasurement('angles', at)
+
+                atomTriple = []
+
+            }
+
+        }        
+    }
+
     return {
-
         checkMouseSignals,
-        saveOrientation
-
+        saveOrientation,
+        getDistance,
+        getAngle
     }
 
 }
