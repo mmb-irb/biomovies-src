@@ -18,9 +18,14 @@ export default function vector3Utils() {
         return parseFloat(d.toFixed(1))
     }
 
+    const arrayToVector3 = function (array) {
+        return new Vector3(array[0], array[1], array[2])
+    }
+
     return {
         calculateDistance,
-        calculateAngle
+        calculateAngle,
+        arrayToVector3
     }
 
 }

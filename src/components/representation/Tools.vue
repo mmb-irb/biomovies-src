@@ -12,6 +12,7 @@
         <Picture />
         <Notification />
         <Notification2 />
+        <Label />
         </div>
     </div>
 </template>
@@ -27,8 +28,9 @@ import Tooltips from '@/components/representation/tools/Tooltips'
 import Picture from '@/components/representation/tools/Picture'
 import Notification from '@/components/representation/tools/Notification'
 import Notification2 from '@/components/representation/tools/Notification2'
+import Label from '@/components/representation/tools/Label'
 export default {
-    components: { Center, Background, Measurements, NavigationMode, Camera, Tooltips, Picture, Notification, Notification2 },
+    components: { Center, Background, Measurements, NavigationMode, Camera, Tooltips, Picture, Notification, Notification2, Label },
     setup() {
 
         const { ipcRenderer } = window.require("electron");

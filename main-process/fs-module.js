@@ -1,4 +1,4 @@
-const { dialog, app } = require('electron')
+const { dialog, app, Notification } = require('electron')
 const fs  = require('fs');
 const path = require('path');
 const shared = require('./shared-vars')
@@ -197,7 +197,18 @@ module.exports.saveVideo = (win, data) => {
     //fs.writeFileSync(path, data)
     
     if (path) {
-        fs.writeFile(path, data, () => console.log('video saved successfully!'));
+        fs.writeFile(path, data, () => {
+           
+            const options = {
+                title: 'Video succesfully saved',
+                body: `Your video has been saved in ${path}`,
+                silent: false,
+                timeoutType: 'never'
+            }
+            new Notification(options).show()
+
+            console.log('video saved successfully!')
+        });
       }
     
     console.log(`saving ${path}`)
