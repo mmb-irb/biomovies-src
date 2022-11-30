@@ -26,7 +26,7 @@ export default function useLabels() {
 
     const updateLabels = (v) => {
         annotations.labels = v
-        console.log(annotations.labels)
+        //console.log(annotations.labels)
     }
 
     const createLabel = (selection, component, repr) => {
