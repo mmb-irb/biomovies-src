@@ -13,11 +13,17 @@
 
         <TabView>
 
-            <TabPanel :header="headerDistances">
+            <TabPanel>
+                <template #header>
+                    {{ headerDistances }} <Badge :value="distances.length > 0 ? distances.length : '0'" :severity="distances.length > 0 ? 'success' : ''" class="ml-2"></Badge>
+                </template>
                 <DistancesList />
             </TabPanel>
 
-            <TabPanel :header="headerAngles">
+            <TabPanel>
+                <template #header>
+                    {{ headerAngles }} <Badge :value="angles.length > 0 ? angles.length : '0'" :severity="angles.length > 0 ? 'success' : ''" class="ml-2"></Badge>
+                </template>
                 <AnglesList />
             </TabPanel>
             
@@ -30,19 +36,24 @@
 </template>
 
 <script>
-import { reactive, toRefs } from 'vue'
+import { reactive, computed, toRefs } from 'vue'
 import useModals from '@/modules/common/useModals'
+import useMeasurements from '@/modules/structure/useMeasurements'
+import useRepresentations from '@/modules/representations/useRepresentations'
 import DistancesList from '@/components/representation/modals/measurements/DistancesList'
 import AnglesList from '@/components/representation/modals/measurements/AnglesList'
-import useStage from '@/modules/ngl/useStage'
+
 export default {
     components: { DistancesList, AnglesList },
     setup() {
 
-        const { getStage } = useStage()
-        const stage = getStage()
-
         const { dialog, closeModal } = useModals()
+        const { getMeasurements } = useMeasurements()
+        const { currentRepresentationName } = useRepresentations()
+
+        const currReprName = computed(() => currentRepresentationName.value)
+        const distances = computed(() => getMeasurements('distances').filter(item => item.repr === currReprName.value))
+        const angles = computed(() => getMeasurements('angles').filter(item => item.repr === currReprName.value))
 
         /* MODAL */
 
@@ -58,7 +69,8 @@ export default {
         }
 
         return { 
-            ...toRefs(page), dialog, stage, closeThisModal
+            ...toRefs(page), dialog, closeThisModal,
+            distances, angles
         }
     }
 }
@@ -66,7 +78,7 @@ export default {
 
 <style>
     .measurements-list .even-line { background: #f1f1f1; margin-bottom:.5rem!important; }
-    .measurements-list .odd-line { background: #d5dce0; margin-bottom:.5rem!important; }
+    .measurements-list .odd-line { background: #d6e1dc; margin-bottom:.5rem!important; }
     .measurements-list .repr-button {
         color:#546974!important;
         height: 1.5rem!important;

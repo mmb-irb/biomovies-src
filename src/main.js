@@ -19,6 +19,8 @@ import InputNumber from 'primevue/inputnumber'
 import TabView from 'primevue/tabview'
 import TabPanel from 'primevue/tabpanel'
 import Dialog from 'primevue/dialog'
+import InputSwitch from 'primevue/inputswitch'
+import Badge from 'primevue/badge'
 
 /*import Splitter from 'primevue/splitter'
 import SplitterPanel from 'primevue/splitterpanel'*/
@@ -59,6 +61,8 @@ app.component('InputNumber', InputNumber)
 app.component('TabView', TabView)
 app.component('TabPanel', TabPanel)
 app.component('Dialog', Dialog)
+app.component('InputSwitch', InputSwitch)
+app.component('Badge', Badge)
 
 /*app.component('Splitter', Splitter)
 app.component('SplitterPanel', SplitterPanel)*/

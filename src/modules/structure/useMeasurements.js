@@ -1,21 +1,11 @@
-import { reactive, computed } from 'vue'
-//import structureStorage from '@/modules/structure/structureStorage'
-//import useAPI from '@/modules/api/useAPI'
+import { reactive } from 'vue'
 
 const measurements = reactive({
     distances: [],
     angles: []
 })
 
-// projectSettings
 export default function useMeasurements() {
-
-    //const { projectData } = structureStorage()
-    //const { updateProjectData } = useAPI()
-
-    /*const dataProject = computed(() => projectData.value)
-    let prjID = projectData.value._id
-    const shortTimeOut = 2000*/
 
     const setMeasurements = (m) => {
         measurements.distances = m.distances
@@ -28,28 +18,13 @@ export default function useMeasurements() {
 
     const addMeasurement = (k, v) => {
         measurements[k].push(v)
-        console.log(measurements)
+        //console.log(measurements)
     }
 
     const updateMeasurements = (k, v) => {
         measurements[k] = v
-        console.log(measurements)
+        //console.log(measurements)
     }
-
-    /*let myTimeOut = null
-    const updateMeasurementsTimeout = async (k, v, update = true) => {
-        if(update) {
-            return await new Promise((resolve) => {
-                clearTimeout(myTimeOut)
-                myTimeOut = setTimeout(() => {
-                    if(prjID === undefined) prjID = dataProject.value._id
-                    measurements[k] = v
-                    const response = updateProjectData(prjID, { measurements: measurements })
-                    resolve(response)
-                }, shortTimeOut)
-            })
-        }
-    }*/
 
     const createDistance = (ap, component, repr) => {
         //console.log(ap, component, structure)
@@ -106,7 +81,6 @@ export default function useMeasurements() {
         getMeasurements,
         addMeasurement,
         updateMeasurements,
-        /*updateMeasurementsTimeout,*/
         createDistance,
         createAngle
     }

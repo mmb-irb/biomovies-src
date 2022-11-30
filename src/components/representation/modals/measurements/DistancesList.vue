@@ -53,17 +53,16 @@ export default {
         
         const stage = getStage()
         const currReprName = computed(() => currentRepresentationName.value)
-        const distances = getMeasurements('distances')
+        let distances = getMeasurements('distances')
         const distancesList = computed(() => getMeasurements('distances').filter(item => item.repr === currReprName.value))
 
         /* LABEL SIZE */
 
         const changeSize = (id, e) => {
             // update distances
-            distancesList.value.filter(item => item.id === id)[0].size = e.value
-            distances.filter(item => item.repr === currReprName.value)[0].atomPairs = distancesList.value
+            distances.filter(item => item.id === id)[0].size = e.value
             // get atom pair (NGL trick)
-            const ap = distancesList.value.filter(item => item.id === id)[0].sele
+            const ap = distances.filter(item => item.id === id)[0].sele
             // update size
             for(const item of stage.getRepresentationsByName(`${currReprName.value}.dist.${id}`).list) {
                 item.setParameters( { atomPair: [ [ap[0], ap[1]] ], labelSize: e.value } )
@@ -83,18 +82,16 @@ export default {
                 }
                 return c
             },
-            set: val => {}//console.log(val)
+            set: val => console.log(val)
         })
 
         const changeBackground = (color) => {
-            //console.log(currentIndex, `#${color}`)
             const id = currentIndex
             const nc = (!color.startsWith('#') && color.length < 7) ? `#${color}` : color
             // update distances
-            distancesList.value.filter(item => item.id === id)[0].color = nc
-            distances.filter(item => item.repr === currReprName.value)[0].atomPairs = distancesList.value
+            distances.filter(item => item.id === id)[0].color = nc
             // get atom pair (NGL trick)
-            const ap = distancesList.value.filter(item => item.id === id)[0].sele
+            const ap = distances.filter(item => item.id === id)[0].sele
             // update size
             for(const item of stage.getRepresentationsByName(`${currReprName.value}.dist.${id}`).list) {
                 item.setParameters( { atomPair: [ [ap[0], ap[1]] ], labelBackgroundColor: nc, labelBorderColor: nc, color: nc } )
@@ -109,14 +106,12 @@ export default {
         /* REMOVE */
 
         const removeMeasurement = (id) => {
-            const dl = distancesList.value.filter(item => item.id !== id)
-            distances.filter(item => item.repr === currReprName.value)[0].atomPairs = dl
+            distances = distances.filter(item => item.id !== id)
             for(const item of stage.getRepresentationsByName(`${currReprName.value}.dist.${id}`).list) {
                 item.parent.removeRepresentation(item)
             }
-            const newdist = distances.filter(item => item.id !== id)
             currentIndex = null
-            updateMeasurements('distances', newdist)
+            updateMeasurements('distances', distances)
         }
 
         /* WATCHERS */

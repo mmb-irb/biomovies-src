@@ -112,6 +112,18 @@ export default function useRepresentations() {
         }
     }
 
+    const setLabelsVisibility = (representation, status) => {
+        stage.eachComponent( ( component ) => {
+            component.eachAnnotation( (annotation) => {
+                if(annotation.repr === representation) {
+                    annotation.setVisibility(status)
+                } else {
+                    annotation.setVisibility(!status)
+                }
+            })
+        })
+    }
+
     const getRepresentationByName = (name) => {
         const re = new RegExp(`${name}.*`, 'gm')
         return stage.getRepresentationsByName(re).list[0]
@@ -193,6 +205,7 @@ export default function useRepresentations() {
         setCurrentRepresentation,
         createNewRepresentation,
         setRepresentationsVisibility,
+        setLabelsVisibility,
         getRepresentationByName,
         setSelectionRepresentation,
         setOpacityRepresentation,

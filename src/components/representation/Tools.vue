@@ -4,15 +4,16 @@
         <Center />
         <Background />
         <Measurements />
+        <Label />
         <!-- TO REMOVE???? NO STAGE SELECTION
         <NavigationMode />
         -->
         <Camera />
         <Tooltips />
+        <Subtitles />
         <Picture />
         <Notification />
         <Notification2 />
-        <Label />
         </div>
     </div>
 </template>
@@ -22,15 +23,16 @@ import useStage from '@/modules/ngl/useStage'
 import Center from '@/components/representation/tools/Center'
 import Background from '@/components/representation/tools/Background'
 import Measurements from '@/components/representation/tools/Measurements'
+import Label from '@/components/representation/tools/Label'
 import NavigationMode from '@/components/representation/tools/NavigationMode'
 import Camera from '@/components/representation/tools/Camera'
 import Tooltips from '@/components/representation/tools/Tooltips'
+import Subtitles from '@/components/representation/tools/Subtitles'
 import Picture from '@/components/representation/tools/Picture'
 import Notification from '@/components/representation/tools/Notification'
 import Notification2 from '@/components/representation/tools/Notification2'
-import Label from '@/components/representation/tools/Label'
 export default {
-    components: { Center, Background, Measurements, NavigationMode, Camera, Tooltips, Picture, Notification, Notification2, Label },
+    components: { Center, Background, Measurements, Label, NavigationMode, Camera, Tooltips, Subtitles, Picture, Notification, Notification2 },
     setup() {
 
         const { ipcRenderer } = window.require("electron");

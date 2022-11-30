@@ -7,6 +7,7 @@
     <Timeline v-if="stageLoaded" />
 
     <ModalMeasurements v-if="stageLoaded" />
+    <ModalLabels v-if="stageLoaded" />
 
     <!--<Splitter layout="vertical" style="height: 100vh">
       <SplitterPanel :size="95" :minSize="70">
@@ -38,9 +39,10 @@ import Timeline from '@/components/timeline/Timeline'
 import Tools from '@/components/representation/Tools'
 import LoaderProject from '@/components/common/LoaderProject'
 import ModalMeasurements from '@/components/representation/modals/ModalMeasurements'
+import ModalLabels from '@/components/representation/modals/ModalLabels'
 export default {
-  components: { Viewport, Tools, Controls, Timeline, LoaderProject, ModalMeasurements },
-  props: ["file", "path"],
+  components: { Viewport, Tools, Controls, Timeline, LoaderProject, ModalMeasurements, ModalLabels },
+  props: ["path"],
   setup(props) {
 
     const { ipcRenderer } = window.require("electron")
@@ -51,7 +53,6 @@ export default {
     const { flags } = useFlags()
 
     const pdb_path = ref(props.path);
-    //const pdb_file = ref(props.file);
 
     const loadingProject = computed(() => loading.value)
     const stageLoaded = computed(() => flags.stageLoaded)
@@ -64,7 +65,7 @@ export default {
 
     return { 
       loadingProject,
-      pdb_path, //pdb_file,
+      pdb_path,
       stageLoaded, timelineLoaded
     }
 

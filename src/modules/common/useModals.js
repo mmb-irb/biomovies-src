@@ -1,18 +1,8 @@
 import { reactive, ref } from 'vue'
 
 const dialog = reactive({
-  /*trajectory: false,
-  structure: false,
-  share: false,
-  settings: false,
-  tips: false,
-  block: false,
-  hierarchy: false,
-  embed: false,
-  align: false,
   measurements: false,
-  qrcode: false,
-  embed_gallery: false*/
+  labels: false
 })
 
 /*const blockProperties = [

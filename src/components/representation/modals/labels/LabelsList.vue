@@ -1,0 +1,202 @@
+<template>
+    <p v-if="labelsList.length > 0" class="margin-bottom-30">The list below shows all the labels found in the current clip. You can remove them and modify text, size and 
+        background color. 
+        To create a new one, <strong>
+        you must press {{ alt_cmd }} key and click on an atom</strong>, the label will be positioned near this atom.
+    </p>
+    <p v-else class="margin-bottom-30">There are no labels in the current clip. To create a new one, <strong>
+        you must press {{ alt_cmd }} key and click on an atom</strong>, the label will be positioned near this atom.
+    </p>
+
+    <div v-if="labelsList.length > 0" class="measurements-list">
+        <div class="grid margin-bottom-10 bold">
+            <div class="col-2"> Atom position </div>
+            <div class="col-4"> Text </div>
+            <div class="col-2"> Label size </div>
+            <div class="col-1"> Color </div>
+            <div class="col-2"> Background </div>
+            <div class="col-1">  </div>
+        </div>
+        <div v-for="(item, index) in labelsList" :key="item.name" :class="'grid ' + ((index % 2 === 0) ? 'even-line' : 'odd-line')">
+            <div class="col-2" style="padding-top:1rem">
+                {{ item.selection }}
+            </div>
+            <div class="col-4">
+                <div class="p-inputgroup">
+                    <InputText type="text" v-model="item.props.text" placeholder="Label text" />
+                    <Button icon="fa-solid fa-check" class="p-button-sm" @click="changeText(item.name, item.props.text)"/>
+                </div>
+            </div>
+            <div class="col-2">
+                <InputNumber v-model="item.props.size" @input="changeSize(item.name, $event)" showButtons :step="1" :min="10" :max="40" inputStyle="width:100%" />
+            </div>
+            <div class="col-1 bg-color" style="padding-top:.8rem">
+                <ColorPicker v-model="item.props.color" class="custom-panel" @click="clickPicker(item.name)" />
+            </div>
+            <div class="col-2 bg-color" style="padding-top:.4rem">
+                <ColorPicker v-model="item.props.background" class="custom-panel" @click="clickPicker(item.name)" />
+                <InputSwitch v-model="item.props.opaque" @change="changeTransparency(item.name, item.props.opaque)" />
+            </div>
+            <div class="col-1" style="padding-top:1rem">
+                <Button 
+                    icon="far fa-trash-alt" 
+                    class="button-rounded button-outlined repr-button" 
+                    @click="removeLabel(item.name)"/>
+            </div>
+        </div>
+    </div>
+</template>
+
+<script>
+import { computed, watch, ref, onMounted } from 'vue'
+import useLabels from '@/modules/structure/useLabels'
+import useStage from '@/modules/ngl/useStage'
+import useRepresentations from '@/modules/representations/useRepresentations'
+
+export default {
+    setup() {
+
+        const { ipcRenderer } = window.require("electron");
+
+        const { getStage } = useStage()
+        const { getLabels, updateLabels, updateLabelProperty, deleteLabel } = useLabels()
+        const { currentRepresentationName } = useRepresentations()
+        
+        const stage = getStage()
+        const currReprName = computed(() => currentRepresentationName.value)
+        let labels = getLabels()
+        const labelsList = computed(() => getLabels().filter(item => item.repr === currReprName.value))
+
+        let alt_cmd = ref('')
+        onMounted(async () => {
+            // check platform
+            var isMac = await ipcRenderer.invoke('platform')
+            alt_cmd.value = isMac ? '⌥' : 'Alt'
+        })
+
+        /* LABEL TEXT */
+
+        const changeText = (id, txt) => {
+            // update labels
+            labels.filter(item => item.name === id)[0].props.text = txt
+            updateLabelProperty(stage, labels.filter(item => item.name === id)[0])
+
+            updateLabels(labels)
+        }
+
+        /* LABEL SIZE */
+
+        const changeSize = (id, e) => {
+            // update labels
+            labels.filter(item => item.name === id)[0].props.size = e.value
+            updateLabelProperty(stage, labels.filter(item => item.name === id)[0])
+
+            updateLabels(labels)
+        }
+
+        /* COLOR */
+
+        const colors = computed({
+            get: () => {
+                const c = []
+                for(const d of labelsList.value) {
+                    c.push({ id: d.name, color: d.props.color})
+                }
+                return c
+            },
+            set: val => console.log(val)
+        })
+
+        const changeColor = (color) => {
+            const id = currentIndex
+            const nc = (!color.startsWith('#') && color.length < 7) ? `#${color}` : color
+            // update labels
+            labels.filter(item => item.name === id)[0].props.color = nc
+            updateLabelProperty(stage, labels.filter(item => item.name === id)[0])
+
+            updateLabels(labels)
+        }
+
+        /* BACKGROUND */
+
+        let currentIndex = null
+
+        const bgcolors = computed({
+            get: () => {
+                const c = []
+                for(const d of labelsList.value) {
+                    c.push({ id: d.name, bgcolor: d.props.background})
+                }
+                return c
+            },
+            set: val => console.log(val)
+        })
+
+        const changeBackground = (color) => {
+            const id = currentIndex
+            const nc = (!color.startsWith('#') && color.length < 7) ? `#${color}` : color
+            // update labels
+            labels.filter(item => item.name === id)[0].props.background = nc
+            updateLabelProperty(stage, labels.filter(item => item.name === id)[0])
+
+            updateLabels(labels)
+        }
+
+        const clickPicker = (id) => {
+            currentIndex = id
+        }
+
+        /* REMOVE */
+
+        const removeLabel = (id) => {
+            labels = labels.filter(item => item.name !== id)
+            currentIndex = null
+
+            deleteLabel(stage, id)
+
+            updateLabels(labels)
+
+        }
+
+        /* WATCHERS */
+
+        watch(bgcolors, (newValues, prevValues) => {
+            if( currentIndex !== null ) changeBackground(newValues.filter(item => item.id === currentIndex)[0].bgcolor)
+        })
+
+        watch(colors, (newValues, prevValues) => {
+            if( currentIndex !== null ) changeColor(newValues.filter(item => item.id === currentIndex)[0].color)
+        })
+
+        /* TRANSPARENCY */
+
+        const changeTransparency = (id, value) => {
+            // update labels
+            labels.filter(item => item.name === id)[0].props.opaque = value
+            updateLabelProperty(stage, labels.filter(item => item.name === id)[0])
+
+            updateLabels(labels)
+        }
+
+
+        return { 
+            alt_cmd,
+            labelsList, 
+            changeText,
+            changeSize,
+            clickPicker,
+            removeLabel,
+            changeTransparency
+        }
+    }
+
+}
+</script>
+
+<style>
+    /* switch TODO */
+    .bg-color .p-inputswitch.p-component { position:relative; top:.5rem; left:1rem; }
+    .bg-color .p-inputswitch .p-inputswitch-slider:before { background:#ced4da; border: 3px solid #fff;width:1rem; height:1rem; margin-top:-.7rem; }
+    .bg-color .p-inputswitch.p-inputswitch-checked .p-inputswitch-slider { background:#ffffff!important;}
+    .bg-color .p-inputswitch.p-inputswitch-checked .p-inputswitch-slider:before { background:#6b9080; border-color:#6b9080; }
+</style>

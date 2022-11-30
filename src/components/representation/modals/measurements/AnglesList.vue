@@ -54,19 +54,16 @@ export default {
         
         const stage = getStage()
         const currReprName = computed(() => currentRepresentationName.value)
-        const angles = getMeasurements('angles')
+        let angles = getMeasurements('angles')
         const anglesList = computed(() => getMeasurements('angles').filter(item => item.repr === currReprName.value))
-
-        console.log(anglesList.value)
 
         /* LABEL SIZE */
 
         const changeSize = (id, e) => {
             // update angles
-            anglesList.value.filter(item => item.id === id)[0].size = e.value
-            angles.filter(item => item.repr === currReprName.value)[0].atomPairs = anglesList.value
+            angles.filter(item => item.id === id)[0].size = e.value
             // get atom pair (NGL trick)
-            const ap = anglesList.value.filter(item => item.id === id)[0].sele
+            const ap = angles.filter(item => item.id === id)[0].sele
             // update size
             for(const item of stage.getRepresentationsByName(`${currReprName.value}.angle.${id}`).list) {
                 item.setParameters( { atomPair: [ [ap[0], ap[1]] ], labelSize: e.value } )
@@ -90,14 +87,12 @@ export default {
         })
 
         const changeBackground = (color) => {
-            //console.log(currentIndex, `#${color}`)
             const id = currentIndex
             const nc = (!color.startsWith('#') && color.length < 7) ? `#${color}` : color
             // update angles
-            anglesList.value.filter(item => item.id === id)[0].color = nc
-            angles.filter(item => item.repr === currReprName.value)[0].atomPairs = anglesList.value
+            angles.filter(item => item.id === id)[0].color = nc
             // get atom pair (NGL trick)
-            const ap = anglesList.value.filter(item => item.id === id)[0].sele
+            const ap = angles.filter(item => item.id === id)[0].sele
             // update size
             for(const item of stage.getRepresentationsByName(`${currReprName.value}.angle.${id}`).list) {
                 item.setParameters( { atomTriple: [ [ap[0], ap[1], ap[2]] ], labelBackgroundColor: nc, labelBorderColor: nc, color: nc } )
@@ -112,15 +107,12 @@ export default {
         /* REMOVE */
 
         const removeMeasurement = (id) => {
-            const dl = anglesList.value.filter(item => item.id !== id)
-            angles.filter(item => item.repr === currReprName.value)[0].atomTriples = dl
+            angles = angles.filter(item => item.id !== id)
             for(const item of stage.getRepresentationsByName(`${currReprName.value}.angle.${id}`).list) {
                 item.parent.removeRepresentation(item)
             }
-            const newangl = angles.filter(item => item.id !== id)
             currentIndex = null
-            updateMeasurements('angles', newangl)
-
+            updateMeasurements('angles', angles)
         }
 
         /* WATCHERS */

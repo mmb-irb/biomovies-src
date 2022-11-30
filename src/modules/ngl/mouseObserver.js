@@ -7,6 +7,7 @@ import structureStorage from '@/modules/structure/structureStorage'
 import vector3Utils from '@/modules/utils/vector3'
 import useComponents from '@/modules/ngl/useComponents'
 import useMeasurements from '@/modules/structure/useMeasurements'
+import useLabels from '@/modules/structure/useLabels'
 import useRepresentations from '@/modules/representations/useRepresentations'
 
 export default function mouseObserver() {
@@ -18,6 +19,7 @@ export default function mouseObserver() {
     const { calculateDistance, calculateAngle } = vector3Utils()
     const { currentComponentName } = useComponents()
     const { addMeasurement, createDistance, createAngle } = useMeasurements()
+    const { createLabel, addLabel } = useLabels()
     const { currentRepresentationName } = useRepresentations()
     
     const currCompName = computed(() => currentComponentName.value)
@@ -217,11 +219,31 @@ export default function mouseObserver() {
         }        
     }
 
+    const addNewLabel = (stage, pickingProxy) => {
+        if (pickingProxy && pickingProxy.atom) {
+            const model = pickingProxy.atom.modelIndex
+            const chain = chainImpostor(pickingProxy.atom.chainname)
+            //const chain = pickingProxy.atom.chainname
+            const resnum = pickingProxy.atom.resno
+            const atomname = pickingProxy.atom.atomname
+
+            var selection = `${resnum}:${chain}.${atomname}/${model}`
+            var component = stage.getComponentsByName(currCompName.value).list[0]
+            const lb = createLabel(selection, component, currReprName.value)
+            
+            addLabel(lb)
+            // TODO ADD TO STORAGE???
+
+            //console.log(component)
+        }
+    }
+
     return {
         checkMouseSignals,
         saveOrientation,
         getDistance,
-        getAngle
+        getAngle,
+        addNewLabel
     }
 
 }

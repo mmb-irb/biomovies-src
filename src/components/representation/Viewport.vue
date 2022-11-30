@@ -28,7 +28,7 @@ export default {
     const { setCurrentRepresentation } = useRepresentations()
     const { setLoading } = structureSettings()
     const { getStream } = useRecorder()
-    const { checkMouseSignals, getDistance, getAngle } = mouseObserver()
+    const { checkMouseSignals, getDistance, getAngle, addNewLabel } = mouseObserver()
     const { disableClickPick/*, redefineClickPick*/ } = mouseControls()
     const { createStage } = useStage();
     const { loadFileToStage } = useComponents();
@@ -66,10 +66,12 @@ export default {
 
         // distances
         disableClickPick(stage)
-        // get distance
+        // get distance between two atoms
         stage.mouseControls.add('clickPick+left', (stage, pickingProxy) => getDistance(stage, pickingProxy))
-        // get angle
+        // get angle between three atoms
         stage.mouseControls.add('clickPick+right-ctrl', (stage, pickingProxy) => getAngle(stage, pickingProxy))
+        // add label to an atom
+        stage.mouseControls.add('clickPick+left-alt', (stage, pickingProxy) => addNewLabel(stage, pickingProxy))
 
       })
 

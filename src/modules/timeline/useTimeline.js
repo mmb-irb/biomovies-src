@@ -17,7 +17,7 @@ export default function useTimeline() {
     const { mappedKeyframes, mappedFrames, getKeyframeOrientation, getFrameOrientation, setKeyframeValue } = structureStorage()
     const { setStageOrientation } = animationControls()
     const { setComponentVisibility } = useComponents()
-    const { setRepresentationsVisibility, getRepresentationByName, setCurrentRepresentation } = useRepresentations()
+    const { setRepresentationsVisibility, setLabelsVisibility, getRepresentationByName, setCurrentRepresentation } = useRepresentations()
     const { setKeyframe, setGroup, deselectAllKeyFrames } = structureSettings()
     const { enableControls, disableControls } = mouseControls()
 
@@ -43,8 +43,10 @@ export default function useTimeline() {
         switch(moment.type) {
           case 'kf':  // set current component to visible
                       setComponentVisibility(true, stage)
-                      // makes representation associated to this KF visible and invisible the rest
+                      // makes clip associated to this KF visible and invisible the rest
                       setRepresentationsVisibility(moment.representation, true)
+                      // makes labels associated to this KF visible and invisible the rest
+                      setLabelsVisibility(moment.representation, true)
                       // set keyframe to orientation according to storage
                       orientation = getKeyframeOrientation(moment.frame)
                       setStageOrientation(stage, orientation)
