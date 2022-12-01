@@ -8,14 +8,21 @@ import useRepresentations from '@/modules/representations/useRepresentations'
 export default {
     setup() {
 
-        const { createNewRepresentation } = useRepresentations()
+        const { createNewClip, cloneClip } = useRepresentations()
 
         const items = ref([
             {
                 label: 'Clip',
                 icon: 'fa-solid fa-film',
                 command: () => {
-                    createNewRepresentation()
+                    createNewClip()
+                }
+            },
+            {
+                label: 'Cloned Clip',
+                icon: 'fa-solid fa-photo-film',
+                command: () => {
+                    cloneClip()
                 }
             },
             {

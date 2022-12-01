@@ -9,7 +9,7 @@ export default {
 
     const { openModal } = useModals()
 
-    const ttp = "Open measurements"
+    const ttp = "Open measurements editor"
 
     const handleClick = () => {
       openModal('measurements')

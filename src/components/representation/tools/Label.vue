@@ -9,7 +9,7 @@ export default {
 
     const { openModal } = useModals()
 
-    const ttp = "Open labels"
+    const ttp = "Open labels editor"
 
     const handleClick = () => {
       openModal('labels')

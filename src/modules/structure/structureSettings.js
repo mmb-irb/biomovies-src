@@ -6,6 +6,7 @@ const loading = ref(false)
 
 const settings = reactive({
     currentKeyframe: null,
+    currentClip: null,
     bgColor: 'f1f1f1',
     stageTooltips: false,
     cameraType: 'perspective',
@@ -56,9 +57,10 @@ export default function structureSettings() {
     }
 
     // sets two keyframes at the same time when selecting group in timeline
-    const setGroup = (g, kf1) => {
+    const setClip = (g, kf1) => {
         // ???????????
         settings.currentKeyframe = kf1
+        settings.currentClip = g
         // ???????????
         timelineModel.rows.filter(item => item.id === settings.currentFile)[0].keyframes
             .filter(item => item.group === g)
@@ -68,6 +70,10 @@ export default function structureSettings() {
               });
 
         //console.log(timelineModel)
+    }
+
+    const unsetClip = () => {
+        settings.currentClip = null
     }
 
     const deselectAllKeyFrames = () => {
@@ -210,7 +216,8 @@ export default function structureSettings() {
         timelineModel,
         setLoading,
         setKeyframe,
-        setGroup,
+        setClip,
+        unsetClip,
         deselectAllKeyFrames,
         getFirstKeyframe,
         getKeyframe,

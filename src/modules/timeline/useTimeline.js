@@ -18,7 +18,7 @@ export default function useTimeline() {
     const { setStageOrientation } = animationControls()
     const { setComponentVisibility } = useComponents()
     const { setRepresentationsVisibility, setLabelsVisibility, getRepresentationByName, setCurrentRepresentation } = useRepresentations()
-    const { setKeyframe, setGroup, deselectAllKeyFrames } = structureSettings()
+    const { setKeyframe, setClip, unsetClip, deselectAllKeyFrames } = structureSettings()
     const { enableControls, disableControls } = mouseControls()
 
     const checkTimer = (t) => {
@@ -93,12 +93,14 @@ export default function useTimeline() {
         
         if(obj.selected.length === 0) {
             groupSelected = false
+            unsetClip()
             console.log('No keyframe selected!')
         } else if (obj.selected.length === 1) {
             // leaving this empty disables the option of selecting more than one keyframe via ctrl + click
 
             // **********
             groupSelected = false
+            unsetClip()
             //************** */
 
 
@@ -146,13 +148,13 @@ export default function useTimeline() {
         if(obj.target && obj.target.type === 'group') {
 
             // TODO (WHEN POSSIBLE): CHANGE GROUP COLOR ON SELECTED
-            console.log(`Selecting ${obj.target.group.group} group`)
+            console.log(`Selecting ${obj.target.group.group} clip`)
             // call to obj.preventDefault() only first time 
             if(!groupSelected) obj.preventDefault()
             groupSelected = true
             //console.log(obj.target.keyframes)
             timeline.select(obj.target.keyframes)
-            setGroup(obj.target.group.group, obj.target.group.keyframes[0].model.id)
+            setClip(obj.target.group.group, obj.target.group.keyframes[0].model.id)
             var rep = getRepresentationByName(obj.target.group.group)
             //console.log(rep, obj.target.group.group)
             setCurrentRepresentation(rep, obj.target.group.group)
@@ -160,6 +162,7 @@ export default function useTimeline() {
             //console.log(timeline.getModel())
         } else if(obj.target && obj.target.type === 'keyframe') {
             groupSelected = false
+            unsetClip()
             // nothing at this moment?
             deselectAllKeyFrames()
         }

@@ -158,6 +158,21 @@ body, html { scrollbar-color: #858f98 #f1f1f1; scrollbar-width: thin; }
 .p-badge { background: #c9cdd1; }
 .p-badge.p-badge-success { background-color: #699883; }
 
+/* toast */
+.p-toast { z-index:20; }
+.p-toast-top-right { left:calc(2% + 38px);  top:1.5%;}
+.p-toast .p-toast-message.p-toast-message-info { 
+    background: #d7e6ec!important; 
+    border: solid #5e738b!important; 
+    border-width: 0 0 0 6px!important;
+    color: #48596d!important;
+}
+.p-toast .p-toast-message.p-toast-message-info .p-toast-message-icon, 
+.p-toast .p-toast-message.p-toast-message-info .p-toast-icon-close { color: #48596d!important; }
+.p-toast .p-toast-message .p-toast-icon-close:focus { box-shadow: none!important;}
+.p-toast .p-toast-message .p-toast-icon-close:hover { background:transparent!important; color:#000!important }
+.p-toast .p-toast-message .p-toast-message-content .p-toast-detail { word-break: break-word; }
+
 /* progress spinner */
 @keyframes p-progress-spinner-color {
     100%,

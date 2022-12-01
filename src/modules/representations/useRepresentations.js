@@ -1,4 +1,5 @@
 import { ref, computed } from 'vue'
+import { useToast } from 'primevue/usetoast'
 import useStage from '@/modules/ngl/useStage'
 import useComponents from '@/modules/ngl/useComponents'
 import structureStorage from '@/modules/structure/structureStorage'
@@ -12,6 +13,7 @@ let currentRepresentationName = ref(null)
 
 export default function useRepresentations() {
 
+    const toast = useToast()
     const { getStage } = useStage()
     const { currentComponentName/*, currentComponent*/ } = useComponents()
     const { representationNames, storeNewRepresentation, getRowKeyframes, addFirstRepresentation } = structureStorage()
@@ -23,6 +25,7 @@ export default function useRepresentations() {
     const currCompName = computed(() => currentComponentName.value)
     //const currComp = computed(() => currentComponent.value)
     const timelineStep = computed(() => settings.timelineStep)
+    const currClip = computed(() => settings.currentClip)
 
     const setCurrentRepresentation = (value, name) => {
         currentRepresentation.value = value
@@ -30,8 +33,21 @@ export default function useRepresentations() {
         currentRepresentationName.value = name
     }
 
-    const createNewRepresentation = () => {
-        console.log("New representation")
+    const createNewClip = () => {
+
+        if(!currClip.value) {
+            //console.log('No clip selected')
+            toast.add({ 
+                severity:'warn', 
+                summary: 'No clip selected', 
+                detail:'Before creating new clip, an existing one must be selected.',
+                position:"center",
+                life: 10000
+            });
+            return false;
+        }
+
+        console.log("New clip")
 
         //console.log(representationNames)
         // getting keys of representationNames
@@ -41,8 +57,10 @@ export default function useRepresentations() {
         // new representation name
         const new_repr_name = `repr_${max_repr + 1}`
         // previous representation name (the new one will be exactly after this one)
-        const prev_repr_name = `repr_${max_repr}`
-
+        // CANVIAR AIXÒ PER UN CURRENTCLIP, SI NO CURRENT CLIP, MISSATGE D'ERROR
+        //const prev_repr_name = `repr_${max_repr}`
+        const prev_repr_name = currClip.value
+        
         // get current component
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
         // create new representation
@@ -94,6 +112,11 @@ export default function useRepresentations() {
         * recalculate ALL when moving representations :______)
         * think of how to recalculate the gaps between representations when frame rate is changed
         */
+    }
+
+    const cloneClip = () => {
+        console.log("Clone current clip")
+
     }
 
     // TODO IN A SINGLE FOR????
@@ -203,7 +226,8 @@ export default function useRepresentations() {
         currentRepresentation,
         currentRepresentationName,
         setCurrentRepresentation,
-        createNewRepresentation,
+        createNewClip,
+        cloneClip,
         setRepresentationsVisibility,
         setLabelsVisibility,
         getRepresentationByName,

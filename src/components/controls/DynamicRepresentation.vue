@@ -44,7 +44,7 @@
             <Slider v-model="opacity" class="opacity-slider" :min="0" :max="100" :step="1" />
         </div>
         <div class="col-6">
-            <label class="label-repr">Molecular Representation</label>
+            <label class="label-repr">Mol. Representation</label>
             <Dropdown 
             v-model="modelStyle" 
             :options="listStyle" 

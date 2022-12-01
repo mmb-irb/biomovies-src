@@ -9,6 +9,8 @@
     <ModalMeasurements v-if="stageLoaded" />
     <ModalLabels v-if="stageLoaded" />
 
+    <CustomToast />
+
     <!--<Splitter layout="vertical" style="height: 100vh">
       <SplitterPanel :size="95" :minSize="70">
           <Splitter>
