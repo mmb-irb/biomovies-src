@@ -18,7 +18,7 @@ export default function useTimeline() {
     const { setStageOrientation } = animationControls()
     const { setComponentVisibility } = useComponents()
     const { setRepresentationsVisibility, setLabelsVisibility, getRepresentationByName, setCurrentRepresentation } = useRepresentations()
-    const { setKeyframe, setClip, unsetClip, deselectAllKeyFrames } = structureSettings()
+    const { setKeyframe, setClip, setCurrentClip, unsetClip, deselectAllKeyFrames } = structureSettings()
     const { enableControls, disableControls } = mouseControls()
 
     const checkTimer = (t) => {
@@ -129,6 +129,10 @@ export default function useTimeline() {
             console.log('Selecting more than one KF!!!')
             if(obj.selected.length === 2) {
                 console.log(obj)
+
+                groupSelected = true
+                setCurrentClip(obj.selected[0].group)
+
                 //console.log(`Selecting ${obj.selected[0].id} and ${obj.selected[1].id}`)
                 //console.log(obj.selected[0].id.match(globals.timeline.kf_regex)[1])
                 // check if both are part of the same representation
@@ -171,6 +175,8 @@ export default function useTimeline() {
 
     // drag either group or keyframe
     const onDrag = (obj, stage, moment, timer, currKF, currRepr) => {
+        // TODO: RECALCULAR TOTS ELS LÍMITS CADA COP QUE FAIG UN DRAG D'ALGUNA COSA 
+        // 
         //console.log(obj)
         if(!obj.target.group) {
             console.log(`dragging keyframe ${currKF.value}`)

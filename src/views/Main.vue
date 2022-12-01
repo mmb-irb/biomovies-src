@@ -9,7 +9,11 @@
     <ModalMeasurements v-if="stageLoaded" />
     <ModalLabels v-if="stageLoaded" />
 
-    <CustomToast />
+    <CustomToast position="top-left" group="tl" />
+    <CustomToast position="top-right" group="tr" />
+    <CustomToast position="bottom-left" group="bl" />
+    <CustomToast position="bottom-center" group="bc" />
+    <CustomToast position="bottom-right" group="br" />
 
     <!--<Splitter layout="vertical" style="height: 100vh">
       <SplitterPanel :size="95" :minSize="70">

@@ -31,6 +31,14 @@ export default {
                 command: () => {
                     console.log("New transition")
                 }
+            },
+            {
+                label: 'Caption',
+                icon: 'fa-solid fa-closed-captioning',
+                command: () => {
+                    // create useCaptions
+                    console.log("New caption")
+                }
             }
         ]);
 

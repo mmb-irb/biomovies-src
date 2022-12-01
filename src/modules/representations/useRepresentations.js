@@ -36,12 +36,11 @@ export default function useRepresentations() {
     const createNewClip = () => {
 
         if(!currClip.value) {
-            //console.log('No clip selected')
             toast.add({ 
                 severity:'warn', 
                 summary: 'No clip selected', 
-                detail:'Before creating new clip, an existing one must be selected.',
-                position:"center",
+                detail:'Before creating a new clip, an existing one must be selected. The new clip will be added at <strong>the end of the timeline</strong>.',
+                group: 'bc',
                 life: 10000
             });
             return false;
@@ -57,7 +56,6 @@ export default function useRepresentations() {
         // new representation name
         const new_repr_name = `repr_${max_repr + 1}`
         // previous representation name (the new one will be exactly after this one)
-        // CANVIAR AIXÒ PER UN CURRENTCLIP, SI NO CURRENT CLIP, MISSATGE D'ERROR
         //const prev_repr_name = `repr_${max_repr}`
         const prev_repr_name = currClip.value
         
@@ -77,6 +75,8 @@ export default function useRepresentations() {
         //set new keyframes time according to last kf of previous representation
         //const kfs_time = [prevKeyframes[1].val + globals.timeline.step, prevKeyframes[1].val + globals.timeline.step + globals.representations.kf_gap]
         // *******************
+        // TODO: SI NO HI HA ESPAI ENTRE EL CLIP SELECCIONAT I EL SEGÜENT (kfa + timelineStep.value < kfb), POSAR EL NOU DARRERE EL DARRER KF DEL TIMELINE (CALCULAR-LO)
+        // SI HI HA ESPAI, POSAR-LO JUST DARRERE DEL DARRER FRAME DEL CLIP SELECCIONAT 
         const kfs_time = [prevKeyframes[1].val + timelineStep.value, prevKeyframes[1].val + timelineStep.value + globals.representations.kf_gap]
         // *******************
         // store representation
@@ -115,6 +115,18 @@ export default function useRepresentations() {
     }
 
     const cloneClip = () => {
+
+        if(!currClip.value) {
+            toast.add({ 
+                severity:'warn', 
+                summary: 'No clip selected', 
+                detail:'Please select the clip to clone. The new clip will be added at <strong>the end of the timeline</strong>.',
+                group: 'bc',
+                life: 10000
+            });
+            return false;
+        }
+
         console.log("Clone current clip")
 
     }

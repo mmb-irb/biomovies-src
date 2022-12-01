@@ -133,6 +133,15 @@ export default function structureStorage() {
         return storedRepresentations.filter(item => item.id === repr_id)[0].keyframes
     }
 
+    const getLastKeyframe = () => {
+        // get times of mappedKeyframes as an array
+        var arrayTimes = Object.keys(mappedKeyframes)
+        // convert to integers
+        arrayTimes = arrayTimes.map((item) => parseInt(item))
+        // return max value
+        return Math.max(...arrayTimes)
+    }
+
     const getKeyframeOrientation = (kf) => {
         const repr_id = kf.match(globals.timeline.kf_regex)[1]
         const orientation = storedRepresentations.filter(item => item.id === repr_id)[0]
@@ -354,6 +363,7 @@ export default function structureStorage() {
         storeNewRepresentation,
         getStoredRepresentationsList,
         getRowKeyframes,
+        getLastKeyframe,
         getKeyframeOrientation,
         getFrameOrientation,
         setKeyframeOrientation,

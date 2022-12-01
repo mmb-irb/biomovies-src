@@ -57,19 +57,23 @@ export default function structureSettings() {
     }
 
     // sets two keyframes at the same time when selecting group in timeline
-    const setClip = (g, kf1) => {
+    const setClip = (c, kf1) => {
         // ???????????
         settings.currentKeyframe = kf1
-        settings.currentClip = g
+        settings.currentClip = c
         // ???????????
         timelineModel.rows.filter(item => item.id === settings.currentFile)[0].keyframes
-            .filter(item => item.group === g)
+            .filter(item => item.group === c)
             .map((item) => { 
                 item.selected = true; 
                 return item
               });
 
         //console.log(timelineModel)
+    }
+
+    const setCurrentClip = (clip) => {
+        settings.currentClip = clip
     }
 
     const unsetClip = () => {
@@ -217,6 +221,7 @@ export default function structureSettings() {
         setLoading,
         setKeyframe,
         setClip,
+        setCurrentClip,
         unsetClip,
         deselectAllKeyFrames,
         getFirstKeyframe,

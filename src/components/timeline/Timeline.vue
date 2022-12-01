@@ -18,7 +18,7 @@
       <Button icon="fa-solid fa-backward-step" class="p-button-rounded p-button-text toolbar-button" @click="stepTimeline(-1)" />
       <Button :icon="playing ? 'fa-solid fa-pause' : 'fa-solid fa-play'" class="p-button-rounded p-button-text toolbar-button" @click="playTimeline" />
       <Button icon="fa-solid fa-forward-step" class="p-button-rounded p-button-text toolbar-button" @click="stepTimeline(1)" />
-      <Button icon="fa-solid fa-forward-fast" class="p-button-rounded p-button-text toolbar-button" />
+      <Button icon="fa-solid fa-forward-fast" class="p-button-rounded p-button-text toolbar-button" @click="fastTimeline(1)" />
 
       <div id="frame-btn">
         <SelectButton v-model="frameRate" :options="frameOptions"  optionLabel="name" @change="changeFrameRate" />
@@ -57,7 +57,7 @@ export default {
   setup() {
 
     const { convertMsToMinutesSecondsMs } = commonUtils()
-    const { storedRepresentations, getRowKeyframes, mapFrames/*getKeyframeOrientation, getFrameOrientation, setKeyframeValue*/ } = structureStorage()
+    const { storedRepresentations, getRowKeyframes, getLastKeyframe, mapFrames/*getKeyframeOrientation, getFrameOrientation, setKeyframeValue*/ } = structureStorage()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty } = structureSettings()
     const { removeRepresentation, checkTimer, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds } = useTimeline()
     //const { enableControls, disableControls } = mouseControls()
@@ -307,7 +307,11 @@ export default {
         timer.value = 0
         timeline.setTime(timer.value)
       } else {
-        // GO TO THE LAST KEYFRAME (CALCULATE FROM MODEL)
+        // get last keyframe
+        var lastkf = getLastKeyframe()
+        timeline.setScrollLeft(lastkf)
+        timer.value = lastkf
+        timeline.setTime(timer.value)
       }
     }
 
@@ -350,6 +354,7 @@ export default {
     top:80%; 
     width:100%;
     height: 20%;
+    min-height: 350px;
     /*width:100%;
     height: 100%;*/
     background:#1e1e1e; 
@@ -396,7 +401,7 @@ export default {
     padding-left: 20px;
     font-size: 16px !important;
     /*display: flex;*/
-    padding-top:.4rem;
+    padding-top:.6rem;
     text-align: left;
     width: 100%;
     color: white;
