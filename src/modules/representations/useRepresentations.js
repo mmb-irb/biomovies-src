@@ -70,37 +70,41 @@ export default function useRepresentations() {
             color: globals.representations.initRepresentation.properties.color
         } )
 
-        // get keyframes from previous representation
+        // get keyframes from selected clip
         const prevKeyframes = getRowKeyframes(prev_repr_name)
         //console.log(prevKeyframes)
-        //set new keyframes time according to last kf of previous representation
-        //const kfs_time = [prevKeyframes[1].val + globals.timeline.step, prevKeyframes[1].val + globals.timeline.step + globals.representations.kf_gap]
+        //set new keyframes time according to selected clip (either next to selected clip or at the end of the timeline)
         // *******************
-        // TODO: SI NO HI HA ESPAI ENTRE EL CLIP SELECCIONAT I EL SEGÜENT (kfa + timelineStep.value < kfb), POSAR EL NOU DARRERE EL DARRER KF DEL TIMELINE (CALCULAR-LO)
-        // SI HI HA ESPAI, POSAR-LO JUST DARRERE DEL DARRER FRAME DEL CLIP SELECCIONAT 
-        // I LLAVORS HE "D'OMPLIR" L'ESPAI BUIT ENTRE LES DUES REPRESENTACIONS (MODIFICANT kf_gap)
-        const new_repr_kfs = getNextTimelineGap(prevKeyframes)
+        const nxt_tml_gp = getNextTimelineGap(prevKeyframes)
+        const new_repr_kfs = nxt_tml_gp.new_keyframes
         //const kfs_time = [prevKeyframes[1].val + timelineStep.value, prevKeyframes[1].val + timelineStep.value + globals.representations.kf_gap]
         //console.log(kfs_time)
         // *******************
-        // store representation
+        // store clip
         storeNewRepresentation(new_repr_name, newRepr, prevKeyframes[1].orientation, new_repr_kfs)
 
-        // get keyframes from new representation
+        // get keyframes from new clip
         const newKeyframes = getRowKeyframes(new_repr_name)
         // update timeline model
         timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes.push(...newKeyframes)
 
-        // sets previous representation maximum value
+        // sets previous clip maximum value
         timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
                         .keyframes.filter(item => item.id === prevKeyframes[1].id)[0].max = prevKeyframes[1].val
-        // sets new representation minimum value
+        // sets new clip minimum value
         timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
                         .keyframes.filter(item => item.id === newKeyframes[0].id)[0].min = newKeyframes[0].val
+        // if new clip between clips, set max value for new and min for next clip
+        if(nxt_tml_gp.limits.limit_new) {
+            timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
+                        .keyframes.filter(item => item.id === newKeyframes[1].id)[0].max = nxt_tml_gp.limits.limit_new
+            timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
+                        .keyframes.filter(item => item.id === nxt_tml_gp.limits.next_clip)[0].min = nxt_tml_gp.limits.limit_next
+        }
 
-        // set time timeline to first frame of the new representation
+        // set time timeline to first frame of the new clip
         timeline.setTime(newKeyframes[0].val)
-        // set keyframe to first frame of the new representation
+        // set keyframe to first frame of the new clip
         setKeyframe(newKeyframes[0].id)
 
         // enable mouse controls
@@ -130,6 +134,8 @@ export default function useRepresentations() {
             });
             return false;
         }
+
+        // TODO!!!!
 
         console.log("Clone current clip")
 

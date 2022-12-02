@@ -154,6 +154,7 @@ export default function structureStorage() {
     const getNextTimelineGap = (kfs) => {
 
         let new_keyframes = []
+        let limits = {}
 
         // get max mappeKeyframes value
         var arrayTimes = Object.keys(mappedKeyframes)
@@ -176,13 +177,16 @@ export default function structureStorage() {
             if(diff > timelineStep.value*4) {
                 var gap = diff < globals.representations.kf_gap ? diff - timelineStep.value : globals.representations.kf_gap + timelineStep.value
                 new_keyframes = [arrayTimes[idx] + timelineStep.value, arrayTimes[idx] + gap]
+                limits.limit_new = arrayTimes[idx + 1] - timelineStep.value
+                limits.limit_next = arrayTimes[idx] + gap + timelineStep.value
+                limits.next_clip = mappedKeyframes[arrayTimes[idx + 1]]
             } else {
                 new_keyframes = [max_kf + timelineStep.value, max_kf + timelineStep.value + globals.representations.kf_gap]
             }
 
         }
 
-        return new_keyframes
+        return { new_keyframes, limits }
     }
 
     const setKeyframeOrientation = (kf, orientation) => {
