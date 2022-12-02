@@ -150,6 +150,41 @@ export default function structureStorage() {
         return orientation
     }
 
+    // calculates next blank gap from the provided keyframes (kfs)
+    const getNextTimelineGap = (kfs) => {
+
+        let new_keyframes = []
+
+        // get max mappeKeyframes value
+        var arrayTimes = Object.keys(mappedKeyframes)
+        arrayTimes = arrayTimes.map((item) => parseInt(item))
+        var max_kf = Math.max(...arrayTimes)
+
+        // if original kf2 > mappedKeyframes maximum, then put new clip next to the last KF
+        if(kfs[1].val >= max_kf) {
+            new_keyframes = [kfs[1].val + timelineStep.value, kfs[1].val + timelineStep.value + globals.representations.kf_gap]
+        } else {
+            // else, check if there enough room between keyframes, if not, put new clip next to the last KF
+            // find original kf2 in arrayTimes
+            // NOT SURE IF THIS WORKS ALWAYS
+            var idx = arrayTimes.findIndex(element => element === kfs[1].val)
+
+            // get difference between original kf2 and next keyframe
+            var diff = arrayTimes[idx + 1] - arrayTimes[idx]
+
+            // if diff > timelineStep.value*4, put new clip in the gap, if not, put new clip next to the last KF
+            if(diff > timelineStep.value*4) {
+                var gap = diff < globals.representations.kf_gap ? diff - timelineStep.value : globals.representations.kf_gap + timelineStep.value
+                new_keyframes = [arrayTimes[idx] + timelineStep.value, arrayTimes[idx] + gap]
+            } else {
+                new_keyframes = [max_kf + timelineStep.value, max_kf + timelineStep.value + globals.representations.kf_gap]
+            }
+
+        }
+
+        return new_keyframes
+    }
+
     const setKeyframeOrientation = (kf, orientation) => {
         const repr_id = kf.match(globals.timeline.kf_regex)[1]
         storedRepresentations.filter(item => item.id === repr_id)[0]
@@ -365,6 +400,7 @@ export default function structureStorage() {
         getRowKeyframes,
         getLastKeyframe,
         getKeyframeOrientation,
+        getNextTimelineGap,
         getFrameOrientation,
         setKeyframeOrientation,
         setKeyframeValue,

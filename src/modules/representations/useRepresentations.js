@@ -16,7 +16,7 @@ export default function useRepresentations() {
     const toast = useToast()
     const { getStage } = useStage()
     const { currentComponentName/*, currentComponent*/ } = useComponents()
-    const { representationNames, storeNewRepresentation, getRowKeyframes, addFirstRepresentation } = structureStorage()
+    const { representationNames, storeNewRepresentation, getRowKeyframes, addFirstRepresentation, getNextTimelineGap } = structureStorage()
     const { settings, timeline, timelineModel, setKeyframe, getProperty } = structureSettings()
     const { enableControls } = mouseControls()
     const { drawNewRepresentation } = drawRepresentation()
@@ -72,15 +72,19 @@ export default function useRepresentations() {
 
         // get keyframes from previous representation
         const prevKeyframes = getRowKeyframes(prev_repr_name)
+        //console.log(prevKeyframes)
         //set new keyframes time according to last kf of previous representation
         //const kfs_time = [prevKeyframes[1].val + globals.timeline.step, prevKeyframes[1].val + globals.timeline.step + globals.representations.kf_gap]
         // *******************
         // TODO: SI NO HI HA ESPAI ENTRE EL CLIP SELECCIONAT I EL SEGÜENT (kfa + timelineStep.value < kfb), POSAR EL NOU DARRERE EL DARRER KF DEL TIMELINE (CALCULAR-LO)
         // SI HI HA ESPAI, POSAR-LO JUST DARRERE DEL DARRER FRAME DEL CLIP SELECCIONAT 
-        const kfs_time = [prevKeyframes[1].val + timelineStep.value, prevKeyframes[1].val + timelineStep.value + globals.representations.kf_gap]
+        // I LLAVORS HE "D'OMPLIR" L'ESPAI BUIT ENTRE LES DUES REPRESENTACIONS (MODIFICANT kf_gap)
+        const new_repr_kfs = getNextTimelineGap(prevKeyframes)
+        //const kfs_time = [prevKeyframes[1].val + timelineStep.value, prevKeyframes[1].val + timelineStep.value + globals.representations.kf_gap]
+        //console.log(kfs_time)
         // *******************
         // store representation
-        storeNewRepresentation(new_repr_name, newRepr, prevKeyframes[1].orientation, kfs_time)
+        storeNewRepresentation(new_repr_name, newRepr, prevKeyframes[1].orientation, new_repr_kfs)
 
         // get keyframes from new representation
         const newKeyframes = getRowKeyframes(new_repr_name)
@@ -131,7 +135,6 @@ export default function useRepresentations() {
 
     }
 
-    // TODO IN A SINGLE FOR????
     const setRepresentationsVisibility = (representation, status) => {
         // set all representations in the group 'representation' to true
         const re = new RegExp(`${representation}.*`, 'gm')

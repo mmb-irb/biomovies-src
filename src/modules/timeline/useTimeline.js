@@ -128,7 +128,7 @@ export default function useTimeline() {
 
             console.log('Selecting more than one KF!!!')
             if(obj.selected.length === 2) {
-                console.log(obj)
+                //console.log(obj)
 
                 groupSelected = true
                 setCurrentClip(obj.selected[0].group)
