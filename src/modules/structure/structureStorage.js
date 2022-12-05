@@ -117,7 +117,8 @@ export default function structureStorage() {
         }
 
         storedRepresentations.push(new_repr)
-        const repr_id = name.match(/repr_(\d)/)[1]
+        //const repr_id = name.match(/repr_(\d)/)[1]
+        const repr_id = name.match(globals.timeline.r_regex)[1]
         representationNames[repr_id] = [`${name}.1`]
         addMapKeyframes([ { [time[0]]: `kf_${name}_1` }, { [time[1]]: `kf_${name}_2` }])
         mapFrames([ { [time[0]]: `kf_${name}_1` }, { [time[1]]: `kf_${name}_2` }], name)
@@ -403,13 +404,48 @@ export default function structureStorage() {
         //console.log(representations)
     }
 
-    const cloneRepresentationFromList = (repr, child) => {
-        var r = representations.filter(item => item.id === repr)[0].list.filter(item => item.id === child)[0]
+    /*const getAllRepresentationsFromClip = (clip) => {
+        var rs = representations.filter(item => item.id === clip)[0].list
+                    .map(item => item.id)
+
+        return rs
+    }*/
+
+    const cloneRepresentationFromClip = (old_clip, new_clip) => {
+
+        // create a non-mutable copy of the old_clip representations
+        var clp = JSON.parse(JSON.stringify(representations.filter(item => item.id === old_clip)[0]));
+
+        // modifiy with new_clip data
+        clp.id = new_clip
+        clp.list.forEach(item => {
+            item.id = item.id.replace(old_clip, new_clip)
+            item.name = item.name.replace(old_clip, new_clip)
+        })
+        clp.others.forEach(item => {
+            var id = item.id.match(globals.timeline.m_regex)[3]
+            const uuid = Math.random().toString(36).slice(-6)
+
+            item.id = item.id.replace(old_clip, new_clip).replace(id, uuid)
+            item.name = item.name.replace(old_clip, new_clip).replace(id, uuid)
+            item.properties.name = item.properties.name.replace(old_clip, new_clip).replace(id, uuid)
+        })
+
+        // add to representations object
+        representations.push(clp)
+
+        // returns new clip
+        return clp
+
+    }
+
+    const cloneRepresentationFromList = (clip, child) => {
+        var r = representations.filter(item => item.id === clip)[0].list.filter(item => item.id === child)[0]
         //representations.filter(item => item.id === parent)[0].list = list
 
-        var c = representations.filter(item => item.id === repr)[0].count
+        var c = representations.filter(item => item.id === clip)[0].count
         c ++
-        var name = `${repr}.${c}`
+        var name = `${clip}.${c}`
         var props = {
             selection: r.properties.selection,
             selectionText: r.properties.selectionText,
@@ -420,7 +456,7 @@ export default function structureStorage() {
             opacity: r.properties.opacity
         }
         console.log(`cloning new representation ${name} from ${r.id}`)
-        representations.filter(item => item.id === repr)[0].list
+        representations.filter(item => item.id === clip)[0].list
             .push({ 
                 id: name,
                 name: name,
@@ -428,7 +464,7 @@ export default function structureStorage() {
                 visible: true,
                 properties: props
             })
-        updateRepresentationProp(repr, 'count', c)
+        updateRepresentationProp(clip, 'count', c)
 
         return { name, props }
     }
@@ -465,6 +501,7 @@ export default function structureStorage() {
         addNewRepresentation,
         updateRepresentationProp,
         updateRepresentationList,
+        cloneRepresentationFromClip,
         cloneRepresentationFromList,
         updateRepresentationListProp
     }

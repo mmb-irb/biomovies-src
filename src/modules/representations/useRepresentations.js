@@ -6,6 +6,7 @@ import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
 import mouseControls from '@/modules/ngl/mouseControls'
 import drawRepresentation from '@/modules/ngl/drawRepresentation'
+import useMeasurements from '@/modules/structure/useMeasurements'
 import globals from '@/globals'
 
 let currentRepresentation = ref(null)
@@ -16,10 +17,11 @@ export default function useRepresentations() {
     const toast = useToast()
     const { getStage } = useStage()
     const { currentComponentName/*, currentComponent*/ } = useComponents()
-    const { representationNames, storeNewRepresentation, getRowKeyframes, addFirstRepresentation, getNextTimelineGap } = structureStorage()
+    const { representationNames, storeNewRepresentation, getRowKeyframes, addFirstRepresentation, getNextTimelineGap, cloneRepresentationFromClip } = structureStorage()
     const { settings, timeline, timelineModel, setKeyframe, getProperty } = structureSettings()
     const { enableControls } = mouseControls()
     const { drawNewRepresentation } = drawRepresentation()
+    const { addMeasurement, createDistance, createAngle } = useMeasurements()
 
     const stage = getStage()
     const currCompName = computed(() => currentComponentName.value)
@@ -39,9 +41,10 @@ export default function useRepresentations() {
             toast.add({ 
                 severity:'warn', 
                 summary: 'No clip selected', 
-                detail:'Before creating a new clip, an existing one must be selected. The new clip will be added at <strong>the end of the timeline</strong>.',
+                detail: `Before creating a new clip, an existing one must be selected. The new clip will be added <strong>after this selected clip</strong>. If there
+                is not enough space, the new clip will be added at <strong>the end of the timeline</strong>.`,
                 group: 'bc',
-                life: 10000
+                life: 15000
             });
             return false;
         }
@@ -51,17 +54,17 @@ export default function useRepresentations() {
         //console.log(representationNames)
         // getting keys of representationNames
         var keys = Object.keys(representationNames);
-        // getting max representation id (repr_X)
+        // getting max clip id (repr_X)
         var max_repr = parseInt(Math.max(...keys))
-        // new representation name
+        // new clip name
         const new_repr_name = `repr_${max_repr + 1}`
-        // previous representation name (the new one will be exactly after this one)
+        // previous clip name (the new one will be exactly after this one)
         //const prev_repr_name = `repr_${max_repr}`
         const prev_repr_name = currClip.value
         
         // get current component
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
-        // create new representation
+        // create new representation (first one of new clip)
         //const newRepr = currComp.addRepresentation( 'licorice', { name: `${new_repr_name}.1`, sele: '*',  color:'sstruc' } )
         const newRepr = currComp.addRepresentation( globals.representations.initRepresentation.style, { 
             name: `${new_repr_name}.1`, 
@@ -117,7 +120,6 @@ export default function useRepresentations() {
         addFirstRepresentation(new_repr_name)
 
         /*
-        * recalculate ALL when moving representations :______)
         * think of how to recalculate the gaps between representations when frame rate is changed
         */
     }
@@ -128,16 +130,83 @@ export default function useRepresentations() {
             toast.add({ 
                 severity:'warn', 
                 summary: 'No clip selected', 
-                detail:'Please select the clip to clone. The new clip will be added at <strong>the end of the timeline</strong>.',
+                detail: `Please select the clip to clone. The new clip will be added <strong>after this selected clip</strong>. If there
+                is not enough space, the new clip will be added at <strong>the end of the timeline</strong>.`,
                 group: 'bc',
-                life: 10000
+                life: 15000
             });
             return false;
         }
 
-        // TODO!!!!
-
         console.log("Clone current clip")
+
+        // getting keys of representationNames
+        var keys = Object.keys(representationNames);
+        // getting max clip id (repr_X)
+        var max_repr = parseInt(Math.max(...keys))
+        // new clip name
+        const new_clip_name = `repr_${max_repr + 1}`
+        // previous clip name (the new one will be exactly after this one)
+        const prev_clip_name = currClip.value
+        
+        // get current component
+        const currComp = stage.getComponentsByName(currCompName.value).list[0]
+
+        // get new clip (cloned from old one)
+        const new_clip = cloneRepresentationFromClip(prev_clip_name, new_clip_name)
+
+        // clone all representations of the old_clip to stage
+        new_clip.list.forEach(o => {
+            //console.log(rpr)
+            var newProps = {
+                sele: (o.properties.selection.id === 'custom') ? o.properties.selectionText : o.properties.selection.id,
+                radius: o.properties.radius / 10,
+                opacity: o.properties.opacity,
+                visible: o.visible,
+                color: (o.properties.colorScheme.id === 'uniform') ? o.properties.color : o.properties.colorScheme.id,
+            }
+            cloneRepresentation(stage, o.name, o.properties.style.id, newProps)
+        })
+        // clone all measurements of the old_clip to stage
+        new_clip.others.forEach(o => {
+            if(o.id.indexOf('dist') !== -1) {
+                console.log("It's a distance")
+                var ap = {
+                    id: o.id.match(globals.timeline.m_regex)[3],
+                    repr: new_clip_name,
+                    sele: [ o.properties.atomPair[0][0], o.properties.atomPair[0][1] ],
+                    // ***********
+                    //dist: dist,
+                    // ***********
+                    color: o.properties.color,
+                    size: o.properties.labelSize
+                }
+                const nd = createDistance(ap, currComp, new_clip_name)
+                addMeasurement('distances', ap)
+            } else {
+                console.log("It's an angle")
+                var at = {
+                    id: o.id.match(globals.timeline.m_regex)[3],
+                    repr: new_clip_name,
+                    sele: [ o.properties.atomTriple[0][0], o.properties.atomTriple[0][1], o.properties.atomTriple[0][2] ],
+                    // ***********
+                    //dist: dist,
+                    // ***********
+                    color: o.properties.color,
+                    size: o.properties.labelSize
+                }
+                const nd = createAngle(at, currComp, new_clip_name)
+                addMeasurement('angles', at)
+            }
+
+        })
+
+        console.log(currComp)
+
+        // follow on line 76!!!
+
+
+        // TODO LABELS
 
     }
 
