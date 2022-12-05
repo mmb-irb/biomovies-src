@@ -88,7 +88,7 @@ export default function structureSettings() {
             return item
         });
 
-        console.log(timelineModel)
+        //console.log(timelineModel)
     }
 
     const getFirstKeyframe = () => {

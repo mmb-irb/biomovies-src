@@ -3,7 +3,7 @@ import { reactive, computed } from 'vue'
 import matrixUtils from '@/modules/utils/matrix'
 import structureSettings from '@/modules/structure/structureSettings'
 
-const { settings } = structureSettings()
+const { settings, getProperty, timelineModel } = structureSettings()
 const timelineStep = computed(() => settings.timelineStep)
 
 // structure with all the representations of the project
@@ -173,9 +173,9 @@ export default function structureStorage() {
             // get difference between original kf2 and next keyframe
             var diff = arrayTimes[idx + 1] - arrayTimes[idx]
 
-            // if diff > timelineStep.value*4, put new clip in the gap, if not, put new clip next to the last KF
-            if(diff > timelineStep.value*4) {
-                var gap = diff < globals.representations.kf_gap ? diff - timelineStep.value : globals.representations.kf_gap + timelineStep.value
+            // if diff > timelineStep.value * 4, put new clip in the gap, if not, put new clip next to the last KF
+            if(diff > timelineStep.value * 4) {
+                var gap = diff <= globals.representations.kf_gap + timelineStep.value ? diff - timelineStep.value : globals.representations.kf_gap + timelineStep.value
                 new_keyframes = [arrayTimes[idx] + timelineStep.value, arrayTimes[idx] + gap]
                 limits.limit_new = arrayTimes[idx + 1] - timelineStep.value
                 limits.limit_next = arrayTimes[idx] + gap + timelineStep.value
@@ -196,7 +196,7 @@ export default function structureStorage() {
     }
 
     const setKeyframeValue = (kf, time) => {
-        console.log(kf, time)
+        //console.log(kf, time)
         const repr_id = kf.match(globals.timeline.kf_regex)[1]
         // modify kf in storedRepresentations
         var kfs_pair = storedRepresentations.filter(item => item.id === repr_id)[0]
@@ -206,6 +206,56 @@ export default function structureStorage() {
         editMapKeyframes(kf, time)
         // modify kf in mappedFrames
         mapFrames([ { [kfs_pair[0].val]: kfs_pair[0].id }, { [kfs_pair[1].val]: kfs_pair[1].id }], repr_id)
+
+    }
+
+    const recalculateMaxMinKF= (kf, time) => {
+        //console.log(kf, time)
+
+        // get max mappeKeyframes value
+        var arrayTimes = Object.keys(mappedKeyframes)
+        arrayTimes = arrayTimes.map((item) => parseInt(item))
+
+        // get keyframe type
+        var type = kf.match(globals.timeline.kf_type_regex)[1]
+
+        var curr_idx
+        // if type == 1, it's an init KF, if type == 2, it's an end KF
+        if(type == 1) {
+            // check if there is previous frame or it's the first one
+            var min_kf = Math.min(...arrayTimes)
+            //console.log('min:', min_kf)
+            if(time <= min_kf) { 
+                //it's first KF of the timeline, do nothing
+                console.log("first KF")
+            } else {
+                //console.log("modify previous max value!!!")
+                curr_idx = arrayTimes.findIndex(element => element === time)
+                var prev_time = arrayTimes[curr_idx - 1]
+                // set new max value for previous keyframe
+                timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
+                    .keyframes.filter(item => item.id === mappedKeyframes[prev_time])[0].max = time - timelineStep.value
+            }
+
+        } else if (type == 2) {
+            // check if there is next frame or it's the last one
+            var max_kf = Math.max(...arrayTimes)
+            //console.log('max:', max_kf)
+            if(time >= max_kf) { 
+                //it's last KF of the timeline, do nothing
+                console.log("last KF")
+            } else {
+                //console.log("modify next min value!!!")
+                curr_idx = arrayTimes.findIndex(element => element === time)
+                var next_time = arrayTimes[curr_idx + 1]
+                // set new max value for previous keyframe
+                timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
+                    .keyframes.filter(item => item.id === mappedKeyframes[next_time])[0].min = time + timelineStep.value
+            }
+
+        } else {
+            console.error('Unknown KF type!')
+        }
 
     }
 
@@ -408,6 +458,7 @@ export default function structureStorage() {
         getFrameOrientation,
         setKeyframeOrientation,
         setKeyframeValue,
+        recalculateMaxMinKF,
         removeRepresentationFromList,
         addFirstRepresentation,
         addNewDistance,

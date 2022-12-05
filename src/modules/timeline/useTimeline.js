@@ -14,7 +14,7 @@ const removeRepresentation = reactive({
 
 export default function useTimeline() {
 
-    const { mappedKeyframes, mappedFrames, getKeyframeOrientation, getFrameOrientation, setKeyframeValue } = structureStorage()
+    const { mappedKeyframes, mappedFrames, getKeyframeOrientation, getFrameOrientation, setKeyframeValue, recalculateMaxMinKF } = structureStorage()
     const { setStageOrientation } = animationControls()
     const { setComponentVisibility } = useComponents()
     const { setRepresentationsVisibility, setLabelsVisibility, getRepresentationByName, setCurrentRepresentation } = useRepresentations()
@@ -182,13 +182,18 @@ export default function useTimeline() {
             console.log(`dragging keyframe ${currKF.value}`)
             // change current keyframe 
             setKeyframeValue(currKF.value, obj.val)
+            // recalculate max / min after moving keyframe
+            recalculateMaxMinKF(currKF.value, obj.val)
             // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
             setFrameActions(moment.value, stage, timer.value, currRepr.value)
         } else {
-            console.log(`dragging group ${obj.target.group.group}`)
+            console.log(`dragging clip ${obj.target.group.group}`)
             // change both keyframes
             setKeyframeValue(obj.target.keyframes[0].id, obj.target.keyframes[0].val)
             setKeyframeValue(obj.target.keyframes[1].id, obj.target.keyframes[1].val)
+            // recalculate max / min after moving keyframe
+            recalculateMaxMinKF(obj.target.keyframes[0].id, obj.target.keyframes[0].val)
+            recalculateMaxMinKF(obj.target.keyframes[1].id, obj.target.keyframes[1].val)
             // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
             setFrameActions(moment.value, stage, timer.value, currRepr.value)
         }
