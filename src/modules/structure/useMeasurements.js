@@ -16,6 +16,22 @@ export default function useMeasurements() {
         return measurements[k]
     }
 
+    const cloneMeasurement = (k, clip, old_id, new_id) => {
+        var oldm = measurements[k].filter(item => item.id === old_id)[0]
+        const newM = {
+            id: new_id,
+            repr: clip,
+            sele: oldm.sele,
+            //dist: oldm.dist,
+            color: oldm.color,
+            size: oldm.size
+        }
+        if(k === 'distances') newM.dist = oldm.dist
+        else newM.angle = oldm.angle
+        
+        measurements[k].push(newM)
+    }
+
     const addMeasurement = (k, v) => {
         measurements[k].push(v)
         //console.log(measurements)
@@ -79,6 +95,7 @@ export default function useMeasurements() {
     return {
         setMeasurements,
         getMeasurements,
+        cloneMeasurement,
         addMeasurement,
         updateMeasurements,
         createDistance,

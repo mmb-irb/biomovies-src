@@ -21,7 +21,7 @@ export default function useRepresentations() {
     const { settings, timeline, timelineModel, setKeyframe, getProperty } = structureSettings()
     const { enableControls } = mouseControls()
     const { drawNewRepresentation } = drawRepresentation()
-    const { addMeasurement, createDistance, createAngle } = useMeasurements()
+    const { addMeasurement, createDistance, createAngle, getMeasurements } = useMeasurements()
 
     const stage = getStage()
     const currCompName = computed(() => currentComponentName.value)
@@ -84,7 +84,7 @@ export default function useRepresentations() {
         //console.log(kfs_time)
         // *******************
         // store clip
-        storeNewRepresentation(new_repr_name, newRepr, prevKeyframes[1].orientation, new_repr_kfs)
+        storeNewRepresentation(new_repr_name/*, newRepr*/, prevKeyframes[1].orientation, new_repr_kfs)
 
         // get keyframes from new clip
         const newKeyframes = getRowKeyframes(new_repr_name)
@@ -171,42 +171,68 @@ export default function useRepresentations() {
         new_clip.others.forEach(o => {
             if(o.id.indexOf('dist') !== -1) {
                 console.log("It's a distance")
-                var ap = {
-                    id: o.id.match(globals.timeline.m_regex)[3],
-                    repr: new_clip_name,
-                    sele: [ o.properties.atomPair[0][0], o.properties.atomPair[0][1] ],
-                    // ***********
-                    //dist: dist,
-                    // ***********
-                    color: o.properties.color,
-                    size: o.properties.labelSize
-                }
+                var nid = o.id.match(globals.timeline.m_regex)[3]
+                var ap = getMeasurements('distances').filter(item => item.id === nid)[0]
                 const nd = createDistance(ap, currComp, new_clip_name)
-                addMeasurement('distances', ap)
             } else {
                 console.log("It's an angle")
-                var at = {
-                    id: o.id.match(globals.timeline.m_regex)[3],
-                    repr: new_clip_name,
-                    sele: [ o.properties.atomTriple[0][0], o.properties.atomTriple[0][1], o.properties.atomTriple[0][2] ],
-                    // ***********
-                    //dist: dist,
-                    // ***********
-                    color: o.properties.color,
-                    size: o.properties.labelSize
-                }
+                var nia = o.id.match(globals.timeline.m_regex)[3]
+                var at = getMeasurements('angles').filter(item => item.id === nia)[0]
                 const nd = createAngle(at, currComp, new_clip_name)
-                addMeasurement('angles', at)
             }
 
         })
 
-        console.log(currComp)
+        //console.log(currComp)
 
-        // follow on line 76!!!
+        // get keyframes from selected clip
+        const prevKeyframes = getRowKeyframes(prev_clip_name)
+        //console.log(prevKeyframes)
+        //set new keyframes time according to selected clip (either next to selected clip or at the end of the timeline)
+        const nxt_tml_gp = getNextTimelineGap(prevKeyframes)
+        const new_repr_kfs = nxt_tml_gp.new_keyframes
+        // store clip
+        storeNewRepresentation(new_clip_name, /*newRepr,*/ prevKeyframes[1].orientation, new_repr_kfs)
 
+        // get keyframes from new clip
+        const newKeyframes = getRowKeyframes(new_clip_name)
+        // update timeline model
+        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes.push(...newKeyframes)
 
-        // TODO LABELS
+        // sets previous clip maximum value
+        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
+                        .keyframes.filter(item => item.id === prevKeyframes[1].id)[0].max = prevKeyframes[1].val
+        // sets new clip minimum value
+        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
+                        .keyframes.filter(item => item.id === newKeyframes[0].id)[0].min = newKeyframes[0].val
+        // if new clip between clips, set max value for new and min for next clip
+        if(nxt_tml_gp.limits.limit_new) {
+            timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
+                        .keyframes.filter(item => item.id === newKeyframes[1].id)[0].max = nxt_tml_gp.limits.limit_new
+            timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
+                        .keyframes.filter(item => item.id === nxt_tml_gp.limits.next_clip)[0].min = nxt_tml_gp.limits.limit_next
+        }
+
+        // set time timeline to first frame of the new clip
+        timeline.setTime(newKeyframes[0].val)
+        // set keyframe to first frame of the new clip
+        setKeyframe(newKeyframes[0].id)
+
+        // enable mouse controls
+        enableControls(stage)
+
+        // set current representation
+        // Not sure if this null will work. If not, get the first representation of the new clip (repr_X.1)
+        // ????????????????
+        setCurrentRepresentation(null, new_clip_name)
+        // ????????????????
+
+        // create new representation in settings
+        //addFirstRepresentation(new_clip_name)
+
+        //console.log(currentRepresentation.value)
+
+        
 
     }
 

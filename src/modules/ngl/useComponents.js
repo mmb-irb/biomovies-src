@@ -42,7 +42,7 @@ export default function useComponents() {
                 // get default keyframes
                 const kfs_time = [globals.representations.kf_min, globals.representations.kf_gap]
                 // store new representation into storedRepresentations structure
-                storeNewRepresentation(repr_name, newRepr, stage.viewerControls.getOrientation(), kfs_time)
+                storeNewRepresentation(repr_name/*, newRepr*/, stage.viewerControls.getOrientation(), kfs_time)
 
                 // set visibility to false until all structures are loaded
                 //component.setVisibility(false)

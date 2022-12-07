@@ -2,9 +2,11 @@ import globals from '@/globals'
 import { reactive, computed } from 'vue'
 import matrixUtils from '@/modules/utils/matrix'
 import structureSettings from '@/modules/structure/structureSettings'
+import useMeasurements from '@/modules/structure/useMeasurements'
 
 const { settings, getProperty, timelineModel } = structureSettings()
 const timelineStep = computed(() => settings.timelineStep)
+const { cloneMeasurement } = useMeasurements()
 
 // structure with all the representations of the project
 const storedRepresentations = reactive([])
@@ -85,7 +87,7 @@ export default function structureStorage() {
     }
 
     // TODO: GET MAX KF TO ASSIGN value to 1st KF
-    const storeNewRepresentation = (name, repr, orientation, time) => {
+    const storeNewRepresentation = (name, /*repr,*/ orientation, time) => {
         const new_repr = {
             id: name,
             keyframes: [
@@ -113,7 +115,7 @@ export default function structureStorage() {
                     orientation: orientation
                 }
             ],
-            representation: repr
+            //representation: repr
         }
 
         storedRepresentations.push(new_repr)
@@ -354,7 +356,7 @@ export default function structureStorage() {
             })
         //updateRepresentationProp(repr, 'count', c)
 
-        console.log(representations)
+        //console.log(representations)
 
         //return { name, props }
     }
@@ -429,6 +431,9 @@ export default function structureStorage() {
             item.id = item.id.replace(old_clip, new_clip).replace(id, uuid)
             item.name = item.name.replace(old_clip, new_clip).replace(id, uuid)
             item.properties.name = item.properties.name.replace(old_clip, new_clip).replace(id, uuid)
+
+            var type = (item.id.indexOf('dist') !== -1) ? 'distances' : 'angles'
+            cloneMeasurement(type, new_clip, id, uuid)
         })
 
         // add to representations object
