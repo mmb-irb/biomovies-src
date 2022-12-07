@@ -23,7 +23,7 @@ module.exports = {
     kf_type_regex: /kf_repr_\d+_(\d+)/,
     f_regex: /(.*)_\d/,
     r_regex: /repr_(\d)/,
-    m_regex: /(repr_\d+)\.(angle|dist)\.(.+)/,
+    m_regex: /(repr_\d+)\.(angle|dist|label)\.(.+)/,
     options: { 
       id: 'tml', 
       headerHeight: 45, 

@@ -53,6 +53,12 @@ export default function useTimeline() {
                       break;
           case 'fr':  // set current component to visible
                       setComponentVisibility(true, stage)
+                      // makes clip associated to this KF visible and invisible the rest
+                      // **************
+                      // **************
+                      setRepresentationsVisibility(moment.representation, true)
+                      // **************
+                      // **************
                       // set frame to orientation according to I don't know what :___(
                       orientation = getFrameOrientation(timer, moment.representation)
                       setStageOrientation(stage, orientation)

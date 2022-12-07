@@ -418,6 +418,8 @@ export default function structureStorage() {
         // create a non-mutable copy of the old_clip representations
         var clp = JSON.parse(JSON.stringify(representations.filter(item => item.id === old_clip)[0]));
 
+        //console.log(representations)
+
         // modifiy with new_clip data
         clp.id = new_clip
         clp.list.forEach(item => {

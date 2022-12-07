@@ -232,6 +232,8 @@ export default function mouseObserver() {
             const lb = createLabel(selection, component, currReprName.value)
             
             addLabel(lb)
+            //console.log(lb)
+            //addStorageLabel()
             // TODO ADD TO STORAGE???
 
             //console.log(component)

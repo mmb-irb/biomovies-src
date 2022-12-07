@@ -64,7 +64,7 @@ export default {
     //const { setStageOrientation } = animationControls()
     const { getStage } = useStage()
     const { setFlagStatus } = useFlags()
-    const { currentRepresentationName/*, getRepresentationByName, setCurrentRepresentation*/ } = useRepresentations()
+    const { currentRepresentationName, removeClip/*, getRepresentationByName, setCurrentRepresentation*/ } = useRepresentations()
     //const { setComponentVisibility } = useComponents()
 
     const stage = getStage()
@@ -212,7 +212,8 @@ export default {
 
     // remove representation (here??)
     const deleteRepresentation = () => {
-      console.log(`removing representation ${remRepr.value.name}`)
+      //console.log(`removing representation ${remRepr.value.name}`)
+      removeClip(remRepr.value.name)
     }
 
     // TIMELINE MENU

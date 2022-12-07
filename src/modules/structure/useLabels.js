@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
 import commonUtils from '@/modules/utils/common'
+import { selection } from '../../globals'
 //import vector3Utils from '@/modules/utils/vector3'
 
 let annotations = reactive({
@@ -17,6 +18,10 @@ export default function useLabels() {
 
     const getLabels = () => {
         return annotations.labels
+    }
+
+    const getLabelsByClip = (clip) => {
+        return annotations.labels.filter(item => item.repr === clip)
     }
 
     const addLabel = (v) => {
@@ -46,6 +51,7 @@ export default function useLabels() {
         }
 
         const elm = document.createElement("div")
+        elm.setAttribute('id',`${repr}.label.${uuid}`)
         elm.innerText = props.text
         elm.style.color = props.color
         elm.style.backgroundColor = hex2rgba(props.background, .5)
@@ -62,14 +68,53 @@ export default function useLabels() {
 
     }
 
+    const cloneLabel = (component, prev_clip, new_clip, old_id) => {
+
+        var oldlb = annotations.labels.filter(item => item.name === `${prev_clip}.label.${old_id}`)[0]
+        const ap = component.getCenterUntransformed(oldlb.selection)
+
+        const uuid = Math.random().toString(36).slice(-6)
+        const new_props = {
+            text: oldlb.props.text,
+            background: oldlb.props.background,
+            size: oldlb.props.size,
+            opaque: oldlb.props.opaque,
+            color: oldlb.props.color
+        }
+        const newLbl = {
+            name: `${new_clip}.label.${uuid}`,
+            props: new_props,
+            repr: new_clip,
+            selection: oldlb.selection
+        }
+
+        addLabel(newLbl)
+
+        // clone old label div
+        const elm = document.querySelector(`#${prev_clip}\\.label\\.${old_id}`).cloneNode(true);
+        // set new id
+        elm.setAttribute('id',`${new_clip}.label.${uuid}`)
+
+        //console.log(ap)
+        //console.log(document.querySelector(`#${prev_clip}\\.label\\.${old_id}`).parentNode)
+
+        const ann = component.addAnnotation(ap, elm)
+        //const ann = component.addAnnotation(ap, elm, {offsetX: 30, offsetY: 30})
+        ann.id = `${new_clip}.label.${uuid}`
+        ann.repr = new_clip
+
+        // TODO: CLONING NOT WORKING 100%: LABEL MOVES AN OFFSET WHEN SIZE / TEXT HAVE BEEN MODIFIED
+
+    }
+
     const updateLabelProperty = (stage, label) => {
         stage.eachComponent( ( component ) => {
             component.eachAnnotation( (annotation) => {
                 if(annotation.id === label.name) {
                     var opacity = label.props.opaque ? .5 : 0;
                     annotation.position = component.getCenterUntransformed(label.selection)
-                    annotation.element.innerHTML = `<div style="color: ${label.props.color}; 
-                    background-color: ${hex2rgba(label.props.background, opacity)}; 
+                    annotation.element.innerHTML = `<div id="${label.name}"
+                    style="color: ${label.props.color}; background-color: ${hex2rgba(label.props.background, opacity)}; 
                     padding: 15px; font-size: ${label.props.size}px; font-family: Arial;
                     text-shadow: rgb(0, 0, 0) -1px 1px 0px, rgb(0, 0, 0) 1px 1px 0px, rgb(0, 0, 0) 1px -1px 0px, rgb(0, 0, 0) -1px -1px 0px;">
                         ${label.props.text}
@@ -93,9 +138,11 @@ export default function useLabels() {
     return {
         setLabels,
         getLabels,
+        getLabelsByClip,
         addLabel,
         updateLabels,
         createLabel,
+        cloneLabel,
         updateLabelProperty,
         deleteLabel
     }

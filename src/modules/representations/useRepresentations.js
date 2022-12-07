@@ -7,6 +7,7 @@ import structureSettings from '@/modules/structure/structureSettings'
 import mouseControls from '@/modules/ngl/mouseControls'
 import drawRepresentation from '@/modules/ngl/drawRepresentation'
 import useMeasurements from '@/modules/structure/useMeasurements'
+import useLabels from '@/modules/structure/useLabels'
 import globals from '@/globals'
 
 let currentRepresentation = ref(null)
@@ -21,7 +22,8 @@ export default function useRepresentations() {
     const { settings, timeline, timelineModel, setKeyframe, getProperty } = structureSettings()
     const { enableControls } = mouseControls()
     const { drawNewRepresentation } = drawRepresentation()
-    const { addMeasurement, createDistance, createAngle, getMeasurements } = useMeasurements()
+    const { createDistance, createAngle, getMeasurements } = useMeasurements()
+    const { getLabelsByClip, cloneLabel } = useLabels()
 
     const stage = getStage()
     const currCompName = computed(() => currentComponentName.value)
@@ -170,18 +172,29 @@ export default function useRepresentations() {
         // clone all measurements of the old_clip to stage
         new_clip.others.forEach(o => {
             if(o.id.indexOf('dist') !== -1) {
-                console.log("It's a distance")
+                // console.log("It's a distance")
                 var nid = o.id.match(globals.timeline.m_regex)[3]
                 var ap = getMeasurements('distances').filter(item => item.id === nid)[0]
                 const nd = createDistance(ap, currComp, new_clip_name)
             } else {
-                console.log("It's an angle")
+                // console.log("It's an angle")
                 var nia = o.id.match(globals.timeline.m_regex)[3]
                 var at = getMeasurements('angles').filter(item => item.id === nia)[0]
                 const nd = createAngle(at, currComp, new_clip_name)
             }
-
         })
+
+        // labels
+        // check if there are labels for the original clip
+        var lbls = getLabelsByClip(prev_clip_name)
+        if(lbls.length) {
+            lbls.forEach(o => {
+                var nil = o.name.match(globals.timeline.m_regex)[3]
+                cloneLabel(currComp, prev_clip_name, new_clip_name, nil)
+            })
+        }
+
+        // create useLabels.cloneLabel
 
         //console.log(currComp)
 
@@ -227,13 +240,10 @@ export default function useRepresentations() {
         setCurrentRepresentation(null, new_clip_name)
         // ????????????????
 
-        // create new representation in settings
-        //addFirstRepresentation(new_clip_name)
+    }
 
-        //console.log(currentRepresentation.value)
-
-        
-
+    const removeClip = (clip) => {
+        console.log(`removing clip ${clip}`)
     }
 
     const setRepresentationsVisibility = (representation, status) => {
@@ -344,6 +354,7 @@ export default function useRepresentations() {
         setCurrentRepresentation,
         createNewClip,
         cloneClip,
+        removeClip,
         setRepresentationsVisibility,
         setLabelsVisibility,
         getRepresentationByName,
