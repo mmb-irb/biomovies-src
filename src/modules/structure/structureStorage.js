@@ -4,18 +4,18 @@ import matrixUtils from '@/modules/utils/matrix'
 import structureSettings from '@/modules/structure/structureSettings'
 import useMeasurements from '@/modules/structure/useMeasurements'
 
-const { settings, getProperty, timelineModel } = structureSettings()
+const { settings, getProperty, setProperty, timelineModel } = structureSettings()
 const timelineStep = computed(() => settings.timelineStep)
 const { cloneMeasurement } = useMeasurements()
 
 // structure with all the representations of the project
-const storedRepresentations = reactive([])
+let storedRepresentations = reactive([])
 // structure with all the representation names /id's of the project
-const representationNames = reactive({})
+let representationNames = reactive({})
 // keyframes mapped in { timer: kf_id } pairs
-const mappedKeyframes = reactive({})
+let mappedKeyframes = reactive({})
 // frames (not kf's) mapped in { timer: kf_id } pairs
-const mappedFrames = reactive({})
+let mappedFrames = reactive({})
 
 let representations = reactive([
     {
@@ -63,6 +63,17 @@ export default function structureStorage() {
         mappedKeyframes[t] = kf
     }
 
+    // remove clip from keyframes
+    const delClipKeyframes = (clip) => {
+        // get values of the keyframes to remove
+        const kfs_to_remove = storedRepresentations.filter(item => item.id === clip)[0].keyframes
+        const kf1 = kfs_to_remove[0].val
+        const kf2 = kfs_to_remove[1].val
+        // remove clip keyframes from mappedKeyframes
+        delete mappedKeyframes[kf1];
+        delete mappedKeyframes[kf2];
+    }
+
     // add single frames
     const mapFrames = (kfs, r) => {
 
@@ -84,6 +95,13 @@ export default function structureStorage() {
 
         //console.log(timelineStep.value, mappedFrames)
 
+    }
+
+    // remove clip from frames
+    const delClipFrames = (clip) => {
+        for (const [key, value] of Object.entries(mappedFrames)) {
+            if(value.indexOf(clip) !== -1) delete mappedFrames[key]
+        }
     }
 
     // TODO: GET MAX KF TO ASSIGN value to 1st KF
@@ -485,6 +503,48 @@ export default function structureStorage() {
         //console.log(representations)
     }
 
+    const removeClipStorage = (clip) => {
+
+        const clip_id = clip.match(globals.timeline.r_regex)[1]
+        
+        // representations list from the clip to remove (NOT NECESSARY???)
+        //var reprs_list = representations.filter(item => item.id === clip)[0].list
+        // remove clip from "representations"
+        representations = representations.filter(item => item.id !== clip)
+
+        // remove clip from representationNames
+        const { [clip_id]: foo, ...rest } = representationNames
+        representationNames = rest
+
+        // remove clip keyframes from mappedKeyframes
+        delClipKeyframes(clip)
+
+        // remove clip frames from mappedFrames
+        delClipFrames(clip)
+
+        // remove clip from storedRepresentations
+        storedRepresentations = storedRepresentations.filter(item => item.id !== clip)
+
+        if(storedRepresentations.length === 1) setProperty('removeClipEnabled', false)
+
+        //return reprs_list
+    }
+
+    const getMaxRepresentationNames = () => {
+        var keys = Object.keys(representationNames);
+        // getting max clip id (repr_X)
+        var max_repr = parseInt(Math.max(...keys))
+
+        return max_repr
+    }
+
+    const getLastRepresentationNames = () => {
+        var max_repr = getMaxRepresentationNames()
+        var last_repr = representationNames[max_repr][0].match(globals.timeline.c_regex)[1]
+
+        return last_repr
+    }
+
     return { 
         storedRepresentations,
         representationNames,
@@ -510,7 +570,10 @@ export default function structureStorage() {
         updateRepresentationList,
         cloneRepresentationFromClip,
         cloneRepresentationFromList,
-        updateRepresentationListProp
+        updateRepresentationListProp,
+        removeClipStorage,
+        getMaxRepresentationNames,
+        getLastRepresentationNames
     }
 
 }

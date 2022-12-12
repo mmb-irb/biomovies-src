@@ -181,8 +181,6 @@ export default function useTimeline() {
 
     // drag either group or keyframe
     const onDrag = (obj, stage, moment, timer, currKF, currRepr) => {
-        // TODO: RECALCULAR TOTS ELS LÍMITS CADA COP QUE FAIG UN DRAG D'ALGUNA COSA 
-        // 
         //console.log(obj)
         if(!obj.target.group) {
             console.log(`dragging keyframe ${currKF.value}`)

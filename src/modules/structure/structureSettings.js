@@ -11,7 +11,8 @@ const settings = reactive({
     stageTooltips: false,
     cameraType: 'perspective',
     currentFile: null,
-    timelineStep: globals.timeline.step
+    timelineStep: globals.timeline.step,
+    removeClipEnabled: false
 })
 
 /*let representations = reactive([

@@ -23,6 +23,7 @@ module.exports = {
     kf_type_regex: /kf_repr_\d+_(\d+)/,
     f_regex: /(.*)_\d/,
     r_regex: /repr_(\d)/,
+    c_regex: /(repr_\d+)\.\d+/,
     m_regex: /(repr_\d+)\.(angle|dist|label)\.(.+)/,
     options: { 
       id: 'tml', 

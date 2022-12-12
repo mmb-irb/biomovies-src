@@ -5,7 +5,7 @@
       <div id="timer">{{ toolbarTimer }}</div>
 
       <ButtonNew />
-      <Button icon="fa-solid fa-trash-can" :disabled="!remRepr.status" class="p-button-rounded p-button-text toolbar-button" @click="deleteRepresentation" />
+      <Button icon="fa-solid fa-trash-can" :disabled="!remRepr.status || !remEnabled" class="p-button-rounded p-button-text toolbar-button" @click="deleteClip" />
 
       <i class="toolbar-separator"></i>
 
@@ -57,7 +57,7 @@ export default {
   setup() {
 
     const { convertMsToMinutesSecondsMs } = commonUtils()
-    const { storedRepresentations, getRowKeyframes, getLastKeyframe, mapFrames/*getKeyframeOrientation, getFrameOrientation, setKeyframeValue*/ } = structureStorage()
+    const { storedRepresentations, getRowKeyframes, getLastKeyframe, mapFrames/*getKeyframeOrientation, getFrameOrientation, setKeyframeValue*/, getStoredRepresentationsList } = structureStorage()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty } = structureSettings()
     const { removeRepresentation, checkTimer, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds } = useTimeline()
     //const { enableControls, disableControls } = mouseControls()
@@ -72,6 +72,7 @@ export default {
     const currRepr = computed(() => currentRepresentationName.value)
     const currKF = computed(() => getKeyframe())
     const remRepr = computed(() => removeRepresentation)
+    const remEnabled = computed(() => getProperty('removeClipEnabled'))
 
     const settingsTml = globals.timeline
     const settingsRepr = globals.representations
@@ -211,9 +212,9 @@ export default {
     });
 
     // remove representation (here??)
-    const deleteRepresentation = () => {
-      //console.log(`removing representation ${remRepr.value.name}`)
-      removeClip(remRepr.value.name)
+    const deleteClip = () => {
+      //console.log(`removing representation ${remRepr.value.name}`) 
+      removeClip(remRepr.value.name)      
     }
 
     // TIMELINE MENU
@@ -320,6 +321,7 @@ export default {
       // set new frame rate
       setProperty('timelineStep', frameRate.value.value)
       // get total representations
+      // TODO: COMPUTE THIS VALUE?????
       const arr_reprs = storedRepresentations.map(item => item.id)
       // for each representation, recalculate mappedFrames
       arr_reprs.forEach(repr => {
@@ -335,7 +337,7 @@ export default {
     }
 
     return {
-      deleteRepresentation, remRepr,
+      deleteClip, remRepr, remEnabled,
       resetTimeline,
       panTimeline, panning,
       playTimeline, playing, toolbarTimer,

@@ -127,11 +127,16 @@ export default function useLabels() {
     const deleteLabel = (stage, id) => {
         stage.eachComponent( ( component ) => {
             component.eachAnnotation( (annotation) => {
-                if(annotation.id === id) {
-                    component.removeAnnotation(annotation)
-                }
+                if(annotation.id === id) component.removeAnnotation(annotation)
             })
+        })
+    }
 
+    const deleteClipLabels = (stage, clip) => {
+        stage.eachComponent( ( component ) => {
+            component.eachAnnotation( (annotation) => {
+                if(annotation.repr === clip)  component.removeAnnotation(annotation)
+            })
         })
     }
 
@@ -144,7 +149,8 @@ export default function useLabels() {
         createLabel,
         cloneLabel,
         updateLabelProperty,
-        deleteLabel
+        deleteLabel,
+        deleteClipLabels
     }
 
 }
