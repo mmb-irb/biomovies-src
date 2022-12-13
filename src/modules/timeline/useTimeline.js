@@ -100,7 +100,7 @@ export default function useTimeline() {
         if(obj.selected.length === 0) {
             groupSelected = false
             unsetClip()
-            console.log('No keyframe selected!')
+            //console.log('No keyframe selected!')
         } else if (obj.selected.length === 1) {
             // leaving this empty disables the option of selecting more than one keyframe via ctrl + click
 
@@ -110,7 +110,7 @@ export default function useTimeline() {
             //************** */
 
 
-            console.log(`Selecting ${obj.selected[0].id} keyframe`)
+            //console.log(`Selecting ${obj.selected[0].id} keyframe`)
             timer.value = obj.selected[0].val
             // ******************************
             // TO CHECK THAT!!!!! IT'S CALLED TWO TIMES!!!!!
@@ -132,7 +132,7 @@ export default function useTimeline() {
 
         } else {
 
-            console.log('Selecting more than one KF!!!')
+            //console.log('Selecting more than one KF!!!')
             if(obj.selected.length === 2) {
                 //console.log(obj)
 
@@ -158,7 +158,7 @@ export default function useTimeline() {
         if(obj.target && obj.target.type === 'group') {
 
             // TODO (WHEN POSSIBLE): CHANGE GROUP COLOR ON SELECTED
-            console.log(`Selecting ${obj.target.group.group} clip`)
+            //console.log(`Selecting ${obj.target.group.group} clip`)
             // call to obj.preventDefault() only first time 
             if(!groupSelected) obj.preventDefault()
             groupSelected = true
@@ -183,7 +183,7 @@ export default function useTimeline() {
     const onDrag = (obj, stage, moment, timer, currKF, currRepr) => {
         //console.log(obj)
         if(!obj.target.group) {
-            console.log(`dragging keyframe ${currKF.value}`)
+            //console.log(`dragging keyframe ${currKF.value}`)
             // change current keyframe 
             setKeyframeValue(currKF.value, obj.val)
             // recalculate max / min after moving keyframe
@@ -191,7 +191,7 @@ export default function useTimeline() {
             // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
             setFrameActions(moment.value, stage, timer.value, currRepr.value)
         } else {
-            console.log(`dragging clip ${obj.target.group.group}`)
+            //console.log(`dragging clip ${obj.target.group.group}`)
             // change both keyframes
             setKeyframeValue(obj.target.keyframes[0].id, obj.target.keyframes[0].val)
             setKeyframeValue(obj.target.keyframes[1].id, obj.target.keyframes[1].val)

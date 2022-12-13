@@ -89,11 +89,12 @@ export default {
     setup(props) {
 
         const { 
-            representations, 
+            /*representations, */
             removeRepresentationFromList, 
             updateRepresentationList, 
             cloneRepresentationFromList,
-            updateRepresentationListProp
+            updateRepresentationListProp,
+            getClipRepresentations
         } = structureStorage()
 
         const { 
@@ -113,7 +114,9 @@ export default {
 
         // settings of this representation 
         let settings = computed(() => props.item)
-        let canRemove = computed(() => representations.filter(item => item.id === props.parentName)[0].list.length > 1)
+        //let canRemove = computed(() => representations.filter(item => item.id === props.parentName)[0].list.length > 1)
+        const canRemove = computed(() => getClipRepresentations(props.parentName).length > 1)
+        
 
         /* REPRESENTATION MENU */
 

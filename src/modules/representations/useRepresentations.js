@@ -20,6 +20,7 @@ export default function useRepresentations() {
     const { currentComponentName/*, currentComponent*/ } = useComponents()
     const { 
         //representationNames, 
+        getClipBounds,
         storeNewRepresentation, 
         getRowKeyframes, 
         addFirstRepresentation, 
@@ -29,7 +30,7 @@ export default function useRepresentations() {
         getMaxRepresentationNames,
         getLastRepresentationNames
     } = structureStorage()
-    const { settings, timeline, timelineModel, setKeyframe, getProperty, setProperty } = structureSettings()
+    const { settings, timeline, timelineModel, setKeyframe, getProperty, setProperty, setCurrentClip } = structureSettings()
     const { enableControls } = mouseControls()
     const { drawNewRepresentation } = drawRepresentation()
     const { createDistance, createAngle, getMeasurements } = useMeasurements()
@@ -45,6 +46,7 @@ export default function useRepresentations() {
         currentRepresentation.value = value
         //currentRepresentationName.value = currentRepresentation.value.name
         currentRepresentationName.value = name
+        console.log('setting current representation to ', name)
     }
 
     const createNewClip = () => {
@@ -265,6 +267,9 @@ export default function useRepresentations() {
         // get current component
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
 
+        // get clip bounds for recalculating min / max further
+        getClipBounds(clip)
+
         // clean representations & representationNames from strutureStorage 
         removeClipStorage(clip)
 
@@ -274,16 +279,14 @@ export default function useRepresentations() {
             currComp.removeRepresentation(item)
         }
         // remove labels
-        /*stage.eachComponent( ( component ) => {
-            component.eachAnnotation( (annotation) => {
-                if(annotation.repr === clip)  component.removeAnnotation(annotation)
-            })
-        })*/
         deleteClipLabels(stage, clip)
 
         const new_kfs = timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
                             .keyframes.filter(item => item.group !== clip)
         timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes = new_kfs
+
+        // TODO: RECALCULATE MAX / MIN PREV / NEXT CLIP (???)
+        
 
         // TODO: setTime TO LAST FRAME? TO LAST BEFORE REMOVED?
         timeline.setTime(0)
@@ -291,9 +294,13 @@ export default function useRepresentations() {
         // set current representation to the last one of the timeline
         // TODO: SET TO LAST BEFORE REMOVED?
         var last_repr = getLastRepresentationNames()
+        //console.log(last_repr)
+        
         setCurrentRepresentation(null, last_repr)
 
-        console.log(currComp)
+        setCurrentClip(null)
+
+        //console.log(currComp)
     }
 
     const setRepresentationsVisibility = (representation, status) => {

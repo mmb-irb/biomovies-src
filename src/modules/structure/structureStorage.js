@@ -9,6 +9,8 @@ const timelineStep = computed(() => settings.timelineStep)
 const { cloneMeasurement } = useMeasurements()
 
 // structure with all the representations of the project
+// SI DONA PROBLEMES, RECORDAR QUE ELS ARRAYS NO SÓN DEL TOT REACTIUS EN VUE!!!!! 
+// VEURE 'representations' MÉS AVALL
 let storedRepresentations = reactive([])
 // structure with all the representation names /id's of the project
 let representationNames = reactive({})
@@ -17,7 +19,7 @@ let mappedKeyframes = reactive({})
 // frames (not kf's) mapped in { timer: kf_id } pairs
 let mappedFrames = reactive({})
 
-let representations = reactive([
+/*let representations = reactive([
     {
         id: globals.representations.first_name,
         list: [
@@ -40,7 +42,34 @@ let representations = reactive([
         others: [],
         count: 1
     }
-])
+])*/
+let representations = reactive({
+    value: [
+        {
+            id: globals.representations.first_name,
+            type: 'clip',
+            list: [
+                { 
+                    id: `${globals.representations.first_name}.1`,
+                    name: `${globals.representations.first_name}.1`,
+                    show: true,
+                    visible: true,
+                    properties: {
+                        selection: globals.representations.initSettings.selection,
+                        selectionText: '',
+                        style: globals.representations.initSettings.style,
+                        radius: globals.representations.initSettings.radius,
+                        colorScheme: globals.representations.initSettings.colorScheme,
+                        color: globals.representations.initSettings.color,
+                        opacity: globals.representations.initSettings.opacity
+                    }
+                }
+            ],
+            others: [],
+            count: 1
+        }
+    ]
+})
 
 // stores data to project value
 export default function structureStorage() {
@@ -102,6 +131,65 @@ export default function structureStorage() {
         for (const [key, value] of Object.entries(mappedFrames)) {
             if(value.indexOf(clip) !== -1) delete mappedFrames[key]
         }
+    }
+
+    const getClipBounds = (clip) => {
+        const kfs_to_remove = storedRepresentations.filter(item => item.id === clip)[0].keyframes
+        const kf1 = kfs_to_remove[0].val
+        const kf2 = kfs_to_remove[1].val
+
+        //console.log(kf1, kf2)
+        //console.log(mappedKeyframes)
+
+        // get times of mappedKeyframes as an array
+        var arrayTimes = Object.keys(mappedKeyframes)
+        // convert to integers
+        arrayTimes = arrayTimes.map((item) => parseInt(item))
+
+        var index1 = arrayTimes.indexOf(kf1)
+        var index2 = arrayTimes.indexOf(kf2)
+        //console.log(index1, index2)
+        //console.log(arrayTimes)
+
+        var next_time, next_kf, prev_time, prev_kf
+
+        // if removed clip was the first one: set first kf min to 0
+        if(arrayTimes[index1 - 1] === undefined) {
+            //console.log('no prev clip')
+            next_time = arrayTimes[index2 + 1]
+            next_kf = mappedKeyframes[next_time]
+
+            timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
+                        .keyframes.filter(item => item.id === next_kf)[0].min = 0
+        }
+
+        // if removed clip was the last one: set last kf max to a big number
+        if(arrayTimes[index2 + 1] === undefined) {
+            //console.log('no next clip')
+            prev_time = arrayTimes[index1 - 1]
+            prev_kf = mappedKeyframes[prev_time]
+
+            timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
+                        .keyframes.filter(item => item.id === prev_kf)[0].max = 10000000
+        } 
+
+        // if removed clip was in the middle of 2 
+        if(arrayTimes[index1 - 1] !== undefined && arrayTimes[index2 + 1] !== undefined) {
+
+            next_time = arrayTimes[index2 + 1]
+            next_kf = mappedKeyframes[next_time]
+            prev_time = arrayTimes[index1 - 1]
+            prev_kf = mappedKeyframes[prev_time]
+
+            timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
+                        .keyframes.filter(item => item.id === next_kf)[0].min = kf1
+            timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
+                        .keyframes.filter(item => item.id === prev_kf)[0].max = kf2
+
+        }
+
+        //console.log(arrayTimes[index1 - 1], arrayTimes[index2 + 1])
+
     }
 
     // TODO: GET MAX KF TO ASSIGN value to 1st KF
@@ -329,13 +417,14 @@ export default function structureStorage() {
     /***************** */
 
     const removeRepresentationFromList = (parent, child) => {
-        var list = representations.filter(item => item.id === parent)[0].list.filter(item => item.id !== child)
-        representations.filter(item => item.id === parent)[0].list = list
+        var list = representations.value.filter(item => item.id === parent)[0].list.filter(item => item.id !== child)
+        representations.value.filter(item => item.id === parent)[0].list = list
     }
 
     const addFirstRepresentation = (name) => {
-        representations.push({
+        representations.value.push({
             id: name,
+            type: 'clip',
             list: [
                 { 
                     id: `${name}.1`,
@@ -364,7 +453,7 @@ export default function structureStorage() {
         var name = newr
         var props = properties
         console.log(`create new distance ${name}`)
-        representations.filter(item => item.id === repr)[0].others
+        representations.value.filter(item => item.id === repr)[0].others
             .push({ 
                 id: name,
                 name: name,
@@ -380,7 +469,7 @@ export default function structureStorage() {
     }
 
     const addNewRepresentation = (repr) => {
-        var c = representations.filter(item => item.id === repr)[0].count
+        var c = representations.value.filter(item => item.id === repr)[0].count
         c ++
         var name = `${repr}.${c}`
         var props = {
@@ -393,7 +482,7 @@ export default function structureStorage() {
             opacity: globals.representations.initSettings.opacity
         }
         console.log(`create new representation ${name}`)
-        representations.filter(item => item.id === repr)[0].list
+        representations.value.filter(item => item.id === repr)[0].list
             .push({ 
                 id: name,
                 name: name,
@@ -413,19 +502,19 @@ export default function structureStorage() {
 
     // update main representation property 
     const updateRepresentationProp = (parent, prop, value) => {
-        representations.filter(item => item.id === parent)[0][prop] = value
+        representations.value.filter(item => item.id === parent)[0][prop] = value
     }
 
     // update 1st level property from representation
     const updateRepresentationList = (parent, child, prop, value) => {
-        representations.filter(item => item.id === parent)[0].list
+        representations.value.filter(item => item.id === parent)[0].list
             .filter(item => item.id === child)[0][prop] = value
 
         //console.log(representations)
     }
 
     /*const getAllRepresentationsFromClip = (clip) => {
-        var rs = representations.filter(item => item.id === clip)[0].list
+        var rs = representations.value.filter(item => item.id === clip)[0].list
                     .map(item => item.id)
 
         return rs
@@ -434,7 +523,7 @@ export default function structureStorage() {
     const cloneRepresentationFromClip = (old_clip, new_clip) => {
 
         // create a non-mutable copy of the old_clip representations
-        var clp = JSON.parse(JSON.stringify(representations.filter(item => item.id === old_clip)[0]));
+        var clp = JSON.parse(JSON.stringify(representations.value.filter(item => item.id === old_clip)[0]));
 
         //console.log(representations)
 
@@ -457,7 +546,9 @@ export default function structureStorage() {
         })
 
         // add to representations object
-        representations.push(clp)
+        representations.value.push(clp)
+
+        //console.log(representations)
 
         // returns new clip
         return clp
@@ -465,10 +556,10 @@ export default function structureStorage() {
     }
 
     const cloneRepresentationFromList = (clip, child) => {
-        var r = representations.filter(item => item.id === clip)[0].list.filter(item => item.id === child)[0]
+        var r = representations.value.filter(item => item.id === clip)[0].list.filter(item => item.id === child)[0]
         //representations.filter(item => item.id === parent)[0].list = list
 
-        var c = representations.filter(item => item.id === clip)[0].count
+        var c = representations.value.filter(item => item.id === clip)[0].count
         c ++
         var name = `${clip}.${c}`
         var props = {
@@ -481,7 +572,7 @@ export default function structureStorage() {
             opacity: r.properties.opacity
         }
         console.log(`cloning new representation ${name} from ${r.id}`)
-        representations.filter(item => item.id === clip)[0].list
+        representations.value.filter(item => item.id === clip)[0].list
             .push({ 
                 id: name,
                 name: name,
@@ -497,7 +588,7 @@ export default function structureStorage() {
     // update representation property
     const updateRepresentationListProp = (parent, child, prop, value) => {
         //console.log(child)
-        representations.filter(item => item.id === parent)[0].list
+        representations.value.filter(item => item.id === parent)[0].list
             .filter(item => item.id === child)[0].properties[prop] = value
 
         //console.log(representations)
@@ -508,9 +599,9 @@ export default function structureStorage() {
         const clip_id = clip.match(globals.timeline.r_regex)[1]
         
         // representations list from the clip to remove (NOT NECESSARY???)
-        //var reprs_list = representations.filter(item => item.id === clip)[0].list
+        //var reprs_list = representations.value.filter(item => item.id === clip)[0].list
         // remove clip from "representations"
-        representations = representations.filter(item => item.id !== clip)
+        representations.value = representations.value.filter(item => item.id !== clip)
 
         // remove clip from representationNames
         const { [clip_id]: foo, ...rest } = representationNames
@@ -545,6 +636,12 @@ export default function structureStorage() {
         return last_repr
     }
 
+    // this function has been created because the reactivity of "representations" doesn't work always 
+    const getClipRepresentations = (clip) => {
+        //console.log(representations)
+        return representations.value.filter(item => item.id === clip)[0].list
+    }
+
     return { 
         storedRepresentations,
         representationNames,
@@ -552,6 +649,7 @@ export default function structureStorage() {
         mappedFrames,
         representations,
         mapFrames,
+        getClipBounds,
         storeNewRepresentation,
         getStoredRepresentationsList,
         getRowKeyframes,
@@ -573,7 +671,8 @@ export default function structureStorage() {
         updateRepresentationListProp,
         removeClipStorage,
         getMaxRepresentationNames,
-        getLastRepresentationNames
+        getLastRepresentationNames,
+        getClipRepresentations
     }
 
 }

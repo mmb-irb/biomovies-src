@@ -39,7 +39,7 @@ export default {
     const { getStage } = useStage()
     const { currentRepresentationName, setVisibilityGroup } = useRepresentations()
     const { getKeyframe, setLoading } = structureSettings()
-    const { representations, addNewRepresentation } = structureStorage()
+    const { /*representations,*/ addNewRepresentation, getClipRepresentations } = structureStorage()
     const { currentComponentName } = useComponents()
     const { drawNewRepresentation } = drawRepresentation()
     
@@ -47,17 +47,36 @@ export default {
     setTimeout(() => setLoading(false), 1000)
 
     const stage = getStage()
-    const representationsList = computed(() => representations.filter(item => item.id === currentRepresentationName.value)[0].list)
+    const representationsList = computed(() => {
+      //try {
+        //return representations.filter(item => item.id === currentRepresentationName.value)[0].list
+        return getClipRepresentations(currentRepresentationName.value)
+      /*} catch {
+        return []
+      }*/
+    })
     const isKeyFrame = computed(() => getKeyframe() !== null)
     const currCompName = computed(() => currentComponentName.value)
 
     const allVisible = computed(() => {
-      var all_visibles = representations.filter(item => item.id === currentRepresentationName.value)[0].list.map(item => (item.visible))
-      return all_visibles.every(item => item === true)
+      /*console.log(representations)
+      console.log(currentRepresentationName.value)*/
+      //try {
+        //var all_visibles = representations.filter(item => item.id === currentRepresentationName.value)[0].list.map(item => (item.visible))
+        var all_visibles = getClipRepresentations(currentRepresentationName.value).map(item => (item.visible))
+        return all_visibles.every(item => item === true)
+      /*} catch {
+        return true
+      }*/
     })
     const allShown = computed(() => {
-      var all_shown = representations.filter(item => item.id === currentRepresentationName.value)[0].list.map(item => (item.show))
-      return all_shown.every(item => item === true)
+      //try {
+        //var all_shown = representations.filter(item => item.id === currentRepresentationName.value)[0].list.map(item => (item.show))
+        var all_shown = getClipRepresentations(currentRepresentationName.value).map(item => (item.show))
+        return all_shown.every(item => item === true)
+      /*} catch {
+        return true
+      }*/
     })
 
     const createNewRepresentation = () => {
@@ -75,7 +94,8 @@ export default {
     }
 
     const updateShow = (val) => {
-      var list = representations.filter(item => item.id === currentRepresentationName.value)[0].list
+      //var list = representations.filter(item => item.id === currentRepresentationName.value)[0].list
+      var list = getClipRepresentations(currentRepresentationName.value)
       list.forEach(item => {
         item.show = val
       });
@@ -83,7 +103,8 @@ export default {
 
     const toggleVisibility = () => {
       var visibility = allVisible.value ? false : true
-      var list = representations.filter(item => item.id === currentRepresentationName.value)[0].list
+      //var list = representations.filter(item => item.id === currentRepresentationName.value)[0].list
+      var list = getClipRepresentations(currentRepresentationName.value)
       list.forEach(item => {
         item.visible = visibility
       });
