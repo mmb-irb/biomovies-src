@@ -39,7 +39,7 @@ export default function useRepresentations() {
     const stage = getStage()
     const currCompName = computed(() => currentComponentName.value)
     //const currComp = computed(() => currentComponent.value)
-    const timelineStep = computed(() => settings.timelineStep)
+    //const timelineStep = computed(() => settings.timelineStep)
     const currClip = computed(() => settings.currentClip)
 
     const setCurrentRepresentation = (value, name) => {

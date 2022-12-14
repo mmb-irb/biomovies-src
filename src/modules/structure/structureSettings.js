@@ -12,7 +12,8 @@ const settings = reactive({
     cameraType: 'perspective',
     currentFile: null,
     timelineStep: globals.timeline.step,
-    removeClipEnabled: false
+    removeClipEnabled: false,
+    kfPair: null
 })
 
 const timelineModel = reactive(globals.timeline.model)

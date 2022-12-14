@@ -72,7 +72,7 @@
               <div class="flex align-items-center font-bold border-round" style="width: 100vw;height:25vh;">
                 <Button label="Open project" icon="fa-solid fa-folder-open" class="p-button-lg superbutton text-3xl" @click="openProject" />
               </div>
-              <div class="text-sm text-black-alpha-30" style="position:absolute; bottom:0; left:1.2rem;">v{{ pckg.version }} ({{ pckg.versionName }})</div>
+              <div class="text-sm text-black-alpha-30" style="position:absolute; bottom:0; left:1.2rem; user-select:none;">v{{ pckg.version }} ({{ pckg.versionName }})</div>
           </div>
         </div>
     </div>

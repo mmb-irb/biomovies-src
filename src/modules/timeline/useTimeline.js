@@ -14,11 +14,19 @@ const removeRepresentation = reactive({
 
 export default function useTimeline() {
 
-    const { mappedKeyframes, mappedFrames, getKeyframeOrientation, getFrameOrientation, setKeyframeValue, recalculateMaxMinKF } = structureStorage()
+    const { 
+        mappedKeyframes, 
+        mappedFrames, 
+        getKeyframeOrientation, 
+        getFrameOrientation, 
+        setKeyframeValue, 
+        recalculateMaxMinKF,
+        checkIfSuitableForTransition
+    } = structureStorage()
     const { setStageOrientation } = animationControls()
     const { setComponentVisibility } = useComponents()
     const { setRepresentationsVisibility, setLabelsVisibility, getRepresentationByName, setCurrentRepresentation } = useRepresentations()
-    const { setKeyframe, setClip, setCurrentClip, unsetClip, deselectAllKeyFrames } = structureSettings()
+    const { setKeyframe, setClip, setCurrentClip, unsetClip, deselectAllKeyFrames, setProperty } = structureSettings()
     const { enableControls, disableControls } = mouseControls()
 
     const checkTimer = (t) => {
@@ -95,6 +103,9 @@ export default function useTimeline() {
         removeRepresentation.status = false
         removeRepresentation.name = null
         
+        // TODO: MOVE FROM HERE WHEN ACCEPTING TRANSTIONS AND THE BEGGINING AND END OF THE TIMELINE (ONLY ONE KF SELECTED AND TRANSITION BEFORE OR AFTER IT)
+        setProperty('kfPair', null)
+
         //console.log(obj)
         
         if(obj.selected.length === 0) {
@@ -147,6 +158,27 @@ export default function useTimeline() {
                     //console.log('Both KFs are part of the same representation')
                     removeRepresentation.status = true
                     removeRepresentation.name = r
+                } else {
+                    // check if they are suitable
+                    console.log(`Selecting ${obj.selected[0].id} and ${obj.selected[1].id}`)
+
+                    //console.log(obj.selected[0]) // group, id, val
+                    const suitable = checkIfSuitableForTransition(obj.selected[0], obj.selected[1])
+
+                    if(suitable.consecutive && suitable.gap) {
+                        // console.log(`${obj.selected[0].id} and ${obj.selected[1].id} are suitable`)
+                        setProperty('kfPair', { kfs: [obj.selected[0], obj.selected[1]], gap: true })
+                    }
+
+                    if(suitable.consecutive && !suitable.gap) {
+                        setProperty('kfPair', { kfs: [obj.selected[0], obj.selected[1]], gap: false })
+                    }
+
+                    /*if(suitable.consecutive && !suitable.gap)
+                        console.log(`${obj.selected[0].id} and ${obj.selected[1].id} are consecutive but the gap is too small`)
+
+                    if(!suitable.consecutive)
+                        console.log(`${obj.selected[0].id} and ${obj.selected[1].id} are not suitable`)*/
                 }
             }
         }

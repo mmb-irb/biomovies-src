@@ -19,30 +19,6 @@ let mappedKeyframes = reactive({})
 // frames (not kf's) mapped in { timer: kf_id } pairs
 let mappedFrames = reactive({})
 
-/*let representations = reactive([
-    {
-        id: globals.representations.first_name,
-        list: [
-            { 
-                id: `${globals.representations.first_name}.1`,
-                name: `${globals.representations.first_name}.1`,
-                show: true,
-                visible: true,
-                properties: {
-                    selection: globals.representations.initSettings.selection,
-                    selectionText: '',
-                    style: globals.representations.initSettings.style,
-                    radius: globals.representations.initSettings.radius,
-                    colorScheme: globals.representations.initSettings.colorScheme,
-                    color: globals.representations.initSettings.color,
-                    opacity: globals.representations.initSettings.opacity
-                }
-            }
-        ],
-        others: [],
-        count: 1
-    }
-])*/
 let representations = reactive({
     value: [
         {
@@ -70,6 +46,9 @@ let representations = reactive({
         }
     ]
 })
+
+// structure with all the representation names /id's of the project
+let transitionNames = reactive({})
 
 // stores data to project value
 export default function structureStorage() {
@@ -231,8 +210,8 @@ export default function structureStorage() {
         addMapKeyframes([ { [time[0]]: `kf_${name}_1` }, { [time[1]]: `kf_${name}_2` }])
         mapFrames([ { [time[0]]: `kf_${name}_1` }, { [time[1]]: `kf_${name}_2` }], name)
 
-        console.log(representationNames)
-        console.log(storedRepresentations)
+        //console.log(representationNames)
+        //console.log(storedRepresentations)
     }
 
     const getStoredRepresentationsList = () => {
@@ -521,6 +500,57 @@ export default function structureStorage() {
         return rs
     }*/
 
+    const insertTransitionToRepresentations = (new_trans_name, kfPair) => {
+
+        //console.log(new_trans_name, kfPair)
+
+        // get clips from kf1 and kf2 (see cloneRepresentationFromClip)
+        var clp1 = JSON.parse(JSON.stringify(representations.value.filter(item => item.id === kfPair.kfs[0].group)[0]));
+        var clp2 = JSON.parse(JSON.stringify(representations.value.filter(item => item.id === kfPair.kfs[1].group)[0]));
+
+        var new_list = [...clp1.list, ...clp2.list]
+
+        var new_others = [...clp1.others, ...clp2.others]
+
+        let c = 1
+        new_list.forEach(item => {
+            item.id = `${new_trans_name}.${c}`
+            item.name = `${new_trans_name}.${c}`
+            c ++
+        })
+        new_others.forEach(item => {
+            var id = item.id.match(globals.timeline.m_regex)[3]
+            const uuid = Math.random().toString(36).slice(-6)
+
+            var suffix = (item.id.indexOf('dist') !== -1) ? 'dist' : 'angle'
+            item.id = `${new_trans_name}.${suffix}.${uuid}`
+            item.name = `${new_trans_name}.${suffix}.${uuid}`
+            item.properties.name = `${new_trans_name}.${suffix}.${uuid}`
+
+            var type = (item.id.indexOf('dist') !== -1) ? 'distances' : 'angles'
+            cloneMeasurement(type, new_trans_name, id, uuid)
+        })
+
+        // get list and others from both clips, merge and update count
+        const trans = {
+            id: new_trans_name,
+            type: 'trans',
+            init: kfPair.kfs[0].group,
+            end: kfPair.kfs[1].group,
+            list: new_list,
+            others: new_others,
+            count: new_list.length
+        }
+
+        //console.log(trans)
+
+        // add new transition to representations object
+        representations.value.push(trans)
+
+        return trans
+        
+    }
+
     const cloneRepresentationFromClip = (old_clip, new_clip) => {
 
         // create a non-mutable copy of the old_clip representations
@@ -645,6 +675,51 @@ export default function structureStorage() {
         return representations.value.filter(item => item.id === clip)[0].list
     }
 
+    /* TRANSITIONS */
+
+    const checkIfSuitableForTransition = (kf1, kf2) => {
+
+        var arrayTimes = Object.keys(mappedKeyframes)
+        arrayTimes = arrayTimes.map((item) => parseInt(item))
+
+        var index1 = arrayTimes.indexOf(kf1.val)
+        var index2 = arrayTimes.indexOf(kf2.val)
+
+        if(index2 === index1 + 1) {
+            var diff = arrayTimes[index2] - arrayTimes[index1]
+
+            if(diff > timelineStep.value * 4) return { consecutive: true, gap: true }
+            else return { consecutive: true, gap: false }
+        } else {
+            return { consecutive: false, gap: false }
+        }
+
+    }
+
+    const getMaxtransitionNames = () => {
+        var max_trans
+        if(transitionNames.length > 0) {
+            var keys = Object.keys(transitionNames);
+            // getting max clip id (repr_X)
+            max_trans = parseInt(Math.max(...keys))
+
+            //console.log(keys, Math.max(...keys), max_trans)
+        } else {
+            max_trans = 0
+        }
+
+        return max_trans
+    }
+
+    const transitionExists = (kfPair) => {
+        var t = representations.value.filter(item => item.type === 'trans')
+                             .filter(item => (item.init === kfPair.kfs[0].group && item.end === kfPair.kfs[1].group))
+
+        return !(t.length === 0)
+    }
+
+
+
     return { 
         storedRepresentations,
         representationNames,
@@ -669,13 +744,17 @@ export default function structureStorage() {
         addNewRepresentation,
         updateRepresentationProp,
         updateRepresentationList,
+        insertTransitionToRepresentations,
         cloneRepresentationFromClip,
         cloneRepresentationFromList,
         updateRepresentationListProp,
         removeClipStorage,
         getMaxRepresentationNames,
         getLastRepresentationNames,
-        getClipRepresentations
+        getClipRepresentations,
+        checkIfSuitableForTransition,
+        getMaxtransitionNames,
+        transitionExists
     }
 
 }

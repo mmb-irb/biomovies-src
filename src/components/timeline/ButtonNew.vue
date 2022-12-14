@@ -5,10 +5,12 @@
 <script>
 import { ref } from 'vue'
 import useRepresentations from '@/modules/representations/useRepresentations'
+import useTransitions from '@/modules/representations/useTransitions'
 export default {
     setup() {
 
         const { createNewClip, cloneClip } = useRepresentations()
+        const { createTransition } = useTransitions()
 
         const items = ref([
             {
@@ -29,7 +31,7 @@ export default {
                 label: 'Transition',
                 icon: 'fa-solid fa-hourglass fa-rotate-90',
                 command: () => {
-                    console.log("New transition")
+                    createTransition()
                 }
             },
             {

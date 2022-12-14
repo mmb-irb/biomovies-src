@@ -25,6 +25,7 @@ module.exports = {
     r_regex: /repr_(\d+)/,
     c_regex: /(repr_\d+)\.\d+/,
     m_regex: /(repr_\d+)\.(angle|dist|label)\.(.+)/,
+    mt_regex: /(trans_\d+)\.(angle|dist|label)\.(.+)/,
     options: { 
       id: 'tml', 
       headerHeight: 45, 
