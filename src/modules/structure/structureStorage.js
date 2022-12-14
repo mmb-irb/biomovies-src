@@ -231,7 +231,8 @@ export default function structureStorage() {
         addMapKeyframes([ { [time[0]]: `kf_${name}_1` }, { [time[1]]: `kf_${name}_2` }])
         mapFrames([ { [time[0]]: `kf_${name}_1` }, { [time[1]]: `kf_${name}_2` }], name)
 
-        //console.log(storedRepresentations)
+        console.log(representationNames)
+        console.log(storedRepresentations)
     }
 
     const getStoredRepresentationsList = () => {
@@ -625,6 +626,8 @@ export default function structureStorage() {
         var keys = Object.keys(representationNames);
         // getting max clip id (repr_X)
         var max_repr = parseInt(Math.max(...keys))
+
+        //console.log(keys, Math.max(...keys), max_repr)
 
         return max_repr
     }

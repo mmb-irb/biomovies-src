@@ -19,10 +19,10 @@ module.exports = {
         }
       ]
     },
-    kf_regex: /kf_(.*)_\d/,
+    kf_regex: /kf_(.*)_\d+/,
     kf_type_regex: /kf_repr_\d+_(\d+)/,
     f_regex: /(.*)_\d/,
-    r_regex: /repr_(\d)/,
+    r_regex: /repr_(\d+)/,
     c_regex: /(repr_\d+)\.\d+/,
     m_regex: /(repr_\d+)\.(angle|dist|label)\.(.+)/,
     options: { 
