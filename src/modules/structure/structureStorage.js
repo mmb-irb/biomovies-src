@@ -171,7 +171,57 @@ export default function structureStorage() {
 
     }
 
-    // TODO: GET MAX KF TO ASSIGN value to 1st KF
+    const storeNewTransition = (name, kfPair) => {
+        
+        const time = [
+            kfPair.kfs[0].val + timelineStep.value,
+            kfPair.kfs[1].val - timelineStep.value
+        ]
+
+        const new_trans = {
+            id: name,
+            keyframes: [
+                {
+                    val: time[0],
+                    // THAT SELECTS BY DEFAULT FIRST KF!!! IS IT A GOOD IDEA?
+                    selected: true,
+                    group: name,
+                    shape: 'rect',
+                    //max: time[1],
+                    min: time[0],
+                    id: `kf_${name}_1`,
+                    orientation: kfPair.kfs[0].orientation,
+                    height: 15,
+                    width: 10,
+                    fillColor: '#647564',
+                    strokeColor: '#647564',
+                },
+                {
+                    val: time[1],
+                    group: name,
+                    shape: 'circle',
+                    selected: false,
+                    max: time[1],
+                    //min: time[0],
+                    id: `kf_${name}_2`,
+                    orientation: kfPair.kfs[0].orientation,
+                    height: 10,
+                    fillColor: '#647564',
+                    //strokeColor: '#000000',
+                }
+            ],
+            //representation: repr
+        }
+
+        storedRepresentations.push(new_trans)
+        //const repr_id = name.match(/repr_(\d)/)[1]
+        const trans_id = name.match(globals.timeline.t_regex)[1]
+        transitionNames[trans_id] = [`${name}.1`]
+        addMapKeyframes([ { [time[0]]: `kf_${name}_1` }, { [time[1]]: `kf_${name}_2` }])
+        mapFrames([ { [time[0]]: `kf_${name}_1` }, { [time[1]]: `kf_${name}_2` }], name)
+
+    }
+
     const storeNewRepresentation = (name, /*repr,*/ orientation, time) => {
         const new_repr = {
             id: name,
@@ -698,7 +748,7 @@ export default function structureStorage() {
 
     const getMaxtransitionNames = () => {
         var max_trans
-        if(transitionNames.length > 0) {
+        if(Object.keys(transitionNames).length > 0) {
             var keys = Object.keys(transitionNames);
             // getting max clip id (repr_X)
             max_trans = parseInt(Math.max(...keys))
@@ -728,6 +778,7 @@ export default function structureStorage() {
         representations,
         mapFrames,
         getClipBounds,
+        storeNewTransition,
         storeNewRepresentation,
         getStoredRepresentationsList,
         getRowKeyframes,

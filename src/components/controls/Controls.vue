@@ -1,6 +1,6 @@
 <template>
   <div id="controls">
-    <div v-if="isKeyFrame">
+    <div v-if="isKeyFrame && !isTransition">
 
         <div class="controls-repr">
           <Button :icon="allVisible ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash'" class="p-button-rounded mr-2" @click="toggleVisibility" />
@@ -18,7 +18,11 @@
           <Button icon="fa-solid fa-plus" class="p-button-rounded" @click="createNewRepresentation" />
         </div>
     </div>
-    <div class="mt-3" v-else>Please, select a keyframe in the timeline to edit representations</div>
+    <!--<div class="mt-3" v-else>Please, select a keyframe in the timeline to edit representations</div>-->
+    <div class="mt-3" v-if="!isKeyFrame">Please, select a keyframe in the timeline to edit representations</div>
+
+    <div class="mt-3" v-if="isKeyFrame && isTransition">TODO: EDIT TRANSITIONS????</div>
+    
   </div>
 </template>
 
@@ -56,6 +60,7 @@ export default {
       }*/
     })
     const isKeyFrame = computed(() => getKeyframe() !== null)
+    const isTransition = computed(() => getKeyframe().includes('trans'))
     const currCompName = computed(() => currentComponentName.value)
 
     const allVisible = computed(() => {
@@ -125,7 +130,7 @@ export default {
 
     return {
       representationsList,
-      isKeyFrame,
+      isKeyFrame, isTransition,
       allVisible, allShown,
       createNewRepresentation, toggleVisibility, toggleCollapsed,
       currentRepresentationName,

@@ -20,9 +20,10 @@ module.exports = {
       ]
     },
     kf_regex: /kf_(.*)_\d+/,
-    kf_type_regex: /kf_repr_\d+_(\d+)/,
+    kf_type_regex: /kf_(?:.*)_\d+_(\d+)/,
     f_regex: /(.*)_\d/,
     r_regex: /repr_(\d+)/,
+    t_regex: /trans_(\d+)/,
     c_regex: /(repr_\d+)\.\d+/,
     m_regex: /(repr_\d+)\.(angle|dist|label)\.(.+)/,
     mt_regex: /(trans_\d+)\.(angle|dist|label)\.(.+)/,
@@ -35,7 +36,7 @@ module.exports = {
         groupFillColor: '#a6c9ba',
         keyframesStyle: { 
           fillColor: '#fff',
-          selectedFillColor: '#00cc00'
+          selectedFillColor: '#0f870f'
         }
       },
       timelineStyle: {

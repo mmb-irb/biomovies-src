@@ -50,6 +50,7 @@ import useFlags from '@/modules/common/useFlags'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
 import useRepresentations from '@/modules/representations/useRepresentations'
+import useTransitions from '@/modules/representations/useTransitions'
 import ButtonNew from '@/components/timeline/ButtonNew'
 //import useComponents from '@/modules/ngl/useComponents'
 export default {
@@ -65,6 +66,7 @@ export default {
     const { getStage } = useStage()
     const { setFlagStatus } = useFlags()
     const { currentRepresentationName, removeClip/*, getRepresentationByName, setCurrentRepresentation*/ } = useRepresentations()
+    const { removeTransition } = useTransitions()
     //const { setComponentVisibility } = useComponents()
 
     const stage = getStage()
@@ -214,7 +216,8 @@ export default {
     // remove representation (here??)
     const deleteClip = () => {
       //console.log(`removing representation ${remRepr.value.name}`) 
-      removeClip(remRepr.value.name)      
+      if(!remRepr.value.name.includes('trans')) removeClip(remRepr.value.name) 
+      else removeTransition(remRepr.value.name) 
     }
 
     // TIMELINE MENU

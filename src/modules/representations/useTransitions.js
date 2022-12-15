@@ -8,8 +8,8 @@ import structureSettings from '@/modules/structure/structureSettings'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import useMeasurements from '@/modules/structure/useMeasurements'
 import useLabels from '@/modules/structure/useLabels'
-/*import mouseControls from '@/modules/ngl/mouseControls'
-import drawRepresentation from '@/modules/ngl/drawRepresentation'
+import mouseControls from '@/modules/ngl/mouseControls'
+/*import drawRepresentation from '@/modules/ngl/drawRepresentation'
 
 
 */
@@ -24,20 +24,15 @@ export default function useTransitions() {
     const { getStage } = useStage()
     const { currentComponentName/*, currentComponent*/ } = useComponents()
     const { 
-        /*representationNames, 
-        getClipBounds,
-        storeNewRepresentation, 
-        getRowKeyframes, 
-        addFirstRepresentation, 
-        getNextTimelineGap, 
-        cloneRepresentationFromClip, 
-        removeClipStorage,*/
+        getRowKeyframes,
+        storeNewTransition,
         transitionExists,
         insertTransitionToRepresentations,
         getMaxtransitionNames
     } = structureStorage()
-    const { settings/*, timeline, timelineModel, setKeyframe, getProperty, setProperty, setCurrentClip*/ } = structureSettings()
-    const { cloneRepresentation } = useRepresentations()
+    const { settings, timeline, timelineModel, setKeyframe, getProperty, setProperty/*, setCurrentClip*/ } = structureSettings()
+    const { enableControls } = mouseControls()
+    const { cloneRepresentation, setCurrentRepresentation } = useRepresentations()
     const { createDistance, createAngle, getMeasurements } = useMeasurements()
     const { getLabelsByClip, cloneLabel } = useLabels()
 
@@ -140,22 +135,55 @@ export default function useTransitions() {
         }
         //var lbls = [...lbls1, ...lbls2]
 
-        console.log(currComp)
+        //console.log(currComp)
 
-        // TODO: all the keyframes part
+        storeNewTransition(new_trans_name, kfPair.value)
 
-        // create structureStorage.storeNewTransition (mappedFrames, mappedKeyframes, etc) with different shape for KF's (circle?)
-        // INSERT INTO storedRepresentations (DON'T CREATE A NEW storedTransitions)
+        // get keyframes from new clip
+        const newKeyframes = getRowKeyframes(new_trans_name)
+        // update timeline model
+        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes.push(...newKeyframes)
 
-        // update timelineModel
-
-        // calculate limits for the transition and the two clips
+        // sets previous clip maximum value
+        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
+                        .keyframes.filter(item => item.id === kfPair.value.kfs[0].id)[0].max = kfPair.value.kfs[0].val
+        // sets next clip minimum value
+        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
+                        .keyframes.filter(item => item.id === kfPair.value.kfs[1].id)[0].min = kfPair.value.kfs[1].val
         
+        //console.log(newKeyframes)
+
+        // if setTime is set to the current time, the timeline does not refreshes, so this little trick compares
+        // the current time with the first frame of the transition and if the crash, moves the ticker to the last frame of the transition
+        const new_time = timeline.getTime() === newKeyframes[0].val ? newKeyframes[1].val : newKeyframes[0].val
+        // same of new_time =)
+        const new_kf = timeline.getTime() === newKeyframes[0].val ? newKeyframes[1].id : newKeyframes[0].id
+        // set time timeline to first frame of the new transition
+        timeline.setTime(new_time)
+        // set keyframe to first frame of the new transition
+        setKeyframe(new_kf)
+
+        // enable mouse controls
+        enableControls(stage)
+
+        // set current representation
+        // Not sure if this null will work. If not, get the first representation of the new clip (repr_X.1)
+        // ????????????????
+        setCurrentRepresentation(null, new_trans_name)
+        // ????????????????
+
+        setProperty('removeClipEnabled', true)
 
     }
 
+    const removeTransition = (trans) => {
+        console.log(`removing transition ${trans}`)
+        // TODO!!!
+    }
+
     return {
-        createTransition
+        createTransition,
+        removeTransition
     }
 
 }
