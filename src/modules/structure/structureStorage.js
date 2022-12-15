@@ -204,7 +204,7 @@ export default function structureStorage() {
                     max: time[1],
                     //min: time[0],
                     id: `kf_${name}_2`,
-                    orientation: kfPair.kfs[0].orientation,
+                    orientation: kfPair.kfs[1].orientation,
                     height: 10,
                     fillColor: '#647564',
                     //strokeColor: '#000000',
@@ -564,6 +564,7 @@ export default function structureStorage() {
 
         let c = 1
         new_list.forEach(item => {
+            item.initial = item.id.includes(kfPair.kfs[0].group)
             item.id = `${new_trans_name}.${c}`
             item.name = `${new_trans_name}.${c}`
             c ++
@@ -596,6 +597,8 @@ export default function structureStorage() {
 
         // add new transition to representations object
         representations.value.push(trans)
+
+        console.log(representations)
 
         return trans
         
@@ -768,7 +771,18 @@ export default function structureStorage() {
         return !(t.length === 0)
     }
 
+    const getTransitionTypes = (trans) => {
 
+        const repr_types = representations.value.filter(item => item.id === trans)[0].list
+                                .map((item) => ({ 
+                                    id: item.id,
+                                    initial: item.initial,
+                                    visible: item.visible
+                                }))
+                            
+        return repr_types
+
+    }
 
     return { 
         storedRepresentations,
@@ -805,7 +819,8 @@ export default function structureStorage() {
         getClipRepresentations,
         checkIfSuitableForTransition,
         getMaxtransitionNames,
-        transitionExists
+        transitionExists,
+        getTransitionTypes
     }
 
 }

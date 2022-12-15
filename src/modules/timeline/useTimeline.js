@@ -2,6 +2,7 @@ import { reactive } from 'vue'
 import globals from '@/globals'
 import structureStorage from '@/modules/structure/structureStorage'
 import animationControls from '@/modules/ngl/animationControls'
+import transitionControls from '@/modules/ngl/transitionControls'
 import useComponents from '@/modules/ngl/useComponents'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import mouseControls from '@/modules/ngl/mouseControls'
@@ -21,9 +22,11 @@ export default function useTimeline() {
         getFrameOrientation, 
         setKeyframeValue, 
         recalculateMaxMinKF,
-        checkIfSuitableForTransition
+        checkIfSuitableForTransition,
+        getTransitionTypes
     } = structureStorage()
     const { setStageOrientation } = animationControls()
+    const { setRepresentationsOpacity } = transitionControls()
     const { setComponentVisibility } = useComponents()
     const { setRepresentationsVisibility, setLabelsVisibility, getRepresentationByName, setCurrentRepresentation } = useRepresentations()
     const { setKeyframe, setClip, setCurrentClip, unsetClip, deselectAllKeyFrames, setProperty } = structureSettings()
@@ -47,7 +50,7 @@ export default function useTimeline() {
 
     const setFrameActions = (moment, stage, timer, currRepr) => {
         let orientation
-        //console.log(moment.representation)
+        //console.log(moment)
         switch(moment.type) {
           case 'kf':  // set current component to visible
                       setComponentVisibility(true, stage)
@@ -58,6 +61,19 @@ export default function useTimeline() {
                       // set keyframe to orientation according to storage
                       orientation = getKeyframeOrientation(moment.frame)
                       setStageOrientation(stage, orientation)
+                      if(moment.representation.includes('trans')) {
+                        //console.log('In transition!!!!')
+                        //console.log(moment)
+                        var trans_types = getTransitionTypes(moment.representation, moment.frame)
+                        console.log(trans_types)
+                        // check if it's first or last frame
+                        var type = moment.frame.match(globals.timeline.kf_type_regex)[1]
+                        
+                        // set representation opacity
+                        const opacity = type == 1 ? { init: 1, end: 0 } : { init: 0, end: 1 }
+                        //console.log(moment.frame, type, opacity)
+                        setRepresentationsOpacity(stage, moment.representation, trans_types, opacity)
+                      }
                       break;
           case 'fr':  // set current component to visible
                       setComponentVisibility(true, stage)
@@ -70,6 +86,14 @@ export default function useTimeline() {
                       // set frame to orientation according to I don't know what :___(
                       orientation = getFrameOrientation(timer, moment.representation)
                       setStageOrientation(stage, orientation)
+                      if(moment.representation.includes('trans')) {
+                        //console.log('In transition!!!!')
+                        console.log(moment)
+                        // fer una interpolació en base al # de frames de la transició?
+                        // aquí hauria de fer el mateix de dalt però calcular la opacitat init i end en funció de la longitud dels frames,
+                        // M'ÉS IGUAL EL FRAME (NO OBSESSIONAR-ME AMB EL NOM DE KF!!!!), un cop dins de setRepresentationsOpacity, ja em patejo
+                        // totes les representacions i els assigno la opacitat en funció del tipus que m'ha retornat getTransitionTypes
+                      }
                       break;
           case 'bk':  // set current component to invisible
                       setComponentVisibility(false, stage)
