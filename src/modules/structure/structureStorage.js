@@ -3,10 +3,12 @@ import { reactive, computed } from 'vue'
 import matrixUtils from '@/modules/utils/matrix'
 import structureSettings from '@/modules/structure/structureSettings'
 import useMeasurements from '@/modules/structure/useMeasurements'
+//import useLabels from '@/modules/structure/useLabels'
 
 const { settings, getProperty, setProperty, timelineModel } = structureSettings()
 const timelineStep = computed(() => settings.timelineStep)
 const { cloneMeasurement } = useMeasurements()
+//const { getLabels } = useLabels()
 
 // structure with all the representations of the project
 // SI DONA PROBLEMES, RECORDAR QUE ELS ARRAYS NO SÓN DEL TOT REACTIUS EN VUE!!!!! 
@@ -18,6 +20,8 @@ let representationNames = reactive({})
 let mappedKeyframes = reactive({})
 // frames (not kf's) mapped in { timer: kf_id } pairs
 let mappedFrames = reactive({})
+
+//const labels = computed(() => getLabels())
 
 let representations = reactive({
     value: [
@@ -422,7 +426,7 @@ export default function structureStorage() {
 
         // get keyframes
         const kfs = storedRepresentations.filter(item => item.id === repr_id)[0].keyframes
-        // get alhpa for lerp / slerp
+        // get alpha for lerp / slerp
         const alpha = calculateAlphaInterpolation(timer, kfs)
 
         // KF0
@@ -439,6 +443,32 @@ export default function structureStorage() {
         const frame_orientation = composeMatrix4(fr_translation, fr_rotation, fr_scale)
 
         return frame_orientation
+        
+    }
+
+    const getFrameOpacity = (timer, repr_id) => {
+
+        // get keyframes
+        const kfs = storedRepresentations.filter(item => item.id === repr_id)[0].keyframes
+
+        // get % in total frames of the transition
+        const position = calculateAlphaInterpolation(timer, kfs)
+
+        // % of opacity for initial and end representations of the transition
+        return { init: 1 - position, end: position }
+        
+    }
+
+    // checks if at the init part or at the end part of the transition
+    const checkTransitionSector = (timer, repr_id) => {
+
+        // get keyframes
+        const kfs = storedRepresentations.filter(item => item.id === repr_id)[0].keyframes
+
+        // get % in total frames of the transition
+        const position = calculateAlphaInterpolation(timer, kfs)
+
+        return position <= .5 ? 'init' : 'end'
         
     }
 
@@ -570,6 +600,7 @@ export default function structureStorage() {
             c ++
         })
         new_others.forEach(item => {
+            item.initial = item.id.includes(kfPair.kfs[0].group)
             var id = item.id.match(globals.timeline.m_regex)[3]
             const uuid = Math.random().toString(36).slice(-6)
 
@@ -593,12 +624,16 @@ export default function structureStorage() {
             count: new_list.length
         }
 
-        //console.log(trans)
+        /*console.log(new_trans_name)
+        console.log(labels.value)
+        console.log(labels.value.filter(item => item.repr === new_trans_name))
+
+        labels.value.forEach(item => console.log(item.repr))*/
 
         // add new transition to representations object
         representations.value.push(trans)
 
-        console.log(representations)
+        //console.log(representations)
 
         return trans
         
@@ -773,14 +808,27 @@ export default function structureStorage() {
 
     const getTransitionTypes = (trans) => {
 
+        //console.log(representations)
+
         const repr_types = representations.value.filter(item => item.id === trans)[0].list
                                 .map((item) => ({ 
                                     id: item.id,
                                     initial: item.initial,
-                                    visible: item.visible
+                                    visible: item.visible,
+                                    opacity: item.properties.opacity
                                 }))
-                            
-        return repr_types
+
+        const measures_types = representations.value.filter(item => item.id === trans)[0].others
+                                .map((item) => ({ 
+                                    id: item.id,
+                                    initial: item.initial,
+                                    visible: item.visible,
+                                    opacity: .5
+                                }))
+        
+        //console.log(measures_types)
+
+        return [...repr_types, ...measures_types]
 
     }
 
@@ -800,6 +848,8 @@ export default function structureStorage() {
         getKeyframeOrientation,
         getNextTimelineGap,
         getFrameOrientation,
+        getFrameOpacity,
+        checkTransitionSector,
         setKeyframeOrientation,
         setKeyframeValue,
         recalculateMaxMinKF,

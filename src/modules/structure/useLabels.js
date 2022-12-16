@@ -1,6 +1,6 @@
 import { reactive } from 'vue'
 import commonUtils from '@/modules/utils/common'
-import { selection } from '../../globals'
+//import { selection } from '../../globals'
 //import vector3Utils from '@/modules/utils/vector3'
 
 let annotations = reactive({
@@ -68,10 +68,13 @@ export default function useLabels() {
 
     }
 
-    const cloneLabel = (component, prev_clip, new_clip, old_id) => {
+    const cloneLabel = (component, prev_clip, new_clip, old_id, initial = null) => {
 
         var oldlb = annotations.labels.filter(item => item.name === `${prev_clip}.label.${old_id}`)[0]
+        // ******************
+        // TO CHECK THAT!!!!!
         const ap = component.getCenterUntransformed(oldlb.selection)
+        // ******************
 
         const uuid = Math.random().toString(36).slice(-6)
         const new_props = {
@@ -88,6 +91,9 @@ export default function useLabels() {
             selection: oldlb.selection
         }
 
+        // in case is a label for transition
+        if(initial !== null) newLbl.initial = initial
+
         addLabel(newLbl)
 
         // clone old label div
@@ -99,6 +105,7 @@ export default function useLabels() {
         //console.log(document.querySelector(`#${prev_clip}\\.label\\.${old_id}`).parentNode)
 
         const ann = component.addAnnotation(ap, elm)
+        console.log(ann)
         //const ann = component.addAnnotation(ap, elm, {offsetX: 30, offsetY: 30})
         ann.id = `${new_clip}.label.${uuid}`
         ann.repr = new_clip
@@ -112,7 +119,9 @@ export default function useLabels() {
             component.eachAnnotation( (annotation) => {
                 if(annotation.id === label.name) {
                     var opacity = label.props.opaque ? .5 : 0;
-                    annotation.position = component.getCenterUntransformed(label.selection)
+                    // ???? NECESSARY ????
+                    //annotation.position = component.getCenterUntransformed(label.selection)
+                    // *****
                     annotation.element.innerHTML = `<div id="${label.name}"
                     style="color: ${label.props.color}; background-color: ${hex2rgba(label.props.background, opacity)}; 
                     padding: 15px; font-size: ${label.props.size}px; font-family: Arial;

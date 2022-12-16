@@ -20,6 +20,8 @@ export default function useTimeline() {
         mappedFrames, 
         getKeyframeOrientation, 
         getFrameOrientation, 
+        getFrameOpacity,
+        checkTransitionSector,
         setKeyframeValue, 
         recalculateMaxMinKF,
         checkIfSuitableForTransition,
@@ -63,16 +65,17 @@ export default function useTimeline() {
                       setStageOrientation(stage, orientation)
                       if(moment.representation.includes('trans')) {
                         //console.log('In transition!!!!')
-                        //console.log(moment)
-                        var trans_types = getTransitionTypes(moment.representation, moment.frame)
-                        console.log(trans_types)
+                        // get all transition's representations type (init or end)
+                        var trans_types_kf = getTransitionTypes(moment.representation)
+                        //console.log(trans_types)
                         // check if it's first or last frame
                         var type = moment.frame.match(globals.timeline.kf_type_regex)[1]
-                        
-                        // set representation opacity
-                        const opacity = type == 1 ? { init: 1, end: 0 } : { init: 0, end: 1 }
-                        //console.log(moment.frame, type, opacity)
-                        setRepresentationsOpacity(stage, moment.representation, trans_types, opacity)
+                        // set representation opacity depending on type
+                        var opacity_kf = type == 1 ? { init: 1, end: 0 } : { init: 0, end: 1 }
+                        // check if at the init part or at the end part of the transition
+                        var sector_kf = type == 1 ? 'init' : 'end'
+                        // set opacity for all representations of the transition
+                        setRepresentationsOpacity(stage, moment.representation, trans_types_kf, opacity_kf, sector_kf)
                       }
                       break;
           case 'fr':  // set current component to visible
@@ -88,11 +91,14 @@ export default function useTimeline() {
                       setStageOrientation(stage, orientation)
                       if(moment.representation.includes('trans')) {
                         //console.log('In transition!!!!')
-                        console.log(moment)
-                        // fer una interpolació en base al # de frames de la transició?
-                        // aquí hauria de fer el mateix de dalt però calcular la opacitat init i end en funció de la longitud dels frames,
-                        // M'ÉS IGUAL EL FRAME (NO OBSESSIONAR-ME AMB EL NOM DE KF!!!!), un cop dins de setRepresentationsOpacity, ja em patejo
-                        // totes les representacions i els assigno la opacitat en funció del tipus que m'ha retornat getTransitionTypes
+                        // get all transition's representations type (init or end)
+                        var trans_types_f = getTransitionTypes(moment.representation)
+                        // get opacity percentage for this frame depending on the position in the transition
+                        var opacity_f = getFrameOpacity(timer, moment.representation)
+                        // check if at the init part or at the end part of the transition
+                        var sector_f = checkTransitionSector(timer, moment.representation)
+                        // set opacity for all representations of the transition
+                        setRepresentationsOpacity(stage, moment.representation, trans_types_f, opacity_f, sector_f)
                       }
                       break;
           case 'bk':  // set current component to invisible
