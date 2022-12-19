@@ -105,7 +105,7 @@ app.on('ready', async () => {
   ipcMain.on('new-project', (event) => {
     console.log("create new project")
     const win = BrowserWindow.getFocusedWindow()
-    const path = openSingleFile(win, ['pdb'])
+    const path = openSingleFile(win, ['pdb', 'cif', 'mcif', 'mmcif'])
     if(path !== undefined) resizeWindow(win, 1)
   })
 

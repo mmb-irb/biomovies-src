@@ -45,16 +45,18 @@ export default {
     onMounted(async() => {
       stage = createStage("viewport");
 
+      let extension
       await (async () => {
           // send  / on in one instruction
           const content = await ipcRenderer.invoke('file-content', pdb_path.value);
+          extension = pdb_path.value.split('.').pop()
           blob = new Blob([content], { type: "text/plain" });
       })();
 
       // THIS settingsRepr.first_name and '1' AS REPSENTATION ID ONLY WHEN WE OPEN NEW FILE
       const repr_name = settingsRepr.first_name
       const repr_id = '1'
-      Promise.resolve(loadFileToStage(stage, blob, "pdb", "comp1", repr_name, repr_id)).then((ol) => {
+      Promise.resolve(loadFileToStage(stage, blob, extension, "comp1", repr_name, repr_id)).then((ol) => {
         //console.log(ol.reprList);
         setFlagStatus('stageLoaded', true)
 
