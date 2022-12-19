@@ -5,7 +5,7 @@
       <div id="timer">{{ toolbarTimer }}</div>
 
       <ButtonNew />
-      <Button icon="fa-solid fa-trash-can" :disabled="!remRepr.status || !remEnabled" class="p-button-rounded p-button-text toolbar-button" @click="deleteClip" />
+      <Button icon="fa-solid fa-trash-can" :disabled="!remClip.status || !remEnabled" class="p-button-rounded p-button-text toolbar-button" @click="deleteClip" />
 
       <i class="toolbar-separator"></i>
 
@@ -60,7 +60,7 @@ export default {
     const { convertMsToMinutesSecondsMs } = commonUtils()
     const { storedRepresentations, getRowKeyframes, getLastKeyframe, mapFrames/*getKeyframeOrientation, getFrameOrientation, setKeyframeValue*/, getStoredRepresentationsList } = structureStorage()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty } = structureSettings()
-    const { removeRepresentation, checkTimer, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds } = useTimeline()
+    const { /*removeRepresentation,*/ checkTimer, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds } = useTimeline()
     //const { enableControls, disableControls } = mouseControls()
     //const { setStageOrientation } = animationControls()
     const { getStage } = useStage()
@@ -73,7 +73,8 @@ export default {
 
     const currRepr = computed(() => currentRepresentationName.value)
     const currKF = computed(() => getKeyframe())
-    const remRepr = computed(() => removeRepresentation)
+    //const remClip = computed(() => removeRepresentation)
+    const remClip = computed(() => getProperty('removeClip'))
     const remEnabled = computed(() => getProperty('removeClipEnabled'))
 
     const settingsTml = globals.timeline
@@ -215,9 +216,9 @@ export default {
 
     // remove representation (here??)
     const deleteClip = () => {
-      //console.log(`removing representation ${remRepr.value.name}`) 
-      if(!remRepr.value.name.includes('trans')) removeClip(remRepr.value.name) 
-      else removeTransition(remRepr.value.name) 
+      //console.log(`removing representation ${remClip.value.name}`) 
+      if(!remClip.value.name.includes('trans')) removeClip(remClip.value.name) 
+      else removeTransition(remClip.value.name) 
     }
 
     // TIMELINE MENU
@@ -340,7 +341,7 @@ export default {
     }
 
     return {
-      deleteClip, remRepr, remEnabled,
+      deleteClip, remClip, remEnabled,
       resetTimeline,
       panTimeline, panning,
       playTimeline, playing, toolbarTimer,

@@ -8,10 +8,10 @@ import useRepresentations from '@/modules/representations/useRepresentations'
 import mouseControls from '@/modules/ngl/mouseControls'
 import structureSettings from '@/modules/structure/structureSettings'
 
-const removeRepresentation = reactive({
+/*const removeRepresentation = reactive({
     status: false,
     name: null
-})
+})*/
 
 export default function useTimeline() {
 
@@ -130,8 +130,9 @@ export default function useTimeline() {
     // click on a frame of the timeline
     const onSelected = (obj, timeline, stage, moment, timer) => {
         // resetting remove representation
-        removeRepresentation.status = false
-        removeRepresentation.name = null
+        /*removeRepresentation.status = false
+        removeRepresentation.name = null*/
+        setProperty('removeClip', { status: false, name: null })
         
         // TODO: MOVE FROM HERE WHEN ACCEPTING TRANSTIONS AND THE BEGGINING AND END OF THE TIMELINE (ONLY ONE KF SELECTED AND TRANSITION BEFORE OR AFTER IT)
         setProperty('kfPair', null)
@@ -144,6 +145,8 @@ export default function useTimeline() {
             //console.log('No keyframe selected!')
         } else if (obj.selected.length === 1) {
             // leaving this empty disables the option of selecting more than one keyframe via ctrl + click
+
+            console.log(obj.selected)
 
             // **********
             groupSelected = false
@@ -163,7 +166,8 @@ export default function useTimeline() {
             // if this function is desabled, when I select a KF, what I'm visualizing does not correspond with the selected KF
             timeline.setTime(timer.value)
             // ******************************
-            enableControls(stage)
+            // enable controls only when selected KF belongs to a clip
+            if(!obj.selected[0].id.includes('trans')) enableControls(stage)
             // AIXÒ DEIXA DE FUNCIONAR EN ALGUN MOMENT!!!!!!!
             setKeyframe(moment.value.frame)
             //console.log(timeline.getSelectedKeyframes())
@@ -186,8 +190,9 @@ export default function useTimeline() {
                 var r = obj.selected[0].id.match(globals.timeline.kf_regex)[1]
                 if(obj.selected[0].id.includes(r) && obj.selected[1].id.includes(r)) {
                     //console.log('Both KFs are part of the same representation')
-                    removeRepresentation.status = true
-                    removeRepresentation.name = r
+                    /*removeRepresentation.status = true
+                    removeRepresentation.name = r*/
+                    setProperty('removeClip', { status: true, name: r })
                 } else {
                     // check if they are suitable
                     console.log(`Selecting ${obj.selected[0].id} and ${obj.selected[1].id}`)
@@ -297,7 +302,7 @@ export default function useTimeline() {
       }
 
     return { 
-        removeRepresentation,
+        //removeRepresentation,
         checkTimer,
         setFrameActions,
         onTimeChanged,

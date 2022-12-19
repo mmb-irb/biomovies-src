@@ -8,7 +8,7 @@ import structureSettings from '@/modules/structure/structureSettings'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import useMeasurements from '@/modules/structure/useMeasurements'
 import useLabels from '@/modules/structure/useLabels'
-import mouseControls from '@/modules/ngl/mouseControls'
+//import mouseControls from '@/modules/ngl/mouseControls'
 /*import drawRepresentation from '@/modules/ngl/drawRepresentation'
 
 
@@ -28,13 +28,16 @@ export default function useTransitions() {
         storeNewTransition,
         transitionExists,
         insertTransitionToRepresentations,
-        getMaxtransitionNames
+        getMaxtransitionNames,
+        setClipBounds,
+        removeTransitionStorage,
+        getTransitionProperties
     } = structureStorage()
-    const { settings, timeline, timelineModel, setKeyframe, getProperty, setProperty/*, setCurrentClip*/ } = structureSettings()
-    const { enableControls } = mouseControls()
+    const { settings, timeline, timelineModel, setKeyframe, getProperty, setProperty, setCurrentClip } = structureSettings()
+    //const { enableControls } = mouseControls()
     const { cloneRepresentation, setCurrentRepresentation } = useRepresentations()
     const { createDistance, createAngle, getMeasurements } = useMeasurements()
-    const { getLabelsByClip, cloneLabel } = useLabels()
+    const { getLabelsByClip, cloneLabel, deleteClipLabels } = useLabels()
 
     const stage = getStage()
     const currCompName = computed(() => currentComponentName.value)
@@ -163,8 +166,8 @@ export default function useTransitions() {
         // set keyframe to first frame of the new transition
         setKeyframe(new_kf)
 
-        // enable mouse controls
-        enableControls(stage)
+        // not enable mouse controls becaus it's a transition
+        // enableControls(stage)
 
         // set current representation
         // Not sure if this null will work. If not, get the first representation of the new clip (repr_X.1)
@@ -178,7 +181,40 @@ export default function useTransitions() {
 
     const removeTransition = (trans) => {
         console.log(`removing transition ${trans}`)
-        // TODO!!!
+
+        // get current component
+        const currComp = stage.getComponentsByName(currCompName.value).list[0]
+        
+        const trans_props = getTransitionProperties(trans)
+
+        // get trans bounds for recalculating min / max further
+        setClipBounds(trans)
+
+        // clean representations & representationNames from strutureStorage 
+        removeTransitionStorage(trans)
+
+        // remove trans representations
+        const re = new RegExp(`.*\\b${trans}\\b.*`, 'gm')
+        for(const item of stage.getRepresentationsByName(re).list) {
+             currComp.removeRepresentation(item)
+        }
+        // remove labels
+        deleteClipLabels(stage, trans)
+
+        const new_kfs = timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
+                            .keyframes.filter(item => item.group !== trans)
+        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes = new_kfs
+
+        // TODO: setTime TO LAST FRAME? TO LAST BEFORE REMOVED?
+        timeline.setTime(0)
+
+        // set to init representation of the transition
+        setCurrentRepresentation(null, trans_props.init)
+
+        setProperty('removeClip', { status: false, name: null })
+
+        setCurrentClip(null)
+
     }
 
     return {

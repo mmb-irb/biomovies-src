@@ -20,7 +20,7 @@ export default function useRepresentations() {
     const { currentComponentName/*, currentComponent*/ } = useComponents()
     const { 
         //representationNames, 
-        getClipBounds,
+        setClipBounds,
         storeNewRepresentation, 
         getRowKeyframes, 
         addFirstRepresentation, 
@@ -268,7 +268,7 @@ export default function useRepresentations() {
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
 
         // get clip bounds for recalculating min / max further
-        getClipBounds(clip)
+        setClipBounds(clip)
 
         // clean representations & representationNames from strutureStorage 
         removeClipStorage(clip)
@@ -297,6 +297,8 @@ export default function useRepresentations() {
         //console.log(last_repr)
         
         setCurrentRepresentation(null, last_repr)
+
+        setProperty('removeClip', { status: false, name: null })
 
         setCurrentClip(null)
 

@@ -116,7 +116,7 @@ export default function structureStorage() {
         }
     }
 
-    const getClipBounds = (clip) => {
+    const setClipBounds = (clip) => {
         const kfs_to_remove = storedRepresentations.filter(item => item.id === clip)[0].keyframes
         const kf1 = kfs_to_remove[0].val
         const kf2 = kfs_to_remove[1].val
@@ -740,6 +740,33 @@ export default function structureStorage() {
         //return reprs_list
     }
 
+    const removeTransitionStorage = (trans) => {
+
+        const trans_id = trans.match(globals.timeline.t_regex)[1]
+        
+        // representations list from the trans to remove (NOT NECESSARY???)
+        //var reprs_list = representations.value.filter(item => item.id === trans)[0].list
+        // remove trans from "representations"
+        representations.value = representations.value.filter(item => item.id !== trans)
+
+        // remove trans from transitionNames
+        const { [trans_id]: foo, ...rest } = transitionNames
+        transitionNames = rest
+
+        // remove trans keyframes from mappedKeyframes
+        delClipKeyframes(trans)
+
+        // remove trans frames from mappedFrames
+        delClipFrames(trans)
+
+        // remove clip from storedRepresentations
+        storedRepresentations = storedRepresentations.filter(item => item.id !== trans)
+
+        if(storedRepresentations.length === 1) setProperty('removeClipEnabled', false)
+
+        //return reprs_list
+    }
+
     const getMaxRepresentationNames = () => {
         var keys = Object.keys(representationNames);
         // getting max clip id (repr_X)
@@ -799,6 +826,13 @@ export default function structureStorage() {
         return max_trans
     }
 
+    const getLastTransitionNames = () => {
+        var max_trans = getMaxtransitionNames()
+        var last_trans = transitionNames[max_trans][0].match(globals.timeline.ct_regex)[1]
+
+        return last_trans
+    }
+
     const transitionExists = (kfPair) => {
         var t = representations.value.filter(item => item.type === 'trans')
                              .filter(item => (item.init === kfPair.kfs[0].group && item.end === kfPair.kfs[1].group))
@@ -832,6 +866,10 @@ export default function structureStorage() {
 
     }
 
+    const getTransitionProperties = (trans) => {
+        return representations.value.filter(item => item.id === trans)[0]
+    }
+
     return { 
         storedRepresentations,
         representationNames,
@@ -839,7 +877,7 @@ export default function structureStorage() {
         mappedFrames,
         representations,
         mapFrames,
-        getClipBounds,
+        setClipBounds,
         storeNewTransition,
         storeNewRepresentation,
         getStoredRepresentationsList,
@@ -864,13 +902,16 @@ export default function structureStorage() {
         cloneRepresentationFromList,
         updateRepresentationListProp,
         removeClipStorage,
+        removeTransitionStorage,
         getMaxRepresentationNames,
         getLastRepresentationNames,
         getClipRepresentations,
         checkIfSuitableForTransition,
         getMaxtransitionNames,
+        getLastTransitionNames,
         transitionExists,
-        getTransitionTypes
+        getTransitionTypes,
+        getTransitionProperties
     }
 
 }

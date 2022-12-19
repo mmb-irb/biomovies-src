@@ -25,6 +25,7 @@ module.exports = {
     r_regex: /repr_(\d+)/,
     t_regex: /trans_(\d+)/,
     c_regex: /(repr_\d+)\.\d+/,
+    ct_regex: /(trans_\d+)\.\d+/,
     m_regex: /(repr_\d+)\.(angle|dist|label)\.(.+)/,
     mt_regex: /(trans_\d+)\.(angle|dist|label)\.(.+)/,
     options: { 
