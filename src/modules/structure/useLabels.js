@@ -71,8 +71,20 @@ export default function useLabels() {
     const cloneLabel = (component, prev_clip, new_clip, old_id, initial = null) => {
 
         var oldlb = annotations.labels.filter(item => item.name === `${prev_clip}.label.${old_id}`)[0]
+        //console.log(oldlb)
+
+        let old_width, old_height, old_offset
+        component.eachAnnotation( (annotation) => {
+            if(annotation.id === `${prev_clip}.label.${old_id}`) {
+                old_width = annotation._clientRect.width
+                old_height = annotation._clientRect.height
+                old_offset = { offsetY: annotation.offsetY, offsetX: annotation.offsetX }
+            }
+        })
+
         // ******************
-        // TO CHECK THAT!!!!!
+        // TODO: CHECK THAT!!!!!
+        // AMB TRANSITIONS ENCARA DONA MÉS PROBLEMES QUAN HEM CANVIAT MIDA!!!
         const ap = component.getCenterUntransformed(oldlb.selection)
         // ******************
 
@@ -101,16 +113,19 @@ export default function useLabels() {
         // set new id
         elm.setAttribute('id',`${new_clip}.label.${uuid}`)
 
-        //console.log(ap)
-        //console.log(document.querySelector(`#${prev_clip}\\.label\\.${old_id}`).parentNode)
-
         const ann = component.addAnnotation(ap, elm)
-        console.log(ann)
-        //const ann = component.addAnnotation(ap, elm, {offsetX: 30, offsetY: 30})
+        
         ann.id = `${new_clip}.label.${uuid}`
         ann.repr = new_clip
 
-        // TODO: CLONING NOT WORKING 100%: LABEL MOVES AN OFFSET WHEN SIZE / TEXT HAVE BEEN MODIFIED
+        //console.log(old_offset)
+
+        // calculate offset depending on old annotation size and new annotacion size (doesn't working at all, check when instead of increasing
+        // text / size of the label, I'm decreasing)
+        ann.offsetY = old_offset.offsetY === 0 ? (ann._clientRect.width - old_width) / 2 : old_offset.offsetY
+        ann.offsetX = old_offset.offsetX === 0 ? (old_height - ann._clientRect.height) / 2 : old_offset.offsetX
+
+        //console.log(ann)
 
     }
 
