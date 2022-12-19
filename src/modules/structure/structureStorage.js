@@ -481,6 +481,11 @@ export default function structureStorage() {
         representations.value.filter(item => item.id === parent)[0].list = list
     }
 
+    const removeMeasurementFromClip = (parent, child) => {
+        var others = representations.value.filter(item => item.id === parent)[0].others.filter(item => item.id !== child)
+        representations.value.filter(item => item.id === parent)[0].others = others
+    }
+
     const addFirstRepresentation = (name) => {
         representations.value.push({
             id: name,
@@ -643,8 +648,6 @@ export default function structureStorage() {
 
         // create a non-mutable copy of the old_clip representations
         var clp = JSON.parse(JSON.stringify(representations.value.filter(item => item.id === old_clip)[0]));
-
-        //console.log(representations)
 
         // modifiy with new_clip data
         clp.id = new_clip
@@ -892,6 +895,7 @@ export default function structureStorage() {
         setKeyframeValue,
         recalculateMaxMinKF,
         removeRepresentationFromList,
+        removeMeasurementFromClip,
         addFirstRepresentation,
         addNewDistance,
         addNewRepresentation,

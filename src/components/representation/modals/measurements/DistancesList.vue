@@ -43,6 +43,7 @@ import { computed, watch } from 'vue'
 import useMeasurements from '@/modules/structure/useMeasurements'
 import useStage from '@/modules/ngl/useStage'
 import useRepresentations from '@/modules/representations/useRepresentations'
+import structureStorage from '@/modules/structure/structureStorage'
 
 export default {
     setup() {
@@ -50,6 +51,7 @@ export default {
         const { getStage } = useStage()
         const { getMeasurements, updateMeasurements } = useMeasurements()
         const { currentRepresentationName } = useRepresentations()
+        const { removeMeasurementFromClip } = structureStorage()
         
         const stage = getStage()
         const currReprName = computed(() => currentRepresentationName.value)
@@ -111,6 +113,7 @@ export default {
                 item.parent.removeRepresentation(item)
             }
             currentIndex = null
+            removeMeasurementFromClip(currReprName.value, `${currReprName.value}.dist.${id}`)
             updateMeasurements('distances', distances)
         }
 
