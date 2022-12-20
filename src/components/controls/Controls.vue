@@ -43,9 +43,9 @@ export default {
     const { getStage } = useStage()
     const { currentRepresentationName, setVisibilityGroup } = useRepresentations()
     const { getKeyframe, setLoading } = structureSettings()
-    const { /*representations,*/ addNewRepresentation, getClipRepresentations } = structureStorage()
+    const { /*representations,*/ addNewRepresentation, getClipRepresentations, checkAssociatedTransitions } = structureStorage()
     const { currentComponentName } = useComponents()
-    const { drawNewRepresentation } = drawRepresentation()
+    const { drawNewRepresentation, drawTransitionRepresentations } = drawRepresentation()
     
     // trick to give time to show the progress spinner
     setTimeout(() => setLoading(false), 1000)
@@ -96,6 +96,11 @@ export default {
           color: o.props.colorScheme.id,
       }
       drawNewRepresentation(comp, globals.representations.initRepresentation.style, o.name, props)
+      // check if associated transition
+      const trans = checkAssociatedTransitions(currentRepresentationName.value, o.props)
+      //console.log(trans)
+      if(trans.in || trans.out)
+        drawTransitionRepresentations(trans, comp, globals.representations.initRepresentation.style, props)
     }
 
     const updateShow = (val) => {

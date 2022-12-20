@@ -8,6 +8,12 @@ module.exports = {
           draggable: false,
           id: 'Representations',
           height: 35,
+          // *********************
+          /*style: {
+            fillColor: '#6B9080',
+            marginTop: 4,
+          },*/
+          // *********************
           keyframes: [],
         },
         {

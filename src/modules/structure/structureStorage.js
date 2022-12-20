@@ -28,6 +28,8 @@ let representations = reactive({
         {
             id: globals.representations.first_name,
             type: 'clip',
+            trans_in: null,
+            trans_out: null,
             list: [
                 { 
                     id: `${globals.representations.first_name}.1`,
@@ -336,6 +338,20 @@ export default function structureStorage() {
         const repr_id = kf.match(globals.timeline.kf_regex)[1]
         storedRepresentations.filter(item => item.id === repr_id)[0]
             .keyframes.filter(item => item.id === kf)[0].orientation = orientation
+
+        // check kf type
+        var type = kf.match(globals.timeline.kf_type_regex)[1]
+        // check if this KF is linked to a transition
+        var trans
+        trans = (type == 1) ? representations.value.filter(item => item.id === repr_id)[0].trans_in : representations.value.filter(item => item.id === repr_id)[0].trans_out
+        // if repr_id has an associated transition, modify orientation of the previous or next keyframe of this transition
+        if(trans) {
+            var trans_frame = (type == 1) ? 2 : 1
+            //console.log(`modify frame ${trans_frame} from ${trans}`)
+            storedRepresentations.filter(item => item.id === trans)[0]
+                .keyframes.filter(item => item.id === `kf_${trans}_${trans_frame}`)[0].orientation = orientation
+        }
+        
     }
 
     const setKeyframeValue = (kf, time) => {
@@ -490,6 +506,8 @@ export default function structureStorage() {
         representations.value.push({
             id: name,
             type: 'clip',
+            trans_in: null,
+            trans_out: null,
             list: [
                 { 
                     id: `${name}.1`,
@@ -562,7 +580,68 @@ export default function structureStorage() {
 
         //console.log(representations)
 
+        // TODO: CHECK IF CLIP HAS AN ASSOCIATED TRANSITION AND MODIFY KEYFRAMES TO THIS TRANSITION
+        
+
+        // TODO THE SAME IN CLONE REPRESENTATION
+
+        // TODO THE SAME IN REMOVE REPRESENTATION
+
+        // TODO THE SAME WHEN CHANGING SOMETHING IN DynamicRepresentation
+
         return { name, props }
+    }
+
+    // check if given representation has associated transition(s),
+    // then, update representations structure
+    const checkAssociatedTransitions = (repr, props) => {
+        var c = representations.value.filter(item => item.id === repr)[0].count
+        c ++
+        const trans_in = representations.value.filter(item => item.id === repr)[0].trans_in
+        const trans_out = representations.value.filter(item => item.id === repr)[0].trans_out
+        var t_in = null
+        if(trans_in) {
+            var name_in = `${trans_in}.${representations.value.filter(item => item.id === trans_in)[0].list.length + 1}`
+            representations.value.filter(item => item.id === trans_in)[0].list
+            .push({ 
+                id: name_in,
+                name: name_in,
+                show: true,
+                visible: true,
+                properties: props,
+                initial: false
+            })
+            updateRepresentationProp(trans_in, 'count', c)
+            t_in = {
+                transition: trans_in,
+                representation: name_in
+            }
+        }
+        var t_out = null
+        if(trans_out) {
+            var name_out = `${trans_out}.${representations.value.filter(item => item.id === trans_out)[0].list.length + 1}`
+            representations.value.filter(item => item.id === trans_out)[0].list
+            .push({ 
+                id: name_out,
+                name: name_out,
+                show: true,
+                visible: true,
+                properties: props,
+                initial: true
+            })
+            updateRepresentationProp(trans_out, 'count', c)
+            t_out = {
+                transition: trans_out,
+                representation: name_out
+            }
+        }
+
+        console.log(representations.value)
+
+        return { 
+            in: t_in, 
+            out: t_out
+        }
     }
 
     // update main representation property 
@@ -638,7 +717,11 @@ export default function structureStorage() {
         // add new transition to representations object
         representations.value.push(trans)
 
-        //console.log(representations)
+        // update prev and next clip
+        representations.value.filter(item => item.id === kfPair.kfs[0].group)[0].trans_out = new_trans_name
+        representations.value.filter(item => item.id === kfPair.kfs[1].group)[0].trans_in = new_trans_name
+
+        console.log(representations)
 
         return trans
         
@@ -747,10 +830,17 @@ export default function structureStorage() {
 
         const trans_id = trans.match(globals.timeline.t_regex)[1]
         
+        const trans_params = representations.value.filter(item => item.id === trans)[0]
+        //console.log(trans_params.init, trans_params.end)
+        representations.value.filter(item => item.id === trans_params.init)[0].trans_out = null
+        representations.value.filter(item => item.id === trans_params.end)[0].trans_in = null
+
         // representations list from the trans to remove (NOT NECESSARY???)
         //var reprs_list = representations.value.filter(item => item.id === trans)[0].list
         // remove trans from "representations"
         representations.value = representations.value.filter(item => item.id !== trans)
+
+        console.log(representations.value)
 
         // remove trans from transitionNames
         const { [trans_id]: foo, ...rest } = transitionNames
@@ -899,6 +989,7 @@ export default function structureStorage() {
         addFirstRepresentation,
         addNewDistance,
         addNewRepresentation,
+        checkAssociatedTransitions,
         updateRepresentationProp,
         updateRepresentationList,
         insertTransitionToRepresentations,

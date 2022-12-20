@@ -25,6 +25,7 @@ export default function transitionControls() {
                 // for now, the measurements are visible until / from the middle of the transition
                 if(type == sector) item.setVisibility(true)
                 else item.setVisibility(false)
+                //item.setParameters( { labelBackgroundOpacity: repr_opacity * opacity[type], labelColor: `rgba(255,255,255,${repr_opacity * opacity[type]})` } )
             }
 
             // DISTANCES / ANGLES

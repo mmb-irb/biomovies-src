@@ -146,7 +146,7 @@ export default function useTimeline() {
         } else if (obj.selected.length === 1) {
             // leaving this empty disables the option of selecting more than one keyframe via ctrl + click
 
-            console.log(obj.selected)
+            //console.log(obj.selected)
 
             // **********
             groupSelected = false

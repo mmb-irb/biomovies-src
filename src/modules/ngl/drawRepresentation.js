@@ -140,8 +140,22 @@ export default function drawRepresentation() {
             break
       }
 
+      console.log(component)
+
+    }
+
+    const drawTransitionRepresentations = (trans, component, mol_repr, props) => {
+
+      console.log(trans.in, trans.out)
+
+      if(trans.in !== null)
+        drawNewRepresentation(component, mol_repr, trans.in.representation, props)
+
+      if(trans.out !== null)
+        drawNewRepresentation(component, mol_repr, trans.out.representation, props)
+
     }
   
-    return { drawNewRepresentation }
+    return { drawNewRepresentation, drawTransitionRepresentations }
   
   }
