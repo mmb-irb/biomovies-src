@@ -130,9 +130,6 @@ export default function useTimeline() {
 
         if(timer.value >= getLastKeyframe()) {
             playerStatus.playing = false
-            
-            // TODO: IF PLAYING FROM RECORD WINDOW, SEND STOP TO BACKGROUND!!! (THROUGH SETTINGS VARIABLE???)
-
         }
     }
 

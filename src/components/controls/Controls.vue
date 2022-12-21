@@ -43,7 +43,7 @@ export default {
     const { getStage } = useStage()
     const { currentRepresentationName, setVisibilityGroup } = useRepresentations()
     const { getKeyframe, setLoading } = structureSettings()
-    const { /*representations,*/ addNewRepresentation, getClipRepresentations, checkAssociatedTransitions } = structureStorage()
+    const { /*representations,*/ addNewRepresentation, getClipRepresentations, checkTransAndInsertToRepr } = structureStorage()
     const { currentComponentName } = useComponents()
     const { drawNewRepresentation, drawTransitionRepresentations } = drawRepresentation()
     
@@ -97,7 +97,7 @@ export default {
       }
       drawNewRepresentation(comp, globals.representations.initRepresentation.style, o.name, props)
       // check if associated transition
-      const trans = checkAssociatedTransitions(currentRepresentationName.value, o.props)
+      const trans = checkTransAndInsertToRepr(currentRepresentationName.value, o.props)
       //console.log(trans)
       if(trans.in || trans.out)
         drawTransitionRepresentations(trans, comp, globals.representations.initRepresentation.style, props)

@@ -594,11 +594,11 @@ export default function structureStorage() {
 
     // check if given representation has associated transition(s),
     // then, update representations structure
-    const checkAssociatedTransitions = (repr, props) => {
-        var c = representations.value.filter(item => item.id === repr)[0].count
+    const checkTransAndInsertToRepr = (clip, props) => {
+        var c = representations.value.filter(item => item.id === clip)[0].count
         c ++
-        const trans_in = representations.value.filter(item => item.id === repr)[0].trans_in
-        const trans_out = representations.value.filter(item => item.id === repr)[0].trans_out
+        const trans_in = representations.value.filter(item => item.id === clip)[0].trans_in
+        const trans_out = representations.value.filter(item => item.id === clip)[0].trans_out
         var t_in = null
         if(trans_in) {
             var name_in = `${trans_in}.${representations.value.filter(item => item.id === trans_in)[0].list.length + 1}`
@@ -636,12 +636,45 @@ export default function structureStorage() {
             }
         }
 
+        // TODO: LABELS
+
+        //console.log(representations.value)
+
+        return { 
+            in: t_in, 
+            out: t_out
+        }
+    }
+
+    const checkTransAndDelFromRepr = (clip, repr) => {
+
+        var c = representations.value.filter(item => item.id === clip)[0].count
+        c ++
+        const trans_in = representations.value.filter(item => item.id === clip)[0].trans_in
+        const trans_out = representations.value.filter(item => item.id === clip)[0].trans_out
+
+        var t_in = null
+        if(trans_in) {
+            t_in = representations.value.filter(item => item.id === trans_in)[0].list.filter(item => item.copy_of === repr)[0].id
+            var list_in = representations.value.filter(item => item.id === trans_in)[0].list.filter(item => item.copy_of !== repr)
+            representations.value.filter(item => item.id === trans_in)[0].list = list_in
+        }
+        var t_out = null
+        if(trans_out) {
+            t_out = representations.value.filter(item => item.id === trans_out)[0].list.filter(item => item.copy_of === repr)[0].id
+            var list_out = representations.value.filter(item => item.id === trans_out)[0].list.filter(item => item.copy_of !== repr)
+            representations.value.filter(item => item.id === trans_out)[0].list = list_out
+        }
+
+        // TODO: LABELS
+
         console.log(representations.value)
 
         return { 
             in: t_in, 
             out: t_out
         }
+
     }
 
     // update main representation property 
@@ -679,6 +712,7 @@ export default function structureStorage() {
         let c = 1
         new_list.forEach(item => {
             item.initial = item.id.includes(kfPair.kfs[0].group)
+            item.copy_of = item.id
             item.id = `${new_trans_name}.${c}`
             item.name = `${new_trans_name}.${c}`
             c ++
@@ -687,6 +721,7 @@ export default function structureStorage() {
             item.initial = item.id.includes(kfPair.kfs[0].group)
             var id = item.id.match(globals.timeline.m_regex)[3]
             const uuid = Math.random().toString(36).slice(-6)
+            item.copy_of = item.id
 
             var suffix = (item.id.indexOf('dist') !== -1) ? 'dist' : 'angle'
             item.id = `${new_trans_name}.${suffix}.${uuid}`
@@ -787,6 +822,8 @@ export default function structureStorage() {
             })
         updateRepresentationProp(clip, 'count', c)
 
+        //console.log(representations.value)
+
         return { name, props }
     }
 
@@ -796,7 +833,7 @@ export default function structureStorage() {
         representations.value.filter(item => item.id === parent)[0].list
             .filter(item => item.id === child)[0].properties[prop] = value
 
-        //console.log(representations)
+        console.log(representations)
     }
 
     const removeClipStorage = (clip) => {
@@ -989,7 +1026,8 @@ export default function structureStorage() {
         addFirstRepresentation,
         addNewDistance,
         addNewRepresentation,
-        checkAssociatedTransitions,
+        checkTransAndInsertToRepr,
+        checkTransAndDelFromRepr,
         updateRepresentationProp,
         updateRepresentationList,
         insertTransitionToRepresentations,

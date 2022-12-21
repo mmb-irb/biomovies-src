@@ -99,7 +99,8 @@ export default {
             cloneRepresentationFromList,
             updateRepresentationListProp,
             getClipRepresentations,
-            checkAssociatedTransitions
+            checkTransAndInsertToRepr,
+            checkTransAndDelFromRepr
         } = structureStorage()
 
         const { 
@@ -163,7 +164,7 @@ export default {
             cloneRepresentation(stage, o.name, o.props.style.id, newProps)
             
             // check if associated transition
-            const trans = checkAssociatedTransitions(currReprName.value, newProps)
+            const trans = checkTransAndInsertToRepr(currReprName.value, o.props)
             if(trans.in || trans.out) {
                 var comp = stage.getComponentsByName(currCompName.value).list[0]
                 drawTransitionRepresentations(trans, comp, globals.representations.initRepresentation.style, newProps)
@@ -178,7 +179,10 @@ export default {
             deleteRepresentation(stage, settings.value.id)
 
             // check if associated transition (DIFFERENT FUNCTION!!!)
-            
+            const trans = checkTransAndDelFromRepr(currReprName.value, settings.value.id)
+            // remove from NGL component
+            if(trans.in) deleteRepresentation(stage, trans.in)
+            if(trans.out) deleteRepresentation(stage, trans.out)
         }
 
         /* NAME */ 

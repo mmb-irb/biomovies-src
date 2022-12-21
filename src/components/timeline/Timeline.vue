@@ -5,12 +5,16 @@
       <div id="timer">{{ toolbarTimer }}</div>
 
       <ButtonNew />
-      <Button icon="fa-solid fa-trash-can" :disabled="!remClip.status || !remEnabled" class="p-button-rounded p-button-text toolbar-button" @click="deleteClip" />
+      <Button icon="fa-solid fa-trash-can" :disabled="!remClip.status || !remEnabled" class="p-button-rounded p-button-text toolbar-button" id="btn-remove" v-on:dblclick="deleteClip" />
 
       <i class="toolbar-separator"></i>
 
       <Button icon="fa-solid fa-rotate-right" class="p-button-rounded p-button-text toolbar-button" @click="resetTimeline" />
       <Button :icon="panning ? 'fa-solid fa-hand-back-fist' : 'fa-solid fa-hand'" class="p-button-rounded p-button-text toolbar-button" @click="panTimeline" />
+      <Button icon="fa-solid fa-mars-stroke-right" class="p-button-rounded p-button-text toolbar-button" @click="kfsReorientation(1)" />
+      <Button icon="fa-solid fa-mars-stroke-right fa-flip-horizontal" class="p-button-rounded p-button-text toolbar-button" @click="kfsReorientation(2)" />
+      <!--<Button icon="fa-brands fa-ethereum fa-rotate-270" class="p-button-rounded p-button-text toolbar-button" />
+      <Button icon="fa-brands fa-ethereum fa-rotate-90" class="p-button-rounded p-button-text toolbar-button" />-->
 
       <i class="toolbar-separator"></i>
 
@@ -360,6 +364,15 @@ export default {
       // NOW I MUST RECALCULATE THE DIFFERENCE BETWEEN REPRESENTATIONS WITH THE NEW STEP!!!!!!
     }
 
+    const kfsReorientation = (type) => {
+      // TODO
+      // check if two frames and they are from the same clip (settings.kfPair)
+      // if not, show toasts
+      // if yes, modifiy orientation of the other frame, taking into account that some transition KF must be modified as well
+      if(type === 1) console.log('reorient from first kf of clip')
+      else console.log('reorient from last kf of clip')
+    }
+
     let interval_auto
     ipcRenderer.on("start-play-timeline", async (event) => {
       // go to begginning of timeline
@@ -395,6 +408,7 @@ export default {
       playTimeline, playing, toolbarTimer,
       stepTimeline,
       fastTimeline,
+      kfsReorientation,
       changeFrameRate, frameRate, frameOptions
     }
 
@@ -444,6 +458,7 @@ export default {
 
   .toolbar-button { color:#fff!important; }
   .toolbar-button:hover { color:#6b9080!important; background: transparent; }
+  #btn-remove.toolbar-button:hover { color:#b90404!important; }
 
   .toolbar-separator { background:#aaa!important; width:1px; height: 60%; margin:.5rem; }
 
