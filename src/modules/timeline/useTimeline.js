@@ -13,11 +13,16 @@ import structureSettings from '@/modules/structure/structureSettings'
     name: null
 })*/
 
+const playerStatus = reactive({
+    playing: false
+})
+
 export default function useTimeline() {
 
     const { 
         mappedKeyframes, 
         mappedFrames, 
+        getLastKeyframe,
         getKeyframeOrientation, 
         getFrameOrientation, 
         getFrameOpacity,
@@ -122,6 +127,13 @@ export default function useTimeline() {
         timer.value = event.val
         // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
         setFrameActions(moment.value, stage, timer.value, currRepr.value)
+
+        if(timer.value >= getLastKeyframe()) {
+            playerStatus.playing = false
+            
+            // TODO: IF PLAYING FROM RECORD WINDOW, SEND STOP TO BACKGROUND!!! (THROUGH SETTINGS VARIABLE???)
+
+        }
     }
 
     // variable to control if obj.preventDefault() when selecting group
@@ -303,6 +315,7 @@ export default function useTimeline() {
 
     return { 
         //removeRepresentation,
+        playerStatus,
         checkTimer,
         setFrameActions,
         onTimeChanged,

@@ -81,12 +81,16 @@
 <script>
 import { computed, watch } from 'vue'
 import globals from '@/globals'
+import useComponents from '@/modules/ngl/useComponents'
 import structureStorage from '@/modules/structure/structureStorage'
 import useRepresentations from '@/modules/representations/useRepresentations'
+import drawRepresentation from '@/modules/ngl/drawRepresentation'
 import useStage from '@/modules/ngl/useStage'
 export default {
     props: ["item", "parentName"],
     setup(props) {
+
+        const { currentComponentName/*, currentComponent*/ } = useComponents()
 
         const { 
             /*representations, */
@@ -94,10 +98,12 @@ export default {
             updateRepresentationList, 
             cloneRepresentationFromList,
             updateRepresentationListProp,
-            getClipRepresentations
+            getClipRepresentations,
+            checkAssociatedTransitions
         } = structureStorage()
 
         const { 
+            currentRepresentationName,
             setSelectionRepresentation,
             setOpacityRepresentation,
             setRadiusRepresentation,
@@ -110,13 +116,16 @@ export default {
 
         const { getStage } = useStage()
 
+        const { drawTransitionRepresentations } = drawRepresentation()
+
         const stage = getStage()
 
         // settings of this representation 
         let settings = computed(() => props.item)
         //let canRemove = computed(() => representations.filter(item => item.id === props.parentName)[0].list.length > 1)
         const canRemove = computed(() => getClipRepresentations(props.parentName).length > 1)
-        
+        const currReprName = computed(() => currentRepresentationName.value)
+        const currCompName = computed(() => currentComponentName.value)
 
         /* REPRESENTATION MENU */
 
@@ -151,13 +160,25 @@ export default {
                 visible: true,
                 color: (o.props.colorScheme.id === 'uniform') ? o.props.color : o.props.colorScheme.id,
             }
-            cloneRepresentation(stage, o.name, o.props.style.id, newProps)            
+            cloneRepresentation(stage, o.name, o.props.style.id, newProps)
+            
+            // check if associated transition
+            const trans = checkAssociatedTransitions(currReprName.value, newProps)
+            if(trans.in || trans.out) {
+                var comp = stage.getComponentsByName(currCompName.value).list[0]
+                drawTransitionRepresentations(trans, comp, globals.representations.initRepresentation.style, newProps)
+            }
+
+            //console.log(style, repname, props)
         }
 
         const removeRepresentation = () => {
             console.log(`removing ${settings.value.id}`)
             removeRepresentationFromList(props.parentName, settings.value.id)
             deleteRepresentation(stage, settings.value.id)
+
+            // check if associated transition (DIFFERENT FUNCTION!!!)
+            
         }
 
         /* NAME */ 

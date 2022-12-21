@@ -140,7 +140,7 @@ export default function drawRepresentation() {
             break
       }
 
-      console.log(component)
+      //console.log(component)
 
     }
 

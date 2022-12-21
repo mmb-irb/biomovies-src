@@ -6,7 +6,7 @@ const isDevelopment = process.env.NODE_ENV !== 'production'
 //const path = require('path')
 //const settings = require('../main-process/settings')
 const menu = require('../main-process/menu')
-//const shared = require('../main-process/shared-vars')
+const shared = require('../main-process/shared-vars')
 const { getVideoSources } = require('../main-process/render')
 const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, openFileContent, openTrajectoryContent, saveFile, saveImage, saveVideo } = require('../main-process/fs-module')
 const { openMainWindow, /*openControlsWindow, openTimelineWindow*/ resizeWindow } = require('../main-process/modals-module')
@@ -164,13 +164,16 @@ app.on('ready', async () => {
       const id = await getVideoSources()
 
       //const win = BrowserWindow.getFocusedWindow()
+      // start recording on viewport
       win.webContents.send('start-record-low', id, compress);
+      // start playing on Timeline.vue
+      win.webContents.send('start-play-timeline');
 
       console.log(id)
 
   })
 
-  // start recording low-res video
+  // stop recording low-res video
   ipcMain.on('stop-record-low', async(event) => {
       
       //const win = BrowserWindow.getFocusedWindow()
@@ -179,6 +182,18 @@ app.on('ready', async () => {
       //console.log(id)
 
   })
+
+  // stop recording low-res video from timeline (after playing the whole video)
+  ipcMain.on('stop-record-low-timeline', async(event) => {
+      
+    console.log("stop recording video autom bakcground!!");
+
+    // sending stop to record window
+    shared.lowreswin.webContents.send('stop-record-low-timeline');
+
+    //console.log(id)
+
+})
 
   // check platform and send to front end
   ipcMain.handle('platform', (event) => {

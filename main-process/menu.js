@@ -163,11 +163,11 @@ const template = [
             {
                 label: 'Create Fast Video',
                 accelerator: 'CommandOrControl+Shift+V',
-                click() {
+                click: async ()  => {
                     if(shared.projectStarted) {
                         // ONLY IF PROJECT STARTED
                         const win = BrowserWindow.getFocusedWindow()
-                        openLowResVideo(win)
+                        shared.lowreswin = await openLowResVideo(win)
                     } else {
                         console.log("warning, no project started")
                         dialog.showMessageBox({

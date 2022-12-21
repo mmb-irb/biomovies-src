@@ -57,10 +57,12 @@ export default {
   components: { ButtonNew },
   setup() {
 
+    const { ipcRenderer } = window.require("electron");
+
     const { convertMsToMinutesSecondsMs } = commonUtils()
     const { storedRepresentations, getRowKeyframes, getLastKeyframe, mapFrames/*getKeyframeOrientation, getFrameOrientation, setKeyframeValue*/, getStoredRepresentationsList } = structureStorage()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty } = structureSettings()
-    const { /*removeRepresentation,*/ checkTimer, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds } = useTimeline()
+    const { /*removeRepresentation,*/ playerStatus, checkTimer, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds } = useTimeline()
     //const { enableControls, disableControls } = mouseControls()
     //const { setStageOrientation } = animationControls()
     const { getStage } = useStage()
@@ -81,6 +83,8 @@ export default {
     const settingsRepr = globals.representations
 
     const frameOptions = globals.frameOptions
+
+    let player_auto = ref(false)
 
     let timer = ref(0)
     let playing = ref(false)
@@ -228,6 +232,7 @@ export default {
       if(playing.value) {
         playing.value = false
         clearInterval(interval)
+        playerStatus.playing = false
       }
       panning.value = false
       timeline.setScrollLeft(0)
@@ -253,6 +258,7 @@ export default {
       if (timeline) {
         if(!playing.value) {
           playing.value = true
+          playerStatus.playing = true
           interval = setInterval(function () {
               // *******************
               //timer.value += settingsTml.step
@@ -261,6 +267,17 @@ export default {
               timeline.setTime(timer.value)
               // check if cursor reaches timeline bounds
               moveTimelineIntoTheBounds(timeline)
+
+              // if last frame, stop
+              if(!playerStatus.playing) {
+                playing.value = false
+                clearInterval(interval)
+
+                if(player_auto.value) {
+                  console.log(`I'm recording!!!!`)
+                }
+
+              }
 
               //toolbarTimer.value = convertMsToMinutesSecondsMs(timer)
 
@@ -278,6 +295,7 @@ export default {
         } else {
           playing.value = false
           clearInterval(interval)
+          playerStatus.playing = false
         }
       }
     }
@@ -288,6 +306,7 @@ export default {
         if(playing.value) {
           playing.value = false
           clearInterval(interval)
+          playerStatus.playing = false
         }
         // *******************
         //timer.value += settingsTml.step*dir
@@ -306,6 +325,7 @@ export default {
       if(playing.value) {
         playing.value = false
         clearInterval(interval)
+        playerStatus.playing = false
       }
       if(dir  === -1) {
         // back to initial position and reset timer to 0
@@ -339,6 +359,34 @@ export default {
       timeline.setTime(0)
       // NOW I MUST RECALCULATE THE DIFFERENCE BETWEEN REPRESENTATIONS WITH THE NEW STEP!!!!!!
     }
+
+    let interval_auto
+    ipcRenderer.on("start-play-timeline", async (event) => {
+      // go to begginning of timeline
+      timeline.setTime(0)
+      player_auto.value = true
+      playing.value = true
+      playerStatus.playing = true
+      // start interval
+      interval_auto = setInterval(function () {
+          timer.value += snapStep.value
+          timeline.setTime(timer.value)
+          // check if cursor reaches timeline bounds
+          moveTimelineIntoTheBounds(timeline)
+
+          // if last frame, stop
+          if(!playerStatus.playing) {
+
+            console.log("stop recording video autom timeline!!");
+            ipcRenderer.send("stop-record-low-timeline");
+
+            playing.value = false
+            clearInterval(interval_auto)
+            
+          }
+
+      }, snapStep.value)
+    })
 
     return {
       deleteClip, remClip, remEnabled,

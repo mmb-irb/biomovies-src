@@ -74,6 +74,17 @@ export default {
       }
     };
 
+    // stop record when auto player gets last frame of the timeline
+    ipcRenderer.on("stop-record-low-timeline", async (event) => {
+
+      console.log("stop recording video autom!!");
+
+      clearInterval(timerInterval);
+
+      ipcRenderer.send("stop-record-low");
+
+    })
+
     return { recording, compress, handleClick };
   },
 };

@@ -41,12 +41,22 @@ export default function useRepresentations() {
     //const currComp = computed(() => currentComponent.value)
     //const timelineStep = computed(() => settings.timelineStep)
     const currClip = computed(() => settings.currentClip)
+    const kfPair = computed(() => settings.kfPair)
 
     const setCurrentRepresentation = (value, name) => {
         currentRepresentation.value = value
         //currentRepresentationName.value = currentRepresentation.value.name
         currentRepresentationName.value = name
         console.log('setting current representation to ', name)
+    }
+
+    const checkIfKfsSameClip = () => {
+        if(kfPair.value) {
+            var g1 = kfPair.value.kfs[0].id.match(globals.timeline.kf_regex)[1]
+            return kfPair.value.kfs[1].id.includes(g1)
+        }
+
+        return true
     }
 
     const createNewClip = () => {
@@ -56,6 +66,18 @@ export default function useRepresentations() {
                 severity:'warn', 
                 summary: 'No clip selected', 
                 detail: `Before creating a new clip, an existing one must be selected. The new clip will be added <strong>after this selected clip</strong>. If there
+                is not enough space, the new clip will be added at <strong>the end of the timeline</strong>.`,
+                group: 'bc',
+                life: 15000
+            });
+            return false;
+        }
+
+        if(!checkIfKfsSameClip()) {
+            toast.add({ 
+                severity:'warn', 
+                summary: 'Keyframes must belong to the same clip', 
+                detail: `Before creating a new clip, an existing one must be selected, and the two keyframes must belong to this same clip. The new clip will be added <strong>after this selected clip</strong>. If there
                 is not enough space, the new clip will be added at <strong>the end of the timeline</strong>.`,
                 group: 'bc',
                 life: 15000
@@ -148,6 +170,18 @@ export default function useRepresentations() {
                 severity:'warn', 
                 summary: 'No clip selected', 
                 detail: `Please select the clip to clone. The new clip will be added <strong>after this selected clip</strong>. If there
+                is not enough space, the new clip will be added at <strong>the end of the timeline</strong>.`,
+                group: 'bc',
+                life: 15000
+            });
+            return false;
+        }
+
+        if(!checkIfKfsSameClip()) {
+            toast.add({ 
+                severity:'warn', 
+                summary: 'Keyframes must belong to the same clip', 
+                detail: `Before creating a new clip, an existing one must be selected, and the two keyframes must belong to this same clip. The new clip will be added <strong>after this selected clip</strong>. If there
                 is not enough space, the new clip will be added at <strong>the end of the timeline</strong>.`,
                 group: 'bc',
                 life: 15000
@@ -370,8 +404,6 @@ export default function useRepresentations() {
         var comp = stage.getComponentsByName(currCompName.value).list[0]
         // create new representation
         drawNewRepresentation(comp, style, repname, props)
-
-        //console.log(style, repname, props)
 
     }
 

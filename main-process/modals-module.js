@@ -196,6 +196,8 @@ module.exports.openLowResVideo = async (parent) => {
         parent.setFullScreen(false)
         parent.webContents.send('full-screen', false);
     });
+
+    return lowreswin
 }
 
 /*module.exports.openAbout = (parent) => {
