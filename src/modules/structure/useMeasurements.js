@@ -104,6 +104,12 @@ export default function useMeasurements() {
         }
     }
 
+    const updatePropsMeasurement = (stage, repr, props) => {
+        for(const item of stage.getRepresentationsByName(repr).list) {
+            item.setParameters( props )
+        }
+    }
+
     return {
         setMeasurements,
         getMeasurements,
@@ -112,7 +118,8 @@ export default function useMeasurements() {
         updateMeasurements,
         createDistance,
         createAngle,
-        deleteMeasurement
+        deleteMeasurement,
+        updatePropsMeasurement
     }
 
 }

@@ -50,9 +50,9 @@ export default {
     setup() {
 
         const { getStage } = useStage()
-        const { getMeasurements, updateMeasurements, deleteMeasurement } = useMeasurements()
+        const { getMeasurements, updateMeasurements, deleteMeasurement, updatePropsMeasurement } = useMeasurements()
         const { currentRepresentationName } = useRepresentations()
-        const { removeMeasurementFromClip, checkTransAndDelDist } = structureStorage()
+        const { removeMeasurementFromClip, checkTransAndDelDist, checkTransAndModifyDist } = structureStorage()
         
         const stage = getStage()
         const currReprName = computed(() => currentRepresentationName.value)
@@ -63,15 +63,49 @@ export default {
 
         const changeSize = (id, e) => {
             // update distances
-            distances.filter(item => item.id === id)[0].size = e.value
+
+            const dsts = getMeasurements('distances')
+            dsts.filter(item => item.id === id)[0].size = e.value
+            // get atom pair (NGL trick)
+            const ap = dsts.filter(item => item.id === id)[0].sele
+            // update size
+            updatePropsMeasurement(stage, `${currReprName.value}.dist.${id}`, { atomPair: [ [ap[0], ap[1]] ], labelSize: e.value } )
+            updateMeasurements('distances', dsts)
+
+            /*distances.filter(item => item.id === id)[0].size = e.value
             // get atom pair (NGL trick)
             const ap = distances.filter(item => item.id === id)[0].sele
             // update size
-            // TO PUT IN useMeasurements!!!!
-            for(const item of stage.getRepresentationsByName(`${currReprName.value}.dist.${id}`).list) {
-                item.setParameters( { atomPair: [ [ap[0], ap[1]] ], labelSize: e.value } )
+            updatePropsMeasurement(stage, `${currReprName.value}.dist.${id}`, { atomPair: [ [ap[0], ap[1]] ], labelSize: e.value } )
+            updateMeasurements('distances', distances)*/
+
+
+            // check if associated transition
+            const trans = checkTransAndModifyDist(currReprName.value, `${currReprName.value}.dist.${id}`, 'size', e.value)
+            console.log(trans)
+            if(trans.in) {
+                // A PARTIR D'AQUÍ NO VA, ES CARREGA LA CÒPIA DE LA TRANSICIÓ A DISTANCES????
+                /*var id_in = trans.in.match(globals.timeline.mt_regex)[3]
+                console.log(id_in)
+                let dsts_in = getMeasurements('distances', 'trans')
+                dsts_in.filter(item => item.id === id_in)[0].size = e.value
+                //updatePropsMeasurement(stage, trans.in, { atomPair: [ [ap[0], ap[1]] ], labelSize: e.value } )
+                updateMeasurements('distances', dsts_in)*/
+                // LA PART NGL APARENTMENT OKIS
+                updatePropsMeasurement(stage, trans.in, { atomPair: [ [ap[0], ap[1]] ], labelSize: e.value } )
             }
-            updateMeasurements('distances', distances)
+            if(trans.out) {
+                // A PARTIR D'AQUÍ NO VA, ES CARREGA LA CÒPIA DE LA TRANSICIÓ????
+                var id_out = trans.out.match(globals.timeline.mt_regex)[3]
+                console.log(id_out)
+                let dsts_out = getMeasurements('distances')
+                console.log(dsts_out)
+                dsts_out.filter(item => item.id === id_out)[0].size = e.value
+                //updatePropsMeasurement(stage, trans.in, { atomPair: [ [ap[0], ap[1]] ], labelSize: e.value } )
+                updateMeasurements('distances', dsts_out)
+
+                updatePropsMeasurement(stage, trans.out, { atomPair: [ [ap[0], ap[1]] ], labelSize: e.value } )
+            }
         }
 
         /* COLOR */
@@ -97,10 +131,7 @@ export default {
             // get atom pair (NGL trick)
             const ap = distances.filter(item => item.id === id)[0].sele
             // update size
-            // TO PUT IN useMeasurements!!!!
-            for(const item of stage.getRepresentationsByName(`${currReprName.value}.dist.${id}`).list) {
-                item.setParameters( { atomPair: [ [ap[0], ap[1]] ], labelBackgroundColor: nc, labelBorderColor: nc, color: nc } )
-            }
+            updatePropsMeasurement(stage, `${currReprName.value}.dist.${id}`, { atomPair: [ [ap[0], ap[1]] ], labelBackgroundColor: nc, labelBorderColor: nc, color: nc } )
             updateMeasurements('distances', distances)
         }
 

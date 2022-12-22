@@ -775,6 +775,35 @@ export default function structureStorage() {
 
     }
 
+    const checkTransAndModifyDist = (clip, repr, property, value) => {
+
+        const trans_in = representations.value.filter(item => item.id === clip)[0].trans_in
+        const trans_out = representations.value.filter(item => item.id === clip)[0].trans_out
+
+        var t_in = null
+        if(trans_in) {
+            representations.value.filter(item => item.id === trans_in)[0].others.filter(item => item.copy_of === repr)[0]
+                .properties[property] = value
+
+            t_in = representations.value.filter(item => item.id === trans_in)[0].others.filter(item => item.copy_of === repr)[0].id
+        }
+        var t_out = null
+        if(trans_out) {
+            representations.value.filter(item => item.id === trans_out)[0].others.filter(item => item.copy_of === repr)[0]
+                .properties[property] = value
+
+            t_out = representations.value.filter(item => item.id === trans_out)[0].others.filter(item => item.copy_of === repr)[0].id
+        }
+
+        console.log(representations.value)
+
+        return { 
+            in: t_in, 
+            out: t_out
+        }
+
+    }
+
     // update main representation property 
     const updateRepresentationProp = (parent, prop, value) => {
         representations.value.filter(item => item.id === parent)[0][prop] = value
@@ -1129,6 +1158,7 @@ export default function structureStorage() {
         checkTransAndDelDist,
         checkTransAndDelFromRepr,
         checkTransAndModifyRepr,
+        checkTransAndModifyDist,
         updateRepresentationProp,
         updateRepresentationList,
         insertTransitionToRepresentations,

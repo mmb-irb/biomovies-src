@@ -51,7 +51,7 @@ export default {
     setup() {
 
         const { getStage } = useStage()
-        const { getMeasurements, updateMeasurements, deleteMeasurement } = useMeasurements()
+        const { getMeasurements, updateMeasurements, deleteMeasurement, updatePropsMeasurement } = useMeasurements()
         const { currentRepresentationName } = useRepresentations()
         const { removeMeasurementFromClip, checkTransAndDelDist } = structureStorage()
         
@@ -67,11 +67,9 @@ export default {
             angles.filter(item => item.id === id)[0].size = e.value
             // get atom pair (NGL trick)
             const ap = angles.filter(item => item.id === id)[0].sele
+            console.log(ap)
             // update size
-            // TO PUT IN useMeasurements!!!!
-            for(const item of stage.getRepresentationsByName(`${currReprName.value}.angle.${id}`).list) {
-                item.setParameters( { atomPair: [ [ap[0], ap[1]] ], labelSize: e.value } )
-            }
+            updatePropsMeasurement(stage, `${currReprName.value}.angle.${id}`, { atomPair: [ [ap[0], ap[1], ap[2]] ], labelSize: e.value } )
             updateMeasurements('angles', angles)
         }
 
@@ -98,10 +96,7 @@ export default {
             // get atom pair (NGL trick)
             const ap = angles.filter(item => item.id === id)[0].sele
             // update size
-            // TO PUT IN useMeasurements!!!!
-            for(const item of stage.getRepresentationsByName(`${currReprName.value}.angle.${id}`).list) {
-                item.setParameters( { atomTriple: [ [ap[0], ap[1], ap[2]] ], labelBackgroundColor: nc, labelBorderColor: nc, color: nc } )
-            }
+            updatePropsMeasurement(stage, `${currReprName.value}.angle.${id}`, { atomTriple: [ [ap[0], ap[1], ap[2]] ], labelBackgroundColor: nc, labelBorderColor: nc, color: nc } )
             updateMeasurements('angles', angles)
         }
 
