@@ -35,11 +35,11 @@ export default {
                 }
             },
             {
-                label: 'Caption',
-                icon: 'fa-solid fa-closed-captioning',
+                label: 'Description',
+                icon: 'fa-solid fa-message',
                 command: () => {
                     // create useCaptions
-                    console.log("New caption")
+                    console.log("New description")
                 }
             }
         ]);
