@@ -687,8 +687,6 @@ export default function structureStorage() {
 
     const checkTransAndDelFromRepr = (clip, repr) => {
 
-        var c = representations.value.filter(item => item.id === clip)[0].count
-        c ++
         const trans_in = representations.value.filter(item => item.id === clip)[0].trans_in
         const trans_out = representations.value.filter(item => item.id === clip)[0].trans_out
 
@@ -697,15 +695,15 @@ export default function structureStorage() {
             t_in = representations.value.filter(item => item.id === trans_in)[0].list.filter(item => item.copy_of === repr)[0].id
             var list_in = representations.value.filter(item => item.id === trans_in)[0].list.filter(item => item.copy_of !== repr)
             representations.value.filter(item => item.id === trans_in)[0].list = list_in
+            representations.value.filter(item => item.id === trans_in)[0].c = list_in.length
         }
         var t_out = null
         if(trans_out) {
             t_out = representations.value.filter(item => item.id === trans_out)[0].list.filter(item => item.copy_of === repr)[0].id
             var list_out = representations.value.filter(item => item.id === trans_out)[0].list.filter(item => item.copy_of !== repr)
             representations.value.filter(item => item.id === trans_out)[0].list = list_out
+            representations.value.filter(item => item.id === trans_out)[0].c = list_out.length
         }
-
-        // TODO: DISTANCES
 
         // TODO: LABELS
 
@@ -717,6 +715,36 @@ export default function structureStorage() {
         }
 
     }
+
+    const checkTransAndDelDist = (clip, repr) => {
+
+        const trans_in = representations.value.filter(item => item.id === clip)[0].trans_in
+        const trans_out = representations.value.filter(item => item.id === clip)[0].trans_out
+
+        var t_in = null
+        if(trans_in) {
+            t_in = representations.value.filter(item => item.id === trans_in)[0].others.filter(item => item.copy_of === repr)[0].id
+            var others_in = representations.value.filter(item => item.id === trans_in)[0].others.filter(item => item.copy_of !== repr)
+            representations.value.filter(item => item.id === trans_in)[0].others = others_in
+        }
+        var t_out = null
+        if(trans_out) {
+            t_out = representations.value.filter(item => item.id === trans_out)[0].others.filter(item => item.copy_of === repr)[0].id
+            var others_out = representations.value.filter(item => item.id === trans_out)[0].others.filter(item => item.copy_of !== repr)
+            representations.value.filter(item => item.id === trans_out)[0].others = others_out
+        }
+
+        // TODO: LABELS
+
+        console.log(representations.value)
+
+        return { 
+            in: t_in, 
+            out: t_out
+        }
+
+    }
+
 
     const checkTransAndModifyRepr = (clip, repr, property, value) => {
 
@@ -799,7 +827,7 @@ export default function structureStorage() {
             item.properties.name = `${new_trans_name}.${suffix}.${uuid}`
 
             var type = (item.id.indexOf('dist') !== -1) ? 'distances' : 'angles'
-            cloneMeasurement(type, new_trans_name, id, uuid)
+            cloneMeasurement(type, new_trans_name, id, uuid, 'trans')
         })
 
         // get list and others from both clips, merge and update count
@@ -852,7 +880,7 @@ export default function structureStorage() {
             item.properties.name = item.properties.name.replace(old_clip, new_clip).replace(id, uuid)
 
             var type = (item.id.indexOf('dist') !== -1) ? 'distances' : 'angles'
-            cloneMeasurement(type, new_clip, id, uuid)
+            cloneMeasurement(type, new_clip, id, uuid, 'clip')
         })
 
         // add to representations object
@@ -1098,6 +1126,7 @@ export default function structureStorage() {
         addNewRepresentation,
         checkTransAndInsertToRepr,
         checkTransAndInsertDist,
+        checkTransAndDelDist,
         checkTransAndDelFromRepr,
         checkTransAndModifyRepr,
         updateRepresentationProp,

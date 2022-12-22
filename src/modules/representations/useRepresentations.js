@@ -44,10 +44,15 @@ export default function useRepresentations() {
     const kfPair = computed(() => settings.kfPair)
 
     const setCurrentRepresentation = (value, name) => {
-        currentRepresentation.value = value
-        //currentRepresentationName.value = currentRepresentation.value.name
-        currentRepresentationName.value = name
-        console.log('setting current representation to ', name)
+        if(name.includes('trans')) {
+            currentRepresentation.value = null
+            currentRepresentationName.value = null
+        } else {
+            currentRepresentation.value = value
+            //currentRepresentationName.value = currentRepresentation.value.name
+            currentRepresentationName.value = name
+            console.log('setting current representation to ', name)
+        }
     }
 
     const checkIfKfsSameClip = () => {
@@ -225,12 +230,12 @@ export default function useRepresentations() {
             if(o.id.indexOf('dist') !== -1) {
                 // console.log("It's a distance")
                 var nid = o.id.match(globals.timeline.m_regex)[3]
-                var ap = getMeasurements('distances').filter(item => item.id === nid)[0]
+                var ap = getMeasurements('distances', 'clip').filter(item => item.id === nid)[0]
                 const nd = createDistance(ap, currComp, new_clip_name)
             } else {
                 // console.log("It's an angle")
                 var nia = o.id.match(globals.timeline.m_regex)[3]
-                var at = getMeasurements('angles').filter(item => item.id === nia)[0]
+                var at = getMeasurements('angles', 'clip').filter(item => item.id === nia)[0]
                 const nd = createAngle(at, currComp, new_clip_name)
             }
         })

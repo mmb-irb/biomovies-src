@@ -52,8 +52,8 @@ export default {
         const { currentRepresentationName } = useRepresentations()
 
         const currReprName = computed(() => currentRepresentationName.value)
-        const distances = computed(() => getMeasurements('distances').filter(item => item.repr === currReprName.value))
-        const angles = computed(() => getMeasurements('angles').filter(item => item.repr === currReprName.value))
+        const distances = computed(() => getMeasurements('distances', 'clip').filter(item => item.repr === currReprName.value))
+        const angles = computed(() => getMeasurements('angles', 'clip').filter(item => item.repr === currReprName.value))
 
         /* MODAL */
 

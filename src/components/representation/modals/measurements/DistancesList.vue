@@ -40,6 +40,7 @@
 
 <script>
 import { computed, watch } from 'vue'
+import globals from '@/globals'
 import useMeasurements from '@/modules/structure/useMeasurements'
 import useStage from '@/modules/ngl/useStage'
 import useRepresentations from '@/modules/representations/useRepresentations'
@@ -49,14 +50,14 @@ export default {
     setup() {
 
         const { getStage } = useStage()
-        const { getMeasurements, updateMeasurements } = useMeasurements()
+        const { getMeasurements, updateMeasurements, deleteMeasurement } = useMeasurements()
         const { currentRepresentationName } = useRepresentations()
-        const { removeMeasurementFromClip } = structureStorage()
+        const { removeMeasurementFromClip, checkTransAndDelDist } = structureStorage()
         
         const stage = getStage()
         const currReprName = computed(() => currentRepresentationName.value)
-        let distances = getMeasurements('distances')
-        const distancesList = computed(() => getMeasurements('distances').filter(item => item.repr === currReprName.value))
+        let distances = getMeasurements('distances', 'clip')
+        const distancesList = computed(() => getMeasurements('distances', 'clip').filter(item => item.repr === currReprName.value))
 
         /* LABEL SIZE */
 
@@ -66,6 +67,7 @@ export default {
             // get atom pair (NGL trick)
             const ap = distances.filter(item => item.id === id)[0].sele
             // update size
+            // TO PUT IN useMeasurements!!!!
             for(const item of stage.getRepresentationsByName(`${currReprName.value}.dist.${id}`).list) {
                 item.setParameters( { atomPair: [ [ap[0], ap[1]] ], labelSize: e.value } )
             }
@@ -95,6 +97,7 @@ export default {
             // get atom pair (NGL trick)
             const ap = distances.filter(item => item.id === id)[0].sele
             // update size
+            // TO PUT IN useMeasurements!!!!
             for(const item of stage.getRepresentationsByName(`${currReprName.value}.dist.${id}`).list) {
                 item.setParameters( { atomPair: [ [ap[0], ap[1]] ], labelBackgroundColor: nc, labelBorderColor: nc, color: nc } )
             }
@@ -109,12 +112,25 @@ export default {
 
         const removeMeasurement = (id) => {
             distances = distances.filter(item => item.id !== id)
-            for(const item of stage.getRepresentationsByName(`${currReprName.value}.dist.${id}`).list) {
-                item.parent.removeRepresentation(item)
-            }
+            deleteMeasurement(stage, `${currReprName.value}.dist.${id}`)
             currentIndex = null
             removeMeasurementFromClip(currReprName.value, `${currReprName.value}.dist.${id}`)
             updateMeasurements('distances', distances)
+
+            // check if associated transition
+            const trans = checkTransAndDelDist(currReprName.value, `${currReprName.value}.dist.${id}`)
+            if(trans.in) {
+                var id_in = trans.in.match(globals.timeline.mt_regex)[3]
+                deleteMeasurement(stage, trans.in)
+                distances = distances.filter(item => item.id !== id_in)
+                updateMeasurements('distances', distances)
+            }
+            if(trans.out) {
+                var id_out = trans.out.match(globals.timeline.mt_regex)[3]
+                deleteMeasurement(stage, trans.out)
+                distances = distances.filter(item => item.id !== id_out)
+                updateMeasurements('distances', distances)
+            }
         }
 
         /* WATCHERS */

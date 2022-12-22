@@ -152,6 +152,7 @@ export default function mouseObserver() {
                     sele: [ atom1.sele, atom2.sele ],
                     dist: dist,
                     color: '#000000',
+                    type: 'clip',
                     size: 5
                 }
 
@@ -167,14 +168,28 @@ export default function mouseObserver() {
                 // check if associated transition
                 const trans = checkTransAndInsertDist(currReprName.value, nd.props, 'dist')
                 if(trans.in) {
-                    const ap_in = ap
-                    ap_in.id = trans.in.match(globals.timeline.mt_regex)[3]
+                    const ap_in = {
+                        id: trans.in.match(globals.timeline.mt_regex)[3],
+                        repr: trans.in.match(globals.timeline.mt_regex)[1],
+                        sele: ap.sele,
+                        dist: ap.dist,
+                        color: ap.color,
+                        type: 'trans',
+                        size: ap.size
+                    }
                     createDistance(ap_in, component, trans.in.match(globals.timeline.mt_regex)[1])
                     addMeasurement('distances', ap_in)
                 }
                 if(trans.out) {
-                    const ap_out = ap
-                    ap_out.id = trans.out.match(globals.timeline.mt_regex)[3]
+                    const ap_out = {
+                        id: trans.out.match(globals.timeline.mt_regex)[3],
+                        repr: trans.out.match(globals.timeline.mt_regex)[1],
+                        sele: ap.sele,
+                        dist: ap.dist,
+                        color: ap.color,
+                        type: 'trans',
+                        size: ap.size
+                    }
                     createDistance(ap_out, component, trans.out.match(globals.timeline.mt_regex)[1])
                     addMeasurement('distances', ap_out)
                 }
@@ -217,6 +232,7 @@ export default function mouseObserver() {
                     sele: [ atom1.sele, atom2.sele, atom3.sele ],
                     angle: angle,
                     color: '#5e826b',
+                    type: 'clip',
                     size: 5
                 }
 
@@ -232,14 +248,28 @@ export default function mouseObserver() {
                 // check if associated transition
                 const trans = checkTransAndInsertDist(currReprName.value, nd.props, 'angle')
                 if(trans.in) {
-                    const at_in = at
-                    at_in.id = trans.in.match(globals.timeline.mt_regex)[3]
+                    const at_in = {
+                        id: trans.in.match(globals.timeline.mt_regex)[3],
+                        repr: trans.in.match(globals.timeline.mt_regex)[1],
+                        sele: at.sele,
+                        dist: at.dist,
+                        color: at.color,
+                        type: 'trans',
+                        size: at.size
+                    }
                     createAngle(at_in, component, trans.in.match(globals.timeline.mt_regex)[1])
                     addMeasurement('angles', at_in)
                 }
                 if(trans.out) {
-                    const at_out = at
-                    at_out.id = trans.out.match(globals.timeline.mt_regex)[3]
+                    const at_out = {
+                        id: trans.out.match(globals.timeline.mt_regex)[3],
+                        repr: trans.out.match(globals.timeline.mt_regex)[1],
+                        sele: at.sele,
+                        dist: at.dist,
+                        color: at.color,
+                        type: 'trans',
+                        size: at.size
+                    }
                     createAngle(at_out, component, trans.out.match(globals.timeline.mt_regex)[1])
                     addMeasurement('angles', at_out)
                 }

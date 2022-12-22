@@ -41,21 +41,24 @@
 
 <script>
 import { computed, watch } from 'vue'
+import globals from '@/globals'
 import useMeasurements from '@/modules/structure/useMeasurements'
 import useStage from '@/modules/ngl/useStage'
 import useRepresentations from '@/modules/representations/useRepresentations'
+import structureStorage from '@/modules/structure/structureStorage'
 
 export default {
     setup() {
 
         const { getStage } = useStage()
-        const { getMeasurements, updateMeasurements } = useMeasurements()
+        const { getMeasurements, updateMeasurements, deleteMeasurement } = useMeasurements()
         const { currentRepresentationName } = useRepresentations()
+        const { removeMeasurementFromClip, checkTransAndDelDist } = structureStorage()
         
         const stage = getStage()
         const currReprName = computed(() => currentRepresentationName.value)
-        let angles = getMeasurements('angles')
-        const anglesList = computed(() => getMeasurements('angles').filter(item => item.repr === currReprName.value))
+        let angles = getMeasurements('angles', 'clip')
+        const anglesList = computed(() => getMeasurements('angles', 'clip').filter(item => item.repr === currReprName.value))
 
         /* LABEL SIZE */
 
@@ -65,6 +68,7 @@ export default {
             // get atom pair (NGL trick)
             const ap = angles.filter(item => item.id === id)[0].sele
             // update size
+            // TO PUT IN useMeasurements!!!!
             for(const item of stage.getRepresentationsByName(`${currReprName.value}.angle.${id}`).list) {
                 item.setParameters( { atomPair: [ [ap[0], ap[1]] ], labelSize: e.value } )
             }
@@ -94,6 +98,7 @@ export default {
             // get atom pair (NGL trick)
             const ap = angles.filter(item => item.id === id)[0].sele
             // update size
+            // TO PUT IN useMeasurements!!!!
             for(const item of stage.getRepresentationsByName(`${currReprName.value}.angle.${id}`).list) {
                 item.setParameters( { atomTriple: [ [ap[0], ap[1], ap[2]] ], labelBackgroundColor: nc, labelBorderColor: nc, color: nc } )
             }
@@ -108,11 +113,25 @@ export default {
 
         const removeMeasurement = (id) => {
             angles = angles.filter(item => item.id !== id)
-            for(const item of stage.getRepresentationsByName(`${currReprName.value}.angle.${id}`).list) {
-                item.parent.removeRepresentation(item)
-            }
+            deleteMeasurement(stage, `${currReprName.value}.angle.${id}`)
             currentIndex = null
+            removeMeasurementFromClip(currReprName.value, `${currReprName.value}.angle.${id}`)
             updateMeasurements('angles', angles)
+
+            // check if associated transition
+            const trans = checkTransAndDelDist(currReprName.value, `${currReprName.value}.angle.${id}`)
+            if(trans.in) {
+                var id_in = trans.in.match(globals.timeline.mt_regex)[3]
+                deleteMeasurement(stage, trans.in)
+                angles = angles.filter(item => item.id !== id_in)
+                updateMeasurements('angles', angles)
+            }
+            if(trans.out) {
+                var id_out = trans.out.match(globals.timeline.mt_regex)[3]
+                deleteMeasurement(stage, trans.out)
+                angles = angles.filter(item => item.id !== id_out)
+                updateMeasurements('angles', angles)
+            }
         }
 
         /* WATCHERS */

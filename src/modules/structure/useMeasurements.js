@@ -12,11 +12,14 @@ export default function useMeasurements() {
         measurements.angles = m.angles
     }
 
-    const getMeasurements = (k) => {
-        return measurements[k]
+    const getMeasurements = (k, type = null) => {
+        if(type !== null)
+            return measurements[k].filter(item => item.type === type)
+        else 
+            return measurements[k]
     }
 
-    const cloneMeasurement = (k, clip, old_id, new_id) => {
+    const cloneMeasurement = (k, clip, old_id, new_id, type) => {
         var oldm = measurements[k].filter(item => item.id === old_id)[0]
         const newM = {
             id: new_id,
@@ -24,6 +27,7 @@ export default function useMeasurements() {
             sele: oldm.sele,
             //dist: oldm.dist,
             color: oldm.color,
+            type: type,
             size: oldm.size
         }
         if(k === 'distances') newM.dist = oldm.dist
@@ -34,12 +38,12 @@ export default function useMeasurements() {
 
     const addMeasurement = (k, v) => {
         measurements[k].push(v)
-        //console.log(measurements)
+        console.log(measurements)
     }
 
     const updateMeasurements = (k, v) => {
         measurements[k] = v
-        //console.log(measurements)
+        console.log(measurements)
     }
 
     const createDistance = (ap, component, repr) => {
@@ -94,6 +98,12 @@ export default function useMeasurements() {
         return { name, props }
     }
 
+    const deleteMeasurement = (stage, repr) => {
+        for(const item of stage.getRepresentationsByName(repr).list) {
+            item.parent.removeRepresentation(item)
+        }
+    }
+
     return {
         setMeasurements,
         getMeasurements,
@@ -101,7 +111,8 @@ export default function useMeasurements() {
         addMeasurement,
         updateMeasurements,
         createDistance,
-        createAngle
+        createAngle,
+        deleteMeasurement
     }
 
 }
