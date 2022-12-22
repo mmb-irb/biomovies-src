@@ -165,7 +165,7 @@ export default {
             cloneRepresentation(stage, o.name, o.props.style.id, newProps)
             
             // check if associated transition
-            const trans = checkTransAndInsertToRepr(currReprName.value, o.props)
+            const trans = checkTransAndInsertToRepr(currReprName.value, o.name, o.props)
             if(trans.in || trans.out) {
                 var comp = stage.getComponentsByName(currCompName.value).list[0]
                 drawTransitionRepresentations(trans, comp, globals.representations.initRepresentation.style, newProps)

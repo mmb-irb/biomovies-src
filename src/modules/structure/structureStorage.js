@@ -575,26 +575,12 @@ export default function structureStorage() {
             })
         updateRepresentationProp(repr, 'count', c)
 
-        // TODO: CREATE NGL REPRESENTATION
-        // SEE useRepresentations.createNewRepresentation
-
-        //console.log(representations)
-
-        // TODO: CHECK IF CLIP HAS AN ASSOCIATED TRANSITION AND MODIFY KEYFRAMES TO THIS TRANSITION
-        
-
-        // TODO THE SAME IN CLONE REPRESENTATION
-
-        // TODO THE SAME IN REMOVE REPRESENTATION
-
-        // TODO THE SAME WHEN CHANGING SOMETHING IN DynamicRepresentation
-
         return { name, props }
     }
 
     // check if given representation has associated transition(s),
     // then, update representations structure
-    const checkTransAndInsertToRepr = (clip, props) => {
+    const checkTransAndInsertToRepr = (clip, name, props) => {
         var c = representations.value.filter(item => item.id === clip)[0].count
         c ++
         const trans_in = representations.value.filter(item => item.id === clip)[0].trans_in
@@ -605,6 +591,7 @@ export default function structureStorage() {
             representations.value.filter(item => item.id === trans_in)[0].list
             .push({ 
                 id: name_in,
+                copy_of: name,
                 name: name_in,
                 show: true,
                 visible: true,
@@ -623,6 +610,7 @@ export default function structureStorage() {
             representations.value.filter(item => item.id === trans_out)[0].list
             .push({ 
                 id: name_out,
+                copy_of: name,
                 name: name_out,
                 show: true,
                 visible: true,
@@ -636,11 +624,60 @@ export default function structureStorage() {
             }
         }
 
-        // TODO: DISTANCES
-
         // TODO: LABELS
 
         //console.log(representations.value)
+
+        return { 
+            in: t_in, 
+            out: t_out
+        }
+    }
+
+    // check if given measurement has associated transition(s),
+    // then, update representations structure
+    const checkTransAndInsertDist = (clip, props, type) => {
+        const trans_in = representations.value.filter(item => item.id === clip)[0].trans_in
+        const trans_out = representations.value.filter(item => item.id === clip)[0].trans_out
+
+        console.log(trans_in, trans_out)
+
+        const old_name = props.name
+
+        var t_in = null
+        if(trans_in) {
+            var name_in = `${trans_in}.${type}.${Math.random().toString(36).slice(-6)}`
+            props.name = name_in
+            representations.value.filter(item => item.id === trans_in)[0].others
+            .push({ 
+                id: name_in,
+                copy_of: old_name,
+                name: name_in,
+                show: true,
+                visible: true,
+                properties: props,
+                initial: false
+            })
+            t_in = name_in
+        }
+        var t_out = null
+        if(trans_out) {
+            var name_out = `${trans_out}.${type}.${Math.random().toString(36).slice(-6)}`
+            props.name = name_out
+            representations.value.filter(item => item.id === trans_out)[0].others
+            .push({ 
+                id: name_out,
+                copy_of: old_name,
+                name: name_out,
+                show: true,
+                visible: true,
+                properties: props,
+                initial: true
+            })
+            t_out = name_out
+        }
+
+        console.log(representations.value)
 
         return { 
             in: t_in, 
@@ -1060,6 +1097,7 @@ export default function structureStorage() {
         addNewDistance,
         addNewRepresentation,
         checkTransAndInsertToRepr,
+        checkTransAndInsertDist,
         checkTransAndDelFromRepr,
         checkTransAndModifyRepr,
         updateRepresentationProp,

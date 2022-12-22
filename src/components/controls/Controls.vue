@@ -97,7 +97,7 @@ export default {
       }
       drawNewRepresentation(comp, globals.representations.initRepresentation.style, o.name, props)
       // check if associated transition
-      const trans = checkTransAndInsertToRepr(currentRepresentationName.value, o.props)
+      const trans = checkTransAndInsertToRepr(currentRepresentationName.value, o.name, o.props)
       //console.log(trans)
       if(trans.in || trans.out)
         drawTransitionRepresentations(trans, comp, globals.representations.initRepresentation.style, props)

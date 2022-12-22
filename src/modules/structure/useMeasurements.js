@@ -65,6 +65,8 @@ export default function useMeasurements() {
         }
         component.addRepresentation("distance", props)
 
+        //console.log(component)
+
         return { name, props }
     }
 

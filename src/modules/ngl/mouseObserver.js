@@ -15,7 +15,7 @@ export default function mouseObserver() {
     const { flags } = useFlags()
     const { updateLegend } = useLegend()
     const { getKeyframe } = structureSettings()
-    const { setKeyframeOrientation, addNewDistance } = structureStorage()
+    const { setKeyframeOrientation, addNewDistance, checkTransAndInsertDist } = structureStorage()
     const { calculateDistance, calculateAngle } = vector3Utils()
     const { currentComponentName } = useComponents()
     const { addMeasurement, createDistance, createAngle } = useMeasurements()
@@ -164,6 +164,21 @@ export default function mouseObserver() {
 
                 atomPair = []
 
+                // check if associated transition
+                const trans = checkTransAndInsertDist(currReprName.value, nd.props, 'dist')
+                if(trans.in) {
+                    const ap_in = ap
+                    ap_in.id = trans.in.match(globals.timeline.mt_regex)[3]
+                    createDistance(ap_in, component, trans.in.match(globals.timeline.mt_regex)[1])
+                    addMeasurement('distances', ap_in)
+                }
+                if(trans.out) {
+                    const ap_out = ap
+                    ap_out.id = trans.out.match(globals.timeline.mt_regex)[3]
+                    createDistance(ap_out, component, trans.out.match(globals.timeline.mt_regex)[1])
+                    addMeasurement('distances', ap_out)
+                }
+
             }
 
         }
@@ -213,6 +228,21 @@ export default function mouseObserver() {
                 addMeasurement('angles', at)
 
                 atomTriple = []
+
+                // check if associated transition
+                const trans = checkTransAndInsertDist(currReprName.value, nd.props, 'angle')
+                if(trans.in) {
+                    const at_in = at
+                    at_in.id = trans.in.match(globals.timeline.mt_regex)[3]
+                    createAngle(at_in, component, trans.in.match(globals.timeline.mt_regex)[1])
+                    addMeasurement('angles', at_in)
+                }
+                if(trans.out) {
+                    const at_out = at
+                    at_out.id = trans.out.match(globals.timeline.mt_regex)[3]
+                    createAngle(at_out, component, trans.out.match(globals.timeline.mt_regex)[1])
+                    addMeasurement('angles', at_out)
+                }
 
             }
 
