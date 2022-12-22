@@ -125,24 +125,9 @@ export default {
 
       // returns type of frame: keyframe (kf), frame (fr) or blank (bk)
       const moment = computed(() => checkTimer(timer.value))
-      
-      // CONTROLS DISABLED BY DEFAULT??? ONLY IF SAVE PROJECT SAVES CURRENT TIMELINE POSITION AS WELL
-      // disableControls(stage)
-
-      // MIRAR COM ESBRINAR D'ENTRADA SI SOC EN UN KF I MOSTRAR-NE L'ORIENTACIÓ INICIAL?????
-      // console.log()
 
       // TIMELINE EVENTS
       // on time change (wether via player or ticker)
-      /*timeline.onTimeChanged((event) => {
-        disableControls(stage)
-        setKeyframe(null)
-        timeline.deselectAll()
-        //console.log(event.val + 'ms source:' + event.source);
-        timer.value = event.val
-        // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
-        setFrameActions(moment.value, stage, timer.value, currRepr.value)
-      });*/
       timeline.onTimeChanged((event) => onTimeChanged(event, timeline, stage, moment, timer, currRepr));
 
       // custom when opening existing project????
@@ -152,46 +137,10 @@ export default {
       setKeyframe(firstKFSelected)
 
       // click on a frame of the timeline
-      /*timeline.onSelected((obj) => { 
-        if(obj.selected.length === 0) {
-          console.log('No keyframe selected!')
-        } else if (obj.selected.length === 1) {
-          console.log(`Selecting ${obj.selected[0].id}`)
-          timer.value = obj.selected[0].val
-          // this function is called more than once ???? O_o'
-          timeline.setTime(timer.value)
-          enableControls(stage)
-          // AIXÒ DEIXA DE FUNCIONAR EN ALGUN MOMENT!!!!!!!
-          setKeyframe(moment.value.frame)
-          //console.log(timeline.getSelectedKeyframes())
-          // change current representation
-          var rep = getRepresentationByName(moment.value.representation)
-          setCurrentRepresentation(rep, moment.value.representation)
-          // if KF selected, proceed to activate "saving structure status"
-        } else {
-          console.log('Selecting more than one KF!!!')
-        }
-      });*/
       timeline.onSelected((obj) => onSelected(obj, timeline, stage, moment, timer))
 
       timeline.onMouseDown((obj) => onMouseDown(obj, timeline, stage, moment, timer))
 
-      /*timeline.onDrag(function (obj) {
-        if(!obj.target.group) {
-          console.log(`dragging keyframe ${currKF.value}`)
-          // change current keyframe 
-          setKeyframeValue(currKF.value, obj.val)
-          // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
-          setFrameActions(moment.value, stage, timer.value, currRepr.value)
-        } else {
-          console.log(`dragging group ${obj.target.group.group}`)
-          // change both keyframes
-          setKeyframeValue(obj.target.keyframes[0].id, obj.target.keyframes[0].val)
-          setKeyframeValue(obj.target.keyframes[1].id, obj.target.keyframes[1].val)
-          // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
-          setFrameActions(moment.value, stage, timer.value, currRepr.value)
-        }
-      });*/
       timeline.onDrag((obj) => onDrag(obj, stage, moment, timer, currKF, currRepr))
 
       // NOT WORKING (ALWAYS SELECTION BY DEFAULT)
@@ -201,18 +150,6 @@ export default {
       init_zoom = timeline.getZoom()
 
       // create rows (outline block)
-      /*const options = timeline.getOptions();
-      var outlineContainer = document.getElementById('tml-outline-container');
-      var headerElement = document.getElementById('tml-outline-header');
-      headerElement.style.maxHeight = headerElement.style.minHeight = options.headerHeight + 'px';
-      cmodel.value.rows.forEach(function (row, index) {
-        var div = document.createElement('div');
-        div.classList.add('tml-outline-node');
-        div.style.maxHeight = div.style.minHeight = (row.height || options.rowsStyle.height) + 'px';
-        div.style.marginBottom = options.rowsStyle.marginBottom + 'px';
-        div.innerText = row.id ;
-        outlineContainer.appendChild(div);
-      });*/
       const options = timeline.getOptions();
       const outlineContainer = document.getElementById('tml-outline-container');
       const headerElement = document.getElementById('tml-outline-header');

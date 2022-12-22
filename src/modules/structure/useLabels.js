@@ -83,8 +83,7 @@ export default function useLabels() {
         })
 
         // ******************
-        // TODO: CHECK THAT!!!!!
-        // AMB TRANSITIONS ENCARA DONA MÉS PROBLEMES QUAN HEM CANVIAT MIDA!!!
+        // TODO: CHECK THAT????
         const ap = component.getCenterUntransformed(oldlb.selection)
         // ******************
 

@@ -143,7 +143,7 @@ export default function useTimeline() {
         removeRepresentation.name = null*/
         setProperty('removeClip', { status: false, name: null })
         
-        // TODO: MOVE FROM HERE WHEN ACCEPTING TRANSTIONS AND THE BEGGINING AND END OF THE TIMELINE (ONLY ONE KF SELECTED AND TRANSITION BEFORE OR AFTER IT)
+        // TODO: MOVE FROM HERE WHEN ACCEPTING TRANSTIONS AT THE BEGGINING AND END OF THE TIMELINE (ONLY ONE KF SELECTED AND TRANSITION BEFORE OR AFTER IT)
         setProperty('kfPair', null)
 
         //console.log(obj)

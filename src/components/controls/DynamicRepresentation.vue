@@ -100,7 +100,8 @@ export default {
             updateRepresentationListProp,
             getClipRepresentations,
             checkTransAndInsertToRepr,
-            checkTransAndDelFromRepr
+            checkTransAndDelFromRepr,
+            checkTransAndModifyRepr
         } = structureStorage()
 
         const { 
@@ -199,7 +200,13 @@ export default {
         // value of selection dropdown
         const modelSelection = computed({
             get: () => settings.value.properties.selection,
-            set: val => updateRepresentationListProp(props.parentName, settings.value.id, 'selection', val)
+            set: val => {
+                updateRepresentationListProp(props.parentName, settings.value.id, 'selection', val)
+                // check if associated transition
+                const trans = checkTransAndModifyRepr(props.parentName, settings.value.id, 'selection', val)
+                if(trans.in) setSelectionRepresentation(stage, trans.in, val.id)
+                if(trans.out) setSelectionRepresentation(stage, trans.out, val.id)
+            }
         })
         // list of all possible selections
         const listSelection = globals.selection
@@ -210,7 +217,13 @@ export default {
                     return settings.value.properties.selectionText
                 } else return ''
             },
-            set: val => updateRepresentationListProp(props.parentName, settings.value.id, 'selectionText', val)
+            set: val => {
+                updateRepresentationListProp(props.parentName, settings.value.id, 'selectionText', val)
+                // check if associated transition
+                const trans = checkTransAndModifyRepr(props.parentName, settings.value.id, 'selectionText', val)
+                if(trans.in) setSelectionRepresentation(stage, trans.in, val)
+                if(trans.out) setSelectionRepresentation(stage, trans.out, val)
+            }
         })
         // not working yet, make it computed!!
         let lastSel = settings.value.properties.selection.id
@@ -259,6 +272,17 @@ export default {
                 setMolecularRepresentation(stage, settings.value.id, val.id, propsCurrRepr)
                 // update radius with default for new molecular representation
                 updateRepresentationListProp(props.parentName, settings.value.id, 'radius', newR)
+
+                // check if associated transition
+                const trans = checkTransAndModifyRepr(props.parentName, settings.value.id, 'style', val)
+                if(trans.in) {
+                    setMolecularRepresentation(stage, trans.in, val.id, propsCurrRepr)
+                    updateRepresentationListProp(props.parentName, settings.value.id, 'radius', newR)
+                }
+                if(trans.out) {
+                    setMolecularRepresentation(stage, trans.out, val.id, propsCurrRepr)
+                    updateRepresentationListProp(props.parentName, settings.value.id, 'radius', newR)
+                }
             }
         })
         const listStyle = globals.style
@@ -276,6 +300,10 @@ export default {
             set: val => {
                 updateRepresentationListProp(props.parentName, settings.value.id, 'colorScheme', val)
                 setColorRepresentation(stage, settings.value.id, val.id, color.value)
+                // check if associated transition
+                const trans = checkTransAndModifyRepr(props.parentName, settings.value.id, 'colorScheme', val)
+                if(trans.in) setColorRepresentation(stage, trans.in, val.id, color.value)
+                if(trans.out) setColorRepresentation(stage, trans.out, val.id, color.value)
             }
         })
         const listColor = globals.colorScheme
@@ -287,8 +315,11 @@ export default {
                 let col = val
                 if (!col.startsWith('#') && col.length < 7) col = '#' + val
                 updateRepresentationListProp(props.parentName, settings.value.id, 'color', col)
-
                 setColorRepresentation(stage, settings.value.id, 'uniform', col)
+                // check if associated transition
+                const trans = checkTransAndModifyRepr(props.parentName, settings.value.id, 'color', col)
+                if(trans.in) setColorRepresentation(stage, trans.in, 'uniform', col)
+                if(trans.out) setColorRepresentation(stage, trans.out, 'uniform', col)
             }
         })
 
@@ -309,6 +340,11 @@ export default {
             set: val => {
                 updateRepresentationListProp(props.parentName, settings.value.id, 'opacity', val / 100)
                 setOpacityRepresentation(stage, settings.value.id, val)
+
+                // check if associated transition
+                const trans = checkTransAndModifyRepr(props.parentName, settings.value.id, 'opacity', val / 100)
+                if(trans.in) setOpacityRepresentation(stage, trans.in, val)
+                if(trans.out) setOpacityRepresentation(stage, trans.out, val)
             }
         })        
 
@@ -327,6 +363,11 @@ export default {
             set: val => {
                 updateRepresentationListProp(props.parentName, settings.value.id, 'radius', val)
                 setRadiusRepresentation(stage, settings.value.id, val)
+
+                // check if associated transition
+                const trans = checkTransAndModifyRepr(props.parentName, settings.value.id, 'radius', val)
+                if(trans.in) setRadiusRepresentation(stage, trans.in, val)
+                if(trans.out) setRadiusRepresentation(stage, trans.out, val)
             }
         })
         const min_radius = computed(() => hasRadius.value ? globals.style.filter(item => item.id === settings.value.properties.style.id)[0].radius.min : null)
