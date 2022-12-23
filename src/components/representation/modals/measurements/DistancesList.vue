@@ -122,7 +122,7 @@ export default {
             checkTransAndModifyDist(currReprName.value, `${currReprName.value}.dist.${id}`, 'labelBackgroundColor', nc)
             checkTransAndModifyDist(currReprName.value, `${currReprName.value}.dist.${id}`, 'labelBorderColor', nc)
             const trans = checkTransAndModifyDist(currReprName.value, `${currReprName.value}.dist.${id}`, 'color', nc)
-            console.log(trans)
+            //console.log(trans)
             if(trans.in) {
                 var id_in = trans.in.match(globals.timeline.mt_regex)[3]
                 let dsts_in = getMeasurements('distances')

@@ -49,9 +49,11 @@
 
 <script>
 import { computed, watch, ref, onMounted } from 'vue'
+import globals from '@/globals'
 import useLabels from '@/modules/structure/useLabels'
 import useStage from '@/modules/ngl/useStage'
 import useRepresentations from '@/modules/representations/useRepresentations'
+import structureStorage from '@/modules/structure/structureStorage'
 
 export default {
     setup() {
@@ -61,6 +63,7 @@ export default {
         const { getStage } = useStage()
         const { getLabels, updateLabels, updateLabelProperty, deleteLabel } = useLabels()
         const { currentRepresentationName } = useRepresentations()
+        const { removeStorageLabel, updateStorageLabel } = structureStorage()
         
         const stage = getStage()
         const currReprName = computed(() => currentRepresentationName.value)
@@ -82,6 +85,8 @@ export default {
             updateLabelProperty(stage, labels.filter(item => item.name === id)[0])
 
             updateLabels(labels)
+
+            updateStorageLabel(currReprName.value, id, 'text', txt)
         }
 
         /* LABEL SIZE */
@@ -92,6 +97,8 @@ export default {
             updateLabelProperty(stage, labels.filter(item => item.name === id)[0])
 
             updateLabels(labels)
+
+            updateStorageLabel(currReprName.value, id, 'size', e.value)
         }
 
         /* COLOR */
@@ -115,6 +122,8 @@ export default {
             updateLabelProperty(stage, labels.filter(item => item.name === id)[0])
 
             updateLabels(labels)
+
+            updateStorageLabel(currReprName.value, id, 'color', nc)
         }
 
         /* BACKGROUND */
@@ -140,6 +149,8 @@ export default {
             updateLabelProperty(stage, labels.filter(item => item.name === id)[0])
 
             updateLabels(labels)
+
+            updateStorageLabel(currReprName.value, id, 'background', nc)
         }
 
         const clickPicker = (id) => {
@@ -155,6 +166,10 @@ export default {
             deleteLabel(stage, id)
 
             updateLabels(labels)
+
+            //var lb = trans.in.match(globals.timeline.mt_regex)[3]
+
+            removeStorageLabel(currReprName.value, id)
 
         }
 
@@ -176,6 +191,8 @@ export default {
             updateLabelProperty(stage, labels.filter(item => item.name === id)[0])
 
             updateLabels(labels)
+
+            updateStorageLabel(currReprName.value, id, 'opaque', value)
         }
 
 

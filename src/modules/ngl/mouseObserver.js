@@ -15,7 +15,7 @@ export default function mouseObserver() {
     const { flags } = useFlags()
     const { updateLegend } = useLegend()
     const { getKeyframe } = structureSettings()
-    const { setKeyframeOrientation, addNewDistance, checkTransAndInsertDist } = structureStorage()
+    const { setKeyframeOrientation, addNewDistance, checkTransAndInsertDist, addStorageLabel } = structureStorage()
     const { calculateDistance, calculateAngle } = vector3Utils()
     const { currentComponentName } = useComponents()
     const { addMeasurement, createDistance, createAngle } = useMeasurements()
@@ -293,7 +293,7 @@ export default function mouseObserver() {
             
             addLabel(lb)
             //console.log(lb)
-            //addStorageLabel()
+            addStorageLabel(lb)
             // TODO ADD TO STORAGE???
 
             //console.log(component)

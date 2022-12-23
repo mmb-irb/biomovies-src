@@ -48,6 +48,7 @@ let representations = reactive({
                 }
             ],
             others: [],
+            labels: [],
             count: 1
         }
     ]
@@ -526,6 +527,7 @@ export default function structureStorage() {
                 }
             ],
             others: [],
+            labels: [],
             count: 1
         })
     }
@@ -555,6 +557,35 @@ export default function structureStorage() {
         representations.value.filter(item => item.id === clip)[0].others
             .filter(item => item.id === repr)[0]
             .properties[prop] = val
+    }
+
+    const addStorageLabel = (label) => {
+        var props = label.props
+        props.selection = label.selection
+        console.log(`create new label ${label.name}`)
+        representations.value.filter(item => item.id === label.repr)[0].labels
+            .push({ 
+                id: label.name,
+                name: label.name,
+                properties: props
+            })
+
+        console.log(representations.value)
+    }
+
+    const updateStorageLabel = (clip, repr, prop, val) => {
+        representations.value.filter(item => item.id === clip)[0].labels
+            .filter(item => item.id === repr)[0]
+            .properties[prop] = val
+
+        console.log(representations.value)
+    }
+
+    const removeStorageLabel = (clip, repr) => {
+        var labels = representations.value.filter(item => item.id === clip)[0].labels.filter(item => item.id !== repr)
+        representations.value.filter(item => item.id === clip)[0].labels = labels
+
+        console.log(representations.value)
     }
 
     const addNewRepresentation = (repr) => {
@@ -865,6 +896,12 @@ export default function structureStorage() {
             cloneMeasurement(type, new_trans_name, id, uuid, 'trans')
         })
 
+        // ************
+        // ************
+        // TODO LABELS!!!!
+        // ************
+        // ************
+
         // get list and others from both clips, merge and update count
         const trans = {
             id: new_trans_name,
@@ -873,6 +910,7 @@ export default function structureStorage() {
             end: kfPair.kfs[1].group,
             list: new_list,
             others: new_others,
+            // TODO LABELS!!!!
             count: new_list.length
         }
 
@@ -1182,7 +1220,10 @@ export default function structureStorage() {
         getLastTransitionNames,
         transitionExists,
         getTransitionTypes,
-        getTransitionProperties
+        getTransitionProperties,
+        addStorageLabel,
+        updateStorageLabel,
+        removeStorageLabel
     }
 
 }
