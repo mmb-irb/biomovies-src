@@ -127,12 +127,14 @@ export default function useTransitions() {
         if(lbls1.length) {
             lbls1.forEach(o => {
                 var nil = o.name.match(globals.timeline.m_regex)[3]
+                // TODO: CHECK IF LABEL EXISTS ALREADY IN REPRESENTATIONS, GET UUID AND PASS IT TO THIS FUNCTION
                 cloneLabel(currComp, kfPair.value.kfs[0].group, new_trans_name, nil, true)
             })
         }
         if(lbls2.length) {
             lbls2.forEach(o => {
                 var nil = o.name.match(globals.timeline.m_regex)[3]
+                // TODO: CHECK IF LABEL EXISTS ALREADY IN REPRESENTATIONS, GET UUID AND PASS IT TO THIS FUNCTION
                 cloneLabel(currComp, kfPair.value.kfs[1].group, new_trans_name, nil, false)
             })
         }

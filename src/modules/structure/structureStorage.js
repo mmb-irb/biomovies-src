@@ -8,7 +8,7 @@ import useMeasurements from '@/modules/structure/useMeasurements'
 const { settings, getProperty, setProperty, timelineModel } = structureSettings()
 const timelineStep = computed(() => settings.timelineStep)
 const { cloneMeasurement } = useMeasurements()
-//const { getLabels } = useLabels()
+//const {  } = useLabels()
 
 // structure with all the representations of the project
 // SI DONA PROBLEMES, RECORDAR QUE ELS ARRAYS NO SÓN DEL TOT REACTIUS EN VUE!!!!! 
@@ -722,6 +722,49 @@ export default function structureStorage() {
         }
     }
 
+    // check if given measurement has associated transition(s),
+    // then, update representations structure
+    const checkTransAndInsertLbl = (clip, label) => {
+        const trans_in = representations.value.filter(item => item.id === clip)[0].trans_in
+        const trans_out = representations.value.filter(item => item.id === clip)[0].trans_out
+
+        const old_name = label.name
+
+        var t_in = null
+        if(trans_in) {
+            var name_in = `${trans_in}.label.${Math.random().toString(36).slice(-6)}`
+            representations.value.filter(item => item.id === trans_in)[0].labels
+            .push({ 
+                id: name_in,
+                copy_of: old_name,
+                name: name_in,
+                properties: label.props,
+                initial: false
+            })
+            t_in = name_in
+        }
+        var t_out = null
+        if(trans_out) {
+            var name_out = `${trans_out}.label.${Math.random().toString(36).slice(-6)}`
+            representations.value.filter(item => item.id === trans_out)[0].labels
+            .push({ 
+                id: name_out,
+                copy_of: old_name,
+                name: name_out,
+                properties: label.props,
+                initial: true
+            })
+            t_out = name_out
+        }
+
+        console.log(representations.value)
+
+        return { 
+            in: t_in, 
+            out: t_out
+        }
+    }
+
     const checkTransAndDelFromRepr = (clip, repr) => {
 
         const trans_in = representations.value.filter(item => item.id === clip)[0].trans_in
@@ -841,6 +884,35 @@ export default function structureStorage() {
 
     }
 
+    const checkTransAndModifyLbl = (clip, repr, property, value) => {
+
+        const trans_in = representations.value.filter(item => item.id === clip)[0].trans_in
+        const trans_out = representations.value.filter(item => item.id === clip)[0].trans_out
+
+        var t_in = null
+        if(trans_in) {
+            representations.value.filter(item => item.id === trans_in)[0].others.filter(item => item.copy_of === repr)[0]
+                .properties[property] = value
+
+            t_in = representations.value.filter(item => item.id === trans_in)[0].others.filter(item => item.copy_of === repr)[0].id
+        }
+        var t_out = null
+        if(trans_out) {
+            representations.value.filter(item => item.id === trans_out)[0].others.filter(item => item.copy_of === repr)[0]
+                .properties[property] = value
+
+            t_out = representations.value.filter(item => item.id === trans_out)[0].others.filter(item => item.copy_of === repr)[0].id
+        }
+
+        console.log(representations.value)
+
+        return { 
+            in: t_in, 
+            out: t_out
+        }
+
+    }
+
     // update main representation property 
     const updateRepresentationProp = (parent, prop, value) => {
         representations.value.filter(item => item.id === parent)[0][prop] = value
@@ -870,8 +942,8 @@ export default function structureStorage() {
         var clp2 = JSON.parse(JSON.stringify(representations.value.filter(item => item.id === kfPair.kfs[1].group)[0]));
 
         var new_list = [...clp1.list, ...clp2.list]
-
         var new_others = [...clp1.others, ...clp2.others]
+        var new_labels = [...clp1.labels, ...clp2.labels]
 
         let c = 1
         new_list.forEach(item => {
@@ -895,12 +967,14 @@ export default function structureStorage() {
             var type = (item.id.indexOf('dist') !== -1) ? 'distances' : 'angles'
             cloneMeasurement(type, new_trans_name, id, uuid, 'trans')
         })
+        new_labels.forEach(item => {
+            item.initial = item.id.includes(kfPair.kfs[0].group)
+            const uuid = Math.random().toString(36).slice(-6)
+            item.copy_of = item.id
 
-        // ************
-        // ************
-        // TODO LABELS!!!!
-        // ************
-        // ************
+            item.id = `${new_trans_name}.label.${uuid}`
+            item.name = `${new_trans_name}.label.${uuid}`
+        })
 
         // get list and others from both clips, merge and update count
         const trans = {
@@ -910,7 +984,7 @@ export default function structureStorage() {
             end: kfPair.kfs[1].group,
             list: new_list,
             others: new_others,
-            // TODO LABELS!!!!
+            labels: new_labels,
             count: new_list.length
         }
 
@@ -927,7 +1001,7 @@ export default function structureStorage() {
         representations.value.filter(item => item.id === kfPair.kfs[0].group)[0].trans_out = new_trans_name
         representations.value.filter(item => item.id === kfPair.kfs[1].group)[0].trans_in = new_trans_name
 
-        console.log(representations)
+        console.log(representations.value)
 
         return trans
         
@@ -1200,6 +1274,7 @@ export default function structureStorage() {
         addNewRepresentation,
         checkTransAndInsertToRepr,
         checkTransAndInsertDist,
+        checkTransAndInsertLbl,
         checkTransAndDelDist,
         checkTransAndDelFromRepr,
         checkTransAndModifyRepr,

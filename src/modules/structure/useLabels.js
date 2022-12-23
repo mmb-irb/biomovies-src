@@ -26,7 +26,7 @@ export default function useLabels() {
 
     const addLabel = (v) => {
         annotations.labels.push(v)
-        //console.log(labels)
+        console.log(annotations.labels)
     }
 
     const updateLabels = (v) => {
@@ -99,7 +99,8 @@ export default function useLabels() {
             name: `${new_clip}.label.${uuid}`,
             props: new_props,
             repr: new_clip,
-            selection: oldlb.selection
+            selection: oldlb.selection,
+            type: (initial !== null) ? 'trans': oldlb.type
         }
 
         // in case is a label for transition

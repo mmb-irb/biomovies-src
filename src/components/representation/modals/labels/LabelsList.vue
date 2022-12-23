@@ -83,9 +83,7 @@ export default {
             // update labels
             labels.filter(item => item.name === id)[0].props.text = txt
             updateLabelProperty(stage, labels.filter(item => item.name === id)[0])
-
             updateLabels(labels)
-
             updateStorageLabel(currReprName.value, id, 'text', txt)
         }
 
