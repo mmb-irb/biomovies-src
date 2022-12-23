@@ -551,6 +551,12 @@ export default function structureStorage() {
         //return { name, props }
     }
 
+    const updateDistance = (clip, repr, prop, val) => {
+        representations.value.filter(item => item.id === clip)[0].others
+            .filter(item => item.id === repr)[0]
+            .properties[prop] = val
+    }
+
     const addNewRepresentation = (repr) => {
         var c = representations.value.filter(item => item.id === repr)[0].count
         c ++
@@ -1152,6 +1158,7 @@ export default function structureStorage() {
         removeMeasurementFromClip,
         addFirstRepresentation,
         addNewDistance,
+        updateDistance,
         addNewRepresentation,
         checkTransAndInsertToRepr,
         checkTransAndInsertDist,

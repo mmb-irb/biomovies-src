@@ -52,7 +52,7 @@ export default {
         const { getStage } = useStage()
         const { getMeasurements, updateMeasurements, deleteMeasurement, updatePropsMeasurement } = useMeasurements()
         const { currentRepresentationName } = useRepresentations()
-        const { removeMeasurementFromClip, checkTransAndDelDist, checkTransAndModifyDist } = structureStorage()
+        const { removeMeasurementFromClip, checkTransAndDelDist, checkTransAndModifyDist, updateDistance } = structureStorage()
         
         const stage = getStage()
         const currReprName = computed(() => currentRepresentationName.value)
@@ -63,7 +63,6 @@ export default {
 
         const changeSize = (id, e) => {
             // update distances
-
             const dsts = getMeasurements('distances')
             dsts.filter(item => item.id === id)[0].size = e.value
             // get atom pair (NGL trick)
@@ -71,39 +70,21 @@ export default {
             // update size
             updatePropsMeasurement(stage, `${currReprName.value}.dist.${id}`, { atomPair: [ [ap[0], ap[1]] ], labelSize: e.value } )
             updateMeasurements('distances', dsts)
-
-            /*distances.filter(item => item.id === id)[0].size = e.value
-            // get atom pair (NGL trick)
-            const ap = distances.filter(item => item.id === id)[0].sele
-            // update size
-            updatePropsMeasurement(stage, `${currReprName.value}.dist.${id}`, { atomPair: [ [ap[0], ap[1]] ], labelSize: e.value } )
-            updateMeasurements('distances', distances)*/
-
-
+            updateDistance(currReprName.value, `${currReprName.value}.dist.${id}`, 'labelSize', e.value)
             // check if associated transition
-            const trans = checkTransAndModifyDist(currReprName.value, `${currReprName.value}.dist.${id}`, 'size', e.value)
-            console.log(trans)
+            const trans = checkTransAndModifyDist(currReprName.value, `${currReprName.value}.dist.${id}`, 'labelSize', e.value)
             if(trans.in) {
-                // A PARTIR D'AQUÍ NO VA, ES CARREGA LA CÒPIA DE LA TRANSICIÓ A DISTANCES????
-                /*var id_in = trans.in.match(globals.timeline.mt_regex)[3]
-                console.log(id_in)
-                let dsts_in = getMeasurements('distances', 'trans')
+                var id_in = trans.in.match(globals.timeline.mt_regex)[3]
+                let dsts_in = getMeasurements('distances')
                 dsts_in.filter(item => item.id === id_in)[0].size = e.value
-                //updatePropsMeasurement(stage, trans.in, { atomPair: [ [ap[0], ap[1]] ], labelSize: e.value } )
-                updateMeasurements('distances', dsts_in)*/
-                // LA PART NGL APARENTMENT OKIS
+                updateMeasurements('distances', dsts_in)
                 updatePropsMeasurement(stage, trans.in, { atomPair: [ [ap[0], ap[1]] ], labelSize: e.value } )
             }
             if(trans.out) {
-                // A PARTIR D'AQUÍ NO VA, ES CARREGA LA CÒPIA DE LA TRANSICIÓ????
                 var id_out = trans.out.match(globals.timeline.mt_regex)[3]
-                console.log(id_out)
                 let dsts_out = getMeasurements('distances')
-                console.log(dsts_out)
                 dsts_out.filter(item => item.id === id_out)[0].size = e.value
-                //updatePropsMeasurement(stage, trans.in, { atomPair: [ [ap[0], ap[1]] ], labelSize: e.value } )
                 updateMeasurements('distances', dsts_out)
-
                 updatePropsMeasurement(stage, trans.out, { atomPair: [ [ap[0], ap[1]] ], labelSize: e.value } )
             }
         }
@@ -127,12 +108,35 @@ export default {
             const id = currentIndex
             const nc = (!color.startsWith('#') && color.length < 7) ? `#${color}` : color
             // update distances
-            distances.filter(item => item.id === id)[0].color = nc
+            const dsts = getMeasurements('distances')
+            dsts.filter(item => item.id === id)[0].color = nc
             // get atom pair (NGL trick)
-            const ap = distances.filter(item => item.id === id)[0].sele
+            const ap = dsts.filter(item => item.id === id)[0].sele
             // update size
             updatePropsMeasurement(stage, `${currReprName.value}.dist.${id}`, { atomPair: [ [ap[0], ap[1]] ], labelBackgroundColor: nc, labelBorderColor: nc, color: nc } )
-            updateMeasurements('distances', distances)
+            updateMeasurements('distances', dsts)
+            updateDistance(currReprName.value, `${currReprName.value}.dist.${id}`, 'labelBackgroundColor', nc)
+            updateDistance(currReprName.value, `${currReprName.value}.dist.${id}`, 'labelBorderColor', nc)
+            updateDistance(currReprName.value, `${currReprName.value}.dist.${id}`, 'color', nc)
+            // check if associated transition
+            checkTransAndModifyDist(currReprName.value, `${currReprName.value}.dist.${id}`, 'labelBackgroundColor', nc)
+            checkTransAndModifyDist(currReprName.value, `${currReprName.value}.dist.${id}`, 'labelBorderColor', nc)
+            const trans = checkTransAndModifyDist(currReprName.value, `${currReprName.value}.dist.${id}`, 'color', nc)
+            console.log(trans)
+            if(trans.in) {
+                var id_in = trans.in.match(globals.timeline.mt_regex)[3]
+                let dsts_in = getMeasurements('distances')
+                dsts_in.filter(item => item.id === id_in)[0].color = nc
+                updateMeasurements('distances', dsts_in)
+                updatePropsMeasurement(stage, trans.in, { atomPair: [ [ap[0], ap[1]] ], labelBackgroundColor: nc, labelBorderColor: nc, color: nc } )
+            }
+            if(trans.out) {
+                var id_out = trans.out.match(globals.timeline.mt_regex)[3]
+                let dsts_out = getMeasurements('distances')
+                dsts_out.filter(item => item.id === id_out)[0].color = nc
+                updateMeasurements('distances', dsts_out)
+                updatePropsMeasurement(stage, trans.out, { atomPair: [ [ap[0], ap[1]] ], labelBackgroundColor: nc, labelBorderColor: nc, color: nc } )
+            }
         }
 
         const clickPicker = (id) => {

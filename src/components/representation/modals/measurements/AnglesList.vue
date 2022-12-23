@@ -53,7 +53,7 @@ export default {
         const { getStage } = useStage()
         const { getMeasurements, updateMeasurements, deleteMeasurement, updatePropsMeasurement } = useMeasurements()
         const { currentRepresentationName } = useRepresentations()
-        const { removeMeasurementFromClip, checkTransAndDelDist } = structureStorage()
+        const { removeMeasurementFromClip, checkTransAndDelDist, checkTransAndModifyDist, updateDistance } = structureStorage()
         
         const stage = getStage()
         const currReprName = computed(() => currentRepresentationName.value)
@@ -64,13 +64,30 @@ export default {
 
         const changeSize = (id, e) => {
             // update angles
-            angles.filter(item => item.id === id)[0].size = e.value
+            const angls = getMeasurements('angles')
+            angls.filter(item => item.id === id)[0].size = e.value
             // get atom pair (NGL trick)
-            const ap = angles.filter(item => item.id === id)[0].sele
-            console.log(ap)
+            const ap = angls.filter(item => item.id === id)[0].sele
             // update size
-            updatePropsMeasurement(stage, `${currReprName.value}.angle.${id}`, { atomPair: [ [ap[0], ap[1], ap[2]] ], labelSize: e.value } )
-            updateMeasurements('angles', angles)
+            updatePropsMeasurement(stage, `${currReprName.value}.angle.${id}`, { atomTriple: [ [ap[0], ap[1], ap[2]] ], labelSize: e.value } )
+            updateMeasurements('angles', angls)
+            updateDistance(currReprName.value, `${currReprName.value}.angle.${id}`, 'labelSize', e.value)
+            // check if associated transition
+            const trans = checkTransAndModifyDist(currReprName.value, `${currReprName.value}.angle.${id}`, 'labelSize', e.value)
+            if(trans.in) {
+                var id_in = trans.in.match(globals.timeline.mt_regex)[3]
+                let angls_in = getMeasurements('angles')
+                angls_in.filter(item => item.id === id_in)[0].size = e.value
+                updateMeasurements('angles', angls_in)
+                updatePropsMeasurement(stage, trans.in, { atomTriple: [ [ap[0], ap[1], ap[2]] ], labelSize: e.value } )
+            }
+            if(trans.out) {
+                var id_out = trans.out.match(globals.timeline.mt_regex)[3]
+                let angls_out = getMeasurements('angles')
+                angls_out.filter(item => item.id === id_out)[0].size = e.value
+                updateMeasurements('angles', angls_out)
+                updatePropsMeasurement(stage, trans.out, { atomTriple: [ [ap[0], ap[1], ap[2]] ], labelSize: e.value } )
+            }
         }
 
         /* COLOR */
@@ -92,12 +109,34 @@ export default {
             const id = currentIndex
             const nc = (!color.startsWith('#') && color.length < 7) ? `#${color}` : color
             // update angles
-            angles.filter(item => item.id === id)[0].color = nc
+            const angls = getMeasurements('angles')
+            angls.filter(item => item.id === id)[0].color = nc
             // get atom pair (NGL trick)
-            const ap = angles.filter(item => item.id === id)[0].sele
+            const ap = angls.filter(item => item.id === id)[0].sele
             // update size
             updatePropsMeasurement(stage, `${currReprName.value}.angle.${id}`, { atomTriple: [ [ap[0], ap[1], ap[2]] ], labelBackgroundColor: nc, labelBorderColor: nc, color: nc } )
-            updateMeasurements('angles', angles)
+            updateMeasurements('angles', angls)
+            updateDistance(currReprName.value, `${currReprName.value}.angle.${id}`, 'labelBackgroundColor', nc)
+            updateDistance(currReprName.value, `${currReprName.value}.angle.${id}`, 'labelBorderColor', nc)
+            updateDistance(currReprName.value, `${currReprName.value}.angle.${id}`, 'color', nc)
+            // check if associated transition
+            checkTransAndModifyDist(currReprName.value, `${currReprName.value}.angle.${id}`, 'labelBackgroundColor', nc)
+            checkTransAndModifyDist(currReprName.value, `${currReprName.value}.angle.${id}`, 'labelBorderColor', nc)
+            const trans = checkTransAndModifyDist(currReprName.value, `${currReprName.value}.angle.${id}`, 'color', nc)
+            if(trans.in) {
+                var id_in = trans.in.match(globals.timeline.mt_regex)[3]
+                let angls_in = getMeasurements('angles')
+                angls_in.filter(item => item.id === id_in)[0].color = nc
+                updateMeasurements('angles', angls_in)
+                updatePropsMeasurement(stage, trans.in, { atomTriple: [ [ap[0], ap[1], ap[2]] ], labelBackgroundColor: nc, labelBorderColor: nc, color: nc } )
+            }
+            if(trans.out) {
+                var id_out = trans.out.match(globals.timeline.mt_regex)[3]
+                let angls_out = getMeasurements('angles')
+                angls_out.filter(item => item.id === id_out)[0].color = nc
+                updateMeasurements('angles', angls_out)
+                updatePropsMeasurement(stage, trans.out, { atomTriple: [ [ap[0], ap[1], ap[2]] ], labelBackgroundColor: nc, labelBorderColor: nc, color: nc } )
+            }
         }
 
         const clickPicker = (id) => {
