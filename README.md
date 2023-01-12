@@ -1,6 +1,35 @@
+<div style="width:100%;text-align:center;margin-bottom:25px;"><a href="https://gbayarri.github.io/biomovies/"><img src="src/assets/logo.png" width="250" /></a></div>
+
 # biomovies
 
-<img src="src/assets/logo.png" width="300" />
+[![stability-experimental](https://img.shields.io/badge/stability-experimental-orange.svg)](https://github.com/emersion/stability-badges#experimental)
+[![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](https://github.com/gbayarri/biomovies-src/graphs/commit-activity)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
+
+This is the source code repo for the [biomovies](https://gbayarri.github.io/biomovies/) project.
+
+[Biomovies](https://gbayarri.github.io/biomovies/) is a 3D biological structure video editor created by the [MMB group](https://mmb.irbbarcelona.org/) at the [IRB Barcelona](https://irbbarcelona.org/).
+
+* [Project setup](#project-setup)
+* [Development](#development)
+* [Build](#build)
+    * [mac](#mac)
+    * [linux](#linux)
+    * [windows](#windows)
+* [Install](#install)
+    * [mac](#mac-1)
+    * [linux](#linux-1)
+    * [windows](#windows-1)
+* TODO
+* [Frameworks](#frameworks)
+    * [Electron JS](#electron-js)
+    * [Vue JS](#vue-js)
+* [Components](#components)
+    * [PrimeVue](#primevue)
+* [Third party libraries](#third-party-libraries)
+    * [NGL Viewer](#ngl-viewer)
+    * [FFMPEG WASM](#ffmpeg-wasm)
+    * [Animation Timeline Control](#animation-timeline-control)
 
 
 ## Project setup
