@@ -1,6 +1,6 @@
 import { reactive } from 'vue'
 import commonUtils from '@/modules/utils/common'
-//import { selection } from '../../globals'
+import globals from '@/globals'
 //import vector3Utils from '@/modules/utils/vector3'
 
 let annotations = reactive({
@@ -65,6 +65,48 @@ export default function useLabels() {
         ann.repr = repr
 
         return { name, repr, selection, props }
+
+    }
+
+    const createLabelInTransition = (transition, label, component, trans_type) => {
+    
+        const trans = transition.match(globals.timeline.mt_regex)[1]
+
+        // get atom position from the component (getCenterUntransformed does not work)
+        let ap
+        component.eachAnnotation( (annotation) => {
+            if(annotation.id === label.name) ap = annotation.position
+        })
+
+        // dynamic properties
+        const props = label.props
+
+        // draw label
+        const elm = document.createElement("div")
+        elm.setAttribute('id', transition)
+        elm.innerText = props.text
+        elm.style.color = props.color
+        elm.style.backgroundColor = hex2rgba(props.background, .5)
+        elm.style.padding = "15px"
+        elm.style.fontSize = `${props.size}px`
+        elm.style.fontFamily = "Arial"
+        elm.style.textShadow =  '-1px 1px 0 #000, 1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000'
+
+        const ann = component.addAnnotation(ap, elm)
+        ann.id = transition
+        ann.repr = trans
+
+        // new label for adding to annotations.labels
+        const newLbl = {
+            name: transition,
+            props: props,
+            repr: trans,
+            selection: transition.selection,
+            type: 'trans',
+            initial: (trans_type !== 'in') ? true: false
+        }
+
+        return { ...newLbl }
 
     }
 
@@ -171,6 +213,7 @@ export default function useLabels() {
         addLabel,
         updateLabels,
         createLabel,
+        createLabelInTransition,
         cloneLabel,
         updateLabelProperty,
         deleteLabel,

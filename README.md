@@ -4,7 +4,6 @@
   </a>
 </p>
 
-
 # biomovies
 
 [![stability-experimental](https://img.shields.io/badge/stability-experimental-orange.svg)](https://github.com/emersion/stability-badges#experimental)
@@ -25,7 +24,7 @@ This is the source code repo for the [biomovies](https://gbayarri.github.io/biom
     * [mac](#mac-1)
     * [linux](#linux-1)
     * [windows](#windows-1)
-* TODO
+* TODO (CONFIG HELP)
 * [Frameworks](#frameworks)
     * [Electron JS](#electron-js)
     * [Vue JS](#vue-js)

@@ -43,6 +43,8 @@ export default function transitionControls() {
 
                     var label = labels.value.filter(item => item.name === annotation.id)[0]
 
+                    //console.log(label)
+
                     var tp = label.initial ? 'init' : 'end'
                     var opacity_bg = label.props.opaque ? opacity[tp] * .5 : 0;
                     //annotation.position = component.getCenterUntransformed(label.selection)

@@ -19,7 +19,7 @@ export default function mouseObserver() {
     const { calculateDistance, calculateAngle } = vector3Utils()
     const { currentComponentName } = useComponents()
     const { addMeasurement, createDistance, createAngle } = useMeasurements()
-    const { createLabel, addLabel } = useLabels()
+    const { createLabel, addLabel, createLabelInTransition } = useLabels()
     const { currentRepresentationName } = useRepresentations()
     
     const currCompName = computed(() => currentComponentName.value)
@@ -298,30 +298,16 @@ export default function mouseObserver() {
             // check if associated transition
             const trans = checkTransAndInsertLbl(currReprName.value, lb)
             if(trans.in) {
-                /*const at_in = {
-                    id: trans.in.match(globals.timeline.mt_regex)[3],
-                    repr: trans.in.match(globals.timeline.mt_regex)[1],
-                    sele: at.sele,
-                    dist: at.dist,
-                    color: at.color,
-                    type: 'trans',
-                    size: at.size
-                }
-                createAngle(at_in, component, trans.in.match(globals.timeline.mt_regex)[1])
-                addMeasurement('angles', at_in)*/
+                console.log('trans in')
+                const nlbin = createLabelInTransition(trans.in, lb, component, 'in')
+                addLabel(nlbin)
+                //addStorageLabel(nlbout)
             }
             if(trans.out) {
-                /*const at_out = {
-                    id: trans.out.match(globals.timeline.mt_regex)[3],
-                    repr: trans.out.match(globals.timeline.mt_regex)[1],
-                    sele: at.sele,
-                    dist: at.dist,
-                    color: at.color,
-                    type: 'trans',
-                    size: at.size
-                }
-                createAngle(at_out, component, trans.out.match(globals.timeline.mt_regex)[1])
-                addMeasurement('angles', at_out)*/
+                console.log('trans out')
+                const nlbout = createLabelInTransition(trans.out, lb, component, 'out')
+                addLabel(nlbout)
+                //addStorageLabel(nlbout)
             }
             
         }
