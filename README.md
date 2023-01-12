@@ -1,4 +1,9 @@
-<div style="width:100%;text-align:center;margin-bottom:25px;"><a href="https://gbayarri.github.io/biomovies/"><img src="src/assets/logo.png" width="250" /></a></div>
+<p align="center">
+  <a href="https://gbayarri.github.io/biomovies/">
+    <img src="src/assets/logo.png" width="250" /></a>
+  </a>
+</p>
+
 
 # biomovies
 
@@ -30,7 +35,9 @@ This is the source code repo for the [biomovies](https://gbayarri.github.io/biom
     * [NGL Viewer](#ngl-viewer)
     * [FFMPEG WASM](#ffmpeg-wasm)
     * [Animation Timeline Control](#animation-timeline-control)
-
+* [Links](#links)
+* [Credits](#credits)
+* [Copyright & licensing](#copyright--licensing)
 
 ## Project setup
 ```
@@ -207,3 +214,20 @@ https://github.com/ievgennaida/animation-timeline-control
 
 © [Ievgen Naida](https://github.com/ievgennaida). MIT License.
 
+## Links
+
+[Visit the official website](https://gbayarri.github.io/biomovies/)
+
+[Visit the official documentation](#!)
+
+## Credits
+
+Genís Bayarri, Adam Hospital.
+
+## Copyright & licensing
+
+This software has been developed by the [MMB group](https://mmb.irbbarcelona.org) at the [IRB Barcelona](https://irbbarcelona.org).
+
+© 2023 **Institute for Research in Biomedicine**
+
+Licensed under the **MIT License**.
