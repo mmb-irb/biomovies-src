@@ -110,7 +110,7 @@ export default function useLabels() {
 
     }
 
-    const cloneLabel = (component, prev_clip, new_clip, old_id, initial = null) => {
+    const cloneLabel = (component, prev_clip, new_clip, old_id, trans_id = null, initial = null) => {
 
         var oldlb = annotations.labels.filter(item => item.name === `${prev_clip}.label.${old_id}`)[0]
         //console.log(oldlb)
@@ -129,7 +129,7 @@ export default function useLabels() {
         const ap = component.getCenterUntransformed(oldlb.selection)
         // ******************
 
-        const uuid = Math.random().toString(36).slice(-6)
+        const uuid = (trans_id !== null) ? trans_id : Math.random().toString(36).slice(-6)
         const new_props = {
             text: oldlb.props.text,
             background: oldlb.props.background,
@@ -193,6 +193,7 @@ export default function useLabels() {
     const deleteLabel = (stage, id) => {
         stage.eachComponent( ( component ) => {
             component.eachAnnotation( (annotation) => {
+                //console.log(annotation.id, id)
                 if(annotation.id === id) component.removeAnnotation(annotation)
             })
         })

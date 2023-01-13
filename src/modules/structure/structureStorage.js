@@ -825,6 +825,35 @@ export default function structureStorage() {
 
     }
 
+    const checkTransAndDelLbl = (clip, repr) => {
+
+        const trans_in = representations.value.filter(item => item.id === clip)[0].trans_in
+        const trans_out = representations.value.filter(item => item.id === clip)[0].trans_out
+
+        //console.log(trans_in, trans_out)
+
+        var t_in = null
+        if(trans_in) {
+            t_in = representations.value.filter(item => item.id === trans_in)[0].labels.filter(item => item.copy_of === repr)[0].id
+            var labels_in = representations.value.filter(item => item.id === trans_in)[0].labels.filter(item => item.copy_of !== repr)
+            representations.value.filter(item => item.id === trans_in)[0].labels = labels_in
+        }
+        var t_out = null
+        if(trans_out) {
+            t_out = representations.value.filter(item => item.id === trans_out)[0].labels.filter(item => item.copy_of === repr)[0].id
+            var labels_out = representations.value.filter(item => item.id === trans_out)[0].labels.filter(item => item.copy_of !== repr)
+            representations.value.filter(item => item.id === trans_out)[0].labels = labels_out
+        }
+
+        console.log(representations.value)
+
+        return { 
+            in: t_in, 
+            out: t_out
+        }
+
+    }
+
 
     const checkTransAndModifyRepr = (clip, repr, property, value) => {
 
@@ -891,17 +920,17 @@ export default function structureStorage() {
 
         var t_in = null
         if(trans_in) {
-            representations.value.filter(item => item.id === trans_in)[0].others.filter(item => item.copy_of === repr)[0]
+            representations.value.filter(item => item.id === trans_in)[0].labels.filter(item => item.copy_of === repr)[0]
                 .properties[property] = value
 
-            t_in = representations.value.filter(item => item.id === trans_in)[0].others.filter(item => item.copy_of === repr)[0].id
+            t_in = representations.value.filter(item => item.id === trans_in)[0].labels.filter(item => item.copy_of === repr)[0].id
         }
         var t_out = null
         if(trans_out) {
-            representations.value.filter(item => item.id === trans_out)[0].others.filter(item => item.copy_of === repr)[0]
+            representations.value.filter(item => item.id === trans_out)[0].labels.filter(item => item.copy_of === repr)[0]
                 .properties[property] = value
 
-            t_out = representations.value.filter(item => item.id === trans_out)[0].others.filter(item => item.copy_of === repr)[0].id
+            t_out = representations.value.filter(item => item.id === trans_out)[0].labels.filter(item => item.copy_of === repr)[0].id
         }
 
         console.log(representations.value)
@@ -1276,9 +1305,11 @@ export default function structureStorage() {
         checkTransAndInsertDist,
         checkTransAndInsertLbl,
         checkTransAndDelDist,
+        checkTransAndDelLbl,
         checkTransAndDelFromRepr,
         checkTransAndModifyRepr,
         checkTransAndModifyDist,
+        checkTransAndModifyLbl,
         updateRepresentationProp,
         updateRepresentationList,
         insertTransitionToRepresentations,

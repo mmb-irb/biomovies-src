@@ -127,15 +127,19 @@ export default function useTransitions() {
         if(lbls1.length) {
             lbls1.forEach(o => {
                 var nil = o.name.match(globals.timeline.m_regex)[3]
-                // TODO: CHECK IF LABEL EXISTS ALREADY IN REPRESENTATIONS, GET UUID AND PASS IT TO THIS FUNCTION
-                cloneLabel(currComp, kfPair.value.kfs[0].group, new_trans_name, nil, true)
+                // CHECK IF LABEL EXISTS ALREADY IN REPRESENTATIONS, GET UUID AND PASS IT TO cloneLabel() IN ORDER TO AVOID THE CREATION OF A NEW UUID
+                var trs = new_trans.labels.filter(item => item.copy_of === o.name)[0]
+                var old_id1 = trs.id.match(globals.timeline.mt_regex)[3]
+                cloneLabel(currComp, kfPair.value.kfs[0].group, new_trans_name, nil, old_id1, true)
             })
         }
         if(lbls2.length) {
             lbls2.forEach(o => {
                 var nil = o.name.match(globals.timeline.m_regex)[3]
-                // TODO: CHECK IF LABEL EXISTS ALREADY IN REPRESENTATIONS, GET UUID AND PASS IT TO THIS FUNCTION
-                cloneLabel(currComp, kfPair.value.kfs[1].group, new_trans_name, nil, false)
+                // CHECK IF LABEL EXISTS ALREADY IN REPRESENTATIONS, GET UUID AND PASS IT TO cloneLabel() IN ORDER TO AVOID THE CREATION OF A NEW UUID
+                var trs = new_trans.labels.filter(item => item.copy_of === o.name)[0]
+                var old_id2 = trs.id.match(globals.timeline.mt_regex)[3]
+                cloneLabel(currComp, kfPair.value.kfs[1].group, new_trans_name, nil, old_id2, false)
             })
         }
         //var lbls = [...lbls1, ...lbls2]

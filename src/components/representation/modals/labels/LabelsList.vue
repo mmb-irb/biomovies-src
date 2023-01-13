@@ -49,7 +49,7 @@
 
 <script>
 import { computed, watch, ref, onMounted } from 'vue'
-import globals from '@/globals'
+//import globals from '@/globals'
 import useLabels from '@/modules/structure/useLabels'
 import useStage from '@/modules/ngl/useStage'
 import useRepresentations from '@/modules/representations/useRepresentations'
@@ -63,7 +63,7 @@ export default {
         const { getStage } = useStage()
         const { getLabels, updateLabels, updateLabelProperty, deleteLabel } = useLabels()
         const { currentRepresentationName } = useRepresentations()
-        const { removeStorageLabel, updateStorageLabel } = structureStorage()
+        const { removeStorageLabel, updateStorageLabel, checkTransAndDelLbl, checkTransAndModifyLbl } = structureStorage()
         
         const stage = getStage()
         const currReprName = computed(() => currentRepresentationName.value)
@@ -85,6 +85,19 @@ export default {
             updateLabelProperty(stage, labels.filter(item => item.name === id)[0])
             updateLabels(labels)
             updateStorageLabel(currReprName.value, id, 'text', txt)
+
+            // check if associated transition
+            const trans = checkTransAndModifyLbl(currReprName.value, id, 'text', txt)
+            if(trans.in) {
+                labels.filter(item => item.name === trans.in)[0].props.text = txt
+                updateLabelProperty(stage, labels.filter(item => item.name === trans.in)[0])
+                updateLabels(labels)
+            }
+            if(trans.out) {
+                labels.filter(item => item.name === trans.out)[0].props.text = txt
+                updateLabelProperty(stage, labels.filter(item => item.name === trans.out)[0])
+                updateLabels(labels)
+            }
         }
 
         /* LABEL SIZE */
@@ -93,10 +106,21 @@ export default {
             // update labels
             labels.filter(item => item.name === id)[0].props.size = e.value
             updateLabelProperty(stage, labels.filter(item => item.name === id)[0])
-
             updateLabels(labels)
-
             updateStorageLabel(currReprName.value, id, 'size', e.value)
+
+            // check if associated transition
+            const trans = checkTransAndModifyLbl(currReprName.value, id, 'size', e.value)
+            if(trans.in) {
+                labels.filter(item => item.name === trans.in)[0].props.size = e.value
+                updateLabelProperty(stage, labels.filter(item => item.name === trans.in)[0])
+                updateLabels(labels)
+            }
+            if(trans.out) {
+                labels.filter(item => item.name === trans.out)[0].props.size = e.value
+                updateLabelProperty(stage, labels.filter(item => item.name === trans.out)[0])
+                updateLabels(labels)
+            }
         }
 
         /* COLOR */
@@ -118,10 +142,21 @@ export default {
             // update labels
             labels.filter(item => item.name === id)[0].props.color = nc
             updateLabelProperty(stage, labels.filter(item => item.name === id)[0])
-
             updateLabels(labels)
-
             updateStorageLabel(currReprName.value, id, 'color', nc)
+
+            // check if associated transition
+            const trans = checkTransAndModifyLbl(currReprName.value, id, 'color', nc)
+            if(trans.in) {
+                labels.filter(item => item.name === trans.in)[0].props.color = nc
+                updateLabelProperty(stage, labels.filter(item => item.name === trans.in)[0])
+                updateLabels(labels)
+            }
+            if(trans.out) {
+                labels.filter(item => item.name === trans.out)[0].props.color = nc
+                updateLabelProperty(stage, labels.filter(item => item.name === trans.out)[0])
+                updateLabels(labels)
+            }
         }
 
         /* BACKGROUND */
@@ -145,10 +180,21 @@ export default {
             // update labels
             labels.filter(item => item.name === id)[0].props.background = nc
             updateLabelProperty(stage, labels.filter(item => item.name === id)[0])
-
             updateLabels(labels)
-
             updateStorageLabel(currReprName.value, id, 'background', nc)
+
+            // check if associated transition
+            const trans = checkTransAndModifyLbl(currReprName.value, id, 'background', nc)
+            if(trans.in) {
+                labels.filter(item => item.name === trans.in)[0].props.background = nc
+                updateLabelProperty(stage, labels.filter(item => item.name === trans.in)[0])
+                updateLabels(labels)
+            }
+            if(trans.out) {
+                labels.filter(item => item.name === trans.out)[0].props.background = nc
+                updateLabelProperty(stage, labels.filter(item => item.name === trans.out)[0])
+                updateLabels(labels)
+            }
         }
 
         const clickPicker = (id) => {
@@ -169,6 +215,24 @@ export default {
 
             removeStorageLabel(currReprName.value, id)
 
+            //console.log(id)
+
+            const trans = checkTransAndDelLbl(currReprName.value, id)
+            if(trans.in) {
+                //var id_in = trans.in.match(globals.timeline.mt_regex)[3]
+                //console.log(trans.in)
+                deleteLabel(stage, trans.in)
+                labels = labels.filter(item => item.name !== trans.in)
+                updateLabels(labels)
+            }
+            if(trans.out) {
+                //var id_out = trans.out.match(globals.timeline.mt_regex)[3]
+                //console.log(trans.out)
+                deleteLabel(stage, trans.out)
+                labels = labels.filter(item => item.id !== trans.out)
+                updateLabels(labels)
+            }
+
         }
 
         /* WATCHERS */
@@ -187,10 +251,21 @@ export default {
             // update labels
             labels.filter(item => item.name === id)[0].props.opaque = value
             updateLabelProperty(stage, labels.filter(item => item.name === id)[0])
-
             updateLabels(labels)
-
             updateStorageLabel(currReprName.value, id, 'opaque', value)
+
+            // check if associated transition
+            const trans = checkTransAndModifyLbl(currReprName.value, id, 'opaque', value)
+            if(trans.in) {
+                labels.filter(item => item.name === trans.in)[0].props.opaque = value
+                updateLabelProperty(stage, labels.filter(item => item.name === trans.in)[0])
+                updateLabels(labels)
+            }
+            if(trans.out) {
+                labels.filter(item => item.name === trans.out)[0].props.opaque = value
+                updateLabelProperty(stage, labels.filter(item => item.name === trans.out)[0])
+                updateLabels(labels)
+            }
         }
 
 
