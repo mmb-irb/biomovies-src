@@ -28,7 +28,8 @@ export default function useRepresentations() {
         cloneRepresentationFromClip, 
         removeClipStorage,
         getMaxRepresentationNames,
-        getLastRepresentationNames
+        getLastRepresentationNames,
+        setKeyframeOrientation
     } = structureStorage()
     const { settings, timeline, timelineModel, setKeyframe, getProperty, setProperty, setCurrentClip } = structureSettings()
     const { enableControls } = mouseControls()
@@ -344,6 +345,41 @@ export default function useRepresentations() {
         //console.log(currComp)
     }
 
+    const reorientClip = (clip, type) => {
+
+        if(!currClip.value) {
+            toast.add({ 
+                severity:'warn', 
+                summary: 'No clip selected', 
+                detail: `Please <strong>select the clip</strong> in wich you want to reorient its keyframes.`,
+                group: 'bc',
+                life: 10000
+            });
+            return false;
+        }
+
+        if(!checkIfKfsSameClip()) {
+            toast.add({ 
+                severity:'warn', 
+                summary: 'Keyframes must belong to the same clip', 
+                detail: `In order to reorient two keyframes, both of them must belong to the <strong>same clip</strong>.`,
+                group: 'bc',
+                life: 10000
+            });
+            return false;
+        }
+
+        // kf id to change (opposite of type)
+        let to_change = (type === 1) ? 2 : 1
+        // get clip keyframes
+        const kfs = getRowKeyframes(clip)
+        // get kf from which we need to take the orientation
+        const init_kf = kfs.filter(item => item.id === `kf_${clip}_${type}`)[0]
+        // set KF orientation for the other kf of the clip
+        setKeyframeOrientation(`kf_${clip}_${to_change}`, init_kf.orientation) 
+
+    }
+
     const setRepresentationsVisibility = (representation, status) => {
         // set all representations in the group 'representation' to true
         const re = new RegExp(`${representation}.*`, 'gm')
@@ -451,6 +487,7 @@ export default function useRepresentations() {
         createNewClip,
         cloneClip,
         removeClip,
+        reorientClip,
         setRepresentationsVisibility,
         setLabelsVisibility,
         getRepresentationByName,

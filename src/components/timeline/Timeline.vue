@@ -71,7 +71,7 @@ export default {
     //const { setStageOrientation } = animationControls()
     const { getStage } = useStage()
     const { setFlagStatus } = useFlags()
-    const { currentRepresentationName, removeClip/*, getRepresentationByName, setCurrentRepresentation*/ } = useRepresentations()
+    const { currentRepresentationName, removeClip, reorientClip/*, getRepresentationByName, setCurrentRepresentation*/ } = useRepresentations()
     const { removeTransition } = useTransitions()
     //const { setComponentVisibility } = useComponents()
 
@@ -302,12 +302,7 @@ export default {
     }
 
     const kfsReorientation = (type) => {
-      // TODO
-      // check if two frames and they are from the same clip (settings.kfPair)
-      // if not, show toasts
-      // if yes, modifiy orientation of the other frame, taking into account that some transition KF must be modified as well
-      if(type === 1) console.log('reorient from first kf of clip')
-      else console.log('reorient from last kf of clip')
+      reorientClip(currRepr.value, type)
     }
 
     let interval_auto
