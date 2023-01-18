@@ -11,10 +11,15 @@
 
       <Button icon="fa-solid fa-rotate-right" class="p-button-rounded p-button-text toolbar-button" @click="resetTimeline" />
       <Button :icon="panning ? 'fa-solid fa-hand-back-fist' : 'fa-solid fa-hand'" class="p-button-rounded p-button-text toolbar-button" @click="panTimeline" />
-      <Button icon="fa-solid fa-mars-stroke-right" class="p-button-rounded p-button-text toolbar-button" @click="kfsReorientation(1)" />
-      <Button icon="fa-solid fa-mars-stroke-right fa-flip-horizontal" class="p-button-rounded p-button-text toolbar-button" @click="kfsReorientation(2)" />
-      <!--<Button icon="fa-brands fa-ethereum fa-rotate-270" class="p-button-rounded p-button-text toolbar-button" />
-      <Button icon="fa-brands fa-ethereum fa-rotate-90" class="p-button-rounded p-button-text toolbar-button" />-->
+      <Button :icon="picking ? 'fa-regular fa-hand-pointer' : 'fa-solid fa-hand-pointer'" class="p-button-rounded p-button-text toolbar-button" @click="selectKeyframes" />
+
+      <i class="toolbar-separator"></i>
+
+      <Button icon="fa-solid fa-copy fa-rotate-by" style="--fa-rotate-angle: -135deg;" class="p-button-rounded p-button-text toolbar-button" @click="sameClipReorientation(1)" />
+      <Button icon="fa-solid fa-copy fa-rotate-by" style="--fa-rotate-angle: 45deg;" class="p-button-rounded p-button-text toolbar-button" @click="sameClipReorientation(2)" />
+      <!-- Not available until able to select kf's from different clips  -->
+      <!--<Button icon="fa-solid fa-clone fa-rotate-by" style="--fa-rotate-angle: -135deg;" class="p-button-rounded p-button-text toolbar-button" @click="diffClipReorientation(1)" />
+      <Button icon="fa-solid fa-clone fa-rotate-by" style="--fa-rotate-angle: 45deg;" class="p-button-rounded p-button-text toolbar-button" @click="diffClipReorientation(2)" />-->
 
       <i class="toolbar-separator"></i>
 
@@ -93,6 +98,7 @@ export default {
     let timer = ref(0)
     let playing = ref(false)
     let panning = ref(false)
+    let picking = ref(false)
     let frameRate = ref(globals.frameOptions.filter(item => item.value === getProperty('timelineStep'))[0])
 
     // timeline model
@@ -176,6 +182,7 @@ export default {
         playerStatus.playing = false
       }
       panning.value = false
+      picking.value = false
       timeline.setScrollLeft(0)
       timeline.setTime(timer.value)
       timeline.setZoom(init_zoom)
@@ -186,8 +193,16 @@ export default {
     const panTimeline = () => {
       if (timeline) {
         // NULL NOT WORKING (ALWAYS SELECTION BY DEFAULT)
-        const int_mode = panning.value ? null : 'pan'
+        const int_mode = panning.value ? null : 'nonInteractivePan'
         panning.value = !panning.value
+        timeline.setInteractionMode(int_mode);
+      }
+    }
+
+    const selectKeyframes = () => {
+      if (timeline) {
+        const int_mode = picking.value ? null : 'pan'
+        picking.value = !picking.value
         timeline.setInteractionMode(int_mode);
       }
     }
@@ -301,8 +316,17 @@ export default {
       // NOW I MUST RECALCULATE THE DIFFERENCE BETWEEN REPRESENTATIONS WITH THE NEW STEP!!!!!!
     }
 
-    const kfsReorientation = (type) => {
+    const sameClipReorientation = (type) => {
       reorientClip(currRepr.value, type)
+    }
+
+    const diffClipReorientation = (type) => {
+      console.log('reorient kfs from different clips')
+
+      // check if 2 frames selected
+      // check if they don't belong to the same clip
+      // get which one is the first and which one the last in the mappedKeyframes structure
+      // change orientation ;)
     }
 
     let interval_auto
@@ -337,10 +361,11 @@ export default {
       deleteClip, remClip, remEnabled,
       resetTimeline,
       panTimeline, panning,
+      selectKeyframes, picking,
       playTimeline, playing, toolbarTimer,
       stepTimeline,
       fastTimeline,
-      kfsReorientation,
+      sameClipReorientation, diffClipReorientation,
       changeFrameRate, frameRate, frameOptions
     }
 

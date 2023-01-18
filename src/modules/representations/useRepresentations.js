@@ -29,7 +29,8 @@ export default function useRepresentations() {
         removeClipStorage,
         getMaxRepresentationNames,
         getLastRepresentationNames,
-        setKeyframeOrientation
+        setKeyframeOrientation,
+        cleanClipStorage
     } = structureStorage()
     const { settings, timeline, timelineModel, setKeyframe, getProperty, setProperty, setCurrentClip } = structureSettings()
     const { enableControls } = mouseControls()
@@ -311,7 +312,27 @@ export default function useRepresentations() {
         setClipBounds(clip)
 
         // clean representations & representationNames from strutureStorage 
-        removeClipStorage(clip)
+        const trans = removeClipStorage(clip)
+
+        // if transition associated to clip, clean Storage representations 
+        // adn remove transitions representations from stage
+        let ts
+        if(trans.in) {
+            ts = cleanClipStorage(clip, trans.in)
+            const ret1 = new RegExp(`\\b${ts.join('\\b|\\b')}\\b`, 'gm')
+            //console.log(stage.getRepresentationsByName(ret1).list)
+            for(const item of stage.getRepresentationsByName(ret1).list) {
+                currComp.removeRepresentation(item)
+            }
+        }
+        if(trans.out) {
+            ts = cleanClipStorage(clip, trans.out)
+            const ret2 = new RegExp(`\\b${ts.join('\\b|\\b')}\\b`, 'gm')
+            //console.log(stage.getRepresentationsByName(ret2).list)
+            for(const item of stage.getRepresentationsByName(ret2).list) {
+                currComp.removeRepresentation(item)
+            }
+        }
 
         // remove clip representations
         const re = new RegExp(`.*\\b${clip}\\b.*`, 'gm')
@@ -324,9 +345,6 @@ export default function useRepresentations() {
         const new_kfs = timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
                             .keyframes.filter(item => item.group !== clip)
         timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes = new_kfs
-
-        // TODO: RECALCULATE MAX / MIN PREV / NEXT CLIP (???)
-        
 
         // TODO: setTime TO LAST FRAME? TO LAST BEFORE REMOVED?
         timeline.setTime(0)

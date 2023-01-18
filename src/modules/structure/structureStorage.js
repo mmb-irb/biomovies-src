@@ -1114,6 +1114,13 @@ export default function structureStorage() {
 
         const clip_id = clip.match(globals.timeline.r_regex)[1]
         
+        // CHECK IF TRANS before removing
+        const clp = representations.value.filter(item => item.id === clip)[0]
+        const trans = {
+            in: clp.trans_in,
+            out: clp.trans_out
+        }
+
         // representations list from the clip to remove (NOT NECESSARY???)
         //var reprs_list = representations.value.filter(item => item.id === clip)[0].list
         // remove clip from "representations"
@@ -1134,6 +1141,8 @@ export default function structureStorage() {
 
         if(storedRepresentations.length === 1) setProperty('removeClipEnabled', false)
 
+        return trans
+
         //return reprs_list
     }
 
@@ -1143,8 +1152,8 @@ export default function structureStorage() {
         
         const trans_params = representations.value.filter(item => item.id === trans)[0]
         //console.log(trans_params.init, trans_params.end)
-        representations.value.filter(item => item.id === trans_params.init)[0].trans_out = null
-        representations.value.filter(item => item.id === trans_params.end)[0].trans_in = null
+        if(trans_params.init) representations.value.filter(item => item.id === trans_params.init)[0].trans_out = null
+        if(trans_params.end) representations.value.filter(item => item.id === trans_params.end)[0].trans_in = null
 
         // representations list from the trans to remove (NOT NECESSARY???)
         //var reprs_list = representations.value.filter(item => item.id === trans)[0].list
@@ -1169,6 +1178,29 @@ export default function structureStorage() {
         if(storedRepresentations.length === 1) setProperty('removeClipEnabled', false)
 
         //return reprs_list
+    }
+
+    // removes traces of removed clip if transitions affected
+    const cleanClipStorage = (clip, trans) => {
+
+        // remove clip from init / end
+        const t = representations.value.filter(item => item.id === trans)[0]
+
+        if(t.init === clip) t.init = null
+        if(t.end === clip) t.end = null
+
+        // remove representations from transition
+        const r = representations.value.filter(item => item.id === trans)[0]
+                    .list.filter(item => item.copy_of.includes(clip))
+                    .map(item => item.id)
+
+        representations.value.filter(item => item.id === trans)[0].list = representations.value.filter(item => item.id === trans)[0]
+                                                                                    .list.filter(item => !item.copy_of.includes(clip))
+
+        //console.log(representations.value)
+
+        return r
+
     }
 
     const getMaxRepresentationNames = () => {
@@ -1318,6 +1350,7 @@ export default function structureStorage() {
         updateRepresentationListProp,
         removeClipStorage,
         removeTransitionStorage,
+        cleanClipStorage,
         getMaxRepresentationNames,
         getLastRepresentationNames,
         getClipRepresentations,
