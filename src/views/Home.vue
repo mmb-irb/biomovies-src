@@ -82,13 +82,15 @@
 <script>
 import { inject, ref, computed, onMounted } from 'vue'
 import structureSettings from '@/modules/structure/structureSettings'
+import structureStorage from '@/modules/structure/structureStorage'
 import LoaderProject from '@/components/common/LoaderProject'
 export default {
   components: { LoaderProject },
   props: ["closing"],
   setup (props) {
 
-    const { setProperty, loading, setLoading } = structureSettings()
+    const { setProperty, getProperty, loading, setLoading, getTimeline } = structureSettings()
+    const { getStorage } = structureStorage()
 
     const $router = inject('$router')
     const pckg = inject('$package')
@@ -97,6 +99,10 @@ export default {
 
     const loadingProject = computed(() => loading.value)
 
+    const fileSaved = computed(() => getProperty('saved') ? '' : '   ●')
+
+    let str_path = null
+
     let ctrl_cmd = ref('')
     onMounted(async () => {
       // check platform
@@ -104,6 +110,7 @@ export default {
       ctrl_cmd.value = isMac ? '⌘' : 'Ctrl'
 
       document.title = `${pckg.name}`
+      setProperty('projecTitle', `${pckg.name}`)
 
       if(props.closing) {
         // if I come from closing a project, reset vars???
@@ -114,6 +121,7 @@ export default {
 
     // get initial pdb 
     ipcRenderer.on("file-open", (event, /*file,*/ path) => {
+      str_path = path
       // passing only path
       setLoading(true)
       $router.push({ name: 'Main', params: { /*file: file,*/ path: path } }) 
@@ -121,8 +129,28 @@ export default {
 
     // get name of open file and put it into title
     ipcRenderer.on("file-path", (event, msg) => {
-      document.title = `${pckg.name} - ${msg}`
+      document.title = `${pckg.name} - ${msg} ●`
+      setProperty('projecTitle', `${pckg.name} - ${msg}`)
       setProperty('currentFile', msg)
+    });
+
+    // save file
+    ipcRenderer.on("get-project-data", (event, type, prj_path) => {
+
+      // TODO: TRAJECTORIES????
+      //console.log(getStorage())
+      var jsonData = {
+        structure: str_path.replace(/^.*[\\/]/, ''), // only filename
+        storage: JSON.parse(JSON.stringify(getStorage())), // convert storage object into plain old JS object (to avoid error sending through ipc)
+        timeline: JSON.parse(JSON.stringify(getTimeline())) // convert timeline object into plain old JS object (to avoid error sending through ipc)
+      }
+
+      if(type === 'save') ipcRenderer.send("save-project", prj_path, str_path, jsonData)
+      else ipcRenderer.send("save-project-as", prj_path, str_path, jsonData)
+
+      setProperty('saved', true)
+      document.title = getProperty('projecTitle')
+
     });
 
     const createProject = (type) => {

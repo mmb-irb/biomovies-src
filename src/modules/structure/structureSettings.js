@@ -1,4 +1,4 @@
-import { reactive, ref } from 'vue'
+import { reactive, ref, watch } from 'vue'
 import { Timeline } from 'animation-timeline-js'
 import globals from '@/globals'
 
@@ -17,7 +17,9 @@ const settings = reactive({
         name: null
     },
     removeClipEnabled: false,
-    kfPair: null
+    kfPair: null,
+    saved: true,
+    projecTitle: null
 })
 
 const timelineModel = reactive(globals.timeline.model)
@@ -90,6 +92,16 @@ export default function structureSettings() {
         return settings[prop]
     }
 
+    watch(timelineModel, (tml, prevTml) => {
+        //console.log("changes in timeline")
+        setProperty('saved', false)
+        document.title = `${getProperty('projecTitle')} ●`
+    })
+
+    const getTimeline = () => {
+        return timelineModel
+    }
+
     return {
         loading,
         settings,
@@ -104,7 +116,8 @@ export default function structureSettings() {
         getFirstKeyframe,
         getKeyframe,
         setProperty,
-        getProperty
+        getProperty,
+        getTimeline
     }
 
 }

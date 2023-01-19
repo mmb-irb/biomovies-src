@@ -3,6 +3,8 @@ import { app, protocol, BrowserWindow, ipcMain, Menu, Notification } from 'elect
 import installExtension, { VUEJS3_DEVTOOLS } from 'electron-devtools-installer'
 const isDevelopment = process.env.NODE_ENV !== 'production'
 
+const AdmZip = require("adm-zip");
+
 //const path = require('path')
 //const settings = require('../main-process/settings')
 const menu = require('../main-process/menu')
@@ -193,12 +195,64 @@ app.on('ready', async () => {
 
     //console.log(id)
 
-})
+  })
 
   // check platform and send to front end
   ipcMain.handle('platform', (event) => {
     const isMac = process.platform === 'darwin'
     return isMac
+  })
+
+  // save project to .biomovies file
+  ipcMain.on('save-project', async(event, prj_path, str_path, jsonData) => {
+    
+    var zip
+    if(shared.projectCreated) {
+
+      zip = new AdmZip(prj_path);
+
+      // update storage.json
+      zip.updateFile("storage.json", Buffer.from(JSON.stringify(jsonData), "utf8"));
+
+    } else {
+
+      zip = new AdmZip();
+      
+      // add storage.json
+      zip.addFile("storage.json", Buffer.from(JSON.stringify(jsonData), "utf8"));
+      // add pdb
+      zip.addLocalFile(str_path);
+
+    }
+
+    // write everything to disk
+    zip.writeZip(prj_path);
+
+    console.log(`saving current project to ${prj_path}`)
+
+    shared.currPath = prj_path
+    shared.projectCreated = true
+
+  })
+
+  // save project to .biomovies file
+  ipcMain.on('save-project-as', async(event, prj_path, str_path, jsonData) => {
+    
+    var zip = new AdmZip();
+      
+    // add storage.json
+    zip.addFile("storage.json", Buffer.from(JSON.stringify(jsonData), "utf8"));
+    // add pdb
+    zip.addLocalFile(str_path);
+
+    // write everything to disk
+    zip.writeZip(prj_path);
+
+    console.log(`saving current project as ${prj_path}`)
+
+    shared.currPath = prj_path
+    shared.projectCreated = true
+
   })
 
   // opens all the frontend links with target="_blank" in a browser

@@ -139,22 +139,49 @@ module.exports.openProject = (win, extensions) => {
     
 }
 
-module.exports.saveFile = (win, data) => {
+module.exports.saveProject = (win, extensions) => {
+
+    // if project saved, save automatically
+    if(shared.projectCreated) {
+
+        win.webContents.send('get-project-data', 'save', shared.currPath)
+
+    } else {
+        // else, open dialog
+        const option = {
+            title: 'Save file',
+            filters: [
+                {
+                    name: 'file',
+                    extensions: extensions
+                }
+            ]
+        }
+    
+        const path = dialog.showSaveDialogSync(win, option)
+        
+        win.webContents.send('get-project-data', 'save', path)
+
+    }
+
+}
+
+module.exports.saveProjectAs = (win, extensions) => {
+
     const option = {
         title: 'Save file',
         filters: [
             {
                 name: 'file',
-                extensions: ['txt']
+                extensions: extensions
             }
         ]
     }
 
     const path = dialog.showSaveDialogSync(win, option)
+    
+    win.webContents.send('get-project-data', 'save-as', path)
 
-    fs.writeFileSync(path, data)
-
-    console.log(`saving ${path}`)
 }
 
 module.exports.saveImage = (win, name, data) => {

@@ -1,5 +1,5 @@
 const { Menu, shell, BrowserWindow, dialog, app, screen } = require('electron')
-const { openSingleFile, openTrajectoryFiles, openProject, saveFile } = require('./fs-module')
+const { openSingleFile, openTrajectoryFiles, openProject, saveProject, saveProjectAs } = require('./fs-module')
 const { /*openControlsWindow, openTimelineWindow,*/ resizeWindow, openLowResVideo/*, openAbout*/ } = require('./modals-module')
 const shared = require('./shared-vars')
 const { name } = require('../package.json')
@@ -101,18 +101,22 @@ const template = [
                 label: 'Save Project',
                 accelerator: 'CommandOrControl+S',
                 click() {
-                    console.log("Save current project")
-                    /*const win = BrowserWindow.getFocusedWindow()
-                    win.webContents.send('editor-channel', 'file-save')*/
+                    if(shared.projectStarted) {
+                        // ONLY IF PROJECT STARTED
+                        const win = BrowserWindow.getFocusedWindow()
+                        saveProject(win, ['biomovies'])
+                    } 
                 }
             },
             {
                 label: 'Save Project As',
                 accelerator: 'CommandOrControl+Shift+S',
                 click() {
-                    console.log("Save current project as")
-                    /*const win = BrowserWindow.getFocusedWindow()
-                    win.webContents.send('editor-channel', 'file-save')*/
+                    if(shared.projectStarted) {
+                        // ONLY IF PROJECT STARTED
+                        const win = BrowserWindow.getFocusedWindow()
+                        saveProjectAs(win, ['biomovies'])
+                    } 
                 }
             },
             {

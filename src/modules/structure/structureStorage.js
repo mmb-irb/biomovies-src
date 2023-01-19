@@ -1,5 +1,5 @@
 import globals from '@/globals'
-import { reactive, computed } from 'vue'
+import { reactive, computed, watch } from 'vue'
 import matrixUtils from '@/modules/utils/matrix'
 import structureSettings from '@/modules/structure/structureSettings'
 import useMeasurements from '@/modules/structure/useMeasurements'
@@ -1306,6 +1306,18 @@ export default function structureStorage() {
         return representations.value.filter(item => item.id === trans)[0]
     }
 
+    const getStorage = () => {
+        return representations.value
+    }
+
+    watch(representations, (repr, prevRepr) => {
+        // posar una variable que controli per no cridar això 60 cops i que s'actualitzi quan guardo fitxer?
+        //console.log("changes in representations")
+
+        setProperty('saved', false)
+        document.title = `${getProperty('projecTitle')} ●`
+    })
+
     return { 
         storedRepresentations,
         representationNames,
@@ -1362,7 +1374,8 @@ export default function structureStorage() {
         getTransitionProperties,
         addStorageLabel,
         updateStorageLabel,
-        removeStorageLabel
+        removeStorageLabel,
+        getStorage
     }
 
 }

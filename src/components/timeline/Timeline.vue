@@ -11,7 +11,7 @@
 
       <Button icon="fa-solid fa-rotate-right" class="p-button-rounded p-button-text toolbar-button" @click="resetTimeline" />
       <Button :icon="panning ? 'fa-solid fa-hand-back-fist' : 'fa-solid fa-hand'" class="p-button-rounded p-button-text toolbar-button" @click="panTimeline" />
-      <Button :icon="picking ? 'fa-regular fa-hand-pointer' : 'fa-solid fa-hand-pointer'" class="p-button-rounded p-button-text toolbar-button" @click="selectKeyframes" />
+      <!--<Button :icon="picking ? 'fa-regular fa-hand-pointer' : 'fa-solid fa-hand-pointer'" class="p-button-rounded p-button-text toolbar-button" @click="selectKeyframes" />-->
 
       <i class="toolbar-separator"></i>
 
@@ -193,12 +193,15 @@ export default {
     const panTimeline = () => {
       if (timeline) {
         // NULL NOT WORKING (ALWAYS SELECTION BY DEFAULT)
-        const int_mode = panning.value ? null : 'nonInteractivePan'
+        // TODO: CHANGE WHEN ANIMATION TIMELINE 2.3.0
+        //const int_mode = panning.value ? null : 'nonInteractivePan'
+        const int_mode = panning.value ? null : 'pan'
         panning.value = !panning.value
         timeline.setInteractionMode(int_mode);
       }
     }
 
+    // TODO: ENABLE WHEN ANIMATION TIMELINE 2.3.0
     const selectKeyframes = () => {
       if (timeline) {
         const int_mode = picking.value ? null : 'pan'
