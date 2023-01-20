@@ -77,10 +77,10 @@ const template = [
                 label: 'Open Project',
                 accelerator: 'CommandOrControl+Shift+O',
                 click() {
-                    console.log("open existing project")
-                    const win = BrowserWindow.getFocusedWindow()
+                    console.log("open existing project: TODO!!!")
+                    /*const win = BrowserWindow.getFocusedWindow()
                     const path = openProject(win, ['biomovies'])
-                    if(path !== undefined) resizeWindow(win, 1)
+                    if(path !== undefined) resizeWindow(win, 1)*/
                 }
             },
             {

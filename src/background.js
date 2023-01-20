@@ -1,8 +1,9 @@
-import { app, protocol, BrowserWindow, ipcMain, Menu, Notification } from 'electron'
+import { app, protocol, BrowserWindow, ipcMain, Menu, Notification, dialog } from 'electron'
 //import { createProtocol } from 'vue-cli-plugin-electron-builder/lib'
 import installExtension, { VUEJS3_DEVTOOLS } from 'electron-devtools-installer'
 const isDevelopment = process.env.NODE_ENV !== 'production'
 
+const path = require('path');
 const AdmZip = require("adm-zip");
 
 //const path = require('path')
@@ -54,6 +55,7 @@ async function createWindow() {
 // TODO: MODIFY WHEN USING pdb AND biomovies FILES
 // ***************************
 // ***************************
+// when double clicking a .biomovies, dragging a pdb / biomovies to the icon or clicking in open recent
 app.on('open-file', async (event, filePath) => {
   event.preventDefault();
   let wndw = BrowserWindow.getFocusedWindow()
@@ -122,10 +124,37 @@ app.on('ready', async () => {
 
   // open existing project
   ipcMain.on('open-project', (event, message) => {
-    console.log("open project")
+    
     const win = BrowserWindow.getFocusedWindow()
-    const path = openProject(win, ['biomovies'])
-    if(path !== undefined) resizeWindow(win, 1)
+    const status = openProject(win, ['biomovies'])
+
+    if(status.error) {
+      console.log(`Error: ${status.msg}`)
+      dialog.showMessageBox({
+        title: 'Error',
+        buttons: ['Ok'],
+        type: 'error',
+        message: `Error: ${status.msg}`,
+      });
+
+    } else {
+
+      console.log(`open project from ${status.tmp_path}`)
+
+      // send structure file path and json object
+      win.webContents.send('file-open', status.files.structure, status.files.json)
+      // send file name for putting it into window's title
+      win.webContents.send('file-path', path.basename(status.path))
+
+      shared.projectStarted = true
+
+      app.addRecentDocument(status.path)
+
+      resizeWindow(win, 1)
+
+    }
+
+    //if(path !== undefined) resizeWindow(win, 1)
   })
 
   // get pdb content
@@ -204,22 +233,24 @@ app.on('ready', async () => {
   })
 
   // save project to .biomovies file
-  ipcMain.on('save-project', async(event, prj_path, str_path, jsonData) => {
+  ipcMain.on('save-project', async(event, prj_path, str_path, jsonData, type) => {
     
     var zip
-    if(shared.projectCreated) {
+    // project it's created, save to existing file (only modify .json)
+    if(shared.projectCreated && type === 'save') {
 
       zip = new AdmZip(prj_path);
 
-      // update storage.json
-      zip.updateFile("storage.json", Buffer.from(JSON.stringify(jsonData), "utf8"));
+      // update project.json
+      zip.updateFile("project.json", Buffer.from(JSON.stringify(jsonData), "utf8"));
 
+    // project not created or save as, save to new file (save .json and .pdb)
     } else {
 
       zip = new AdmZip();
       
-      // add storage.json
-      zip.addFile("storage.json", Buffer.from(JSON.stringify(jsonData), "utf8"));
+      // add project.json
+      zip.addFile("project.json", Buffer.from(JSON.stringify(jsonData), "utf8"));
       // add pdb
       zip.addLocalFile(str_path);
 
@@ -229,26 +260,6 @@ app.on('ready', async () => {
     zip.writeZip(prj_path);
 
     console.log(`saving current project to ${prj_path}`)
-
-    shared.currPath = prj_path
-    shared.projectCreated = true
-
-  })
-
-  // save project to .biomovies file
-  ipcMain.on('save-project-as', async(event, prj_path, str_path, jsonData) => {
-    
-    var zip = new AdmZip();
-      
-    // add storage.json
-    zip.addFile("storage.json", Buffer.from(JSON.stringify(jsonData), "utf8"));
-    // add pdb
-    zip.addLocalFile(str_path);
-
-    // write everything to disk
-    zip.writeZip(prj_path);
-
-    console.log(`saving current project as ${prj_path}`)
 
     shared.currPath = prj_path
     shared.projectCreated = true

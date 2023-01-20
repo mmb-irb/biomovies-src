@@ -1,10 +1,11 @@
 const { dialog, app, Notification } = require('electron')
 const fs  = require('fs');
 const path = require('path');
+const AdmZip = require("adm-zip");
 const shared = require('./shared-vars')
 
 module.exports.openFileContent = (pth, win) => {
-    console.log(`getting ${pth} content`)
+    //console.log(`getting ${pth} content`)
 
     const content = fs.readFileSync(pth).toString()
     //win.webContents.send('file-content', content)
@@ -128,14 +129,89 @@ module.exports.openProject = (win, extensions) => {
                 extensions: extensions
             }
         ],
-        properties: ['openFile', 'multiSelections']
+        //properties: ['openFile', 'multiSelections']
     }
 
     const paths = dialog.showOpenDialogSync(win, option)
 
-    console.log(paths)
+    if(paths && paths.length > 0) {
+        console.log(`opening ${paths[0]} project`)
 
-    return paths;
+        // open .biomovies file
+        try{
+            var zip = new AdmZip(paths[0]);
+        } catch(error) {
+            return {
+                error: true,
+                msg: error.message
+            }
+        }
+
+        // create folder in temp
+        const tmp_folder = app.getPath("temp")
+        const project_folder = (Math.random()*100).toString(36)
+        const tmp_path = path.join(tmp_folder, project_folder)
+        fs.mkdir(tmp_path, (err) => {
+            if (err) {
+                return {
+                    error: true,
+                    msg: err.message
+                }
+            }
+        });
+
+        // extract files into tmp folder
+        zip.extractAllTo(tmp_path, true);
+
+        // get files inside .biomovies file
+        const zipEntries = zip.getEntries(); 
+        const files = zipEntries.map(item => item.entryName);
+
+        // search json file 
+        const has_json = files.find(item => item.includes('json'));
+        if(has_json === undefined) {
+            return {
+                error: true,
+                msg: 'Malformed project file'
+            }
+        }
+
+        // get json file name
+        const json_file = files[files.indexOf(has_json)]
+        // get json file content and convert to object
+        let json_path = fs.readFileSync(path.join(tmp_path, json_file));
+        let json_obj = JSON.parse(json_path);
+        
+        // check if structure file has the same name than in json
+        const has_structure = files.find(item => item.includes(json_obj.structure));
+        if(has_structure === undefined) {
+            return {
+                error: true,
+                msg: 'Malformed project file'
+            }
+        }
+
+        // get tructure file name
+        const structure_file = files[files.indexOf(has_structure)]
+
+        return {
+            error: false,
+            path: paths[0],
+            tmp_path: tmp_path, 
+            files: {
+                json: json_obj,
+                structure: path.join(tmp_path, structure_file)
+            }
+        }
+
+    } else {
+
+        return {
+            error: true,
+            msg: "File not found"
+        }
+        
+    }
     
 }
 

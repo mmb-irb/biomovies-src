@@ -120,11 +120,18 @@ export default {
     })
 
     // get initial pdb 
-    ipcRenderer.on("file-open", (event, /*file,*/ path) => {
-      str_path = path
+    ipcRenderer.on("file-open", (event, path_structure, json = null) => {
+      str_path = path_structure
       // passing only path
       setLoading(true)
-      $router.push({ name: 'Main', params: { /*file: file,*/ path: path } }) 
+
+      if(json) {
+        console.warn("RECEIVING JSOOOOON")
+        // do magic here with strutureStorage...
+        console.log(json)
+      }
+
+      $router.push({ name: 'Main', params: { /*file: file,*/ path: path_structure } }) 
     });
 
     // get name of open file and put it into title
@@ -137,19 +144,23 @@ export default {
     // save file
     ipcRenderer.on("get-project-data", (event, type, prj_path) => {
 
-      // TODO: TRAJECTORIES????
-      //console.log(getStorage())
-      var jsonData = {
-        structure: str_path.replace(/^.*[\\/]/, ''), // only filename
-        storage: JSON.parse(JSON.stringify(getStorage())), // convert storage object into plain old JS object (to avoid error sending through ipc)
-        timeline: JSON.parse(JSON.stringify(getTimeline())) // convert timeline object into plain old JS object (to avoid error sending through ipc)
+      if(!getProperty('saved')) {
+
+        // TODO: TRAJECTORIES????
+        //console.log(getStorage())
+        var jsonData = {
+          structure: str_path.replace(/^.*[\\/]/, ''), // only filename
+          storage: JSON.parse(JSON.stringify(getStorage())), // convert storage object into plain old JS object (to avoid error sending through ipc)
+          timeline: JSON.parse(JSON.stringify(getTimeline())) // convert timeline object into plain old JS object (to avoid error sending through ipc)
+        }
+
+        ipcRenderer.send("save-project", prj_path, str_path, jsonData, type)
+
+        setProperty('saved', true)
+        document.title =  `${pckg.name} - ${prj_path.replace(/^.*[\\/]/, '')}`  //getProperty('projecTitle')
+        setProperty('projecTitle', `${pckg.name} - ${prj_path.replace(/^.*[\\/]/, '')}`)
+      
       }
-
-      if(type === 'save') ipcRenderer.send("save-project", prj_path, str_path, jsonData)
-      else ipcRenderer.send("save-project-as", prj_path, str_path, jsonData)
-
-      setProperty('saved', true)
-      document.title = getProperty('projecTitle')
 
     });
 
