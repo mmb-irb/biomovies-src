@@ -127,7 +127,7 @@ export default {
 
       if(json) {
         console.warn("RECEIVING JSOOOOON")
-        // do magic here with strutureStorage...
+        // do magic here with strutureStorage and structureSettings...
         console.log(json)
       }
 
@@ -161,6 +161,16 @@ export default {
         setProperty('projecTitle', `${pckg.name} - ${prj_path.replace(/^.*[\\/]/, '')}`)
       
       }
+
+    });
+
+    ipcRenderer.on("get-saved-status", (event) => {
+
+      console.log('check saved')
+
+      // TO GET saved STATUS!!!!
+
+      ipcRenderer.send("is-saved", true)
 
     });
 

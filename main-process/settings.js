@@ -25,8 +25,7 @@ module.exports = {
         x: 900,
         y: 0
     },
-    /*about_window: {
-        width: 300,
-        height: 200
-    }*/
+    structure_extensions: ['pdb', 'cif', 'mcif', 'mmcif'],
+    trajectory_extensions: ['pdb', 'xtc', 'netcdf', 'dcd'],
+    project_extensions: ['biomovies']
 }

@@ -1,9 +1,12 @@
-const { Menu, shell, BrowserWindow, dialog, app, screen } = require('electron')
-const { openSingleFile, openTrajectoryFiles, openProject, saveProject, saveProjectAs } = require('./fs-module')
-const { /*openControlsWindow, openTimelineWindow,*/ resizeWindow, openLowResVideo/*, openAbout*/ } = require('./modals-module')
-const shared = require('./shared-vars')
-const { name } = require('../package.json')
-const isMac = process.platform === 'darwin'
+const { Menu, shell, BrowserWindow, dialog, app, screen } = require('electron');
+const { openSingleFile, openTrajectoryFiles, openProject, saveProject, saveProjectAs } = require('./fs-module');
+const { /*openControlsWindow, openTimelineWindow,*/ resizeWindow, openLowResVideo/*, openAbout*/ } = require('./modals-module');
+const shared = require('./shared-vars');
+const settings = require('./settings');
+const { name } = require('../package.json');
+const isMac = process.platform === 'darwin';
+
+const path = require('path');
 
 //console.log(shared)
 
@@ -45,7 +48,7 @@ const template = [
                 click() {
                     console.log("create new project")
                     const win = BrowserWindow.getFocusedWindow()
-                    const path = openSingleFile(win, ['pdb', 'cif', 'mcif', 'mmcif'])
+                    const path = openSingleFile(win, settings.structure_extensions)
                     if(path !== undefined) resizeWindow(win, 1)
                     //openControlsWindow(win)
                     //openTimelineWindow(win)
@@ -57,7 +60,7 @@ const template = [
                 click() {
                     console.log("create new project with trajectory")
                     const win = BrowserWindow.getFocusedWindow()
-                    const path = openTrajectoryFiles(win, ['pdb', 'xtc', 'netcdf', 'dcd'])
+                    const path = openTrajectoryFiles(win, settings.trajectory_extensions)
                     /* if not pdb + ONE trajectory, show warning!!!!
                     dialog.showMessageBox({
                             title: 'Warning',
@@ -77,10 +80,30 @@ const template = [
                 label: 'Open Project',
                 accelerator: 'CommandOrControl+Shift+O',
                 click() {
-                    console.log("open existing project: TODO!!!")
-                    /*const win = BrowserWindow.getFocusedWindow()
-                    const path = openProject(win, ['biomovies'])
-                    if(path !== undefined) resizeWindow(win, 1)*/
+                    const win = BrowserWindow.getFocusedWindow()
+                    const status = openProject(win, settings.project_extensions)
+
+                    if(status.error) {
+                        console.log(`Error: ${status.msg}`)
+                        dialog.showErrorBox('Error',`Error: ${status.msg}` )
+
+                    } else {
+
+                        console.log(`open project from ${status.tmp_path}`)
+
+                        // send structure file path and json object
+                        win.webContents.send('file-open', status.files.structure, status.files.json)
+                        // send file name for putting it into window's title
+                        win.webContents.send('file-path', path.basename(status.path))
+
+                        shared.projectStarted = true
+
+                        app.addRecentDocument(status.path)
+
+                        resizeWindow(win, 1)
+
+                    }
+                    
                 }
             },
             {
@@ -104,7 +127,7 @@ const template = [
                     if(shared.projectStarted) {
                         // ONLY IF PROJECT STARTED
                         const win = BrowserWindow.getFocusedWindow()
-                        saveProject(win, ['biomovies'])
+                        saveProject(win, settings.project_extensions)
                     } 
                 }
             },
@@ -115,7 +138,7 @@ const template = [
                     if(shared.projectStarted) {
                         // ONLY IF PROJECT STARTED
                         const win = BrowserWindow.getFocusedWindow()
-                        saveProjectAs(win, ['biomovies'])
+                        saveProjectAs(win, settings.project_extensions)
                     } 
                 }
             },

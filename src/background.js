@@ -7,7 +7,7 @@ const path = require('path');
 const AdmZip = require("adm-zip");
 
 //const path = require('path')
-//const settings = require('../main-process/settings')
+const settings = require('../main-process/settings')
 const menu = require('../main-process/menu')
 const shared = require('../main-process/shared-vars')
 const { getVideoSources } = require('../main-process/render')
@@ -60,8 +60,29 @@ app.on('open-file', async (event, filePath) => {
   event.preventDefault();
   let wndw = BrowserWindow.getFocusedWindow()
   if(!wndw) wndw = await createWindow()
-  const path = openRecentFile(wndw, filePath)
-  if(path !== undefined) resizeWindow(wndw, 1)  
+
+  /*const path = openRecentFile(wndw, filePath)
+  if(path !== undefined) resizeWindow(wndw, 1)  */
+
+  const status = openRecentFile(wndw, filePath);
+  if(status.error) {
+    console.log(`Error: ${status.msg}`)
+    dialog.showErrorBox('Error',`Error: ${status.msg}` )
+
+  } else {
+
+    console.log(`open ${status.tmp_path}`)
+
+    // send structure file path and json object
+    wndw.webContents.send('file-open', status.files.structure, status.files.json)
+    // send file name for putting it into window's title
+    wndw.webContents.send('file-path', path.basename(status.path))
+
+    shared.projectStarted = true
+
+    resizeWindow(wndw, 1)
+
+  }
 });
 
 // Quit when all windows are closed.
@@ -109,7 +130,7 @@ app.on('ready', async () => {
   ipcMain.on('new-project', (event) => {
     console.log("create new project")
     const win = BrowserWindow.getFocusedWindow()
-    const path = openSingleFile(win, ['pdb', 'cif', 'mcif', 'mmcif'])
+    const path = openSingleFile(win, settings.structure_extensions)
     if(path !== undefined) resizeWindow(win, 1)
   })
 
@@ -117,7 +138,7 @@ app.on('ready', async () => {
   ipcMain.on('new-project-traj', (event) => {
     console.log("create new project with trajectory")
     const win = BrowserWindow.getFocusedWindow()
-    const path = openTrajectoryFiles(win, ['pdb', 'xtc', 'netcdf', 'dcd'])
+    const path = openTrajectoryFiles(win, settings.trajectory_extensions)
     // TO DO!!!
     //if(path !== undefined) resizeWindow(win, 1)
   })
@@ -126,16 +147,11 @@ app.on('ready', async () => {
   ipcMain.on('open-project', (event, message) => {
     
     const win = BrowserWindow.getFocusedWindow()
-    const status = openProject(win, ['biomovies'])
+    const status = openProject(win, settings.project_extensions)
 
     if(status.error) {
       console.log(`Error: ${status.msg}`)
-      dialog.showMessageBox({
-        title: 'Error',
-        buttons: ['Ok'],
-        type: 'error',
-        message: `Error: ${status.msg}`,
-      });
+      dialog.showErrorBox('Error',`Error: ${status.msg}` )
 
     } else {
 
@@ -154,7 +170,6 @@ app.on('ready', async () => {
 
     }
 
-    //if(path !== undefined) resizeWindow(win, 1)
   })
 
   // get pdb content
@@ -271,6 +286,41 @@ app.on('ready', async () => {
     e.preventDefault();
     require('electron').shell.openExternal(url);
   });
+
+  win.on('close', async () => { //   <---- Catch close event
+
+    // avoid message in home
+    if(shared.projectStarted) {
+
+      // check to renderer if project is saved or not
+      win.webContents.send('get-saved-status');
+
+      // TODO!!!!
+      ipcMain.on('is-saved', async(event, saved) => {
+
+        console.log('getting saved status')
+        console.log(saved)
+
+      });
+
+      
+
+      // The dialog box below will open, instead of your app closing.
+      /*dialog.showMessageBox({
+        'type': 'question',
+        'title': 'Confirmation',
+        'message': 'Please, save the current project or your changes will be lost.',
+        'buttons': [
+            'Save',
+            'Don\'t Save',
+            'Cancel'
+        ]
+      });*/
+
+    }
+
+    /**/
+});
   
 })
 
