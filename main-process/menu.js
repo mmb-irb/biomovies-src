@@ -46,31 +46,49 @@ const template = [
                 label: 'New Project',
                 accelerator: 'CommandOrControl+Shift+N',
                 click() {
-                    console.log("create new project")
-                    const win = BrowserWindow.getFocusedWindow()
-                    const path = openSingleFile(win, settings.structure_extensions)
-                    if(path !== undefined) resizeWindow(win, 1)
-                    //openControlsWindow(win)
-                    //openTimelineWindow(win)
+                    if(!shared.projectStarted) {
+                        console.log("create new project")
+                        const win = BrowserWindow.getFocusedWindow()
+                        const path = openSingleFile(win, settings.structure_extensions)
+                        Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
+                        if(path !== undefined) resizeWindow(win, 1)
+                    } else {
+                        dialog.showMessageBox({
+                            title: 'Warning',
+                            buttons: ['Ok'],
+                            type: 'warning',
+                            message: 'Before creating a new project, please save and close the current one.',
+                        });
+                    }
                 }
             },
             {
                 label: 'New Project with Trajectory',
                 accelerator: 'CommandOrControl+Shift+T',
                 click() {
-                    console.log("create new project with trajectory")
-                    const win = BrowserWindow.getFocusedWindow()
-                    const path = openTrajectoryFiles(win, settings.trajectory_extensions)
-                    /* if not pdb + ONE trajectory, show warning!!!!
-                    dialog.showMessageBox({
+                    if(!shared.projectStarted) {
+                        console.log("create new project with trajectory")
+                        const win = BrowserWindow.getFocusedWindow()
+                        const path = openTrajectoryFiles(win, settings.trajectory_extensions)
+                        Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
+                        /* if not pdb + ONE trajectory, show warning!!!!
+                        dialog.showMessageBox({
+                                title: 'Warning',
+                                buttons: ['Ok'],
+                                type: 'warning',
+                                message: 'For creating a video you must open an existing project or create a new one.',
+                            });*/
+                        /*if(path !== undefined) {
+                            resizeWindow(win)
+                        }*/
+                    } else {
+                        dialog.showMessageBox({
                             title: 'Warning',
                             buttons: ['Ok'],
                             type: 'warning',
-                            message: 'For creating a video you must open an existing project or create a new one.',
-                        });*/
-                    /*if(path !== undefined) {
-                        resizeWindow(win)
-                    }*/
+                            message: 'Before creating a new project, please save and close the current one.',
+                        });
+                    }
                 }
             },
             {
@@ -80,28 +98,39 @@ const template = [
                 label: 'Open Project',
                 accelerator: 'CommandOrControl+Shift+O',
                 click() {
-                    const win = BrowserWindow.getFocusedWindow()
-                    const status = openProject(win, settings.project_extensions)
+                    if(!shared.projectStarted) {
+                        const win = BrowserWindow.getFocusedWindow()
+                        const status = openProject(win, settings.project_extensions)
 
-                    if(status.error) {
-                        console.log(`Error: ${status.msg}`)
-                        dialog.showErrorBox('Error',`Error: ${status.msg}` )
+                        if(status.error) {
+                            console.log(`Error: ${status.msg}`)
+                            dialog.showErrorBox('Error',`Error: ${status.msg}` )
 
+                        } else {
+
+                            console.log(`open project from ${status.tmp_path}`)
+
+                            // send structure file path and json object
+                            win.webContents.send('file-open', status.files.structure, status.files.json)
+                            // send file name for putting it into window's title
+                            win.webContents.send('file-path', path.basename(status.path))
+
+                            shared.projectStarted = true
+
+                            app.addRecentDocument(status.path)
+
+                            Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
+
+                            resizeWindow(win, 1)
+
+                        }
                     } else {
-
-                        console.log(`open project from ${status.tmp_path}`)
-
-                        // send structure file path and json object
-                        win.webContents.send('file-open', status.files.structure, status.files.json)
-                        // send file name for putting it into window's title
-                        win.webContents.send('file-path', path.basename(status.path))
-
-                        shared.projectStarted = true
-
-                        app.addRecentDocument(status.path)
-
-                        resizeWindow(win, 1)
-
+                        dialog.showMessageBox({
+                            title: 'Warning',
+                            buttons: ['Ok'],
+                            type: 'warning',
+                            message: 'Before opening a new project, please save and close the current one.',
+                        });
                     }
                     
                 }
@@ -146,9 +175,12 @@ const template = [
                 type: 'separator'
             },
             {
+                id: 'close-project',
                 label: 'Close Project',
                 accelerator: 'CommandOrControl+W',
                 click() {
+                    // TODO!!!! IF NOT SAVED, SHOW DIALOG!!!
+                    // COPY HERE ALL THE LOGIC OF THE BACKGROUND OR PUT IT IN A FUNCTION AND CALL FROM HERE
                     if(shared.projectStarted) {
                         console.log("Close current project")
                         const win = BrowserWindow.getFocusedWindow()

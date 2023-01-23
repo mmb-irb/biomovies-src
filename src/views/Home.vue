@@ -170,7 +170,9 @@ export default {
 
       // TO GET saved STATUS!!!!
 
-      ipcRenderer.send("is-saved", true)
+      var isSaved = getProperty('saved')
+
+      ipcRenderer.send("is-saved", isSaved)
 
     });
 

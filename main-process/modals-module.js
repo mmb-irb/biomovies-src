@@ -64,9 +64,12 @@ module.exports.resizeWindow = (win, type) => {
         }, 100)
     // reduce window size
     } else {
+        const primaryDisplay = screen.getPrimaryDisplay()
+        const win_x = primaryDisplay.workAreaSize.width / 2 - settings.main_window.width / 2
+        const win_y = primaryDisplay.workAreaSize.height / 2 - settings.main_window.height / 2
         // this timeout avoids overlap between home and main screens
         setTimeout(() => {
-            win.setBounds({ x: settings.main_window.x, y: settings.main_window.y, width: settings.main_window.width, height: settings.main_window.height }, true)
+            win.setBounds({ x: Math.round(win_x), y: Math.round(win_y), width: settings.main_window.width, height: settings.main_window.height }, true)
         }, 100)
     }
 }

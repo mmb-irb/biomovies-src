@@ -11,7 +11,7 @@ const settings = require('../main-process/settings')
 const menu = require('../main-process/menu')
 const shared = require('../main-process/shared-vars')
 const { getVideoSources } = require('../main-process/render')
-const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, openFileContent, openTrajectoryContent, saveFile, saveImage, saveVideo } = require('../main-process/fs-module')
+const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, openFileContent, openTrajectoryContent, saveProject, saveImage, saveVideo } = require('../main-process/fs-module')
 const { openMainWindow, /*openControlsWindow, openTimelineWindow*/ resizeWindow } = require('../main-process/modals-module')
 const { loadRoute } = require('../main-process/routing')
 const { name, version, contributors, copyright, versionName, website } = require('../package.json')
@@ -23,66 +23,66 @@ protocol.registerSchemesAsPrivileged([
 
 process.env['ELECTRON_DISABLE_SECURITY_WARNINGS'] = true;
 
-let win
+let win = null
 
-// TEMPORAL FOLDER
-// *****************
-// console.log(app.getPath("temp"))
-// *****************
+//let allowQuit = true
 
-async function createWindow() {
+const createWindow = async () => {
   // Create the browser window.
   win = openMainWindow()
 
+  // load routing
   await loadRoute(win, '')
-
-  /*if (process.env.WEBPACK_DEV_SERVER_URL) {
-    // Load the url of the dev server if in development mode
-    await win.loadURL(process.env.WEBPACK_DEV_SERVER_URL)
-    if (!process.env.IS_TEST) win.webContents.openDevTools()
-  } else {
-    createProtocol('app')
-    // Load the index.html when not in development
-    win.loadURL('app://./index.html')
-  }*/
 
   return win;
 
 }
 
-// ***************************
-// ***************************
-// TODO: MODIFY WHEN USING pdb AND biomovies FILES
-// ***************************
-// ***************************
 // when double clicking a .biomovies, dragging a pdb / biomovies to the icon or clicking in open recent
 app.on('open-file', async (event, filePath) => {
-  event.preventDefault();
-  let wndw = BrowserWindow.getFocusedWindow()
-  if(!wndw) wndw = await createWindow()
 
-  /*const path = openRecentFile(wndw, filePath)
-  if(path !== undefined) resizeWindow(wndw, 1)  */
+  if(!shared.projectStarted) {
 
-  const status = openRecentFile(wndw, filePath);
-  if(status.error) {
-    console.log(`Error: ${status.msg}`)
-    dialog.showErrorBox('Error',`Error: ${status.msg}` )
+    event.preventDefault();
+    let wndw = BrowserWindow.getFocusedWindow()
+    if(!wndw) wndw = await createWindow()
+
+    /*const path = openRecentFile(wndw, filePath)
+    if(path !== undefined) resizeWindow(wndw, 1)  */
+
+    const status = openRecentFile(wndw, filePath);
+    if(status.error) {
+      console.log(`Error: ${status.msg}`)
+      dialog.showErrorBox('Error',`Error: ${status.msg}` )
+
+    } else {
+
+      console.log(`open ${status.tmp_path}`)
+
+      // send structure file path and json object
+      wndw.webContents.send('file-open', status.files.structure, status.files.json)
+      // send file name for putting it into window's title
+      wndw.webContents.send('file-path', path.basename(status.path))
+
+      shared.projectStarted = true
+
+      Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
+
+      resizeWindow(wndw, 1)
+
+    }
 
   } else {
 
-    console.log(`open ${status.tmp_path}`)
-
-    // send structure file path and json object
-    wndw.webContents.send('file-open', status.files.structure, status.files.json)
-    // send file name for putting it into window's title
-    wndw.webContents.send('file-path', path.basename(status.path))
-
-    shared.projectStarted = true
-
-    resizeWindow(wndw, 1)
+    dialog.showMessageBox({
+        title: 'Warning',
+        buttons: ['Ok'],
+        type: 'warning',
+        message: 'Before creating a new project, please save and close the current one.',
+    });
 
   }
+
 });
 
 // Quit when all windows are closed.
@@ -92,15 +92,18 @@ app.on('window-all-closed', () => {
 
   // DISABLE BECAUSE OF RECENTS BUG IN DOCK MENU
 
-  if (process.platform !== 'darwin') {
+  // disabled because it doesn't work preperly wit window close (second time we call it, it does not work)
+  //if (process.platform !== 'darwin') {
     app.quit()
-  }
+  //}
 })
 
-app.on('activate', () => {
+app.on('activate', async () => {
   // On macOS it's common to re-create a window in the app when the
   // dock icon is clicked and there are no other windows open.
-  if (BrowserWindow.getAllWindows().length === 0) createWindow()
+  if (BrowserWindow.getAllWindows().length === 0) {
+    await createWindow()
+  }
 })
 
 // This method will be called when Electron has finished
@@ -111,6 +114,8 @@ app.on('ready', async () => {
   // set menu here or the open recent is disabled
   Menu.setApplicationMenu(menu)
 
+  Menu.getApplicationMenu().getMenuItemById('close-project').enabled = false;
+
   if (isDevelopment && !process.env.IS_TEST) {
     // Install Vue Devtools
     try {
@@ -119,6 +124,7 @@ app.on('ready', async () => {
       console.error('Vue Devtools failed to install:', e.toString())
     }
   }
+
   createWindow()
 
   // open notification on the background (not necessarily sending an order from the renderer)
@@ -131,6 +137,7 @@ app.on('ready', async () => {
     console.log("create new project")
     const win = BrowserWindow.getFocusedWindow()
     const path = openSingleFile(win, settings.structure_extensions)
+    Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
     if(path !== undefined) resizeWindow(win, 1)
   })
 
@@ -139,6 +146,7 @@ app.on('ready', async () => {
     console.log("create new project with trajectory")
     const win = BrowserWindow.getFocusedWindow()
     const path = openTrajectoryFiles(win, settings.trajectory_extensions)
+    Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
     // TO DO!!!
     //if(path !== undefined) resizeWindow(win, 1)
   })
@@ -165,6 +173,8 @@ app.on('ready', async () => {
       shared.projectStarted = true
 
       app.addRecentDocument(status.path)
+
+      Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
 
       resizeWindow(win, 1)
 
@@ -232,7 +242,7 @@ app.on('ready', async () => {
   // stop recording low-res video from timeline (after playing the whole video)
   ipcMain.on('stop-record-low-timeline', async(event) => {
       
-    console.log("stop recording video autom bakcground!!");
+    console.log("stop recording video autom background!!");
 
     // sending stop to record window
     shared.lowreswin.webContents.send('stop-record-low-timeline');
@@ -287,41 +297,81 @@ app.on('ready', async () => {
     require('electron').shell.openExternal(url);
   });
 
-  win.on('close', async () => { //   <---- Catch close event
+  win.on('close', async (e) => { 
 
-    // avoid message in home
+    // only works once
+    console.log("trying to close window?")
+
+    // avoid dialog in home
     if(shared.projectStarted) {
+
+      // avoid default behavior
+      e.preventDefault();
 
       // check to renderer if project is saved or not
       win.webContents.send('get-saved-status');
 
-      // TODO!!!!
+      // check from renderer if project has been saved
       ipcMain.on('is-saved', async(event, saved) => {
 
-        console.log('getting saved status')
-        console.log(saved)
+        if(!saved) {
+
+          console.log('project not saved!');
+          // not saved, show dialog
+          const { response } = await dialog.showMessageBox(win, {
+            'type': 'warning',
+            'title': 'Confirmation',
+            'message': 'Please, save the current project or your changes will be lost.',
+            'buttons': [
+                'Save',
+                'Don\'t Save',
+                'Cancel'
+            ]
+          })
+
+          if(response === 0) {
+            console.log("Save project");
+            saveProject(win, settings.project_extensions)
+          }
+
+          if(response === 1) {
+            console.log("Close without saving");
+            shared.projectStarted = false;
+            win.close()
+            //app.quit()
+          }
+
+          if(response === 2) console.log("Do nothing, keep window working");
+
+        } else {
+          shared.projectStarted = false;
+          // if project saved, close window
+          win.close()
+        }
 
       });
 
-      
+    } /*else {
+      // if home, close without dialog
+      win.hide()
+    }*/
 
-      // The dialog box below will open, instead of your app closing.
-      /*dialog.showMessageBox({
-        'type': 'question',
-        'title': 'Confirmation',
-        'message': 'Please, save the current project or your changes will be lost.',
-        'buttons': [
-            'Save',
-            'Don\'t Save',
-            'Cancel'
-        ]
-      });*/
+  });
 
-    }
+})
 
-    /**/
-});
-  
+// Quit when all windows are closed.
+/*app.on('before-quit', (e) => {
+  console.log(e, allowQuit)
+  if(!allowQuit) {
+    console.log('not quitting!!') 
+    e.preventDefault()
+  }
+})*/
+
+// Quit when all windows are closed.
+app.on('quit', () => {
+  console.log('closing application');
 })
 
 app.setAboutPanelOptions({
