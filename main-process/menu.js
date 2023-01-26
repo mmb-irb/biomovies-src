@@ -1,6 +1,6 @@
 const { ipcMain, Menu, shell, BrowserWindow, dialog, app, screen } = require('electron');
 const { openSingleFile, openTrajectoryFiles, openProject, saveProject, saveProjectAs } = require('./fs-module');
-const { /*openControlsWindow, openTimelineWindow,*/ openMainWindow, resizeWindow, openLowResVideo/*, openAbout*/ } = require('./modals-module');
+const { openMainWindow, resizeWindow, openLowResVideo, onWindowClose, onNewWindow } = require('./windows-module');
 const shared = require('./shared-vars');
 const settings = require('./settings');
 const { loadRoute } = require('../main-process/routing')
@@ -16,13 +16,13 @@ let allowCloseDialogConfirmation = false;
 const createWindow = async () => {
     // Create the browser window.
     win = openMainWindow()
-  
+
     // load routing
     await loadRoute(win, '')
-  
+
     return win;
-  
-  }
+
+}
 
 const template = [
     // { role: 'appMenu' }
@@ -185,7 +185,7 @@ const template = [
                         saveProjectAs(win, settings.project_extensions)
                     } 
                 }
-            }/*,
+            },
             {
                 type: 'separator'
             },
@@ -200,7 +200,7 @@ const template = [
                         allowCloseDialogConfirmation = true;
                         
                         console.log("Close current project")
-                        const win = BrowserWindow.getFocusedWindow()
+                        let win = BrowserWindow.getFocusedWindow()
 
                         // check to renderer if project is saved or not
                         win.webContents.send('get-saved-status', 'project');
@@ -214,59 +214,81 @@ const template = [
 
                                     allowCloseDialogConfirmation = false;
 
-                                console.log('project not saved (closing)!');
-                                // not saved, show dialog
-                                const { response } = await dialog.showMessageBox( {
-                                    'type': 'warning',
-                                    'title': 'Confirmation',
-                                    'message': 'Please, before closing the current project, save it or your changes will be lost.',
-                                    'buttons': [
-                                        'Save',
-                                        'Don\'t Save',
-                                        'Cancel'
-                                    ]
-                                })
+                                    console.log('project not saved (closing)!');
+                                    // not saved, show dialog
+                                    const { response } = await dialog.showMessageBox( {
+                                        'type': 'warning',
+                                        'title': 'Confirmation',
+                                        'message': 'Please, before closing the current project, save it or your changes will be lost.',
+                                        'buttons': [
+                                            'Save',
+                                            'Don\'t Save',
+                                            'Cancel'
+                                        ]
+                                    })
 
-                                if(response === 0) {
-                                    console.log("Save project (before closing)");
-                                    saveProject(win, settings.project_extensions)
+                                    if(response === 0) {
+                                        console.log("Save project (before closing)");
+                                        saveProject(win, settings.project_extensions)
 
-                                    shared.projectStarted = false;
+                                        shared.projectStarted = false;
 
-                                    //win.webContents.send('file-close')
-                                    //resizeWindow(win, 2)
+                                        //win.webContents.send('file-close')
+                                        //resizeWindow(win, 2)
 
-                                    try {
-                                        win.close()
-                                    } catch(error) {
-                                        //console.log(error)
-                                    }
-        
-                                    await createWindow()
-                                }
+                                        try {
+                                            win.close()
+                                        } catch(error) {
+                                            //console.log(error)
+                                        }
+            
+                                        // add here win on close actions
+                                        win = await createWindow()
 
-                                if(response === 1) {
-                                    console.log("Close without saving (closing)");
-                                    shared.projectStarted = false;
+                                        // opens all the frontend links with target="_blank" in a browser
+                                        win.webContents.on('new-window', (e, url) => {
+                                            onNewWindow(e, url)
+                                        });
                                     
-                                    //win.webContents.send('file-close')
-                                    //resizeWindow(win, 2)
-
-                                    try {
-                                        win.close()
-                                    } catch(error) {
-                                        //console.log(error)
+                                        // window on close actions
+                                        win.on('close', async (e) => { 
+                                            await onWindowClose(e, win)
+                                        })
                                     }
-        
-                                    await createWindow()
 
-                                    //app.quit()
-                                }
+                                    if(response === 1) {
+                                        console.log("Close without saving (closing)");
+                                        shared.projectStarted = false;
+                                        
+                                        //win.webContents.send('file-close')
+                                        //resizeWindow(win, 2)
 
-                                if(response === 2) {
-                                    console.log("Do nothing, keep window working (closing)");
-                                    //return false;
-                                }
+                                        try {
+                                            win.close()
+                                        } catch(error) {
+                                            //console.log(error)
+                                        }
+            
+                                        // add here win on close actions
+                                        win = await createWindow()
+
+                                        // opens all the frontend links with target="_blank" in a browser
+                                        win.webContents.on('new-window', (e, url) => {
+                                            onNewWindow(e, url)
+                                        });
+                                    
+                                        // window on close actions
+                                        win.on('close', async (e) => { 
+                                            await onWindowClose(e, win)
+                                        })
+
+                                        //app.quit()
+                                    }
+
+                                    if(response === 2) {
+                                        console.log("Do nothing, keep window working (closing)");
+                                        //return false;
+                                    }
                                 }
 
                             } else {
@@ -283,14 +305,25 @@ const template = [
                                     //console.log(error)
                                 }
     
-                                await createWindow()
+                                // add here win on close actions
+                                win = await createWindow()
+
+                                // opens all the frontend links with target="_blank" in a browser
+                                win.webContents.on('new-window', (e, url) => {
+                                    onNewWindow(e, url)
+                                });
+                            
+                                // window on close actions
+                                win.on('close', async (e) => { 
+                                    await onWindowClose(e, win)
+                                })
                             }
 
                         });
 
                     }
                 }
-            }*/
+            }
         ]
     },
     {

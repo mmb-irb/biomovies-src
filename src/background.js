@@ -11,8 +11,8 @@ const settings = require('../main-process/settings')
 const menu = require('../main-process/menu')
 const shared = require('../main-process/shared-vars')
 const { getVideoSources } = require('../main-process/render')
-const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, openFileContent, openTrajectoryContent, saveProject, saveImage, saveVideo } = require('../main-process/fs-module')
-const { openMainWindow, /*openControlsWindow, openTimelineWindow*/ resizeWindow } = require('../main-process/modals-module')
+const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, openFileContent, openTrajectoryContent, /*saveProject,*/ saveImage, saveVideo } = require('../main-process/fs-module')
+const { openMainWindow, resizeWindow, onWindowClose, onNewWindow } = require('../main-process/windows-module')
 const { loadRoute } = require('../main-process/routing')
 const { name, version, contributors, copyright, versionName, website } = require('../package.json')
 
@@ -24,6 +24,7 @@ protocol.registerSchemesAsPrivileged([
 process.env['ELECTRON_DISABLE_SECURITY_WARNINGS'] = true;
 
 let win = null
+//let allowDialogConfirmation = false
 
 const createWindow = async () => {
   // Create the browser window.
@@ -44,6 +45,16 @@ app.on('open-file', async (event, filePath) => {
     event.preventDefault();
     let wndw = BrowserWindow.getFocusedWindow()
     if(!wndw) wndw = await createWindow()
+
+    // opens all the frontend links with target="_blank" in a browser
+    wndw.webContents.on('new-window', (e, url) => {
+      onNewWindow(e, url)
+    });
+
+    // window on close actions
+    wndw.on('close', async (e) => { 
+      await onWindowClose(e, wndw)
+    })
 
     /*const path = openRecentFile(wndw, filePath)
     if(path !== undefined) resizeWindow(wndw, 1)  */
@@ -100,7 +111,17 @@ app.on('activate', async () => {
   // On macOS it's common to re-create a window in the app when the
   // dock icon is clicked and there are no other windows open.
   if (BrowserWindow.getAllWindows().length === 0) {
-    await createWindow()
+    /*win = */await createWindow()
+
+    // opens all the frontend links with target="_blank" in a browser
+    win.webContents.on('new-window', (e, url) => {
+      onNewWindow(e, url)
+    });
+
+    // window on close actions
+    win.on('close', async (e) => { 
+      await onWindowClose(e, win)
+    })
   }
 })
 
@@ -292,15 +313,14 @@ app.on('ready', async () => {
 
   // opens all the frontend links with target="_blank" in a browser
   win.webContents.on('new-window', function(e, url) {
-    e.preventDefault();
-    require('electron').shell.openExternal(url);
+    onNewWindow(e, url)
   });
 
-
-  //let disableWindowClose = false
-  let allowDialogConfirmation = false;
-
   win.on('close', async (e) => { 
+    await onWindowClose(e, win)
+  })
+
+  /*win.on('close', async (e) => { 
 
     //if(!disableWindowClose) {
 
@@ -348,20 +368,25 @@ app.on('ready', async () => {
             if(response === 0) {
               console.log("Save project");
               saveProject(win, settings.project_extensions)
-              //win.close()
+              win.close()
+              shared.projectStarted = false;
+
               //win = null
               //return false;
-              app.quit()
+              
+              //app.quit()
             }
 
             if(response === 1) {
               console.log("Close without saving");
               shared.projectStarted = false;
-              //win.close()
+              win.close()
+
               //win = null
               //
               //return false;
-              app.quit()
+              
+              //app.quit()
             }
 
             if(response === 2) {
@@ -372,12 +397,17 @@ app.on('ready', async () => {
           }
 
         } else {
+
           shared.projectStarted = false;
           // if project saved, close window
-          //win.close()
+          // conditional to control if win exists!!!
+          if(win) win.close()
+
           //win = null
           //return false;
-          app.quit()
+          
+          //app.quit()
+
         }
 
       });
@@ -389,13 +419,13 @@ app.on('ready', async () => {
       //console.log("seriously???")
       win.destroy()
       win = null
-      app.quit()
+      //app.quit()
       return false;
     }
 
     //}
 
-  });
+  });*/
 
 })
 

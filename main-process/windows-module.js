@@ -1,38 +1,8 @@
-const { BrowserWindow, screen } = require('electron')
+const { BrowserWindow, screen, ipcMain, dialog, shell } = require('electron')
+const { saveProject } = require('./fs-module')
 const settings = require('./settings')
 const shared = require('./shared-vars')
 const { loadRoute } = require('./routing')
-
-/*module.exports.openMainWindow = () => {
-    //const primaryDisplay = screen.getPrimaryDisplay()
-    //const mwin_height = primaryDisplay.size.height - settings.window_margin_v - settings.timeline_window.height
-    //console.log(mwin_height)
-    let win = new BrowserWindow(
-        {
-            width: settings.main_window.width,
-            height: settings.main_window.height,
-            // hide for maximizing
-            show: false,
-            icon: "assets/icon.png",
-            webPreferences: {
-                nodeIntegration: true,
-                contextIsolation: false
-            }
-        }
-    )
-    // maximize window
-    //win.maximize();
-    win.show(); 
-    
-    // load vue server in dev mode and dist/index.html in production
-    const url = process.env.DEBUG ? process.env.DEV_URL : `file://${__dirname}/dist-vue/index.html`   
-    win.loadURL(url)
-
-    // if dev mode, open console automatically
-    if(process.env.DEBUG) win.webContents.openDevTools()
-
-    return win
-}*/
 
 module.exports.openMainWindow = () => {
     const win = new BrowserWindow({
@@ -73,60 +43,6 @@ module.exports.resizeWindow = (win, type) => {
         }, 100)
     }
 }
-
-/*module.exports.openControlsWindow = (parent) => {
-    console.log("Open NGL controls")                       
-    const primaryDisplay = screen.getPrimaryDisplay()
-    const cwin_width = primaryDisplay.size.width - settings.main_window.width - settings.window_margin_h
-    const cwin_x = settings.main_window.width + settings.window_margin_h
-    let aboutwin = new BrowserWindow(
-        { 
-            width: cwin_width, 
-            height: settings.controls_window.height,
-            x: cwin_x,
-            y: settings.controls_window.y,
-            frame: true,
-            resizable: false, 
-            minimizable: false,
-            closable: false,
-            parent: parent, 
-            alwaysOnTop: true,
-            webPreferences: {
-                nodeIntegration: true,
-                contextIsolation: false
-            }
-        })
-    const url = process.env.DEBUG ? process.env.DEV_URL : `file://${__dirname}/dist-vue/index.html`   
-    aboutwin.loadURL(`${url}/controls`)
-    parent.focus();   
-}*/
-
-/*module.exports.openTimelineWindow = (parent) => {
-    console.log("Open timeline")                       
-    const primaryDisplay = screen.getPrimaryDisplay()
-    //console.log(primaryDisplay.size.height - settings.main_window.height)
-    const twin_y = settings.main_window.height + settings.window_margin_v
-    let aboutwin = new BrowserWindow(
-        { 
-            width: primaryDisplay.size.width, 
-            height: settings.timeline_window.height,
-            x: settings.timeline_window.x,
-            y: twin_y,
-            frame: true,
-            resizable: false, 
-            minimizable: false,
-            closable: false,
-            parent: parent, 
-            alwaysOnTop: true,
-            webPreferences: {
-                nodeIntegration: true,
-                contextIsolation: false
-            }
-        })
-    const url = process.env.DEBUG ? process.env.DEV_URL : `file://${__dirname}/dist-vue/index.html`   
-    aboutwin.loadURL(`${url}/timeline`)
-    parent.focus();   
-}*/
 
 module.exports.openLowResVideo = async (parent) => {
     console.log("Open lowres video modal")
@@ -203,25 +119,123 @@ module.exports.openLowResVideo = async (parent) => {
     return lowreswin
 }
 
-/*module.exports.openAbout = (parent) => {
-    let aboutwin = new BrowserWindow({ 
-        width: settings.about_window.width, 
-        height: settings.about_window.height, 
-        frame:true,
-        resizable: true, 
-        parent: parent, 
-        modal: true,
-        webPreferences: {
-            nodeIntegration: true,
-            contextIsolation: false
+module.exports.onWindowClose = async (e, win) => {
+
+    //if(!disableWindowClose) {
+
+    // only works once
+    console.log("trying to close window?")
+
+    settings.allowDialogConfirmation = true
+
+    // avoid default behavior
+    e.preventDefault();
+
+    // avoid dialog in home
+    if(shared.projectStarted) {
+
+      // check to renderer if project is saved or not
+      win.webContents.send('get-saved-status', 'win');
+
+      // check from renderer if project has been saved
+      ipcMain.on('is-saved-win', async(event, saved) => {
+
+        event.preventDefault()
+
+        console.log(`receiving saved status: ${saved}`)
+
+        if(!saved) {
+
+          // necessary in order to avoid the multiple dialogs problem
+          if(settings.allowDialogConfirmation) {
+
+            settings.allowDialogConfirmation = false;
+
+            console.log('project not saved!');
+            // not saved, show dialog
+            const { response } = await dialog.showMessageBox({
+              'type': 'warning',
+              'title': 'Confirmation',
+              'message': 'Please, before closing the application, save the current project or your changes will be lost.',
+              'buttons': [
+                  'Save',
+                  'Don\'t Save',
+                  'Cancel'
+              ]
+            })
+
+            if(response === 0) {
+              console.log("Save project");
+              saveProject(win, settings.project_extensions)
+
+              try{ 
+                win.close()
+              } catch(error) {}
+
+              shared.projectStarted = false;
+
+              //win = null
+              //return false;
+              
+              //app.quit()
+            }
+
+            if(response === 1) {
+              console.log("Close without saving");
+              shared.projectStarted = false;
+              
+              try{ 
+                win.close()
+              } catch(error) {}
+
+              //win = null
+              //
+              //return false;
+              
+              //app.quit()
+            }
+
+            if(response === 2) {
+              console.log("Do nothing, keep window working");
+              return false;
+            }
+
+          }
+
+        } else {
+
+          shared.projectStarted = false;
+          // if project saved, close window
+          // conditional to control if win exists!!!
+          try{ 
+            win.close()
+          } catch(error) {}
+
+          //win = null
+          //return false;
+          
+          //app.quit()
+
         }
-    })
-    //aboutwin.loadFile("about.html")
-    // WILL NOT WORK IN PROD, SEE:
-    // https://stackoverflow.com/questions/53990214/how-to-fix-blank-page-if-i-am-using-vue-router-with-electron-js
-    const url = process.env.DEBUG ? process.env.DEV_URL : `file://${__dirname}/dist-vue/index.html`   
-    aboutwin.loadURL(`${url}/about`)
-    //aboutwin.setMenu(null)
-    shared.aboutwin = aboutwin
-    //console.log(aboutwin)
-}*/
+
+      });
+
+    } else {
+      // if home, close without dialog
+      //win.close()
+      // **************
+      //console.log("seriously???")
+      win.destroy()
+      win = null
+      //app.quit()
+      return false;
+    }
+
+    //}
+
+}
+
+module.exports.onNewWindow = (e, url) => {
+  e.preventDefault();
+  shell.openExternal(url);
+}
