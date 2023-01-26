@@ -170,7 +170,10 @@ module.exports.onWindowClose = async (e, win) => {
 
               try{ 
                 win.close()
-              } catch(error) {}
+              } catch(error) {
+                let wndw = BrowserWindow.getFocusedWindow()
+                wndw.close()
+              }
 
               shared.projectStarted = false;
 
@@ -186,7 +189,10 @@ module.exports.onWindowClose = async (e, win) => {
               
               try{ 
                 win.close()
-              } catch(error) {}
+              } catch(error) {
+                let wndw = BrowserWindow.getFocusedWindow()
+                wndw.close()
+              }
 
               //win = null
               //
@@ -209,7 +215,10 @@ module.exports.onWindowClose = async (e, win) => {
           // conditional to control if win exists!!!
           try{ 
             win.close()
-          } catch(error) {}
+          } catch(error) {
+            let wndw = BrowserWindow.getFocusedWindow()
+            wndw.close()
+          }
 
           //win = null
           //return false;
