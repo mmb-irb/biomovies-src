@@ -300,7 +300,7 @@ app.on('ready', async () => {
   //let disableWindowClose = false
   let allowDialogConfirmation = false;
 
-  BrowserWindow.getFocusedWindow().on('close', async (e) => { 
+  win.on('close', async (e) => { 
 
     //if(!disableWindowClose) {
 
