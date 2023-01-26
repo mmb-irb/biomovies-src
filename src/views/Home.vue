@@ -129,6 +129,7 @@ export default {
         console.warn("RECEIVING JSOOOOON")
         // do magic here with strutureStorage and structureSettings...
         console.log(json)
+        setProperty('saved', true)
       }
 
       $router.push({ name: 'Main', params: { /*file: file,*/ path: path_structure } }) 
@@ -164,15 +165,17 @@ export default {
 
     });
 
-    ipcRenderer.on("get-saved-status", (event) => {
+    ipcRenderer.on("get-saved-status", (event, type) => {
 
-      console.log('check saved')
+      console.log(`check saved for ${type}`)
 
       // TO GET saved STATUS!!!!
 
       var isSaved = getProperty('saved')
 
-      ipcRenderer.send("is-saved", isSaved)
+      console.log(`sending saved status: ${isSaved}`)
+
+      ipcRenderer.send(`is-saved-${type}`, isSaved)
 
     });
 

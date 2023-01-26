@@ -47,7 +47,7 @@
 </template>
 
 <script>
-import { ref, computed, onMounted, reactive } from 'vue'
+import { ref, computed, onMounted, onUnmounted, reactive } from 'vue'
 import globals from '@/globals'
 //import { Timeline } from 'animation-timeline-js'
 import commonUtils from '@/modules/utils/common'
@@ -117,6 +117,11 @@ export default {
     //const timeline = timeline
     let init_zoom
 
+    /*ipcRenderer.on("full-screen", async (event, state) => {
+        if(state) document.querySelector("#timeline").style.display = 'none';
+        else document.querySelector("#timeline").style.display = 'block';
+    });*/
+
     onMounted(() => {
 
       // update model with initial keyframes
@@ -126,6 +131,8 @@ export default {
       //console.log(model.value)
 
       // init timeline with options and models
+      // TRY TO CLEAR timeline, timelineModel...
+      // CLEANING NOT WORKING, WHAT ABOUT CREATE timeline HERE IN onMounted?
       timeline.initialize(customOptions)
       timeline.setModel(cmodel.value);
 
@@ -164,6 +171,10 @@ export default {
       setFlagStatus('timelineLoaded', true)
 
     });
+
+    onUnmounted(() => {
+      console.log('unmounting??')
+    })
 
     // remove representation (here??)
     const deleteClip = () => {

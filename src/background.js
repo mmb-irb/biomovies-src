@@ -25,8 +25,6 @@ process.env['ELECTRON_DISABLE_SECURITY_WARNINGS'] = true;
 
 let win = null
 
-//let allowQuit = true
-
 const createWindow = async () => {
   // Create the browser window.
   win = openMainWindow()
@@ -66,7 +64,7 @@ app.on('open-file', async (event, filePath) => {
 
       shared.projectStarted = true
 
-      Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
+      //Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
 
       resizeWindow(wndw, 1)
 
@@ -93,9 +91,9 @@ app.on('window-all-closed', () => {
   // DISABLE BECAUSE OF RECENTS BUG IN DOCK MENU
 
   // disabled because it doesn't work preperly wit window close (second time we call it, it does not work)
-  //if (process.platform !== 'darwin') {
+  if (process.platform !== 'darwin') {
     app.quit()
-  //}
+  }
 })
 
 app.on('activate', async () => {
@@ -114,7 +112,7 @@ app.on('ready', async () => {
   // set menu here or the open recent is disabled
   Menu.setApplicationMenu(menu)
 
-  Menu.getApplicationMenu().getMenuItemById('close-project').enabled = false;
+  //Menu.getApplicationMenu().getMenuItemById('close-project').enabled = false;
 
   if (isDevelopment && !process.env.IS_TEST) {
     // Install Vue Devtools
@@ -137,7 +135,7 @@ app.on('ready', async () => {
     console.log("create new project")
     const win = BrowserWindow.getFocusedWindow()
     const path = openSingleFile(win, settings.structure_extensions)
-    Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
+    //Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
     if(path !== undefined) resizeWindow(win, 1)
   })
 
@@ -146,7 +144,7 @@ app.on('ready', async () => {
     console.log("create new project with trajectory")
     const win = BrowserWindow.getFocusedWindow()
     const path = openTrajectoryFiles(win, settings.trajectory_extensions)
-    Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
+    //Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
     // TO DO!!!
     //if(path !== undefined) resizeWindow(win, 1)
   })
@@ -171,10 +169,11 @@ app.on('ready', async () => {
       win.webContents.send('file-path', path.basename(status.path))
 
       shared.projectStarted = true
+      shared.projectCreated = true
 
       app.addRecentDocument(status.path)
 
-      Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
+      //Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
 
       resizeWindow(win, 1)
 
@@ -297,64 +296,104 @@ app.on('ready', async () => {
     require('electron').shell.openExternal(url);
   });
 
-  win.on('close', async (e) => { 
+
+  //let disableWindowClose = false
+  let allowDialogConfirmation = false;
+
+  BrowserWindow.getFocusedWindow().on('close', async (e) => { 
+
+    //if(!disableWindowClose) {
 
     // only works once
     console.log("trying to close window?")
 
+    allowDialogConfirmation = true
+
+    // avoid default behavior
+    e.preventDefault();
+
     // avoid dialog in home
     if(shared.projectStarted) {
 
-      // avoid default behavior
-      e.preventDefault();
-
       // check to renderer if project is saved or not
-      win.webContents.send('get-saved-status');
+      win.webContents.send('get-saved-status', 'win');
 
       // check from renderer if project has been saved
-      ipcMain.on('is-saved', async(event, saved) => {
+      ipcMain.on('is-saved-win', async(event, saved) => {
+
+        event.preventDefault()
+
+        console.log(`receiving saved status: ${saved}`)
 
         if(!saved) {
 
-          console.log('project not saved!');
-          // not saved, show dialog
-          const { response } = await dialog.showMessageBox(win, {
-            'type': 'warning',
-            'title': 'Confirmation',
-            'message': 'Please, save the current project or your changes will be lost.',
-            'buttons': [
-                'Save',
-                'Don\'t Save',
-                'Cancel'
-            ]
-          })
+          // necessary in order to avoid the multiple dialogs problem
+          if(allowDialogConfirmation) {
 
-          if(response === 0) {
-            console.log("Save project");
-            saveProject(win, settings.project_extensions)
+            allowDialogConfirmation = false;
+
+            console.log('project not saved!');
+            // not saved, show dialog
+            const { response } = await dialog.showMessageBox({
+              'type': 'warning',
+              'title': 'Confirmation',
+              'message': 'Please, before closing the application, save the current project or your changes will be lost.',
+              'buttons': [
+                  'Save',
+                  'Don\'t Save',
+                  'Cancel'
+              ]
+            })
+
+            if(response === 0) {
+              console.log("Save project");
+              saveProject(win, settings.project_extensions)
+              //win.close()
+              //win = null
+              //return false;
+              app.quit()
+            }
+
+            if(response === 1) {
+              console.log("Close without saving");
+              shared.projectStarted = false;
+              //win.close()
+              //win = null
+              //
+              //return false;
+              app.quit()
+            }
+
+            if(response === 2) {
+              console.log("Do nothing, keep window working");
+              return false;
+            }
+
           }
-
-          if(response === 1) {
-            console.log("Close without saving");
-            shared.projectStarted = false;
-            win.close()
-            //app.quit()
-          }
-
-          if(response === 2) console.log("Do nothing, keep window working");
 
         } else {
           shared.projectStarted = false;
           // if project saved, close window
-          win.close()
+          //win.close()
+          //win = null
+          //return false;
+          app.quit()
         }
 
       });
 
-    } /*else {
+    } else {
       // if home, close without dialog
-      win.hide()
-    }*/
+      //win.close()
+      // **************
+      //console.log("seriously???")
+      win.destroy()
+      win = null
+      app.quit()
+      return false;
+    }
+
+    //}
 
   });
 
@@ -370,9 +409,10 @@ app.on('ready', async () => {
 })*/
 
 // Quit when all windows are closed.
-app.on('quit', () => {
+/*app.on('quit', () => {
+  disableWindowClose = true
   console.log('closing application');
-})
+})*/
 
 app.setAboutPanelOptions({
   applicationName: name, 

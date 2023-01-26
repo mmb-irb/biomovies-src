@@ -42,11 +42,14 @@ export default {
 
     setFlagStatus('stageLoaded', false)
 
+    console.log('loading Viewport')
+
     onMounted(async() => {
       stage = createStage("viewport");
 
       let extension
       await (async () => {
+        console.log(pdb_path.value)
           // send  / on in one instruction
           const content = await ipcRenderer.invoke('file-content', pdb_path.value);
           extension = pdb_path.value.split('.').pop()

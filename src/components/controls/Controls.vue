@@ -40,6 +40,8 @@ export default {
   components: { DynamicRepresentation },
   setup() {
 
+    //const { ipcRenderer } = window.require("electron");
+
     const { getStage } = useStage()
     const { currentRepresentationName, setVisibilityGroup } = useRepresentations()
     const { getKeyframe, setLoading } = structureSettings()
@@ -47,6 +49,13 @@ export default {
     const { currentComponentName } = useComponents()
     const { drawNewRepresentation, drawTransitionRepresentations } = drawRepresentation()
     
+    console.log("controls loaded")
+
+    /*ipcRenderer.on("full-screen", async (event, state) => {
+        if(state) document.querySelector("#controls").style.display = 'none';
+        else document.querySelector("#controls").style.display = 'block';
+    });*/
+
     // trick to give time to show the progress spinner
     setTimeout(() => setLoading(false), 1000)
 

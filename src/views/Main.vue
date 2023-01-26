@@ -55,7 +55,7 @@ export default {
 
     const $router = inject('$router')
 
-    const { loading, setLoading } = structureSettings()
+    const { loading, setLoading, setStructureSettings } = structureSettings()
     const { flags } = useFlags()
 
     const pdb_path = ref(props.path);
@@ -64,8 +64,11 @@ export default {
     const stageLoaded = computed(() => flags.stageLoaded)
     const timelineLoaded = computed(() => flags.timelineLoaded)
 
+    console.log(pdb_path.value)
+
     ipcRenderer.on("file-close", (event) => {
       setLoading(true)
+      //setStructureSettings()
       $router.push({ name: 'Home', params: { closing: true } }) 
     });
 

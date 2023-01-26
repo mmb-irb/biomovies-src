@@ -4,7 +4,7 @@ import globals from '@/globals'
 
 const loading = ref(false)
 
-const settings = reactive({
+let settings = reactive({
     currentKeyframe: null,
     currentClip: null,
     bgColor: 'f1f1f1',
@@ -22,9 +22,9 @@ const settings = reactive({
     projecTitle: null
 })
 
-const timelineModel = reactive(globals.timeline.model)
+let timelineModel = reactive(globals.timeline.model)
 
-const timeline = reactive(new Timeline())
+let timeline = reactive(new Timeline())
 
 // navigation for settings module
 export default function structureSettings() {
@@ -92,14 +92,52 @@ export default function structureSettings() {
         return settings[prop]
     }
 
+    // ***************
+    // DESACTIVAT PER NO SÉ QUÈ DE LA FUNCIÓ DE SOTA....
+    // ***************
     watch(timelineModel, (tml, prevTml) => {
         //console.log("changes in timeline")
         setProperty('saved', false)
         document.title = `${getProperty('projecTitle')} ●`
     })
+    // ***************
 
     const getTimeline = () => {
         return timelineModel
+    }
+
+    const setStructureSettings = (_settings = null, _timelineModel = null, _timeline = null) => {
+
+        settings = _settings ?
+            _settings :
+            {
+                currentKeyframe: null,
+                currentClip: null,
+                bgColor: 'f1f1f1',
+                stageTooltips: false,
+                cameraType: 'perspective',
+                currentFile: null,
+                timelineStep: globals.timeline.step,
+                removeClip: {
+                    status: false,
+                    name: null
+                },
+                removeClipEnabled: false,
+                kfPair: null,
+                saved: true,
+                projecTitle: null
+            }
+
+        timelineModel = _timelineModel ?
+            _timelineModel :
+            globals.timeline.model
+
+        timeline = _timeline ?
+            _timeline :
+            new Timeline()
+
+        //timeline = null
+       
     }
 
     return {
@@ -117,7 +155,8 @@ export default function structureSettings() {
         getKeyframe,
         setProperty,
         getProperty,
-        getTimeline
+        getTimeline,
+        setStructureSettings
     }
 
 }

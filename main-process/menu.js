@@ -1,14 +1,28 @@
-const { Menu, shell, BrowserWindow, dialog, app, screen } = require('electron');
+const { ipcMain, Menu, shell, BrowserWindow, dialog, app, screen } = require('electron');
 const { openSingleFile, openTrajectoryFiles, openProject, saveProject, saveProjectAs } = require('./fs-module');
-const { /*openControlsWindow, openTimelineWindow,*/ resizeWindow, openLowResVideo/*, openAbout*/ } = require('./modals-module');
+const { /*openControlsWindow, openTimelineWindow,*/ openMainWindow, resizeWindow, openLowResVideo/*, openAbout*/ } = require('./modals-module');
 const shared = require('./shared-vars');
 const settings = require('./settings');
+const { loadRoute } = require('../main-process/routing')
 const { name } = require('../package.json');
 const isMac = process.platform === 'darwin';
 
 const path = require('path');
 
 //console.log(shared)
+
+let allowCloseDialogConfirmation = false;
+
+const createWindow = async () => {
+    // Create the browser window.
+    win = openMainWindow()
+  
+    // load routing
+    await loadRoute(win, '')
+  
+    return win;
+  
+  }
 
 const template = [
     // { role: 'appMenu' }
@@ -50,7 +64,7 @@ const template = [
                         console.log("create new project")
                         const win = BrowserWindow.getFocusedWindow()
                         const path = openSingleFile(win, settings.structure_extensions)
-                        Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
+                        //Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
                         if(path !== undefined) resizeWindow(win, 1)
                     } else {
                         dialog.showMessageBox({
@@ -70,7 +84,7 @@ const template = [
                         console.log("create new project with trajectory")
                         const win = BrowserWindow.getFocusedWindow()
                         const path = openTrajectoryFiles(win, settings.trajectory_extensions)
-                        Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
+                        //Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
                         /* if not pdb + ONE trajectory, show warning!!!!
                         dialog.showMessageBox({
                                 title: 'Warning',
@@ -116,10 +130,11 @@ const template = [
                             win.webContents.send('file-path', path.basename(status.path))
 
                             shared.projectStarted = true
+                            shared.projectCreated = true
 
                             app.addRecentDocument(status.path)
 
-                            Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
+                            //Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
 
                             resizeWindow(win, 1)
 
@@ -170,7 +185,7 @@ const template = [
                         saveProjectAs(win, settings.project_extensions)
                     } 
                 }
-            },
+            }/*,
             {
                 type: 'separator'
             },
@@ -179,19 +194,103 @@ const template = [
                 label: 'Close Project',
                 accelerator: 'CommandOrControl+W',
                 click() {
-                    // TODO!!!! IF NOT SAVED, SHOW DIALOG!!!
-                    // COPY HERE ALL THE LOGIC OF THE BACKGROUND OR PUT IT IN A FUNCTION AND CALL FROM HERE
+
                     if(shared.projectStarted) {
+
+                        allowCloseDialogConfirmation = true;
+                        
                         console.log("Close current project")
                         const win = BrowserWindow.getFocusedWindow()
-                        win.webContents.send('file-close')
-                        resizeWindow(win, 2)
 
-                        /*const win = BrowserWindow.getFocusedWindow()
-                        win.webContents.send('editor-channel', 'file-save')*/
+                        // check to renderer if project is saved or not
+                        win.webContents.send('get-saved-status', 'project');
+
+                        // check from renderer if project has been saved
+                        ipcMain.on('is-saved-project', async(event, saved) => {
+
+                            if(!saved) {
+
+                                if(allowCloseDialogConfirmation) {
+
+                                    allowCloseDialogConfirmation = false;
+
+                                console.log('project not saved (closing)!');
+                                // not saved, show dialog
+                                const { response } = await dialog.showMessageBox( {
+                                    'type': 'warning',
+                                    'title': 'Confirmation',
+                                    'message': 'Please, before closing the current project, save it or your changes will be lost.',
+                                    'buttons': [
+                                        'Save',
+                                        'Don\'t Save',
+                                        'Cancel'
+                                    ]
+                                })
+
+                                if(response === 0) {
+                                    console.log("Save project (before closing)");
+                                    saveProject(win, settings.project_extensions)
+
+                                    shared.projectStarted = false;
+
+                                    //win.webContents.send('file-close')
+                                    //resizeWindow(win, 2)
+
+                                    try {
+                                        win.close()
+                                    } catch(error) {
+                                        //console.log(error)
+                                    }
+        
+                                    await createWindow()
+                                }
+
+                                if(response === 1) {
+                                    console.log("Close without saving (closing)");
+                                    shared.projectStarted = false;
+                                    
+                                    //win.webContents.send('file-close')
+                                    //resizeWindow(win, 2)
+
+                                    try {
+                                        win.close()
+                                    } catch(error) {
+                                        //console.log(error)
+                                    }
+        
+                                    await createWindow()
+
+                                    //app.quit()
+                                }
+
+                                if(response === 2) {
+                                    console.log("Do nothing, keep window working (closing)");
+                                    //return false;
+                                }
+                                }
+
+                            } else {
+                                shared.projectStarted = false;
+                                // if project saved, close window
+                                //win.close()
+                                
+                                //win.webContents.send('file-close')
+                                //resizeWindow(win, 2)
+
+                                try {
+                                    win.close()
+                                } catch(error) {
+                                    //console.log(error)
+                                }
+    
+                                await createWindow()
+                            }
+
+                        });
+
                     }
                 }
-            }
+            }*/
         ]
     },
     {
