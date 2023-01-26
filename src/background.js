@@ -4,7 +4,7 @@ import installExtension, { VUEJS3_DEVTOOLS } from 'electron-devtools-installer'
 const isDevelopment = process.env.NODE_ENV !== 'production'
 
 const path = require('path');
-const AdmZip = require("adm-zip");
+const AdmZip = require('adm-zip');
 
 //const path = require('path')
 const settings = require('../main-process/settings')
@@ -99,9 +99,7 @@ app.on('window-all-closed', () => {
   // On macOS it is common for applications and their menu bar
   // to stay active until the user quits explicitly with Cmd + Q
 
-  // DISABLE BECAUSE OF RECENTS BUG IN DOCK MENU
-
-  // disabled because it doesn't work preperly wit window close (second time we call it, it does not work)
+  // DISABLE BECAUSE OF RECENTS BUG IN DOCK MENU (??)
   if (process.platform !== 'darwin') {
     app.quit()
   }
@@ -320,129 +318,24 @@ app.on('ready', async () => {
     await onWindowClose(e, win)
   })
 
-  /*win.on('close', async (e) => { 
-
-    //if(!disableWindowClose) {
-
-    // only works once
-    console.log("trying to close window?")
-
-    allowDialogConfirmation = true
-
-    // avoid default behavior
-    e.preventDefault();
-
-    // avoid dialog in home
-    if(shared.projectStarted) {
-
-      // check to renderer if project is saved or not
-      win.webContents.send('get-saved-status', 'win');
-
-      // check from renderer if project has been saved
-      ipcMain.on('is-saved-win', async(event, saved) => {
-
-        event.preventDefault()
-
-        console.log(`receiving saved status: ${saved}`)
-
-        if(!saved) {
-
-          // necessary in order to avoid the multiple dialogs problem
-          if(allowDialogConfirmation) {
-
-            allowDialogConfirmation = false;
-
-            console.log('project not saved!');
-            // not saved, show dialog
-            const { response } = await dialog.showMessageBox({
-              'type': 'warning',
-              'title': 'Confirmation',
-              'message': 'Please, before closing the application, save the current project or your changes will be lost.',
-              'buttons': [
-                  'Save',
-                  'Don\'t Save',
-                  'Cancel'
-              ]
-            })
-
-            if(response === 0) {
-              console.log("Save project");
-              saveProject(win, settings.project_extensions)
-              win.close()
-              shared.projectStarted = false;
-
-              //win = null
-              //return false;
-              
-              //app.quit()
-            }
-
-            if(response === 1) {
-              console.log("Close without saving");
-              shared.projectStarted = false;
-              win.close()
-
-              //win = null
-              //
-              //return false;
-              
-              //app.quit()
-            }
-
-            if(response === 2) {
-              console.log("Do nothing, keep window working");
-              return false;
-            }
-
-          }
-
-        } else {
-
-          shared.projectStarted = false;
-          // if project saved, close window
-          // conditional to control if win exists!!!
-          if(win) win.close()
-
-          //win = null
-          //return false;
-          
-          //app.quit()
-
-        }
-
-      });
-
-    } else {
-      // if home, close without dialog
-      //win.close()
-      // **************
-      //console.log("seriously???")
-      win.destroy()
-      win = null
-      //app.quit()
-      return false;
-    }
-
-    //}
-
-  });*/
-
 })
 
 // Quit when all windows are closed.
-/*app.on('before-quit', (e) => {
-  console.log(e, allowQuit)
+app.on('before-quit', (e) => {
+  console.log("before!!!")
+  settings.quitting = true
+  /*console.log(e, allowQuit)
   if(!allowQuit) {
     console.log('not quitting!!') 
     e.preventDefault()
-  }
-})*/
+  }*/
+})
 
 // Quit when all windows are closed.
-/*app.on('quit', () => {
-  disableWindowClose = true
+app.on('quit', () => {
+  //disableWindowClose = true
   console.log('closing application');
-})*/
+})
 
 app.setAboutPanelOptions({
   applicationName: name, 

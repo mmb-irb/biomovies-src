@@ -66,11 +66,12 @@ export default {
 
     console.log(pdb_path.value)
 
+    /* disabled because now we close and reopen windows instead of doing it via router
     ipcRenderer.on("file-close", (event) => {
       setLoading(true)
       //setStructureSettings()
       $router.push({ name: 'Home', params: { closing: true } }) 
-    });
+    });*/
 
     return { 
       loadingProject,

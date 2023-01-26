@@ -1,4 +1,4 @@
-const { BrowserWindow, screen, ipcMain, dialog, shell } = require('electron')
+const { app, BrowserWindow, screen, ipcMain, dialog, shell } = require('electron')
 const { saveProject } = require('./fs-module')
 const settings = require('./settings')
 const shared = require('./shared-vars')
@@ -120,6 +120,8 @@ module.exports.openLowResVideo = async (parent) => {
 }
 
 module.exports.onWindowClose = async (e, win) => {
+
+    if(settings.quitting) app.quit()
 
     //if(!disableWindowClose) {
 

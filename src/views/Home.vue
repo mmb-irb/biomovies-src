@@ -89,7 +89,7 @@ export default {
   props: ["closing"],
   setup (props) {
 
-    const { setProperty, getProperty, loading, setLoading, getTimeline } = structureSettings()
+    const { setProperty, getProperty, loading, setLoading, getTimeline, getSettings, setStructureSettings } = structureSettings()
     const { getStorage } = structureStorage()
 
     const $router = inject('$router')
@@ -129,6 +129,7 @@ export default {
         console.warn("RECEIVING JSOOOOON")
         // do magic here with strutureStorage and structureSettings...
         console.log(json)
+        setStructureSettings(json.settings)
         setProperty('saved', true)
       }
 
@@ -152,7 +153,8 @@ export default {
         var jsonData = {
           structure: str_path.replace(/^.*[\\/]/, ''), // only filename
           storage: JSON.parse(JSON.stringify(getStorage())), // convert storage object into plain old JS object (to avoid error sending through ipc)
-          timeline: JSON.parse(JSON.stringify(getTimeline())) // convert timeline object into plain old JS object (to avoid error sending through ipc)
+          timeline: JSON.parse(JSON.stringify(getTimeline())), // convert timeline object into plain old JS object (to avoid error sending through ipc)
+          settings: JSON.parse(JSON.stringify(getSettings())) // convert settings object into plain old JS object (to avoid error sending through ipc)
         }
 
         ipcRenderer.send("save-project", prj_path, str_path, jsonData, type)

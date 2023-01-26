@@ -94,6 +94,7 @@ export default function structureSettings() {
 
     // ***************
     // DESACTIVAT PER NO SÉ QUÈ DE LA FUNCIÓ DE SOTA....
+    // TODO: MODIFICAR AIXÒ A TOOOOOT ARREU
     // ***************
     watch(timelineModel, (tml, prevTml) => {
         //console.log("changes in timeline")
@@ -106,7 +107,11 @@ export default function structureSettings() {
         return timelineModel
     }
 
-    const setStructureSettings = (_settings = null, _timelineModel = null, _timeline = null) => {
+    const getSettings = () => {
+        return settings
+    }
+
+    const setStructureSettings = (_settings = null, _timelineModel = null/*, _timeline = null*/) => {
 
         settings = _settings ?
             _settings :
@@ -132,9 +137,9 @@ export default function structureSettings() {
             _timelineModel :
             globals.timeline.model
 
-        timeline = _timeline ?
+        /*timeline = _timeline ?
             _timeline :
-            new Timeline()
+            new Timeline()*/
 
         //timeline = null
        
@@ -156,6 +161,7 @@ export default function structureSettings() {
         setProperty,
         getProperty,
         getTimeline,
+        getSettings,
         setStructureSettings
     }
 

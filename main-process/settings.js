@@ -28,5 +28,6 @@ module.exports = {
     structure_extensions: ['pdb', 'cif', 'mcif', 'mmcif'],
     trajectory_extensions: ['pdb', 'xtc', 'netcdf', 'dcd'],
     project_extensions: ['biomovies'],
-    allowDialogConfirmation: false
+    allowDialogConfirmation: false,
+    quitting: false
 }
