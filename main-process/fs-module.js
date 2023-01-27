@@ -225,6 +225,8 @@ module.exports.openProject = (win, extensions) => {
 
     if(paths && paths.length > 0) {
         
+        shared.currPath = paths[0]
+
         return decompressProject(paths[0])
 
     } else {
@@ -242,6 +244,8 @@ module.exports.saveProject = (win, extensions) => {
 
     // if project saved, save automatically
     if(shared.projectCreated) {
+
+        console.log(shared.currPath)
 
         win.webContents.send('get-project-data', 'save', shared.currPath)
 

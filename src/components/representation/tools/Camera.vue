@@ -9,7 +9,7 @@ import useStage from '@/modules/ngl/useStage'
 export default {
   setup() {
 
-    const { getProperty, setProperty } = structureSettings()
+    const { getProperty, setProperty, setSaved } = structureSettings()
     const { getStage } = useStage()
 
     const cameraType = computed(() => getProperty('cameraType'))
@@ -21,6 +21,7 @@ export default {
     const handleClick = () => {
       var camT = cameraType.value === 'perspective' ? 'orthographic' : 'perspective' 
       setProperty('cameraType', camT)
+      setSaved(false)
       stage.setParameters({ cameraType: camT })
     }
 

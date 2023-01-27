@@ -232,6 +232,7 @@ const template = [
                                         saveProject(win, settings.project_extensions)
 
                                         shared.projectStarted = false;
+                                        shared.currPath = null
 
                                         //win.webContents.send('file-close')
                                         //resizeWindow(win, 2)
@@ -259,6 +260,7 @@ const template = [
                                     if(response === 1) {
                                         console.log("Close without saving (closing)");
                                         shared.projectStarted = false;
+                                        shared.currPath = null
                                         
                                         //win.webContents.send('file-close')
                                         //resizeWindow(win, 2)
@@ -293,6 +295,7 @@ const template = [
 
                             } else {
                                 shared.projectStarted = false;
+                                shared.currPath = null
                                 // if project saved, close window
                                 //win.close()
                                 

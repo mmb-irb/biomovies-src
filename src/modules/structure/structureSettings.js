@@ -19,7 +19,8 @@ let settings = reactive({
     removeClipEnabled: false,
     kfPair: null,
     saved: true,
-    projecTitle: null
+    projecTitle: null,
+    initAsAProject: false
 })
 
 let timelineModel = reactive(globals.timeline.model)
@@ -92,18 +93,25 @@ export default function structureSettings() {
         return settings[prop]
     }
 
+    const setSaved = (val) => {
+        settings.saved = val
+        document.title = `${getProperty('projecTitle')}${(val) ? '' : ' ●'}`
+    }
+
     // ***************
     // DESACTIVAT PER NO SÉ QUÈ DE LA FUNCIÓ DE SOTA....
-    // TODO: MODIFICAR AIXÒ A TOOOOOT ARREU
+    // TODO: MODIFICAR AIXÒ A TOOOOOT ARREU (tornar a mirar si a Home.vue puc computar el puntet a partir del saved?):
+    // Tools, timeline, reopresentations...
     // ***************
     watch(timelineModel, (tml, prevTml) => {
         //console.log("changes in timeline")
-        setProperty('saved', false)
-        document.title = `${getProperty('projecTitle')} ●`
+        setSaved(false)
+        //document.title = `${getProperty('projecTitle')} ●`
     })
     // ***************
 
     const getTimeline = () => {
+        console.log(timelineModel)
         return timelineModel
     }
 
@@ -111,37 +119,16 @@ export default function structureSettings() {
         return settings
     }
 
-    const setStructureSettings = (_settings = null, _timelineModel = null/*, _timeline = null*/) => {
+    const setStructureSettings = (_settings = null, _timelineModel = null) => {
 
-        settings = _settings ?
-            _settings :
-            {
-                currentKeyframe: null,
-                currentClip: null,
-                bgColor: 'f1f1f1',
-                stageTooltips: false,
-                cameraType: 'perspective',
-                currentFile: null,
-                timelineStep: globals.timeline.step,
-                removeClip: {
-                    status: false,
-                    name: null
-                },
-                removeClipEnabled: false,
-                kfPair: null,
-                saved: true,
-                projecTitle: null
-            }
+        // update settings property by property in order to preserve the reactivity of settings object
+        Object.keys(settings).forEach(key => {
+            settings[key] = _settings[key];
+        });
 
-        timelineModel = _timelineModel ?
-            _timelineModel :
-            globals.timeline.model
+        timelineModel.rows = _timelineModel.rows
 
-        /*timeline = _timeline ?
-            _timeline :
-            new Timeline()*/
-
-        //timeline = null
+        console.log(timelineModel)
        
     }
 
@@ -162,6 +149,7 @@ export default function structureSettings() {
         getProperty,
         getTimeline,
         getSettings,
+        setSaved,
         setStructureSettings
     }
 

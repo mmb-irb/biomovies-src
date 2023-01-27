@@ -5,7 +5,7 @@ import structureSettings from '@/modules/structure/structureSettings'
 import useMeasurements from '@/modules/structure/useMeasurements'
 //import useLabels from '@/modules/structure/useLabels'
 
-const { settings, getProperty, setProperty, timelineModel } = structureSettings()
+const { settings, getProperty, setProperty, timelineModel, setSaved } = structureSettings()
 const timelineStep = computed(() => settings.timelineStep)
 const { cloneMeasurement } = useMeasurements()
 //const {  } = useLabels()
@@ -269,6 +269,11 @@ export default function structureStorage() {
 
         //console.log(representationNames)
         //console.log(storedRepresentations)
+    }
+
+    const loadProjectRepresentations = () => {
+        console.log(timelineModel)
+        // save storedRepresentations, representationNames, mappedKeyframes & mappedFrames into JSON!!!
     }
 
     const getStoredRepresentationsList = () => {
@@ -1307,15 +1312,47 @@ export default function structureStorage() {
     }
 
     const getStorage = () => {
-        return representations.value
+        console.log(representations.value)
+        return {
+            representations: representations.value,
+            storedRepresentations: storedRepresentations, 
+            representationNames: representationNames,
+            mappedKeyframes: mappedKeyframes,
+            mappedFrames: mappedFrames
+        }
+    }
+
+    const setStructureStorage = (_representations, _storedRepresentations, _representationNames, _mappedKeyframes, _mappedFrames) => {
+        
+        representations.value = _representations
+
+        _storedRepresentations.forEach(item => storedRepresentations.push(item));
+
+        for (const [key, value] of Object.entries(_representationNames)) {
+            representationNames[key] = value;
+        }
+
+        for (const [key, value] of Object.entries(_mappedKeyframes)) {
+            mappedKeyframes[key] = value;
+        }
+
+        for (const [key, value] of Object.entries(_mappedFrames)) {
+            mappedFrames[key] = value;
+        }
+
+        /*console.log(representations.value)
+        console.log(storedRepresentations)
+        console.log(representationNames)
+        console.log(mappedKeyframes)
+        console.log(mappedFrames)*/
+
     }
 
     watch(representations, (repr, prevRepr) => {
         // posar una variable que controli per no cridar això 60 cops i que s'actualitzi quan guardo fitxer?
         //console.log("changes in representations")
 
-        setProperty('saved', false)
-        document.title = `${getProperty('projecTitle')} ●`
+        setSaved(false)
     })
 
     return { 
@@ -1328,6 +1365,7 @@ export default function structureStorage() {
         setClipBounds,
         storeNewTransition,
         storeNewRepresentation,
+        loadProjectRepresentations,
         getStoredRepresentationsList,
         getRowKeyframes,
         getLastKeyframe,
@@ -1375,7 +1413,8 @@ export default function structureStorage() {
         addStorageLabel,
         updateStorageLabel,
         removeStorageLabel,
-        getStorage
+        getStorage,
+        setStructureStorage
     }
 
 }

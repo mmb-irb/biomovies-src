@@ -89,8 +89,8 @@ export default {
   props: ["closing"],
   setup (props) {
 
-    const { setProperty, getProperty, loading, setLoading, getTimeline, getSettings, setStructureSettings } = structureSettings()
-    const { getStorage } = structureStorage()
+    const { setProperty, getProperty, loading, setLoading, getTimeline, getSettings, setStructureSettings, setSaved } = structureSettings()
+    const { getStorage, setStructureStorage } = structureStorage()
 
     const $router = inject('$router')
     const pckg = inject('$package')
@@ -99,7 +99,7 @@ export default {
 
     const loadingProject = computed(() => loading.value)
 
-    const fileSaved = computed(() => getProperty('saved') ? '' : '   ●')
+    //const fileSaved = computed(() => getProperty('saved') ? '' : '   ●')
 
     let str_path = null
 
@@ -125,15 +125,23 @@ export default {
       // passing only path
       setLoading(true)
 
+      let isProject = false
+
       if(json) {
         console.warn("RECEIVING JSOOOOON")
         // do magic here with strutureStorage and structureSettings...
         console.log(json)
-        setStructureSettings(json.settings)
-        setProperty('saved', true)
+        setStructureSettings(json.settings, json.timeline)
+        setStructureStorage(json.representations, json.storedRepresentations, json.representationNames, json.mappedKeyframes, json.mappedFrames)
+
+        isProject = true
+
+        setTimeout(() => {
+          setSaved(true)
+        }, 100)
       }
 
-      $router.push({ name: 'Main', params: { /*file: file,*/ path: path_structure } }) 
+      $router.push({ name: 'Main', params: { /*file: file,*/ path: path_structure, isProject: isProject } }) 
     });
 
     // get name of open file and put it into title
@@ -149,19 +157,22 @@ export default {
       if(!getProperty('saved')) {
 
         // TODO: TRAJECTORIES????
-        //console.log(getStorage())
+        const storage = getStorage()
         var jsonData = {
           structure: str_path.replace(/^.*[\\/]/, ''), // only filename
-          storage: JSON.parse(JSON.stringify(getStorage())), // convert storage object into plain old JS object (to avoid error sending through ipc)
+          representations: JSON.parse(JSON.stringify(storage.representations)), // convert storage object into plain old JS object (to avoid error sending through ipc)
+          storedRepresentations: JSON.parse(JSON.stringify(storage.storedRepresentations)),
+          representationNames: JSON.parse(JSON.stringify(storage.representationNames)),
+          mappedKeyframes: JSON.parse(JSON.stringify(storage.mappedKeyframes)),
+          mappedFrames: JSON.parse(JSON.stringify(storage.mappedFrames)),
           timeline: JSON.parse(JSON.stringify(getTimeline())), // convert timeline object into plain old JS object (to avoid error sending through ipc)
           settings: JSON.parse(JSON.stringify(getSettings())) // convert settings object into plain old JS object (to avoid error sending through ipc)
         }
 
         ipcRenderer.send("save-project", prj_path, str_path, jsonData, type)
 
-        setProperty('saved', true)
-        document.title =  `${pckg.name} - ${prj_path.replace(/^.*[\\/]/, '')}`  //getProperty('projecTitle')
         setProperty('projecTitle', `${pckg.name} - ${prj_path.replace(/^.*[\\/]/, '')}`)
+        setSaved(true)
       
       }
 

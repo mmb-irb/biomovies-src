@@ -8,7 +8,26 @@ export default function matrixUtils() {
         var translation = new Vector3()
         var rotation = new Quaternion()
         var scale = new Vector3()
-        matrix.decompose(translation, rotation, scale);
+        
+        // try / catch, becasue when I call this function from a saved file, the orientation is not a Matrix4 but an object,
+        // so it must be transformed into Matrix4
+        try {
+            matrix.decompose(translation, rotation, scale);
+        } catch {
+            const m = new Matrix4();
+            //m.set(...matrix.elements)
+            /*m.set(92.39342785427631, 0, 0, 0,   0, 92.39342785427631, 0, 0,   0, 0, 92.39342785427631, 0,   -29.48099946975708, -25.36900043487549, -0.4109992980957031, 1)*/
+            // ***************
+            // TODO: ORDER matrix.elements BY COLUMNS INSTEAD OF ROWS, SO EVERY SET OF 4 IN THE ARRAY IS A COLUMN!!!!
+            // ***************
+            m.set(92.39342785427631, 0, 0, -29.48099946975708,
+                    0, 92.39342785427631, 0, -25.36900043487549,
+                    0, 0, 92.39342785427631, -0.4109992980957031,
+                    0, 0, 0, 1)
+            console.log(matrix.elements)
+            console.log(m)
+            m.decompose(translation, rotation, scale);
+        }
 
         return { 
             translation: translation,

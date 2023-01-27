@@ -124,8 +124,11 @@ export default {
 
     onMounted(() => {
 
+      // DISABLE THAT IF IT'S A PROJECT???????
+
       // update model with initial keyframes
       const initialKeyframes = getRowKeyframes(settingsRepr.first_name)
+      console.log(initialKeyframes)
       cmodel.value.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes.push(...initialKeyframes)
 
       //console.log(model.value)

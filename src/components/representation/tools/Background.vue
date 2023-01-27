@@ -12,7 +12,7 @@ import structureSettings from '@/modules/structure/structureSettings'
 export default {
 setup() {
 
-    const { getProperty, setProperty } = structureSettings()
+    const { getProperty, setProperty, setSaved } = structureSettings()
 
     const ttp = computed(() => cpVisible.value ? "Click to close color picker" : "Change background color")
     const cpVisible = ref(false)
@@ -29,6 +29,7 @@ setup() {
         document.querySelector("#viewport").style.backgroundColor = '#' + color
         //document.querySelector("#stage").style.backgroundColor = '#' + color
         setProperty('bgColor', color)
+        setSaved(false)
     })
 
     return { ttp, color, cpVisible, handleClick }

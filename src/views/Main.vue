@@ -2,7 +2,7 @@
 <LoaderProject v-if="loadingProject" />
   <div>
     <Tools v-if="stageLoaded" />
-    <Viewport :path="pdb_path" />
+    <Viewport :path="pdb_path" :isProject="is_project" />
     <Controls v-if="stageLoaded && timelineLoaded" />
     <Timeline v-if="stageLoaded" />
 
@@ -36,7 +36,7 @@
 </template>
 
 <script>
-import { inject, ref, computed } from 'vue'
+import { /*inject,*/ ref, computed } from 'vue'
 import structureSettings from '@/modules/structure/structureSettings'
 import useFlags from '@/modules/common/useFlags'
 import Viewport from '@/components/representation/Viewport'
@@ -48,17 +48,18 @@ import ModalMeasurements from '@/components/representation/modals/ModalMeasureme
 import ModalLabels from '@/components/representation/modals/ModalLabels'
 export default {
   components: { Viewport, Tools, Controls, Timeline, LoaderProject, ModalMeasurements, ModalLabels },
-  props: ["path"],
+  props: ["path", "isProject"],
   setup(props) {
 
-    const { ipcRenderer } = window.require("electron")
+    //const { ipcRenderer } = window.require("electron")
 
-    const $router = inject('$router')
+    //const $router = inject('$router')
 
-    const { loading, setLoading, setStructureSettings } = structureSettings()
+    const { loading/*, setLoading, setStructureSettings*/ } = structureSettings()
     const { flags } = useFlags()
 
     const pdb_path = ref(props.path);
+    const is_project = ref(props.isProject);
 
     const loadingProject = computed(() => loading.value)
     const stageLoaded = computed(() => flags.stageLoaded)
@@ -76,6 +77,7 @@ export default {
     return { 
       loadingProject,
       pdb_path,
+      is_project,
       stageLoaded, timelineLoaded
     }
 

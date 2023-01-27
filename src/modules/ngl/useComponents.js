@@ -11,9 +11,9 @@ export default function useComponents() {
 
     const { ipcRenderer } = window.require("electron");
 
-    const { storeNewRepresentation } = structureStorage()
+    const { storeNewRepresentation, loadProjectRepresentations } = structureStorage()
 
-    const loadFileToStage = (stage, blob, ext, id, repr_name, repr_id) => {
+    const loadFileToStage = (stage, blob, ext, id, repr_name, repr_id, isProject) => {
         
         let blob_trj
 
@@ -42,7 +42,14 @@ export default function useComponents() {
                 // get default keyframes
                 const kfs_time = [globals.representations.kf_min, globals.representations.kf_gap]
                 // store new representation into storedRepresentations structure
-                storeNewRepresentation(repr_name/*, newRepr*/, stage.viewerControls.getOrientation(), kfs_time)
+
+                console.log('is it a project? ' + isProject)
+                
+                if(isProject == 'true')
+                    loadProjectRepresentations()
+                else {
+                    storeNewRepresentation(repr_name, stage.viewerControls.getOrientation(), kfs_time)
+                }
 
                 // set visibility to false until all structures are loaded
                 //component.setVisibility(false)

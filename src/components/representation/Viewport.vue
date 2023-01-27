@@ -19,7 +19,7 @@ import mouseControls from '@/modules/ngl/mouseControls'
 import Legend from '@/components/representation/Legend'
 export default {
   components: { Legend },
-  props: ["file", "path"],
+  props: [/*"file", */"path", "isProject"],
   setup(props) {
 
     const { ipcRenderer } = window.require("electron");
@@ -34,7 +34,8 @@ export default {
     const { loadFileToStage } = useComponents();
 
     const settingsRepr = globals.representations
-    const pdb_path = ref(props.path);
+    const pdb_path = ref(props.path)
+    const isProject = ref(props.isProject)
 
     let blob
     let mediaRecorder
@@ -56,10 +57,11 @@ export default {
           blob = new Blob([content], { type: "text/plain" });
       })();
 
-      // THIS settingsRepr.first_name and '1' AS REPSENTATION ID ONLY WHEN WE OPEN NEW FILE
+      // CHECK IF OPEN PROJECT AND PASS JSON DATA?
+      // THIS settingsRepr.first_name and '1' AS REPRESENTATION ID ONLY WHEN WE OPEN NEW FILE
       const repr_name = settingsRepr.first_name
       const repr_id = '1'
-      Promise.resolve(loadFileToStage(stage, blob, extension, "comp1", repr_name, repr_id)).then((ol) => {
+      Promise.resolve(loadFileToStage(stage, blob, extension, "comp1", repr_name, repr_id, isProject.value)).then((ol) => {
         //console.log(ol.reprList);
         setFlagStatus('stageLoaded', true)
 
