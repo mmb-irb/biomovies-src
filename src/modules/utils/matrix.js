@@ -2,6 +2,22 @@ import { Vector3, Quaternion, Matrix4 } from 'three'
 
 export default function matrixUtils() {
 
+    // converts input array into a matrix and then transposes it in order to sort
+    // in in column-major order (needed by Matrix4)
+    const arrayToMatrix = (a) => {
+
+        const mx = a.reduce((rows, key, index) => (
+            index % 4 == 0 ? 
+            rows.push([key]) : 
+            rows[rows.length-1].push(key)) && rows, []
+        );
+        
+        const transpose = matrix => matrix[0].map((col, i) => matrix.map(row => row[i]));
+
+        return [].concat(...transpose(mx))
+
+    }
+
     // decompose matrix4 orientation element in translation, rotation and orientation
     const decomposeMatrix4 = (matrix) => {
 
@@ -15,17 +31,8 @@ export default function matrixUtils() {
             matrix.decompose(translation, rotation, scale);
         } catch {
             const m = new Matrix4();
-            //m.set(...matrix.elements)
-            /*m.set(92.39342785427631, 0, 0, 0,   0, 92.39342785427631, 0, 0,   0, 0, 92.39342785427631, 0,   -29.48099946975708, -25.36900043487549, -0.4109992980957031, 1)*/
-            // ***************
-            // TODO: ORDER matrix.elements BY COLUMNS INSTEAD OF ROWS, SO EVERY SET OF 4 IN THE ARRAY IS A COLUMN!!!!
-            // ***************
-            m.set(92.39342785427631, 0, 0, -29.48099946975708,
-                    0, 92.39342785427631, 0, -25.36900043487549,
-                    0, 0, 92.39342785427631, -0.4109992980957031,
-                    0, 0, 0, 1)
-            console.log(matrix.elements)
-            console.log(m)
+            const a = arrayToMatrix(matrix.elements)
+            m.set(...a)
             m.decompose(translation, rotation, scale);
         }
 
