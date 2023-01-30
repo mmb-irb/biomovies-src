@@ -77,8 +77,19 @@ export default function structureSettings() {
     }
 
     const getFirstKeyframe = () => {
-        return timelineModel.rows.filter(item => item.id === settings.currentFile)[0].keyframes
-        .filter(item => item.selected === true)[0].id
+
+        let fkf
+
+        try {
+            fkf = timelineModel.rows.filter(item => item.id === settings.currentFile)[0].keyframes
+                                    .filter(item => item.selected === true)[0].id
+        } catch (e) {
+            // if no KF selected, select first one
+            fkf = timelineModel.rows.filter(item => item.id === settings.currentFile)[0].keyframes[0].id
+            timelineModel.rows.filter(item => item.id === settings.currentFile)[0].keyframes[0].selected = true
+        }
+
+        return fkf
     }
 
     const getKeyframe = () => {

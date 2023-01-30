@@ -55,7 +55,7 @@ import useTimeline from '@/modules/timeline/useTimeline'
 import useStage from '@/modules/ngl/useStage'
 import useFlags from '@/modules/common/useFlags'
 //import mouseControls from '@/modules/ngl/mouseControls'
-//import animationControls from '@/modules/ngl/animationControls'
+import animationControls from '@/modules/ngl/animationControls'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
 import useRepresentations from '@/modules/representations/useRepresentations'
@@ -64,16 +64,17 @@ import ButtonNew from '@/components/timeline/ButtonNew'
 //import useComponents from '@/modules/ngl/useComponents'
 export default {
   components: { ButtonNew },
-  setup() {
+  props: ["isProject"],
+  setup(props) {
 
     const { ipcRenderer } = window.require("electron");
 
     const { convertMsToMinutesSecondsMs } = commonUtils()
-    const { storedRepresentations, getRowKeyframes, getLastKeyframe, mapFrames/*getKeyframeOrientation, getFrameOrientation, setKeyframeValue*/, getStoredRepresentationsList } = structureStorage()
+    const { storedRepresentations, getRowKeyframes, getLastKeyframe, mapFrames/*getKeyframeOrientation, getFrameOrientation, setKeyframeValue*, getStoredRepresentationsList*/ } = structureStorage()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty } = structureSettings()
     const { /*removeRepresentation,*/ playerStatus, checkTimer, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds } = useTimeline()
     //const { enableControls, disableControls } = mouseControls()
-    //const { setStageOrientation } = animationControls()
+    const { setStageOrientation } = animationControls()
     const { getStage } = useStage()
     const { setFlagStatus } = useFlags()
     const { currentRepresentationName, removeClip, reorientClip/*, getRepresentationByName, setCurrentRepresentation*/ } = useRepresentations()
@@ -87,6 +88,8 @@ export default {
     //const remClip = computed(() => removeRepresentation)
     const remClip = computed(() => getProperty('removeClip'))
     const remEnabled = computed(() => getProperty('removeClipEnabled'))
+
+    const isProject = ref(props.isProject)
 
     const settingsTml = globals.timeline
     const settingsRepr = globals.representations
@@ -124,18 +127,15 @@ export default {
 
     onMounted(() => {
 
-      // DISABLE THAT IF IT'S A PROJECT???????
-
-      // update model with initial keyframes
-      const initialKeyframes = getRowKeyframes(settingsRepr.first_name)
-      console.log(initialKeyframes)
-      cmodel.value.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes.push(...initialKeyframes)
-
-      //console.log(model.value)
+      
+      
+      // if it's new project, update model with initial keyframes 
+      if(isProject.value == 'false') {
+        const initialKeyframes = getRowKeyframes(settingsRepr.first_name)
+        cmodel.value.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes.push(...initialKeyframes)
+      }
 
       // init timeline with options and models
-      // TRY TO CLEAR timeline, timelineModel...
-      // CLEANING NOT WORKING, WHAT ABOUT CREATE timeline HERE IN onMounted?
       timeline.initialize(customOptions)
       timeline.setModel(cmodel.value);
 
@@ -151,6 +151,13 @@ export default {
       // select first kf according to model
       const firstKFSelected = getFirstKeyframe()
       setKeyframe(firstKFSelected)
+
+      // if it's a project, set init orientation according to JSON input
+      if(isProject.value == 'true') {
+        var init_orientation = timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes
+                                    .filter(item => item.id === firstKFSelected)[0].orientation
+        setStageOrientation(stage, init_orientation)
+      }
 
       // click on a frame of the timeline
       timeline.onSelected((obj) => onSelected(obj, timeline, stage, moment, timer))

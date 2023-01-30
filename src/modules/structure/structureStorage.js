@@ -271,13 +271,17 @@ export default function structureStorage() {
         //console.log(storedRepresentations)
     }
 
-    const loadProjectRepresentations = () => {
+    /*const loadProjectRepresentations = () => {
         console.log(timelineModel)
         // save storedRepresentations, representationNames, mappedKeyframes & mappedFrames into JSON!!!
-    }
+    }*/
 
     const getStoredRepresentationsList = () => {
         return storedRepresentations
+    }
+
+    const getAllRepresentations = () => {
+        return representations.value
     }
 
     const getRowKeyframes = (repr_id) => {
@@ -1365,8 +1369,9 @@ export default function structureStorage() {
         setClipBounds,
         storeNewTransition,
         storeNewRepresentation,
-        loadProjectRepresentations,
+        //loadProjectRepresentations,
         getStoredRepresentationsList,
+        getAllRepresentations,
         getRowKeyframes,
         getLastKeyframe,
         getKeyframeOrientation,

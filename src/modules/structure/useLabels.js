@@ -34,10 +34,10 @@ export default function useLabels() {
         //console.log(annotations.labels)
     }
 
-    const createLabel = (selection, component, repr) => {
+    const createLabel = (selection, component, repr, has_name = null) => {
 
         const uuid = Math.random().toString(36).slice(-6)
-        const name = `${repr}.label.${uuid}`
+        const name = has_name === null ? `${repr}.label.${uuid}` : has_name
         //const ap = representation.label.position === null ? component.getCenterUntransformed(selection) : arrayToVector3(representation.label.position)
         const ap = component.getCenterUntransformed(selection)
 
@@ -51,7 +51,7 @@ export default function useLabels() {
         }
 
         const elm = document.createElement("div")
-        elm.setAttribute('id',`${repr}.label.${uuid}`)
+        elm.setAttribute('id',`${name}`)
         elm.innerText = props.text
         elm.style.color = props.color
         elm.style.backgroundColor = hex2rgba(props.background, .5)
@@ -77,6 +77,11 @@ export default function useLabels() {
         component.eachAnnotation( (annotation) => {
             if(annotation.id === label.name) ap = annotation.position
         })
+
+        // ***************
+        // ****************
+        console.log(label, ap)
+        //************* */
 
         // dynamic properties
         const props = label.props

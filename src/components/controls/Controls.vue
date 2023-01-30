@@ -19,15 +19,15 @@
         </div>
     </div>
     <!--<div class="mt-3" v-else>Please, select a keyframe in the timeline to edit representations</div>-->
-    <div class="mt-3" v-if="!isKeyFrame">Please, select a keyframe in the timeline to edit representations</div>
+    <div class="mt-3 px-4" v-if="!isKeyFrame">Please, select a keyframe in the timeline to edit representations</div>
 
-    <div class="mt-3" v-if="isKeyFrame && isTransition">TODO: EDIT TRANSITIONS????</div>
+    <div class="mt-3 px-4" v-if="isKeyFrame && isTransition">The representations of the transitions can't be edited, please select a keyframe</div>
     
   </div>
 </template>
 
 <script>
-import { computed/*, onMounted*/ } from 'vue'
+import { computed, ref/*, onMounted*/ } from 'vue'
 import useStage from '@/modules/ngl/useStage'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import useComponents from '@/modules/ngl/useComponents'
@@ -38,7 +38,7 @@ import globals from '@/globals'
 import DynamicRepresentation from '@/components/controls/DynamicRepresentation'
 export default {
   components: { DynamicRepresentation },
-  setup() {
+  setup(props) {
 
     //const { ipcRenderer } = window.require("electron");
 
@@ -58,6 +58,8 @@ export default {
 
     // trick to give time to show the progress spinner
     setTimeout(() => setLoading(false), 1000)
+
+    const isProject = ref(props.isProject)
 
     const stage = getStage()
     const representationsList = computed(() => {

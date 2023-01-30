@@ -3,8 +3,8 @@
   <div>
     <Tools v-if="stageLoaded" />
     <Viewport :path="pdb_path" :isProject="is_project" />
-    <Controls v-if="stageLoaded && timelineLoaded" />
-    <Timeline v-if="stageLoaded" />
+    <Controls v-if="stageLoaded && timelineLoaded" :isProject="is_project" />
+    <Timeline v-if="stageLoaded" :isProject="is_project" />
 
     <ModalMeasurements v-if="stageLoaded" />
     <ModalLabels v-if="stageLoaded" />
