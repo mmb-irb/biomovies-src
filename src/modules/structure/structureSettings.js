@@ -139,7 +139,7 @@ export default function structureSettings() {
 
         timelineModel.rows = _timelineModel.rows
 
-        console.log(timelineModel)
+        //console.log(timelineModel)
        
     }
 

@@ -157,6 +157,10 @@ export default {
         var init_orientation = timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes
                                     .filter(item => item.id === firstKFSelected)[0].orientation
         setStageOrientation(stage, init_orientation)
+
+        // dirty trick for "resetting" the timeline and avoid to load at the beggining representations that souldn't be there
+        timeline.setTime(100)
+        setTimeout(() => timeline.setTime(0), 1 )
       }
 
       // click on a frame of the timeline

@@ -11,7 +11,7 @@ export default function transitionControls() {
 
     const setRepresentationsOpacity = function(stage, trans_id, trans_types, opacity, sector) {
 
-        //console.log(trans_id, opacity)
+        console.log(trans_id, opacity)
 
         const re = new RegExp(`${trans_id}.*`, 'gm')
         for(const item of stage.getRepresentationsByName(re).list) {

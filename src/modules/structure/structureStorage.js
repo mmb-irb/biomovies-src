@@ -541,23 +541,25 @@ export default function structureStorage() {
         })
     }
 
-    const addNewDistance = (repr, newr, properties) => {
+    const addNewDistance = (repr, newr, properties, type, measure) => {
         //var c = representations.filter(item => item.id === repr)[0].count
         //c ++
         var name = newr
         var props = properties
         console.log(`create new distance ${name}`)
+
         representations.value.filter(item => item.id === repr)[0].others
             .push({ 
                 id: name,
                 name: name,
                 show: true,
                 visible: true,
-                properties: props
+                properties: props,
+                [type]: measure
             })
         //updateRepresentationProp(repr, 'count', c)
 
-        //console.log(representations)
+        console.log(representations)
 
         //return { name, props }
     }
@@ -690,10 +692,16 @@ export default function structureStorage() {
 
         const old_name = props.name
 
+        // get original measurement
+        const original_msr = representations.value.filter(item => item.id === clip)[0]
+                                            .others.filter(item => item.id === old_name)[0][type]
+
         var t_in = null
         if(trans_in) {
             var name_in = `${trans_in}.${type}.${Math.random().toString(36).slice(-6)}`
-            props.name = name_in
+            // create a non-mutable copy of the props object
+            var props_in = JSON.parse(JSON.stringify(props))
+            props_in.name = name_in
             representations.value.filter(item => item.id === trans_in)[0].others
             .push({ 
                 id: name_in,
@@ -701,15 +709,18 @@ export default function structureStorage() {
                 name: name_in,
                 show: true,
                 visible: true,
-                properties: props,
-                initial: false
+                properties: props_in,
+                initial: false,
+                [type]: original_msr
             })
             t_in = name_in
         }
         var t_out = null
         if(trans_out) {
             var name_out = `${trans_out}.${type}.${Math.random().toString(36).slice(-6)}`
-            props.name = name_out
+            // create a non-mutable copy of the props object
+            var props_out = JSON.parse(JSON.stringify(props))
+            props_out.name = name_out
             representations.value.filter(item => item.id === trans_out)[0].others
             .push({ 
                 id: name_out,
@@ -717,8 +728,9 @@ export default function structureStorage() {
                 name: name_out,
                 show: true,
                 visible: true,
-                properties: props,
-                initial: true
+                properties: props_out,
+                initial: true,
+                [type]: original_msr
             })
             t_out = name_out
         }

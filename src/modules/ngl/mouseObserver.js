@@ -160,7 +160,7 @@ export default function mouseObserver() {
                 var component = stage.getComponentsByName(currCompName.value).list[0]
                 // create new representation
                 const nd = createDistance(ap, component, currReprName.value)
-                addNewDistance(currReprName.value, nd.name, nd.props)
+                addNewDistance(currReprName.value, nd.name, nd.props, 'dist', dist)
                 addMeasurement('distances', ap)
 
                 atomPair = []
@@ -240,7 +240,7 @@ export default function mouseObserver() {
                 var component = stage.getComponentsByName(currCompName.value).list[0]
                 // create new representation
                 const nd = createAngle(at, component, currReprName.value)
-                addNewDistance(currReprName.value, nd.name, nd.props)
+                addNewDistance(currReprName.value, nd.name, nd.props, 'angle', angle)
                 addMeasurement('angles', at)
 
                 atomTriple = []
@@ -252,7 +252,7 @@ export default function mouseObserver() {
                         id: trans.in.match(globals.timeline.mt_regex)[3],
                         repr: trans.in.match(globals.timeline.mt_regex)[1],
                         sele: at.sele,
-                        dist: at.dist,
+                        angle: at.angle,
                         color: at.color,
                         type: 'trans',
                         size: at.size

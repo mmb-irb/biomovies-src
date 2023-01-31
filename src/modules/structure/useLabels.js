@@ -24,6 +24,10 @@ export default function useLabels() {
         return annotations.labels.filter(item => item.repr === clip)
     }
 
+    const getLabelById = (label_id) => {
+        return annotations.labels.filter(item => item.name === label_id)[0]
+    }
+
     const addLabel = (v) => {
         annotations.labels.push(v)
         console.log(annotations.labels)
@@ -34,7 +38,7 @@ export default function useLabels() {
         //console.log(annotations.labels)
     }
 
-    const createLabel = (selection, component, repr, has_name = null) => {
+    const createLabel = (selection, component, repr, has_name = null, has_props = null) => {
 
         const uuid = Math.random().toString(36).slice(-6)
         const name = has_name === null ? `${repr}.label.${uuid}` : has_name
@@ -42,13 +46,15 @@ export default function useLabels() {
         const ap = component.getCenterUntransformed(selection)
 
         // dynamic properties
-        const props = {
-            text: "LABEL",
-            background: "#7d7d7d",
-            size: 20,
-            opaque: true,
-            color: "#ffffff"
-        }
+        const props = has_props === null ?
+                        {
+                            text: "LABEL",
+                            background: "#7d7d7d",
+                            size: 20,
+                            opaque: true,
+                            color: "#ffffff"
+                        } :
+                        has_props
 
         const elm = document.createElement("div")
         elm.setAttribute('id',`${name}`)
@@ -77,11 +83,6 @@ export default function useLabels() {
         component.eachAnnotation( (annotation) => {
             if(annotation.id === label.name) ap = annotation.position
         })
-
-        // ***************
-        // ****************
-        console.log(label, ap)
-        //************* */
 
         // dynamic properties
         const props = label.props
@@ -216,6 +217,7 @@ export default function useLabels() {
         setLabels,
         getLabels,
         getLabelsByClip,
+        getLabelById,
         addLabel,
         updateLabels,
         createLabel,

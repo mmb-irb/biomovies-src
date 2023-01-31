@@ -3,6 +3,7 @@ import globals from '@/globals'
 import structureStorage from '@/modules/structure/structureStorage'
 import drawRepresentation from '@/modules/ngl/drawRepresentation'
 import useLabels from '@/modules/structure/useLabels'
+import useMeasurements from '@/modules/structure/useMeasurements'
 //import * as NGL from 'ngl'
 
 let currentComponent = ref(null)
@@ -15,7 +16,8 @@ export default function useComponents() {
 
     const { storeNewRepresentation/*, loadProjectRepresentations*/, getAllRepresentations } = structureStorage()
     const { drawNewRepresentation } = drawRepresentation()
-    const { createLabel, addLabel, createLabelInTransition } = useLabels()
+    const { createLabel, addLabel, getLabelById, createLabelInTransition } = useLabels()
+    const { createDistance, createAngle, addMeasurement } = useMeasurements()
 
     const loadFileToStage = (stage, blob, ext, id, repr_name, repr_id, isProject) => {
         
@@ -37,7 +39,13 @@ export default function useComponents() {
                 if(isProject == 'true') {
                     const project_representations = getAllRepresentations()
 
-                    // fir each clip / transition
+                    const repr_msrs = []
+                    const trans_msrs = []
+                    const repr_labels = []
+                    const trans_labels = []
+
+                    // for each clip / transition
+                    // DRAW REPRESENTATIONS & GET MEASUREMENTS / LABELS
                     project_representations.forEach(clp => {
 
                         // for each representation
@@ -51,37 +59,100 @@ export default function useComponents() {
                             }
                             drawNewRepresentation(component, rpr.properties.style.id, rpr.name, newProps)
                         })
-                        // TODO: LABELS & DISTANCES!!!
-                        clp.labels.forEach(lbl => {
-                            //console.log(lbl.properties.selection, lbl.name.match(globals.timeline.rt_regex)[1], lbl.name)
-                            //console.log('initial' in lbl)
-                            let nlb
-                            if('initial' in lbl) {
-                                // REDO ALL THAT PART, BECAUSE I NEED THE POSITION OF THE ORIGINAL LABEL (SEE useLabels.createLabelInTransition) 
-                                // SO I NEED TO CREATE FIRST ALL THE "COMMON" LABELS AND THEN CREATE THE TRANSITIONS WITH THE copy_of PARAMETER
-                                console.log(lbl)
-                                //createLabelInTransition = (transition, label, component, trans_type)
-                                var lab = {
-                                    name: lbl.name,
-                                    repr: lbl.name.match(globals.timeline.rt_regex)[1],
-                                    selection: lbl.properties.selection,
-                                    props: lbl.properties
-                                }
-                                addLabel(lab)
-                                //{ name, repr, selection, props }
-                                nlb = createLabelInTransition(lbl.id, lab, component, 'in')
-                            } else {
-                                nlb = createLabel(lbl.properties.selection, component, lbl.name.match(globals.timeline.rt_regex)[1], lbl.name)
-                                console.log(nlb)
-                                addLabel(nlb)
-                            }
 
-                        })
+                        // separate representation measurements from transition measurements
+                        repr_msrs.push(...clp.others.filter(item => item.id.includes('repr')))
+                        trans_msrs.push(...clp.others.filter(item => item.id.includes('trans')))
 
-                        // autoView
-                        stage.autoView()
+                        // separate representation labels from transition labels
+                        repr_labels.push(...clp.labels.filter(item => item.id.includes('repr')))
+                        trans_labels.push(...clp.labels.filter(item => item.id.includes('trans')))
 
                     })
+
+                    //console.log(repr_msrs, trans_msrs)
+
+                    // DRAW MEASUREMENTS
+                    // first create representation measurements
+                    repr_msrs.forEach(msr => {
+                        if(msr.id.indexOf('dist') !== -1) {
+                            var ap = {
+                                id: msr.id.match(globals.timeline.m_regex)[3],
+                                repr: msr.id.match(globals.timeline.m_regex)[1],
+                                sele: [ msr.properties.atomPair[0][0], msr.properties.atomPair[0][1] ],
+                                dist: msr.dist,
+                                color: msr.properties.color,
+                                type: 'clip',
+                                size: msr.properties.labelSize
+                            }
+                            createDistance(ap, component, msr.id.match(globals.timeline.m_regex)[1])
+                            addMeasurement('distances', ap)
+                        } else {
+                            var at = {
+                                id: msr.id.match(globals.timeline.m_regex)[3],
+                                repr: msr.id.match(globals.timeline.m_regex)[1],
+                                sele: [ msr.properties.atomTriple[0][0], msr.properties.atomTriple[0][1], msr.properties.atomTriple[0][2] ],
+                                angle: msr.angle,
+                                color: msr.properties.color,
+                                type: 'clip',
+                                size: msr.properties.labelSize
+                            }
+                            createAngle(at, component, msr.id.match(globals.timeline.m_regex)[1])
+                            addMeasurement('angles', at)
+                        }
+                    })
+                    // then create transition measurements
+                    trans_msrs.forEach(msr => {
+                        if(msr.id.indexOf('dist') !== -1) {
+                            console.log(msr)
+                            var ap = {
+                                id: msr.id.match(globals.timeline.mt_regex)[3],
+                                repr: msr.id.match(globals.timeline.mt_regex)[1],
+                                sele: [ msr.properties.atomPair[0][0], msr.properties.atomPair[0][1] ],
+                                dist: msr.dist,
+                                color: msr.properties.color,
+                                type: 'trans',
+                                size: msr.properties.labelSize
+                            }
+                            createDistance(ap, component, msr.id.match(globals.timeline.mt_regex)[1])
+                            addMeasurement('distances', ap)
+                        } else {
+                            var at = {
+                                id: msr.id.match(globals.timeline.mt_regex)[3],
+                                repr: msr.id.match(globals.timeline.mt_regex)[1],
+                                sele: [ msr.properties.atomTriple[0][0], msr.properties.atomTriple[0][1], msr.properties.atomTriple[0][2] ],
+                                angle: msr.angle,
+                                color: msr.properties.color,
+                                type: 'trans',
+                                size: msr.properties.labelSize
+                            }
+                            createAngle(at, component, msr.id.match(globals.timeline.mt_regex)[1])
+                            addMeasurement('angles', at)
+                        }
+                    })
+
+                    // DRAW LABELS
+                    // first create representation labels
+                    repr_labels.forEach(lbl => {
+                        var prps = {
+                            text: lbl.properties.text,
+                            background: lbl.properties.background,
+                            size: lbl.properties.size,
+                            opaque: lbl.properties.opaque,
+                            color: lbl.properties.color
+                        }
+                        var nlb = createLabel(lbl.properties.selection, component, lbl.name.match(globals.timeline.rt_regex)[1], lbl.name, prps)
+                        addLabel(nlb)
+                    })
+                    // then create transition labels (we need info from representation labels)
+                    trans_labels.forEach(lbl => {
+                        var tp = lbl.initial ? 'out' : 'in'
+                        var nlb = createLabelInTransition(lbl.id, getLabelById(lbl.copy_of), component, tp)
+                        addLabel(nlb)
+                    })
+
+                    // autoView
+                    stage.autoView()
 
                 } else {
                     // create 1st representation for this component (in case it's a new project)
