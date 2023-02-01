@@ -29,5 +29,6 @@ module.exports = {
     trajectory_extensions: ['pdb', 'xtc', 'netcdf', 'dcd'],
     project_extensions: ['biomovies'],
     allowDialogConfirmation: false,
-    quitting: false
+    quitting: false,
+    tmpPath: null
 }

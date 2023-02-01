@@ -1,5 +1,5 @@
 const { app, BrowserWindow, screen, ipcMain, dialog, shell } = require('electron')
-const { saveProject } = require('./fs-module')
+const { saveProject, removeFolder } = require('./fs-module')
 const settings = require('./settings')
 const shared = require('./shared-vars')
 const { loadRoute } = require('./routing')
@@ -121,6 +121,12 @@ module.exports.openLowResVideo = async (parent) => {
 
 module.exports.onWindowClose = async (e, win) => {
 
+    if(settings.tmpPath) {
+      console.log(`removing tmp folder ${settings.tmpPath}`)
+      removeFolder(settings.tmpPath)
+      settings.tmpPath = null;
+    }
+
     if(settings.quitting) app.quit()
 
     //if(!disableWindowClose) {
@@ -222,7 +228,9 @@ module.exports.onWindowClose = async (e, win) => {
             win.close()
           } catch(error) {
             let wndw = BrowserWindow.getFocusedWindow()
-            wndw.close()
+            try {
+              wndw.close()
+            } catch {}
           }
 
           //win = null

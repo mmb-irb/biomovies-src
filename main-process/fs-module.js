@@ -66,6 +66,8 @@ decompressProject = (pth) => {
     // get tructure file name
     const structure_file = files[files.indexOf(has_structure)]
 
+    settings.tmpPath = tmp_path;
+
     return {
         error: false,
         path: pth,
@@ -342,4 +344,10 @@ module.exports.saveVideo = (win, data) => {
       }
     
     console.log(`saving ${path}`)
+}
+
+module.exports.removeFolder = (dir) => {
+
+    fs.rmSync(dir, { recursive: true, force: true });
+
 }
