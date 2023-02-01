@@ -136,11 +136,6 @@ module.exports.openSingleFile = (win, extensions) => {
     
 }
 
-// ***************************
-// ***************************
-// TODO: MODIFY WHEN USING pdb AND biomovies FILES
-// ***************************
-// ***************************
 module.exports.openRecentFile = (win, pth) => {
     console.log(`opening recent ${pth}`)
 
@@ -149,6 +144,9 @@ module.exports.openRecentFile = (win, pth) => {
 
     // if .biomovies
     if(settings.project_extensions.indexOf(ext) !== -1) {
+
+        shared.projectCreated = true
+        shared.currPath = pth
 
         return decompressProject(pth)
 
@@ -225,6 +223,8 @@ module.exports.openProject = (win, extensions) => {
 
     const paths = dialog.showOpenDialogSync(win, option)
 
+    console.log(paths)
+
     if(paths && paths.length > 0) {
         
         shared.currPath = paths[0]
@@ -233,10 +233,14 @@ module.exports.openProject = (win, extensions) => {
 
     } else {
 
-        return {
+        // closing dialog without selecting
+
+        return undefined
+
+        /*return {
             error: true,
             msg: "File not found"
-        }
+        }*/
         
     }
     
@@ -247,7 +251,9 @@ module.exports.saveProject = (win, extensions) => {
     // if project saved, save automatically
     if(shared.projectCreated) {
 
-        console.log(shared.currPath)
+        console.log(`current path: ${shared.currPath}`)
+
+        if(shared.currPath === null) console.log(`current path is null?? what about ${settings.tmpPath}??`)
 
         win.webContents.send('get-project-data', 'save', shared.currPath)
 

@@ -109,17 +109,9 @@ export default function structureSettings() {
         document.title = `${getProperty('projecTitle')}${(val) ? '' : ' ●'}`
     }
 
-    // ***************
-    // DESACTIVAT PER NO SÉ QUÈ DE LA FUNCIÓ DE SOTA....
-    // TODO: MODIFICAR AIXÒ A TOOOOOT ARREU (tornar a mirar si a Home.vue puc computar el puntet a partir del saved?):
-    // Tools, timeline, reopresentations...
-    // ***************
     watch(timelineModel, (tml, prevTml) => {
-        //console.log("changes in timeline")
         setSaved(false)
-        //document.title = `${getProperty('projecTitle')} ●`
     })
-    // ***************
 
     const getTimeline = () => {
         console.log(timelineModel)

@@ -19,7 +19,8 @@ export default function drawRepresentation() {
                   side: 'front'
               } )
               // if nucleic, add base representation
-              if(getType(component) === 'nucleic') {
+              // FOR NOW, DISABLE BASE REPRESENTATION
+              /*if(getType(component) === 'nucleic') {
                 component.addRepresentation( 'base', { 
                     name: repname + '.base', 
                     sele: props.sele, 
@@ -28,7 +29,18 @@ export default function drawRepresentation() {
                     opacity: props.opacity,
                     side: 'front'
                 } )
-              }
+              }*/
+            break
+          case 'base':
+              component.addRepresentation( 'base', { 
+                name: repname, 
+                sele: props.sele, 
+                color: props.color,
+                radius: props.radius,
+                visible: props.visible, 
+                opacity: props.opacity,
+                side: 'front'
+              } )
             break
           case 'licorice':
               component.addRepresentation( 'licorice', { 

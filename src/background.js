@@ -174,27 +174,32 @@ app.on('ready', async () => {
     const win = BrowserWindow.getFocusedWindow()
     const status = openProject(win, settings.project_extensions)
 
-    if(status.error) {
-      console.log(`Error: ${status.msg}`)
-      dialog.showErrorBox('Error',`Error: ${status.msg}` )
+    if(status) {
 
-    } else {
+      if(status.error) {
+      
+        console.log(`Error: ${status.msg}`)
+        dialog.showErrorBox('Error',`Error: ${status.msg}` )
+  
+      } else {
 
-      console.log(`open project from ${status.tmp_path}`)
+        console.log(`open project from ${status.tmp_path}`)
 
-      // send structure file path and json object
-      win.webContents.send('file-open', status.files.structure, status.files.json)
-      // send file name for putting it into window's title
-      win.webContents.send('file-path', path.basename(status.path))
+        // send structure file path and json object
+        win.webContents.send('file-open', status.files.structure, status.files.json)
+        // send file name for putting it into window's title
+        win.webContents.send('file-path', path.basename(status.path))
 
-      shared.projectStarted = true
-      shared.projectCreated = true
+        shared.projectStarted = true
+        shared.projectCreated = true
 
-      app.addRecentDocument(status.path)
+        app.addRecentDocument(status.path)
 
-      //Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
+        //Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
 
-      resizeWindow(win, 1)
+        resizeWindow(win, 1)
+      
+      }
 
     }
 

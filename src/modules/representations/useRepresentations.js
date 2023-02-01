@@ -30,12 +30,13 @@ export default function useRepresentations() {
         getMaxRepresentationNames,
         getLastRepresentationNames,
         setKeyframeOrientation,
-        cleanClipStorage
+        cleanClipStorage,
+        checkRepresentationVisibility
     } = structureStorage()
     const { settings, timeline, timelineModel, setKeyframe, getProperty, setProperty, setCurrentClip } = structureSettings()
     const { enableControls } = mouseControls()
     const { drawNewRepresentation } = drawRepresentation()
-    const { createDistance, createAngle, getMeasurements } = useMeasurements()
+    const { createDistance, createAngle, getMeasurements, deleteMeasurement } = useMeasurements()
     const { getLabelsByClip, cloneLabel, deleteClipLabels } = useLabels()
 
     const stage = getStage()
@@ -319,19 +320,41 @@ export default function useRepresentations() {
         let ts
         if(trans.in) {
             ts = cleanClipStorage(clip, trans.in)
-            const ret1 = new RegExp(`\\b${ts.join('\\b|\\b')}\\b`, 'gm')
-            //console.log(stage.getRepresentationsByName(ret1).list)
+            // remove representations in transition
+            const ret1 = new RegExp(`\\b${ts.transitions.join('\\b|\\b')}\\b`, 'gm')
             for(const item of stage.getRepresentationsByName(ret1).list) {
                 currComp.removeRepresentation(item)
             }
+            // remove measurements in transition
+            const rem1 = new RegExp(`\\b${ts.measurements.join('\\b|\\b')}\\b`, 'gm')
+            for(const item of stage.getRepresentationsByName(rem1).list) {
+                currComp.removeRepresentation(item)
+            }
+            // remove labels in transition
+            ts.labels.forEach(item => {
+                currComp.eachAnnotation( (annotation) => {
+                    if(annotation.id === item) currComp.removeAnnotation(annotation)
+                })
+            })
         }
         if(trans.out) {
             ts = cleanClipStorage(clip, trans.out)
-            const ret2 = new RegExp(`\\b${ts.join('\\b|\\b')}\\b`, 'gm')
-            //console.log(stage.getRepresentationsByName(ret2).list)
+            // remove representations in transition
+            const ret2 = new RegExp(`\\b${ts.transitions.join('\\b|\\b')}\\b`, 'gm')
             for(const item of stage.getRepresentationsByName(ret2).list) {
                 currComp.removeRepresentation(item)
             }
+            // remove measurements in transition
+            const rem2 = new RegExp(`\\b${ts.measurements.join('\\b|\\b')}\\b`, 'gm')
+            for(const item of stage.getRepresentationsByName(rem2).list) {
+                currComp.removeRepresentation(item)
+            }
+            // remove labels in transition
+            ts.labels.forEach(item => {
+                currComp.eachAnnotation( (annotation) => {
+                    if(annotation.id === item) currComp.removeAnnotation(annotation)
+                })
+            })
         }
 
         // remove clip representations
@@ -346,8 +369,9 @@ export default function useRepresentations() {
                             .keyframes.filter(item => item.group !== clip)
         timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes = new_kfs
 
-        // TODO: setTime TO LAST FRAME? TO LAST BEFORE REMOVED?
-        timeline.setTime(0)
+        // dirty trick for "resetting" the timeline and avoid to load at the beggining representations that souldn't be there
+        timeline.setTime(globals.timeline.step)
+        setTimeout(() => timeline.setTime(0), 1 )
 
         // set current representation to the last one of the timeline
         // TODO: SET TO LAST BEFORE REMOVED?
@@ -398,15 +422,17 @@ export default function useRepresentations() {
 
     }
 
-    const setRepresentationsVisibility = (representation, status) => {
-        // set all representations in the group 'representation' to true
-        const re = new RegExp(`${representation}.*`, 'gm')
+    const setRepresentationsVisibility = (clip, status) => {
+        // set all representations in the group 'clip' to true
+        const re = new RegExp(`${clip}.*`, 'gm')
         for(const item of stage.getRepresentationsByName(re).list){
             //console.log(item.parameters.name)
-            item.setVisibility( status )
+            //console.log(item.parameters.name, item.parameters.visible)
+            if(checkRepresentationVisibility(clip, item.parameters.name) !== false)
+                item.setVisibility( status )
         }
-        // set all representations that are not in the group 'representation' to false
-        const re2 = new RegExp(`^((?!(${representation})).)*$`, 'gm')
+        // set all representations that are not in the group 'clip' to false
+        const re2 = new RegExp(`^((?!(${clip})).)*$`, 'gm')
         for(const item of stage.getRepresentationsByName(re2).list){
             //console.log(item.parameters.name)
             item.setVisibility( !status )

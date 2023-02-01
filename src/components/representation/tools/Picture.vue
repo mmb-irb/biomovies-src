@@ -125,7 +125,7 @@ export default {
           reader.onload = function () {
             if (reader.readyState == 2) {
               // send to background
-              var buffer = new Buffer(reader.result);
+              var buffer = Buffer.from(reader.result);
               ipcRenderer.send("image-save", fileName, buffer);
               console.log(
                 `Saving ${JSON.stringify({ fileName, size: blob.size })}`

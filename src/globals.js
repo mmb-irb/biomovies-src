@@ -150,6 +150,7 @@ module.exports = {
     { name: 'Surface', id: 'surface' },
     { name: 'Trace', id: 'trace' },
     { name: 'Tube', id: 'tube' },
+    { name: 'Base', id: 'base', radius: { min: 1, max: 10, def: 4 } },
   ],
   colorScheme: [
     { name: 'Atom index', id: 'atomindex', color:'#0384fc' },

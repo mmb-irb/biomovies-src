@@ -159,7 +159,7 @@ export default {
         setStageOrientation(stage, init_orientation)
 
         // dirty trick for "resetting" the timeline and avoid to load at the beggining representations that souldn't be there
-        timeline.setTime(100)
+        timeline.setTime(settingsTml.step)
         setTimeout(() => timeline.setTime(0), 1 )
       }
 

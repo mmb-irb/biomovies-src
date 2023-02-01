@@ -875,8 +875,36 @@ export default function structureStorage() {
 
     }
 
-
+    // check if transition and modify representation property of first level
     const checkTransAndModifyRepr = (clip, repr, property, value) => {
+
+        const trans_in = representations.value.filter(item => item.id === clip)[0].trans_in
+        const trans_out = representations.value.filter(item => item.id === clip)[0].trans_out
+
+        var t_in = null
+        if(trans_in) {
+            representations.value.filter(item => item.id === trans_in)[0].list.filter(item => item.copy_of === repr)[0][property] = value
+
+            t_in = representations.value.filter(item => item.id === trans_in)[0].list.filter(item => item.copy_of === repr)[0].id
+        }
+        var t_out = null
+        if(trans_out) {
+            representations.value.filter(item => item.id === trans_out)[0].list.filter(item => item.copy_of === repr)[0][property] = value
+
+            t_out = representations.value.filter(item => item.id === trans_out)[0].list.filter(item => item.copy_of === repr)[0].id
+        }
+
+        console.log(representations.value)
+
+        return { 
+            in: t_in, 
+            out: t_out
+        }
+
+    }
+
+    // check if transition and modify representation property of second level (inside properties) level
+    const checkTransAndModifyReprProp = (clip, repr, property, value) => {
 
         const trans_in = representations.value.filter(item => item.id === clip)[0].trans_in
         const trans_out = representations.value.filter(item => item.id === clip)[0].trans_out
@@ -1210,17 +1238,40 @@ export default function structureStorage() {
         if(t.init === clip) t.init = null
         if(t.end === clip) t.end = null
 
-        // remove representations from transition
-        const r = representations.value.filter(item => item.id === trans)[0]
+        // get transitions names to be removed
+        const tr = representations.value.filter(item => item.id === trans)[0]
                     .list.filter(item => item.copy_of.includes(clip))
                     .map(item => item.id)
 
+        // clean trans representations
         representations.value.filter(item => item.id === trans)[0].list = representations.value.filter(item => item.id === trans)[0]
                                                                                     .list.filter(item => !item.copy_of.includes(clip))
 
-        //console.log(representations.value)
+        // get measurements names to be removed
+        const mr = representations.value.filter(item => item.id === trans)[0]
+                    .others.filter(item => item.copy_of.includes(clip))
+                    .map(item => item.id)
 
-        return r
+        // clean trans measurements
+        representations.value.filter(item => item.id === trans)[0].others = representations.value.filter(item => item.id === trans)[0]
+                                                                                    .others.filter(item => !item.copy_of.includes(clip))
+
+        // get measurements names to be removed
+        const lr = representations.value.filter(item => item.id === trans)[0]
+                    .labels.filter(item => item.copy_of.includes(clip))
+                    .map(item => item.id)
+
+        // clean trans labels
+        representations.value.filter(item => item.id === trans)[0].labels = representations.value.filter(item => item.id === trans)[0]
+                                                                                    .labels.filter(item => !item.copy_of.includes(clip))
+
+        console.log(representations.value)
+
+        return {
+            transitions: tr,
+            measurements: mr,
+            labels: lr
+        }
 
     }
 
@@ -1364,10 +1415,20 @@ export default function structureStorage() {
 
     }
 
-    watch(representations, (repr, prevRepr) => {
-        // posar una variable que controli per no cridar això 60 cops i que s'actualitzi quan guardo fitxer?
-        //console.log("changes in representations")
+    const checkRepresentationVisibility = (clip, repr) => {
 
+        let visibility
+        try {
+            visibility = representations.value.filter(item => item.id === clip)[0].list
+                                                .filter(item => item.id === repr)[0].visible
+        } catch(e) {
+            visibility = undefined
+        }
+
+        return visibility
+    }
+
+    watch(representations, (repr, prevRepr) => {
         setSaved(false)
     })
 
@@ -1407,6 +1468,7 @@ export default function structureStorage() {
         checkTransAndDelLbl,
         checkTransAndDelFromRepr,
         checkTransAndModifyRepr,
+        checkTransAndModifyReprProp,
         checkTransAndModifyDist,
         checkTransAndModifyLbl,
         updateRepresentationProp,
@@ -1431,7 +1493,8 @@ export default function structureStorage() {
         updateStorageLabel,
         removeStorageLabel,
         getStorage,
-        setStructureStorage
+        setStructureStorage,
+        checkRepresentationVisibility
     }
 
 }

@@ -201,7 +201,9 @@ module.exports.onWindowClose = async (e, win) => {
                 win.close()
               } catch(error) {
                 let wndw = BrowserWindow.getFocusedWindow()
-                wndw.close()
+                try {
+                  wndw.close()
+                } catch {}
               }
 
               //win = null

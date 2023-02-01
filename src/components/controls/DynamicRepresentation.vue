@@ -101,7 +101,8 @@ export default {
             getClipRepresentations,
             checkTransAndInsertToRepr,
             checkTransAndDelFromRepr,
-            checkTransAndModifyRepr
+            checkTransAndModifyRepr,
+            checkTransAndModifyReprProp
         } = structureStorage()
 
         const { 
@@ -143,6 +144,10 @@ export default {
             set: val => {
                 updateRepresentationList(props.parentName, settings.value.id, 'visible', val)
                 setVisibilityRepresentation(stage, settings.value.id, val)
+                // check if associated transition
+                const trans = checkTransAndModifyRepr(props.parentName, settings.value.id, 'visible', val)
+                if(trans.in) setVisibilityRepresentation(stage, trans.in, val)
+                if(trans.out) setVisibilityRepresentation(stage, trans.out, val)
             }
         })
         const toggleVisibility = () => {
@@ -203,7 +208,7 @@ export default {
             set: val => {
                 updateRepresentationListProp(props.parentName, settings.value.id, 'selection', val)
                 // check if associated transition
-                const trans = checkTransAndModifyRepr(props.parentName, settings.value.id, 'selection', val)
+                const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'selection', val)
                 if(trans.in) setSelectionRepresentation(stage, trans.in, val.id)
                 if(trans.out) setSelectionRepresentation(stage, trans.out, val.id)
             }
@@ -220,7 +225,7 @@ export default {
             set: val => {
                 updateRepresentationListProp(props.parentName, settings.value.id, 'selectionText', val)
                 // check if associated transition
-                const trans = checkTransAndModifyRepr(props.parentName, settings.value.id, 'selectionText', val)
+                const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'selectionText', val)
                 if(trans.in) setSelectionRepresentation(stage, trans.in, val)
                 if(trans.out) setSelectionRepresentation(stage, trans.out, val)
             }
@@ -274,7 +279,7 @@ export default {
                 updateRepresentationListProp(props.parentName, settings.value.id, 'radius', newR)
 
                 // check if associated transition
-                const trans = checkTransAndModifyRepr(props.parentName, settings.value.id, 'style', val)
+                const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'style', val)
                 if(trans.in) {
                     setMolecularRepresentation(stage, trans.in, val.id, propsCurrRepr)
                     updateRepresentationListProp(props.parentName, settings.value.id, 'radius', newR)
@@ -301,7 +306,7 @@ export default {
                 updateRepresentationListProp(props.parentName, settings.value.id, 'colorScheme', val)
                 setColorRepresentation(stage, settings.value.id, val.id, color.value)
                 // check if associated transition
-                const trans = checkTransAndModifyRepr(props.parentName, settings.value.id, 'colorScheme', val)
+                const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'colorScheme', val)
                 if(trans.in) setColorRepresentation(stage, trans.in, val.id, color.value)
                 if(trans.out) setColorRepresentation(stage, trans.out, val.id, color.value)
             }
@@ -317,7 +322,7 @@ export default {
                 updateRepresentationListProp(props.parentName, settings.value.id, 'color', col)
                 setColorRepresentation(stage, settings.value.id, 'uniform', col)
                 // check if associated transition
-                const trans = checkTransAndModifyRepr(props.parentName, settings.value.id, 'color', col)
+                const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'color', col)
                 if(trans.in) setColorRepresentation(stage, trans.in, 'uniform', col)
                 if(trans.out) setColorRepresentation(stage, trans.out, 'uniform', col)
             }
@@ -342,7 +347,7 @@ export default {
                 setOpacityRepresentation(stage, settings.value.id, val)
 
                 // check if associated transition
-                const trans = checkTransAndModifyRepr(props.parentName, settings.value.id, 'opacity', val / 100)
+                const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'opacity', val / 100)
                 if(trans.in) setOpacityRepresentation(stage, trans.in, val)
                 if(trans.out) setOpacityRepresentation(stage, trans.out, val)
             }
@@ -356,7 +361,8 @@ export default {
                                             || settings.value.properties.style.id == 'ribbon'
                                             || settings.value.properties.style.id == 'rope'
                                             || settings.value.properties.style.id == 'trace'
-                                            || settings.value.properties.style.id == 'tube'))
+                                            || settings.value.properties.style.id == 'tube'
+                                            /*|| settings.value.properties.style.id == 'base'*/))
 
         const radius = computed({
             get: () => hasRadius.value ? settings.value.properties.radius : null,
@@ -365,7 +371,7 @@ export default {
                 setRadiusRepresentation(stage, settings.value.id, val)
 
                 // check if associated transition
-                const trans = checkTransAndModifyRepr(props.parentName, settings.value.id, 'radius', val)
+                const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'radius', val)
                 if(trans.in) setRadiusRepresentation(stage, trans.in, val)
                 if(trans.out) setRadiusRepresentation(stage, trans.out, val)
             }

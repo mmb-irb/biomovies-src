@@ -169,6 +169,7 @@ export default {
           settings: JSON.parse(JSON.stringify(getSettings())) // convert settings object into plain old JS object (to avoid error sending through ipc)
         }
 
+        //console.log(prj_path)
         ipcRenderer.send("save-project", prj_path, str_path, jsonData, type)
 
         setProperty('projecTitle', `${pckg.name} - ${prj_path.replace(/^.*[\\/]/, '')}`)
