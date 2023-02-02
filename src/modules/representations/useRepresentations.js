@@ -511,7 +511,7 @@ export default function useRepresentations() {
         }
     }
 
-    const setVisibilityGroup = (stage, groupname, status) => {
+    const setVisibilityClip = (stage, groupname, status) => {
         const re = new RegExp('(' + groupname + '.\\d+)', 'g')
         for(const item of stage.getRepresentationsByName(re).list) {
             item.setVisibility( status )
@@ -542,7 +542,7 @@ export default function useRepresentations() {
         cloneRepresentation,
         setMolecularRepresentation,
         setVisibilityRepresentation,
-        setVisibilityGroup,
+        setVisibilityClip,
         deleteRepresentation
     }
 

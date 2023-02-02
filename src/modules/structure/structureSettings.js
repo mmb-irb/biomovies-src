@@ -129,9 +129,12 @@ export default function structureSettings() {
             settings[key] = _settings[key];
         });
 
+        // TODO: TRY TO "REFILL" keyframes.group WITH SAME GROUP, MAYBE IT EXPECTS THE SAME OBJECT AND NOW I'M NOT PROVIDING IT
+        // SAVE timelineGroups INTO JSON AND PASS TO setStructureSettings & setStructureStorage
+        // DO SOME KIND OF FILTER TO ASSIGN THE STYLES FROM timelineGroups
         timelineModel.rows = _timelineModel.rows
 
-        //console.log(timelineModel)
+        console.log(timelineModel)
        
     }
 

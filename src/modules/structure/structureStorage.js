@@ -3,11 +3,13 @@ import { reactive, computed, watch } from 'vue'
 import matrixUtils from '@/modules/utils/matrix'
 import structureSettings from '@/modules/structure/structureSettings'
 import useMeasurements from '@/modules/structure/useMeasurements'
+import commonUtils from '@/modules/utils/common'
 //import useLabels from '@/modules/structure/useLabels'
 
 const { settings, getProperty, setProperty, timelineModel, setSaved } = structureSettings()
 const timelineStep = computed(() => settings.timelineStep)
 const { cloneMeasurement } = useMeasurements()
+const { hex2rgba, createRandomLightColor } = commonUtils()
 //const {  } = useLabels()
 
 // structure with all the representations of the project
@@ -21,6 +23,7 @@ let mappedKeyframes = reactive({})
 // frames (not kf's) mapped in { timer: kf_id } pairs
 let mappedFrames = reactive({})
 
+let timelineGroups = reactive({})
 //const labels = computed(() => getLabels())
 
 let representations = reactive({
@@ -178,12 +181,28 @@ export default function structureStorage() {
 
     }
 
+    const createNewTransGroup = () => {
+        return {
+            color: '#ffffff', 
+            group: {
+                style: {
+                    //marginTop: 0,
+                    fillColor: 'rgba(255, 255, 255, .9)',
+                }
+            }
+        }
+    }
+
     const storeNewTransition = (name, kfPair) => {
         
         const time = [
             kfPair.kfs[0].val + timelineStep.value,
             kfPair.kfs[1].val - timelineStep.value
         ]
+
+        timelineGroups[name] = createNewTransGroup()
+
+        //console.log(timelineGroups[kfPair.kfs[0].clip])
 
         const new_trans = {
             id: name,
@@ -193,30 +212,42 @@ export default function structureStorage() {
                     // THAT SELECTS BY DEFAULT FIRST KF!!! IS IT A GOOD IDEA?
                     selected: true,
                     clip: name,
-                    group: globals.timeline.options.groupTrans,
-                    shape: 'rect',
+                    group: timelineGroups[name].group,
+                    //shape: 'rect',
                     //max: time[1],
                     min: time[0],
                     id: `kf_${name}_1`,
                     orientation: kfPair.kfs[0].orientation,
-                    height: 15,
-                    width: 10,
-                    fillColor: '#647564',
-                    strokeColor: '#647564',
+                    /*height: 15,
+                    width: 10,*/
+                    //fillColor: '#647564',
+                    //strokeColor: '#647564',
+                    style: {
+                        height: 15,
+                        width: 10,
+                        shape: 'rect',
+                        fillColor: timelineGroups[kfPair.kfs[0].clip].color,
+                    }
                 },
                 {
                     val: time[1],
                     clip: name,
-                    group: globals.timeline.options.groupTrans,
-                    shape: 'circle',
+                    group: timelineGroups[name].group,
+                    //shape: 'circle',
                     selected: false,
                     max: time[1],
                     //min: time[0],
                     id: `kf_${name}_2`,
                     orientation: kfPair.kfs[1].orientation,
-                    height: 10,
-                    fillColor: '#647564',
+                    /*height: 10,
+                    fillColor: '#647564',*/
                     //strokeColor: '#000000',
+                    style: {
+                        height: 15,
+                        width: 10,
+                        shape: 'rect',
+                        fillColor: timelineGroups[kfPair.kfs[1].clip].color
+                      }
                 }
             ],
             //representation: repr
@@ -231,7 +262,28 @@ export default function structureStorage() {
 
     }
 
+    const getClipGroupStyle = (clip) => {
+        return timelineGroups[clip]
+    }
+
+    const createNewClipGroup = () => {
+        var col = createRandomLightColor()
+        
+        return {
+            color: col, 
+            group: {
+                style: {
+                    //marginTop: 0,
+                    fillColor: hex2rgba(col, .6),
+                }
+            }
+        }
+    }
+
     const storeNewRepresentation = (name, /*repr,*/ orientation, time) => {
+
+        timelineGroups[name] = createNewClipGroup()
+
         const new_repr = {
             id: name,
             keyframes: [
@@ -240,25 +292,33 @@ export default function structureStorage() {
                     // THAT SELECTS BY DEFAULT FIRST KF!!! IS IT A GOOD IDEA?
                     selected: true,
                     clip: name,
-                    group: globals.timeline.options.groupClip,
+                    group: timelineGroups[name].group,
                     // ************
                     /*max: time[1],
                     min: time[0],*/
                     // ************
                     id: `kf_${name}_1`,
-                    orientation: orientation
+                    orientation: orientation,
+                    style: {
+                        fillColor: timelineGroups[name].color,
+                        //strokeColor: '#000000'
+                    }
                 },
                 {
                     val: time[1],
                     clip: name,
-                    group: globals.timeline.options.groupClip,
+                    group: timelineGroups[name].group,
                     selected: false,
                     // ************
                     /*max: time[1],
                     min: time[0],*/
                     // ************
                     id: `kf_${name}_2`,
-                    orientation: orientation
+                    orientation: orientation,
+                    style: {
+                        fillColor: timelineGroups[name].color,
+                        //strokeColor: '#000000'
+                    }
                 }
             ],
             //representation: repr
@@ -1444,6 +1504,7 @@ export default function structureStorage() {
         representations,
         mapFrames,
         setClipBounds,
+        getClipGroupStyle,
         storeNewTransition,
         storeNewRepresentation,
         //loadProjectRepresentations,

@@ -126,8 +126,6 @@ export default {
     });*/
 
     onMounted(() => {
-
-      
       
       // if it's new project, update model with initial keyframes 
       if(isProject.value == 'false') {
@@ -137,7 +135,7 @@ export default {
 
       // init timeline with options and models
       timeline.initialize(customOptions)
-      console.log(cmodel.value)
+      //console.log(cmodel.value)
       timeline.setModel(cmodel.value);
 
       // returns type of frame: keyframe (kf), frame (fr) or blank (bk)

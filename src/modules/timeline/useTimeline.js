@@ -134,7 +134,7 @@ export default function useTimeline() {
     }
 
     // variable to control if obj.preventDefault() when selecting clip
-    let groupSelected = false
+    let clipSelected = false
 
     // click on a frame of the timeline
     const onSelected = (obj, timeline, stage, moment, timer) => {
@@ -149,7 +149,7 @@ export default function useTimeline() {
         //console.log(obj)
         
         if(obj.selected.length === 0) {
-            groupSelected = false
+            clipSelected = false
             unsetClip()
             //console.log('No keyframe selected!')
         } else if (obj.selected.length === 1) {
@@ -158,7 +158,7 @@ export default function useTimeline() {
             //console.log(obj.selected)
 
             // **********
-            groupSelected = false
+            clipSelected = false
             unsetClip()
             //************** */
 
@@ -190,7 +190,7 @@ export default function useTimeline() {
             if(obj.selected.length === 2) {
                 //console.log(obj)
 
-                groupSelected = true
+                clipSelected = true
                 setCurrentClip(obj.selected[0].clip)
 
                 //console.log(`Selecting ${obj.selected[0].id} and ${obj.selected[1].id}`)
@@ -235,8 +235,8 @@ export default function useTimeline() {
             // TODO (WHEN POSSIBLE): CHANGE GROUP COLOR ON SELECTED
             //console.log(`Selecting ${obj.target.group.group} clip`)
             // call to obj.preventDefault() only first time 
-            if(!groupSelected) obj.preventDefault()
-            groupSelected = true
+            if(!clipSelected) obj.preventDefault()
+            clipSelected = true
             //console.log(obj.target.keyframes)
             timeline.select(obj.target.keyframes)
             //setClip(obj.target.group.group, obj.target.group.keyframes[0].model.id)
@@ -247,9 +247,9 @@ export default function useTimeline() {
             //setCurrentRepresentation(rep, obj.target.group.group)
             setCurrentRepresentation(rep, obj.target.keyframes[0].clip)
 
-            //console.log(timeline.getModel())
+            //console.log(timeline)
         } else if(obj.target && obj.target.type === 'keyframe') {
-            groupSelected = false
+            clipSelected = false
             unsetClip()
             // nothing at this moment?
             deselectAllKeyFrames()

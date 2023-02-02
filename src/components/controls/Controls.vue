@@ -43,12 +43,12 @@ export default {
     //const { ipcRenderer } = window.require("electron");
 
     const { getStage } = useStage()
-    const { currentRepresentationName, setVisibilityGroup } = useRepresentations()
+    const { currentRepresentationName, setVisibilityClip } = useRepresentations()
     const { getKeyframe, setLoading } = structureSettings()
     const { /*representations,*/ addNewRepresentation, getClipRepresentations, checkTransAndInsertToRepr } = structureStorage()
     const { currentComponentName } = useComponents()
     const { drawNewRepresentation, drawTransitionRepresentations } = drawRepresentation()
-    
+
     console.log("controls loaded")
 
     /*ipcRenderer.on("full-screen", async (event, state) => {
@@ -130,7 +130,7 @@ export default {
         item.visible = visibility
       });
 
-      setVisibilityGroup(stage, currentRepresentationName.value, visibility)
+      setVisibilityClip(stage, currentRepresentationName.value, visibility)
 
       if(!visibility) updateShow(false)
     }

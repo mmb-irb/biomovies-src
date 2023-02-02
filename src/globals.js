@@ -8,6 +8,9 @@ module.exports = {
           draggable: false,
           id: 'Representations',
           height: 35,
+          style: {
+            height: 35
+          },
           // *********************
           /*style: {
             fillColor: '#6B9080',
@@ -21,6 +24,9 @@ module.exports = {
           selected: false,
           hidden: false,
           height: 35,
+          style: {
+            height: 35
+          },
           keyframes: [],
         }
       ]
@@ -38,30 +44,24 @@ module.exports = {
     options: { 
       id: 'tml', 
       headerHeight: 45, 
-      groupClip: {
-        style: {
-          //marginTop: 0,
-          fillColor: '#ffffff',
-        }
-      },
-      groupTrans: {
-        style: {
-          //marginTop: 0,
-          fillColor: '#6B9000',
-        }
-      },
       //tickColor: '#ff0000', 
       //snapStep: 100,
       rowsStyle: { 
-        groupFillColor: '#a6c9ba',
+        //groupFillColor: '#a6c9ba',
         keyframesStyle: { 
-          fillColor: '#fff',
-          selectedFillColor: '#0f870f'
+          //fillColor: '#fff',
+          selectedFillColor: '#ffffff'
         }
       },
       timelineStyle: {
           fillColor: '#ffffff',
-          strokeColor: '#ffffff'
+          strokeColor: '#ffffff',
+          capStyle: {
+            width: 8,
+            height: 18,
+            strokeColor: '#ffffff',
+            fillColor: '#ffffff'
+          }
       }
     }
   },

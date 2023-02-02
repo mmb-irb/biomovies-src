@@ -27,9 +27,28 @@ export default function commonUtils() {
         return `rgba(${output.r}, ${output.g}, ${output.b}, ${output.a})`;
     }
 
+    const createRandomColor = () => {
+        return `#${((1 << 24) * Math.random() | 0).toString(16).padStart(6, "0")}`
+    }
+
+    const createRandomLightColor = () => {
+        let color = "#";
+        for (let i = 0; i < 3; i++)
+            color += ("0" + Math.floor(((1 + Math.random()) * Math.pow(16, 2)) / 2).toString(16)).slice(-2);
+        return color;
+    }
+
+    const createRandomDarkColor = () => {
+        let color = "#";
+        for (let i = 0; i < 3; i++)
+          color += ("0" + Math.floor(Math.random() * Math.pow(16, 2) / 2).toString(16)).slice(-2);
+        return color;
+    }
+
     return {
         convertMsToMinutesSecondsMs,
-        hex2rgba
+        hex2rgba,
+        createRandomColor, createRandomLightColor, createRandomDarkColor
     }
 
 }

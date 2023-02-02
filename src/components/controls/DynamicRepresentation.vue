@@ -34,7 +34,7 @@
                 <div class="p-inputgroup">
                     <Button icon="fa-regular fa-rectangle-list" class="switch-sel p-button-secondary" @click="switchSelection" />
                     <InputText type="text" v-model="selection" placeholder="Custom selection" class="text-selection p-inputtext-sm" />
-                    <Button icon="fa-solid fa-check" class="p-button-sm" @click="setCustomSelection"/>
+                    <Button icon="fa-solid fa-check" class="p-button-sm switch-sel" @click="setCustomSelection"/>
                 </div>
             </div>
         </div>
@@ -79,13 +79,14 @@
 </template>
 
 <script>
-import { computed, watch } from 'vue'
+import { computed, watch, onUpdated, onMounted } from 'vue'
 import globals from '@/globals'
 import useComponents from '@/modules/ngl/useComponents'
 import structureStorage from '@/modules/structure/structureStorage'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import drawRepresentation from '@/modules/ngl/drawRepresentation'
 import useStage from '@/modules/ngl/useStage'
+import commonUtils from '@/modules/utils/common'
 export default {
     props: ["item", "parentName"],
     setup(props) {
@@ -102,7 +103,8 @@ export default {
             checkTransAndInsertToRepr,
             checkTransAndDelFromRepr,
             checkTransAndModifyRepr,
-            checkTransAndModifyReprProp
+            checkTransAndModifyReprProp,
+            getClipGroupStyle
         } = structureStorage()
 
         const { 
@@ -121,6 +123,8 @@ export default {
 
         const { drawTransitionRepresentations } = drawRepresentation()
 
+        const { hex2rgba } = commonUtils()
+
         const stage = getStage()
 
         // settings of this representation 
@@ -129,6 +133,25 @@ export default {
         const canRemove = computed(() => getClipRepresentations(props.parentName).length > 1)
         const currReprName = computed(() => currentRepresentationName.value)
         const currCompName = computed(() => currentComponentName.value)
+
+        // change block style according to current clip color
+        onMounted(() => {
+            const clipStyle = getClipGroupStyle(props.parentName)
+            document.querySelectorAll(".block-repr").forEach(item => item.style.background = hex2rgba(clipStyle.color, .2))
+            document.querySelectorAll(".switch-sel").forEach(item => {
+                item.style.background = clipStyle.color
+                item.style.borderColor = clipStyle.color
+            })
+        })
+
+        onUpdated(() => {
+            const clipStyle = getClipGroupStyle(props.parentName)
+            document.querySelectorAll(".block-repr").forEach(item => item.style.background = hex2rgba(clipStyle.color, .2))
+            document.querySelectorAll(".switch-sel").forEach(item => {
+                item.style.background = clipStyle.color
+                item.style.borderColor = clipStyle.color
+            })
+        })
 
         /* REPRESENTATION MENU */
 
