@@ -208,7 +208,8 @@ export default {
       }
       panning.value = false
       picking.value = false
-      timeline.setScrollLeft(0)
+      //timeline.setScrollLeft(0)
+      timeline.scrollLeft = 0
       timeline.setTime(timer.value)
       timeline.setZoom(init_zoom)
       timeline.setInteractionMode(null)
@@ -313,13 +314,15 @@ export default {
       }
       if(dir  === -1) {
         // back to initial position and reset timer to 0
-        timeline.setScrollLeft(0)
+        //timeline.setScrollLeft(0)
+        timeline.scrollLeft = 0
         timer.value = 0
         timeline.setTime(timer.value)
       } else {
         // get last keyframe
         var lastkf = getLastKeyframe()
-        timeline.setScrollLeft(lastkf)
+        //timeline.setScrollLeft(lastkf)
+        timeline.scrollLeft = lastkf
         timer.value = lastkf
         timeline.setTime(timer.value)
       }

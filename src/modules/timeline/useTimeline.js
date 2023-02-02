@@ -299,13 +299,13 @@ export default function useTimeline() {
             // User is manipulating items, don't move screen in this case.
             return;
           }
-          const fromPx = timeline.getScrollLeft();
-          const toPx = timeline.getScrollLeft() + timeline.getClientWidth();
+          const fromPx = timeline.scrollLeft;
+            const toPx = timeline.scrollLeft + timeline.getClientWidth();
   
           let positionInPixels = timeline.valToPx(timeline.getTime()) + timeline._leftMargin();
           // Scroll to timeline position if timeline is out of the bounds:
           if (positionInPixels <= fromPx || positionInPixels >= toPx) {
-            timeline.setScrollLeft(positionInPixels);
+            timeline.scrollLeft = positionInPixels;
           }
         }
       }
