@@ -223,7 +223,7 @@ export default function structureStorage() {
                     //fillColor: '#647564',
                     //strokeColor: '#647564',
                     style: {
-                        height: 15,
+                        height: 30,
                         width: 10,
                         shape: 'rect',
                         fillColor: timelineGroups[kfPair.kfs[0].clip].color,
@@ -243,7 +243,7 @@ export default function structureStorage() {
                     fillColor: '#647564',*/
                     //strokeColor: '#000000',
                     style: {
-                        height: 15,
+                        height: 30,
                         width: 10,
                         shape: 'rect',
                         fillColor: timelineGroups[kfPair.kfs[1].clip].color
