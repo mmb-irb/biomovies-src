@@ -120,8 +120,8 @@ export default function useTransitions() {
 
         // labels
         // check if there are labels for the two clips
-        var lbls1 = getLabelsByClip(kfPair.value.kfs[0].group)
-        var lbls2 = getLabelsByClip(kfPair.value.kfs[1].group)
+        var lbls1 = getLabelsByClip(kfPair.value.kfs[0].clip)
+        var lbls2 = getLabelsByClip(kfPair.value.kfs[1].clip)
 
         // generate new labels if they exist in the two original clips
         if(lbls1.length) {
@@ -130,7 +130,7 @@ export default function useTransitions() {
                 // CHECK IF LABEL EXISTS ALREADY IN REPRESENTATIONS, GET UUID AND PASS IT TO cloneLabel() IN ORDER TO AVOID THE CREATION OF A NEW UUID
                 var trs = new_trans.labels.filter(item => item.copy_of === o.name)[0]
                 var old_id1 = trs.id.match(globals.timeline.mt_regex)[3]
-                cloneLabel(currComp, kfPair.value.kfs[0].group, new_trans_name, nil, old_id1, true)
+                cloneLabel(currComp, kfPair.value.kfs[0].clip, new_trans_name, nil, old_id1, true)
             })
         }
         if(lbls2.length) {
@@ -139,7 +139,7 @@ export default function useTransitions() {
                 // CHECK IF LABEL EXISTS ALREADY IN REPRESENTATIONS, GET UUID AND PASS IT TO cloneLabel() IN ORDER TO AVOID THE CREATION OF A NEW UUID
                 var trs = new_trans.labels.filter(item => item.copy_of === o.name)[0]
                 var old_id2 = trs.id.match(globals.timeline.mt_regex)[3]
-                cloneLabel(currComp, kfPair.value.kfs[1].group, new_trans_name, nil, old_id2, false)
+                cloneLabel(currComp, kfPair.value.kfs[1].clip, new_trans_name, nil, old_id2, false)
             })
         }
         //var lbls = [...lbls1, ...lbls2]
@@ -208,7 +208,7 @@ export default function useTransitions() {
         deleteClipLabels(stage, trans)
 
         const new_kfs = timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
-                            .keyframes.filter(item => item.group !== trans)
+                            .keyframes.filter(item => item.clip !== trans)
         timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes = new_kfs
 
         // TODO: setTime TO LAST FRAME? TO LAST BEFORE REMOVED?

@@ -38,6 +38,18 @@ module.exports = {
     options: { 
       id: 'tml', 
       headerHeight: 45, 
+      groupClip: {
+        style: {
+          //marginTop: 0,
+          fillColor: '#ffffff',
+        }
+      },
+      groupTrans: {
+        style: {
+          //marginTop: 0,
+          fillColor: '#6B9000',
+        }
+      },
       //tickColor: '#ff0000', 
       //snapStep: 100,
       rowsStyle: { 

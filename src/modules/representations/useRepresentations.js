@@ -366,7 +366,7 @@ export default function useRepresentations() {
         deleteClipLabels(stage, clip)
 
         const new_kfs = timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
-                            .keyframes.filter(item => item.group !== clip)
+                            .keyframes.filter(item => item.clip !== clip)
         timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes = new_kfs
 
         // dirty trick for "resetting" the timeline and avoid to load at the beggining representations that souldn't be there

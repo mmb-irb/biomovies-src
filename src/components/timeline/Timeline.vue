@@ -137,6 +137,7 @@ export default {
 
       // init timeline with options and models
       timeline.initialize(customOptions)
+      console.log(cmodel.value)
       timeline.setModel(cmodel.value);
 
       // returns type of frame: keyframe (kf), frame (fr) or blank (bk)

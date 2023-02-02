@@ -133,7 +133,7 @@ export default function useTimeline() {
         }
     }
 
-    // variable to control if obj.preventDefault() when selecting group
+    // variable to control if obj.preventDefault() when selecting clip
     let groupSelected = false
 
     // click on a frame of the timeline
@@ -191,7 +191,7 @@ export default function useTimeline() {
                 //console.log(obj)
 
                 groupSelected = true
-                setCurrentClip(obj.selected[0].group)
+                setCurrentClip(obj.selected[0].clip)
 
                 //console.log(`Selecting ${obj.selected[0].id} and ${obj.selected[1].id}`)
                 //console.log(obj.selected[0].id.match(globals.timeline.kf_regex)[1])
@@ -230,7 +230,6 @@ export default function useTimeline() {
 
     const onMouseDown = (obj, timeline, stage, moment, timer) => {
 
-        //console.log(obj)
         if(obj.target && obj.target.type === 'group') {
 
             // TODO (WHEN POSSIBLE): CHANGE GROUP COLOR ON SELECTED
@@ -240,10 +239,13 @@ export default function useTimeline() {
             groupSelected = true
             //console.log(obj.target.keyframes)
             timeline.select(obj.target.keyframes)
-            setClip(obj.target.group.group, obj.target.group.keyframes[0].model.id)
-            var rep = getRepresentationByName(obj.target.group.group)
+            //setClip(obj.target.group.group, obj.target.group.keyframes[0].model.id)
+            setClip(obj.target.keyframes[0].clip, obj.target.keyframes[0].id)
+            //var rep = getRepresentationByName(obj.target.group.group)
+            var rep = getRepresentationByName(obj.target.keyframes[0].clip)
             //console.log(rep, obj.target.group.group)
-            setCurrentRepresentation(rep, obj.target.group.group)
+            //setCurrentRepresentation(rep, obj.target.group.group)
+            setCurrentRepresentation(rep, obj.target.keyframes[0].clip)
 
             //console.log(timeline.getModel())
         } else if(obj.target && obj.target.type === 'keyframe') {
@@ -258,12 +260,14 @@ export default function useTimeline() {
     // drag either group or keyframe
     const onDrag = (obj, stage, moment, timer, currKF, currRepr) => {
         //console.log(obj)
+        // NOT SUREEEEE
         if(!obj.target.group) {
+            console.log(obj.elements[0].val)
             //console.log(`dragging keyframe ${currKF.value}`)
             // change current keyframe 
-            setKeyframeValue(currKF.value, obj.val)
+            setKeyframeValue(currKF.value, obj.elements[0].val)
             // recalculate max / min after moving keyframe
-            recalculateMaxMinKF(currKF.value, obj.val)
+            recalculateMaxMinKF(currKF.value, obj.elements[0].val)
             // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
             setFrameActions(moment.value, stage, timer.value, currRepr.value)
         } else {

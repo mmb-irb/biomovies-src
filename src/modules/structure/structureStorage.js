@@ -192,7 +192,8 @@ export default function structureStorage() {
                     val: time[0],
                     // THAT SELECTS BY DEFAULT FIRST KF!!! IS IT A GOOD IDEA?
                     selected: true,
-                    group: name,
+                    clip: name,
+                    group: globals.timeline.options.groupTrans,
                     shape: 'rect',
                     //max: time[1],
                     min: time[0],
@@ -205,7 +206,8 @@ export default function structureStorage() {
                 },
                 {
                     val: time[1],
-                    group: name,
+                    clip: name,
+                    group: globals.timeline.options.groupTrans,
                     shape: 'circle',
                     selected: false,
                     max: time[1],
@@ -237,7 +239,8 @@ export default function structureStorage() {
                     val: time[0],
                     // THAT SELECTS BY DEFAULT FIRST KF!!! IS IT A GOOD IDEA?
                     selected: true,
-                    group: name,
+                    clip: name,
+                    group: globals.timeline.options.groupClip,
                     // ************
                     /*max: time[1],
                     min: time[0],*/
@@ -247,7 +250,8 @@ export default function structureStorage() {
                 },
                 {
                     val: time[1],
-                    group: name,
+                    clip: name,
+                    group: globals.timeline.options.groupClip,
                     selected: false,
                     // ************
                     /*max: time[1],
@@ -1016,8 +1020,8 @@ export default function structureStorage() {
         //console.log(new_trans_name, kfPair)
 
         // get clips from kf1 and kf2 (see cloneRepresentationFromClip)
-        var clp1 = JSON.parse(JSON.stringify(representations.value.filter(item => item.id === kfPair.kfs[0].group)[0]));
-        var clp2 = JSON.parse(JSON.stringify(representations.value.filter(item => item.id === kfPair.kfs[1].group)[0]));
+        var clp1 = JSON.parse(JSON.stringify(representations.value.filter(item => item.id === kfPair.kfs[0].clip)[0]));
+        var clp2 = JSON.parse(JSON.stringify(representations.value.filter(item => item.id === kfPair.kfs[1].clip)[0]));
 
         var new_list = [...clp1.list, ...clp2.list]
         var new_others = [...clp1.others, ...clp2.others]
@@ -1025,14 +1029,14 @@ export default function structureStorage() {
 
         let c = 1
         new_list.forEach(item => {
-            item.initial = item.id.includes(kfPair.kfs[0].group)
+            item.initial = item.id.includes(kfPair.kfs[0].clip)
             item.copy_of = item.id
             item.id = `${new_trans_name}.${c}`
             item.name = `${new_trans_name}.${c}`
             c ++
         })
         new_others.forEach(item => {
-            item.initial = item.id.includes(kfPair.kfs[0].group)
+            item.initial = item.id.includes(kfPair.kfs[0].clip)
             var id = item.id.match(globals.timeline.m_regex)[3]
             const uuid = Math.random().toString(36).slice(-6)
             item.copy_of = item.id
@@ -1046,7 +1050,7 @@ export default function structureStorage() {
             cloneMeasurement(type, new_trans_name, id, uuid, 'trans')
         })
         new_labels.forEach(item => {
-            item.initial = item.id.includes(kfPair.kfs[0].group)
+            item.initial = item.id.includes(kfPair.kfs[0].clip)
             const uuid = Math.random().toString(36).slice(-6)
             item.copy_of = item.id
 
@@ -1058,8 +1062,8 @@ export default function structureStorage() {
         const trans = {
             id: new_trans_name,
             type: 'trans',
-            init: kfPair.kfs[0].group,
-            end: kfPair.kfs[1].group,
+            init: kfPair.kfs[0].clip,
+            end: kfPair.kfs[1].clip,
             list: new_list,
             others: new_others,
             labels: new_labels,
@@ -1076,8 +1080,8 @@ export default function structureStorage() {
         representations.value.push(trans)
 
         // update prev and next clip
-        representations.value.filter(item => item.id === kfPair.kfs[0].group)[0].trans_out = new_trans_name
-        representations.value.filter(item => item.id === kfPair.kfs[1].group)[0].trans_in = new_trans_name
+        representations.value.filter(item => item.id === kfPair.kfs[0].clip)[0].trans_out = new_trans_name
+        representations.value.filter(item => item.id === kfPair.kfs[1].clip)[0].trans_in = new_trans_name
 
         console.log(representations.value)
 
@@ -1343,7 +1347,7 @@ export default function structureStorage() {
 
     const transitionExists = (kfPair) => {
         var t = representations.value.filter(item => item.type === 'trans')
-                             .filter(item => (item.init === kfPair.kfs[0].group && item.end === kfPair.kfs[1].group))
+                             .filter(item => (item.init === kfPair.kfs[0].clip && item.end === kfPair.kfs[1].clip))
 
         return !(t.length === 0)
     }

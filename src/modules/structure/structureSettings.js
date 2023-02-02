@@ -41,14 +41,14 @@ export default function structureSettings() {
                 .filter(item => item.id === kf)[0].selected = true
     }
 
-    // sets two keyframes at the same time when selecting group in timeline
+    // sets two keyframes at the same time when selecting clip in timeline
     const setClip = (c, kf1) => {
         // ???????????
         settings.currentKeyframe = kf1
         settings.currentClip = c
         // ???????????
         timelineModel.rows.filter(item => item.id === settings.currentFile)[0].keyframes
-            .filter(item => item.group === c)
+            .filter(item => item.clip === c)
             .map((item) => { 
                 item.selected = true; 
                 return item
@@ -67,7 +67,7 @@ export default function structureSettings() {
 
     const deselectAllKeyFrames = () => {
         timelineModel.rows.filter(item => item.id === settings.currentFile)[0].keyframes
-        .filter(item => item.group !== undefined)
+        .filter(item => item.clip !== undefined)
         .map((item) => { 
             item.selected = false; 
             return item
