@@ -1449,11 +1449,12 @@ export default function structureStorage() {
             storedRepresentations: storedRepresentations, 
             representationNames: representationNames,
             mappedKeyframes: mappedKeyframes,
-            mappedFrames: mappedFrames
+            mappedFrames: mappedFrames,
+            timelineGroups: timelineGroups
         }
     }
 
-    const setStructureStorage = (_representations, _storedRepresentations, _representationNames, _mappedKeyframes, _mappedFrames) => {
+    const setStructureStorage = (_representations, _storedRepresentations, _representationNames, _mappedKeyframes, _mappedFrames, _timelineGroups) => {
         
         representations.value = _representations
 
@@ -1471,11 +1472,16 @@ export default function structureStorage() {
             mappedFrames[key] = value;
         }
 
+        for (const [key, value] of Object.entries(_timelineGroups)) {
+            timelineGroups[key] = value;
+        }
+
         /*console.log(representations.value)
         console.log(storedRepresentations)
         console.log(representationNames)
         console.log(mappedKeyframes)
-        console.log(mappedFrames)*/
+        console.log(mappedFrames)
+        console.log(timelineGroups)*/
 
     }
 

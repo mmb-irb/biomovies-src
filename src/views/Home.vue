@@ -131,8 +131,8 @@ export default {
         console.warn("RECEIVING JSOOOOON")
         // do magic here with strutureStorage and structureSettings...
         console.log(json)
-        setStructureSettings(json.settings, json.timeline)
-        setStructureStorage(json.representations, json.storedRepresentations, json.representationNames, json.mappedKeyframes, json.mappedFrames)
+        setStructureSettings(json.settings, json.timeline, json.timelineGroups)
+        setStructureStorage(json.representations, json.storedRepresentations, json.representationNames, json.mappedKeyframes, json.mappedFrames, json.timelineGroups)
 
         isProject = true
 
@@ -165,6 +165,7 @@ export default {
           representationNames: JSON.parse(JSON.stringify(storage.representationNames)),
           mappedKeyframes: JSON.parse(JSON.stringify(storage.mappedKeyframes)),
           mappedFrames: JSON.parse(JSON.stringify(storage.mappedFrames)),
+          timelineGroups: JSON.parse(JSON.stringify(storage.timelineGroups)),
           timeline: JSON.parse(JSON.stringify(getTimeline())), // convert timeline object into plain old JS object (to avoid error sending through ipc)
           settings: JSON.parse(JSON.stringify(getSettings())) // convert settings object into plain old JS object (to avoid error sending through ipc)
         }

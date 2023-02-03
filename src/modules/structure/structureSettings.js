@@ -122,19 +122,24 @@ export default function structureSettings() {
         return settings
     }
 
-    const setStructureSettings = (_settings = null, _timelineModel = null) => {
+    const setStructureSettings = (_settings, _timelineModel, _timelineGroups) => {
 
         // update settings property by property in order to preserve the reactivity of settings object
         Object.keys(settings).forEach(key => {
             settings[key] = _settings[key];
         });
 
-        // TODO: TRY TO "REFILL" keyframes.group WITH SAME GROUP, MAYBE IT EXPECTS THE SAME OBJECT AND NOW I'M NOT PROVIDING IT
-        // SAVE timelineGroups INTO JSON AND PASS TO setStructureSettings & setStructureStorage
-        // DO SOME KIND OF FILTER TO ASSIGN THE STYLES FROM timelineGroups
-        timelineModel.rows = _timelineModel.rows
+        // update _timelineModel with _timelineGroups from JSON file (it must be done because it loses reactivity when loading from JSON)
+        Object.keys(_timelineGroups).forEach(key => {
+            _timelineModel.rows.filter(item => item.id === settings.currentFile)[0].keyframes
+                                .filter(item => item.clip === key)
+                                .forEach(item => {
+                                    item.group = _timelineGroups[key].group
+                                })
+        });
 
-        console.log(timelineModel)
+        // update timelineModel
+        timelineModel.rows = _timelineModel.rows
        
     }
 
