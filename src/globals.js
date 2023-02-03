@@ -63,7 +63,8 @@ module.exports = {
             fillColor: '#ffffff'
           }
       }
-    }
+    },
+    captions: 'Captions'
   },
   representations: {
     kf_min: 0,

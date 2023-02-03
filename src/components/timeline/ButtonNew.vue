@@ -6,11 +6,13 @@
 import { ref } from 'vue'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import useTransitions from '@/modules/representations/useTransitions'
+import useCaptions from '@/modules/captions/useCaptions'
 export default {
     setup() {
 
         const { createNewClip, cloneClip } = useRepresentations()
         const { createTransition } = useTransitions()
+        const { createNewCaption } = useCaptions()
 
         const items = ref([
             {
@@ -38,8 +40,7 @@ export default {
                 label: 'Description',
                 icon: 'fa-solid fa-message',
                 command: () => {
-                    // create useCaptions
-                    console.log("New description")
+                    createNewCaption()
                 }
             }
         ]);

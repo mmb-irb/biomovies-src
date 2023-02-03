@@ -194,3 +194,20 @@ body, html { scrollbar-color: #858f98 #f1f1f1; scrollbar-width: thin; }
         stroke: #c3d9cd;
     }
 }
+
+/* captions */
+
+.caption {
+    position: absolute;
+    padding: 15px;
+    font-family: Arial;
+    width: fit-content;
+    text-shadow: -1px 1px 0 #000, 1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000;
+}
+
+.caption-bc { bottom: .1em; left: 0; right: 0; margin-left: auto; margin-right: auto; }
+.caption-bl { bottom: .1em; left: .1em;  }
+.caption-br { bottom: .1em; right: .1em; }
+.caption-tc { top: .1em; left: 0; right: 0; margin-left: auto; margin-right: auto; }
+.caption-tl { top: .1em; left: .1em;  }
+.caption-tr { top: .1em; right: .1em; }
