@@ -57,12 +57,10 @@
                 placeholder="Select a Font Family" 
                 inputClass="p-inputtext-sm">
                     <template #value="slotProps">
-                        <!-- TO ADD ICONS -->
-                        {{slotProps.value.name}}
+                        <span v-html="slotProps.value.icon"></span>&nbsp; {{slotProps.value.name}}
                     </template>
                     <template #option="slotProps">
-                        <!-- TO ADD ICONS -->
-                        {{slotProps.option.name}}
+                        <span v-html="slotProps.option.icon"></span>&nbsp; {{slotProps.option.name}}
                     </template>
                 </Dropdown>
             </div>

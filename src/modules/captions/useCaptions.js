@@ -112,8 +112,7 @@ export default function useCaptions() {
         addCaption(new_capt_name, props)
 
         // ICONS FOR ALIGN:
-        // <i class="fa-solid fa-window-maximize"></i> (top & bottom)
-        //<i class="fa-solid fa-t"></i> <i class="fa-solid fa-l"></i>
+        //<i class="fa-solid fa-t"></i> <i class="fa-solid fa-l"></i> <i class="fa-solid fa-xmark fa-rotate-by" style="--fa-rotate-angle: 45deg;"></i>
 
     }
 
@@ -145,8 +144,9 @@ export default function useCaptions() {
                             document.querySelector(`#${caption}`).style.backgroundColor = hex2rgba(bgcolor, 0.6) :
                             document.querySelector(`#${caption}`).style.backgroundColor = hex2rgba(bgcolor, 0)
                          break;
-            case 'position': //TODO
-                         break;
+            case 'position': document.querySelector(`#${caption}`).classList.remove(...document.querySelector(`#${caption}`).classList);
+                             document.querySelector(`#${caption}`).classList.add('caption', `caption-${val}`);
+                             break;
         }
 
     }
