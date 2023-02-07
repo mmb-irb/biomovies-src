@@ -41,6 +41,7 @@ module.exports = {
     m_regex: /(repr_\d+)\.(angle|dist|label)\.(.+)/,
     mt_regex: /(trans_\d+)\.(angle|dist|label)\.(.+)/,
     rt_regex: /(.*)\.(angle|dist|label)\.(.+)/,
+    capt_regex: /caption_(\d+)/,
     options: { 
       id: 'tml', 
       headerHeight: 45, 
@@ -82,6 +83,26 @@ module.exports = {
       color: '#f1f1f1',
       opacity: 1
     }
+  },
+  captions: {
+    fonts : [
+      { name: 'Arial', id: 'arial' },
+      { name: 'Avenir', id: 'avenir' },
+      { name: 'Open Sans', id: 'opensans' },
+      { name: 'Roboto Mono', id: 'roboto' }
+    ],
+    positions : [
+      // TO ADD ICONS
+      { name: 'Top Left', id: 'tl', icon:'' },
+      { name: 'Top Center', id: 'tc', icon:'' },
+      { name: 'Top Right', id: 'tr', icon:'' },
+      { name: 'Middle Left', id: 'ml', icon:'' },
+      { name: 'Middle Center', id: 'mc', icon:'' },
+      { name: 'Middle Right', id: 'mr', icon:'' },
+      { name: 'Bottom Left', id: 'bl', icon:'' },
+      { name: 'Bottom Center', id: 'bc', icon:'' },
+      { name: 'Bottom Right', id: 'br', icon:'' },
+    ],
   },
   aminoacids: {
     ala: { name: 'alanine', id: 'A' },

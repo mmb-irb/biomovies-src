@@ -200,10 +200,16 @@ body, html { scrollbar-color: #858f98 #f1f1f1; scrollbar-width: thin; }
 .caption {
     position: absolute;
     padding: 15px;
-    font-family: Arial;
+    /*font-family: Arial;*/
     width: fit-content;
+    word-break: break-word;
     text-shadow: -1px 1px 0 #000, 1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000;
 }
+
+.caption-arial { font-family: 'Arial'; }
+.caption-avenir { font-family: 'Avenir'; }
+.caption-opensans { font-family: 'Open Sans'; }
+.caption-roboto { font-family: 'Roboto Mono'; }
 
 .caption-bc { bottom: .1em; left: 0; right: 0; margin-left: auto; margin-right: auto; }
 .caption-bl { bottom: .1em; left: .1em;  }

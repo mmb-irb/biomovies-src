@@ -47,7 +47,7 @@
 </template>
 
 <script>
-import { ref, computed, onMounted, onUnmounted, reactive } from 'vue'
+import { ref, computed, onMounted/*, onUnmounted, reactive*/ } from 'vue'
 import globals from '@/globals'
 //import { Timeline } from 'animation-timeline-js'
 import commonUtils from '@/modules/utils/common'
@@ -72,7 +72,7 @@ export default {
     const { convertMsToMinutesSecondsMs } = commonUtils()
     const { storedRepresentations, getRowKeyframes, getLastKeyframe, mapFrames/*getKeyframeOrientation, getFrameOrientation, setKeyframeValue*, getStoredRepresentationsList*/ } = structureStorage()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty } = structureSettings()
-    const { /*removeRepresentation,*/ playerStatus, checkTimer, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds } = useTimeline()
+    const { /*removeRepresentation,*/ playerStatus, checkTimer, checkTimerC, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds } = useTimeline()
     //const { enableControls, disableControls } = mouseControls()
     const { setStageOrientation } = animationControls()
     const { getStage } = useStage()
@@ -140,10 +140,12 @@ export default {
 
       // returns type of frame: keyframe (kf), frame (fr) or blank (bk)
       const moment = computed(() => checkTimer(timer.value))
+      // returns type of frame for caption: keyframe (kf), frame (fr) or blank (bk)
+      const momentC = computed(() => checkTimerC(timer.value))
 
       // TIMELINE EVENTS
       // on time change (wether via player or ticker)
-      timeline.onTimeChanged((event) => onTimeChanged(event, timeline, stage, moment, timer, currRepr));
+      timeline.onTimeChanged((event) => onTimeChanged(event, timeline, stage, moment, momentC, timer, currRepr));
 
       // custom when opening existing project????
       timeline.setTime(0)
@@ -167,7 +169,7 @@ export default {
 
       timeline.onMouseDown((obj) => onMouseDown(obj, timeline, stage, moment, timer))
 
-      timeline.onDrag((obj) => onDrag(obj, stage, moment, timer, currKF, currRepr))
+      timeline.onDrag((obj) => onDrag(obj, stage, moment, momentC, timer, currKF, currRepr))
 
       // NOT WORKING (ALWAYS SELECTION BY DEFAULT)
       timeline.setInteractionMode(null);
@@ -185,9 +187,9 @@ export default {
 
     });
 
-    onUnmounted(() => {
+    /*onUnmounted(() => {
       console.log('unmounting??')
-    })
+    })*/
 
     // remove representation (here??)
     const deleteClip = () => {

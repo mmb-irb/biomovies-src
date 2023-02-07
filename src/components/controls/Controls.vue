@@ -1,6 +1,6 @@
 <template>
   <div id="controls">
-    <div v-if="isKeyFrame && !isTransition">
+    <div v-if="isKeyFrame && !isTransition && !isKeyFrameCaption">
 
         <div class="controls-repr">
           <Button :icon="allVisible ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash'" class="p-button-rounded mr-2" @click="toggleVisibility" />
@@ -19,9 +19,13 @@
         </div>
     </div>
     <!--<div class="mt-3" v-else>Please, select a keyframe in the timeline to edit representations</div>-->
-    <div class="mt-3 px-4" v-if="!isKeyFrame">Please, select a keyframe in the timeline to edit representations</div>
+    <div class="mt-3 px-4" v-if="!isKeyFrame && !isKeyFrameCaption">Please, select a keyframe in the timeline to edit representations</div>
 
-    <div class="mt-3 px-4" v-if="isKeyFrame && isTransition">The representations of the transitions can't be edited, please select a keyframe</div>
+    <div class="mt-3 px-4" v-if="isKeyFrame && isTransition && !isKeyFrameCaption">The representations of the transitions can't be edited, please select a keyframe</div>
+
+    <div  v-if="isKeyFrameCaption">
+      <Caption :caption="currCaption" />
+    </div>
     
   </div>
 </template>
@@ -36,15 +40,16 @@ import structureStorage from '@/modules/structure/structureStorage'
 import drawRepresentation from '@/modules/ngl/drawRepresentation'
 import globals from '@/globals'
 import DynamicRepresentation from '@/components/controls/DynamicRepresentation'
+import Caption from '@/components/controls/Caption'
 export default {
-  components: { DynamicRepresentation },
+  components: { DynamicRepresentation, Caption },
   setup(props) {
 
     //const { ipcRenderer } = window.require("electron");
 
     const { getStage } = useStage()
     const { currentRepresentationName, setVisibilityClip } = useRepresentations()
-    const { getKeyframe, setLoading } = structureSettings()
+    const { getKeyframe, getKeyframeC, setLoading, getProperty } = structureSettings()
     const { /*representations,*/ addNewRepresentation, getClipRepresentations, checkTransAndInsertToRepr } = structureStorage()
     const { currentComponentName } = useComponents()
     const { drawNewRepresentation, drawTransitionRepresentations } = drawRepresentation()
@@ -59,7 +64,7 @@ export default {
     // trick to give time to show the progress spinner
     setTimeout(() => setLoading(false), 1000)
 
-    const isProject = ref(props.isProject)
+    //const isProject = ref(props.isProject)
 
     const stage = getStage()
     const representationsList = computed(() => {
@@ -71,8 +76,10 @@ export default {
       }*/
     })
     const isKeyFrame = computed(() => getKeyframe() !== null)
+    const isKeyFrameCaption = computed(() => getKeyframeC() !== null)
     const isTransition = computed(() => getKeyframe().includes('trans'))
     const currCompName = computed(() => currentComponentName.value)
+    const currCaption = computed(() => getProperty('currentCaption'))
 
     const allVisible = computed(() => {
       /*console.log(representations)
@@ -146,7 +153,7 @@ export default {
 
     return {
       representationsList,
-      isKeyFrame, isTransition,
+      isKeyFrame, isKeyFrameCaption, isTransition, currCaption,
       allVisible, allShown,
       createNewRepresentation, toggleVisibility, toggleCollapsed,
       currentRepresentationName,

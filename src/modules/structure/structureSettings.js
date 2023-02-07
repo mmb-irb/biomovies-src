@@ -6,7 +6,9 @@ const loading = ref(false)
 
 let settings = reactive({
     currentKeyframe: null,
+    currentKeyframeC: null,
     currentClip: null,
+    currentCaption: 'caption_1',
     bgColor: 'f1f1f1',
     stageTooltips: false,
     cameraType: 'perspective',
@@ -41,6 +43,13 @@ export default function structureSettings() {
                 .filter(item => item.id === kf)[0].selected = true
     }
 
+    const setKeyframeC = (kf) => {
+        settings.currentKeyframeC = kf
+        if(kf)
+            timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0].keyframes
+                .filter(item => item.id === kf)[0].selected = true
+    }
+
     // sets two keyframes at the same time when selecting clip in timeline
     const setClip = (c, kf1) => {
         // ???????????
@@ -57,8 +66,28 @@ export default function structureSettings() {
         //console.log(timelineModel)
     }
 
+    // sets two keyframes at the same time when selecting caption in timeline
+    const setCaption = (c, kf1) => {
+        // ???????????
+        settings.currentKeyframeC = kf1
+        settings.currentCaption = c
+        // ???????????
+        timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0].keyframes
+            .filter(item => item.caption === c)
+            .map((item) => { 
+                item.selected = true; 
+                return item
+              });
+
+        //console.log(timelineModel)
+    }
+
     const setCurrentClip = (clip) => {
         settings.currentClip = clip
+    }
+
+    const setCurrentCaption = (caption) => {
+        settings.currentCaption = caption
     }
 
     const unsetClip = () => {
@@ -94,6 +123,10 @@ export default function structureSettings() {
 
     const getKeyframe = () => {
         return settings.currentKeyframe
+    }
+
+    const getKeyframeC = () => {
+        return settings.currentKeyframeC
     }
 
     const setProperty = (prop, val) => {
@@ -150,12 +183,16 @@ export default function structureSettings() {
         timelineModel,
         setLoading,
         setKeyframe,
+        setKeyframeC,
         setClip,
+        setCaption,
         setCurrentClip,
+        setCurrentCaption,
         unsetClip,
         deselectAllKeyFrames,
         getFirstKeyframe,
         getKeyframe,
+        getKeyframeC,
         setProperty,
         getProperty,
         getTimeline,

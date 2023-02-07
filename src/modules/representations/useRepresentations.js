@@ -64,6 +64,8 @@ export default function useRepresentations() {
             return kfPair.value.kfs[1].id.includes(g1)
         }
 
+        console.log(kfPair.value)
+
         return true
     }
 

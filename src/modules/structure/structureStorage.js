@@ -23,6 +23,15 @@ let mappedKeyframes = reactive({})
 // frames (not kf's) mapped in { timer: kf_id } pairs
 let mappedFrames = reactive({})
 
+// structures for captions
+let storedCaptions = reactive([])
+// structure with all the representation names /id's of the project
+let captionNames = reactive({})
+// keyframes mapped in { timer: kf_id } pairs
+let mappedKeyframesC = reactive({})
+// frames (not kf's) mapped in { timer: kf_id } pairs
+let mappedFramesC = reactive({})
+
 let timelineGroups = reactive({})
 //const labels = computed(() => getLabels())
 
@@ -57,6 +66,10 @@ let representations = reactive({
     ]
 })
 
+let captions = reactive({
+    value: []
+})
+
 // structure with all the representation names /id's of the project
 let transitionNames = reactive({})
 
@@ -74,11 +87,23 @@ export default function structureStorage() {
         Object.assign(mappedKeyframes, ...kfs)
     }
 
+    // add keyframes (captions)
+    const addMapKeyframesC = (kfs) => {
+        Object.assign(mappedKeyframesC, ...kfs)
+    }
+
     // edit keyframes
     const editMapKeyframes = (kf, t) => {
         var k = Object.keys(mappedKeyframes).find(key => mappedKeyframes[key] === kf)
         delete mappedKeyframes[k];
         mappedKeyframes[t] = kf
+    }
+
+    // edit keyframes - CAPTIONS
+    const editMapKeyframesC = (kf, t) => {
+        var k = Object.keys(mappedKeyframesC).find(key => mappedKeyframesC[key] === kf)
+        delete mappedKeyframesC[k];
+        mappedKeyframesC[t] = kf
     }
 
     // remove clip from keyframes
@@ -109,6 +134,29 @@ export default function structureStorage() {
         //for (var i = init + globals.timeline.step; i < end; i += globals.timeline.step) {
             // add new frames to mappedFrames
             mappedFrames[i] = `${r}_${i}`
+        }
+
+        //console.log(timelineStep.value, mappedFrames)
+
+    }
+
+    // add single frames (captions)
+    const mapFramesC = (kfs, r) => {
+
+        // search if fs with this r (name) and remove them
+        for (const [key, value] of Object.entries(mappedFramesC)) {
+            if(value.indexOf(r) !== -1) delete mappedFramesC[key]
+        }
+        
+        // calculate frames between the 2 kfs
+        var init = parseInt(Object.entries(kfs[0])[0][0])
+        var end = parseInt(Object.entries(kfs[1])[0][0])
+        // *******************
+        for (var i = init + timelineStep.value; i < end; i += timelineStep.value) {
+        // *******************
+        //for (var i = init + globals.timeline.step; i < end; i += globals.timeline.step) {
+            // add new frames to mappedFrames
+            mappedFramesC[i] = `${r}_${i}`
         }
 
         //console.log(timelineStep.value, mappedFrames)
@@ -335,6 +383,53 @@ export default function structureStorage() {
         //console.log(storedRepresentations)
     }
 
+    const storeNewCaption = (name, time) => { 
+
+        const grp = {
+            style: {
+                //marginTop: 0,
+                fillColor: "#bbbbbb",
+            }
+        }
+
+        const new_capt = {
+            id: name,
+            keyframes: [{
+                val: time[0],
+                selected: true,
+                caption: name,
+                group: grp,
+                id: `kf_${name}_1`,
+                style: {
+                    fillColor: "#a6c9ba"
+                }
+            },
+            {
+                val: time[1],
+                caption: name,
+                group: grp,
+                selected: false,
+                id: `kf_${name}_2`,
+                style: {
+                    fillColor: "#a6c9ba"
+                }
+            }]
+        }
+
+        storedCaptions.push(new_capt)
+
+        const capt_id = name.match(globals.timeline.capt_regex)[1]
+        captionNames[capt_id] = [`${name}`]
+        addMapKeyframesC([ { [time[0]]: `kf_${name}_1` }, { [time[1]]: `kf_${name}_2` }])
+        mapFramesC([ { [time[0]]: `kf_${name}_1` }, { [time[1]]: `kf_${name}_2` }], name)
+
+
+        console.log(storedCaptions, captionNames)
+
+        return new_capt
+
+    }
+
     /*const loadProjectRepresentations = () => {
         console.log(timelineModel)
         // save storedRepresentations, representationNames, mappedKeyframes & mappedFrames into JSON!!!
@@ -350,6 +445,10 @@ export default function structureStorage() {
 
     const getRowKeyframes = (repr_id) => {
         return storedRepresentations.filter(item => item.id === repr_id)[0].keyframes
+    }
+
+    const getRowKeyframesC = (repr_id) => {
+        return storedCaptions.filter(item => item.id === repr_id)[0].keyframes
     }
 
     const getLastKeyframe = () => {
@@ -408,6 +507,45 @@ export default function structureStorage() {
         return { new_keyframes, limits }
     }
 
+    // calculates next blank gap from the provided keyframes (kfs)
+    const getNextTimelineGapC = (kfs) => {
+
+        let new_keyframes = []
+        let limits = {}
+
+        // get max mappeKeyframes value
+        var arrayTimes = Object.keys(mappedKeyframesC)
+        arrayTimes = arrayTimes.map((item) => parseInt(item))
+        var max_kf = Math.max(...arrayTimes)
+
+        // if original kf2 > mappedKeyframesC maximum, then put new clip next to the last KF
+        if(kfs[1].val >= max_kf) {
+            new_keyframes = [kfs[1].val + timelineStep.value, kfs[1].val + timelineStep.value + globals.representations.kf_gap]
+        } else {
+            // else, check if there enough room between keyframes, if not, put new clip next to the last KF
+            // find original kf2 in arrayTimes
+            // NOT SURE IF THIS WORKS ALWAYS
+            var idx = arrayTimes.findIndex(element => element === kfs[1].val)
+
+            // get difference between original kf2 and next keyframe
+            var diff = arrayTimes[idx + 1] - arrayTimes[idx]
+
+            // if diff > timelineStep.value * 4, put new clip in the gap, if not, put new clip next to the last KF
+            if(diff > timelineStep.value * 4) {
+                var gap = diff <= globals.representations.kf_gap + timelineStep.value ? diff - timelineStep.value : globals.representations.kf_gap + timelineStep.value
+                new_keyframes = [arrayTimes[idx] + timelineStep.value, arrayTimes[idx] + gap]
+                limits.limit_new = arrayTimes[idx + 1] - timelineStep.value
+                limits.limit_next = arrayTimes[idx] + gap + timelineStep.value
+                limits.next_clip = mappedKeyframesC[arrayTimes[idx + 1]]
+            } else {
+                new_keyframes = [max_kf + timelineStep.value, max_kf + timelineStep.value + globals.representations.kf_gap]
+            }
+
+        }
+
+        return { new_keyframes, limits }
+    }
+
     const setKeyframeOrientation = (kf, orientation) => {
         const repr_id = kf.match(globals.timeline.kf_regex)[1]
         storedRepresentations.filter(item => item.id === repr_id)[0]
@@ -442,7 +580,20 @@ export default function structureStorage() {
 
     }
 
-    const recalculateMaxMinKF= (kf, time) => {
+    const setKeyframeValueC = (kf, time) => {
+        //console.log(kf, time)
+        const repr_id = kf.match(globals.timeline.kf_regex)[1]
+        // modify kf in storedCaptions
+        var kfs_pair = storedCaptions.filter(item => item.id === repr_id)[0]
+        .keyframes
+        kfs_pair.filter(item => item.id === kf)[0].val = time
+        // modify kf in mappedKeyframesC
+        editMapKeyframesC(kf, time)
+        // modify kf in mappedFrames
+        mapFramesC([ { [kfs_pair[0].val]: kfs_pair[0].id }, { [kfs_pair[1].val]: kfs_pair[1].id }], repr_id)
+    }
+
+    const recalculateMaxMinKF = (kf, time) => {
         //console.log(kf, time)
 
         // get max mappeKeyframes value
@@ -484,6 +635,56 @@ export default function structureStorage() {
                 // set new max value for previous keyframe
                 timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
                     .keyframes.filter(item => item.id === mappedKeyframes[next_time])[0].min = time + timelineStep.value
+            }
+
+        } else {
+            console.error('Unknown KF type!')
+        }
+
+    }
+
+    const recalculateMaxMinKFC = (kf, time) => {
+        //console.log(kf, time)
+
+        // get max mappeKeyframes value
+        var arrayTimes = Object.keys(mappedKeyframesC)
+        arrayTimes = arrayTimes.map((item) => parseInt(item))
+
+        // get keyframe type
+        var type = kf.match(globals.timeline.kf_type_regex)[1]
+
+        var curr_idx
+        // if type == 1, it's an init KF, if type == 2, it's an end KF
+        if(type == 1) {
+            // check if there is previous frame or it's the first one
+            var min_kf = Math.min(...arrayTimes)
+            //console.log('min:', min_kf)
+            if(time <= min_kf) { 
+                //it's first KF of the timeline, do nothing
+                console.log("first KF")
+            } else {
+                //console.log("modify previous max value!!!")
+                curr_idx = arrayTimes.findIndex(element => element === time)
+                var prev_time = arrayTimes[curr_idx - 1]
+                // set new max value for previous keyframe
+                timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0]
+                    .keyframes.filter(item => item.id === mappedKeyframesC[prev_time])[0].max = time - timelineStep.value
+            }
+
+        } else if (type == 2) {
+            // check if there is next frame or it's the last one
+            var max_kf = Math.max(...arrayTimes)
+            //console.log('max:', max_kf)
+            if(time >= max_kf) { 
+                //it's last KF of the timeline, do nothing
+                console.log("last KF")
+            } else {
+                //console.log("modify next min value!!!")
+                curr_idx = arrayTimes.findIndex(element => element === time)
+                var next_time = arrayTimes[curr_idx + 1]
+                // set new max value for previous keyframe
+                timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0]
+                    .keyframes.filter(item => item.id === mappedKeyframesC[next_time])[0].min = time + timelineStep.value
             }
 
         } else {
@@ -603,6 +804,14 @@ export default function structureStorage() {
             labels: [],
             count: 1
         })
+    }
+
+    const addCaption = (name, props) => {
+        captions.value.push({
+            id: name,
+            props: props
+        })
+        console.log(captions.value)
     }
 
     const addNewDistance = (repr, newr, properties, type, measure) => {
@@ -1349,6 +1558,19 @@ export default function structureStorage() {
         return max_repr
     }
 
+    const getMaxCaptionNames = () => {
+
+        if(Object.keys(captionNames).length === 0) return 0;
+
+        var keys = Object.keys(captionNames);
+        // getting max clip id (repr_X)
+        var max_repr = parseInt(Math.max(...keys))
+
+        //console.log(keys, Math.max(...keys), max_repr)
+
+        return max_repr
+    }
+
     const getLastRepresentationNames = () => {
         var max_repr = getMaxRepresentationNames()
         var last_repr = representationNames[max_repr][0].match(globals.timeline.c_regex)[1]
@@ -1360,6 +1582,16 @@ export default function structureStorage() {
     const getClipRepresentations = (clip) => {
         //console.log(representations)
         return representations.value.filter(item => item.id === clip)[0].list
+    }
+
+    /* CAPTIONS */
+
+    const getCaptionProperties = (caption) => {
+        return captions.value.filter(item => item.id === caption)[0].props
+    }
+
+    const updateCaptionStorage = (caption, props) => {
+        captions.value.filter(item => item.id === caption)[0].props = props
     }
 
     /* TRANSITIONS */
@@ -1507,28 +1739,37 @@ export default function structureStorage() {
         representationNames,
         mappedKeyframes, 
         mappedFrames,
+        mappedKeyframesC, 
+        mappedFramesC,
         representations,
         mapFrames,
+        mapFramesC,
         setClipBounds,
         getClipGroupStyle,
         storeNewTransition,
         storeNewRepresentation,
+        storeNewCaption,
         //loadProjectRepresentations,
         getStoredRepresentationsList,
         getAllRepresentations,
         getRowKeyframes,
+        getRowKeyframesC,
         getLastKeyframe,
         getKeyframeOrientation,
         getNextTimelineGap,
+        getNextTimelineGapC,
         getFrameOrientation,
         getFrameOpacity,
         checkTransitionSector,
         setKeyframeOrientation,
         setKeyframeValue,
+        setKeyframeValueC,
         recalculateMaxMinKF,
+        recalculateMaxMinKFC,
         removeRepresentationFromList,
         removeMeasurementFromClip,
         addFirstRepresentation,
+        addCaption,
         addNewDistance,
         updateDistance,
         addNewRepresentation,
@@ -1552,8 +1793,11 @@ export default function structureStorage() {
         removeTransitionStorage,
         cleanClipStorage,
         getMaxRepresentationNames,
+        getMaxCaptionNames,
         getLastRepresentationNames,
         getClipRepresentations,
+        getCaptionProperties,
+        updateCaptionStorage,
         checkIfSuitableForTransition,
         getMaxtransitionNames,
         getLastTransitionNames,

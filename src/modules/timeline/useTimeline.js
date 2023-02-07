@@ -7,6 +7,7 @@ import useComponents from '@/modules/ngl/useComponents'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import mouseControls from '@/modules/ngl/mouseControls'
 import structureSettings from '@/modules/structure/structureSettings'
+import useCaptions from '@/modules/captions/useCaptions'
 
 /*const removeRepresentation = reactive({
     status: false,
@@ -22,13 +23,17 @@ export default function useTimeline() {
     const { 
         mappedKeyframes, 
         mappedFrames, 
+        mappedKeyframesC, 
+        mappedFramesC, 
         getLastKeyframe,
         getKeyframeOrientation, 
         getFrameOrientation, 
         getFrameOpacity,
         checkTransitionSector,
-        setKeyframeValue, 
+        setKeyframeValue,
+        setKeyframeValueC,
         recalculateMaxMinKF,
+        recalculateMaxMinKFC,
         checkIfSuitableForTransition,
         getTransitionTypes
     } = structureStorage()
@@ -36,8 +41,9 @@ export default function useTimeline() {
     const { setRepresentationsOpacity } = transitionControls()
     const { setComponentVisibility } = useComponents()
     const { setRepresentationsVisibility, setLabelsVisibility, getRepresentationByName, setCurrentRepresentation } = useRepresentations()
-    const { setKeyframe, setClip, setCurrentClip, unsetClip, deselectAllKeyFrames, setProperty } = structureSettings()
+    const { setKeyframe, setKeyframeC, setClip, setCaption, setCurrentClip, setCurrentCaption, unsetClip, deselectAllKeyFrames, setProperty } = structureSettings()
     const { enableControls, disableControls } = mouseControls()
+    const { setCaptionsVisibility } = useCaptions()
 
     const checkTimer = (t) => {
         if(mappedKeyframes[t]) {
@@ -50,6 +56,22 @@ export default function useTimeline() {
             return { type: 'fr', representation: mappedFrames[t].match(globals.timeline.f_regex)[1] }
         } else { 
             // ALL REPRESENTATIONS .setVisible(false)
+            //console.log(`time: ${t} / blank`)
+            return { type: 'bk' }
+        }
+    }
+
+    const checkTimerC = (t) => {
+        if(mappedKeyframesC[t]) {
+            // CURRENT CAPTION VISIBLE AND ABILITY TO INTERACT WITH THE STAGE
+            //console.log(`time: ${t} / keyframe / repr: ${mappedKeyframes[t].match(globals.timeline.kf_regex)[1]}`)
+            return { type: 'kf', frame: mappedKeyframesC[t], caption: mappedKeyframesC[t].match(globals.timeline.kf_regex)[1] }
+        } else if(mappedFramesC[t]) {
+            // CURRENT CAPTION VISIBLE, BUT NOT ABLE TO INTERACT WITH THE STAGE
+            //console.log(`time: ${t} / frame / repr: ${mappedFrames[t].match(globals.timeline.f_regex)[1]}`)
+            return { type: 'fr', caption: mappedFramesC[t].match(globals.timeline.f_regex)[1] }
+        } else { 
+            // ALL CAPTIONS .setVisible(false)
             //console.log(`time: ${t} / blank`)
             return { type: 'bk' }
         }
@@ -114,16 +136,32 @@ export default function useTimeline() {
         }
     }
 
+    const setFrameActionsC = (moment, timer) => {
+        
+        switch(moment.type) {
+          case 'kf': 
+          case 'fr':  // set current caption to visible
+                      setCaptionsVisibility(moment.caption, true)
+                      break;
+          case 'bk':  // set all captions to invisible
+                      setCaptionsVisibility(null, false)
+                      break;
+            
+            
+        }
+    }
+
     // ********************
     // TIMELINE EVENTS
     // ********************
 
     // on time change (wether via player or ticker)
-    const onTimeChanged = (event, timeline, stage, moment, timer, currRepr) => {
+    const onTimeChanged = (event, timeline, stage, moment, momentC, timer, currRepr) => {
         disableControls(stage)
         setKeyframe(null)
+        setKeyframeC(null)
         timeline.deselectAll()
-        //console.log(event.val + 'ms source:' + event.source);
+        //console.log(event, timeline, stage, moment, timer, currRepr);
         timer.value = event.val
         // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
         setFrameActions(moment.value, stage, timer.value, currRepr.value)
@@ -131,6 +169,9 @@ export default function useTimeline() {
         if(timer.value >= getLastKeyframe()) {
             playerStatus.playing = false
         }
+
+        // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank) - CAPTIONS
+        setFrameActionsC(momentC.value, timer.value)
     }
 
     // variable to control if obj.preventDefault() when selecting clip
@@ -139,12 +180,20 @@ export default function useTimeline() {
     // click on a frame of the timeline
     const onSelected = (obj, timeline, stage, moment, timer) => {
 
-        console.log(obj)
+        //console.log(obj)
 
         //if(!("caption" in obj.selected[0])) {
         if(obj.selected.length > 0 && "caption" in obj.selected[0]) {
 
+            // **************************
+            // TODO WHEN CAPTIONS IN CONTROLS
             console.log("selecting caption!!")
+            //console.log(obj.selected[0])
+            setCurrentCaption(obj.selected[0].caption)
+            setKeyframeC(obj.selected[0].id)
+            // ????????????????
+            setKeyframe(null)
+            // **************************
 
         } else{
 
@@ -182,13 +231,14 @@ export default function useTimeline() {
                 // it doesn't work
                 // THIS CALL MAKES THAT THE FUNCION onSelected IS CALLED AGAIN. TAKE A LOOK TO SEE WHAT HAPPENS 
                 // WITH THIS FUNCTION DISABLED
-                // if this function is desabled, when I select a KF, what I'm visualizing does not correspond with the selected KF
+                // if this function is disabled, when I select a KF, what I'm visualizing does not correspond with the selected KF
                 timeline.setTime(timer.value)
                 // ******************************
                 // enable controls only when selected KF belongs to a clip
                 if(!obj.selected[0].id.includes('trans')) enableControls(stage)
                 // AIXÒ DEIXA DE FUNCIONAR EN ALGUN MOMENT!!!!!!!
                 setKeyframe(moment.value.frame)
+                setKeyframeC(null)
                 //console.log(timeline.getSelectedKeyframes())
                 // change current representation
                 var rep = getRepresentationByName(moment.value.representation)
@@ -262,6 +312,12 @@ export default function useTimeline() {
                 //setCurrentRepresentation(rep, obj.target.group.group)
                 setCurrentRepresentation(rep, obj.target.keyframes[0].clip)
 
+                setKeyframeC(null)
+
+                //console.log([obj.target.keyframes[0].id, obj.target.keyframes[1].id])
+
+                //setProperty('kfPair', { kfs: [obj.target.keyframes[0].id, obj.target.keyframes[1].id], gap: true })
+
                 //console.log(timeline)
             } else if(obj.target && obj.target.type === 'keyframe') {
                 clipSelected = false
@@ -274,12 +330,19 @@ export default function useTimeline() {
 
             console.log('mouse down Captions')
 
+            if(obj.target && obj.target.type === 'group') {
+                //timeline.select(obj.target.keyframes)
+                setCaption(obj.target.keyframes[0].caption, obj.target.keyframes[0].id)
+            } else {
+                //
+            }
+
         }
 
     }
 
     // drag either group or keyframe
-    const onDrag = (obj, stage, moment, timer, currKF, currRepr) => {
+    const onDrag = (obj, stage, moment, momentC, timer, currKF, currRepr) => {
         //console.log(obj)
 
         if(obj.target && obj.target.row && obj.target.row.id !== globals.timeline.captions) {
@@ -307,7 +370,24 @@ export default function useTimeline() {
 
         } else {
 
-            console.log('dragging Captions')
+            if(!obj.target.group) {
+                // change current keyframe 
+                // aquí no entenc per què se li ha de passar currKF.value, provo amb l'id de KF
+                setKeyframeValueC(obj.target.keyframes[0].id, obj.elements[0].val)
+                // recalculate max / min after moving keyframe
+                recalculateMaxMinKFC(obj.target.keyframes[0].id, obj.elements[0].val)
+                // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
+                setFrameActionsC(momentC.value, timer.value)
+            } else {
+                // change both keyframes
+                setKeyframeValueC(obj.target.keyframes[0].id, obj.target.keyframes[0].val)
+                setKeyframeValueC(obj.target.keyframes[1].id, obj.target.keyframes[1].val)
+                // recalculate max / min after moving keyframe
+                recalculateMaxMinKFC(obj.target.keyframes[0].id, obj.target.keyframes[0].val)
+                recalculateMaxMinKFC(obj.target.keyframes[1].id, obj.target.keyframes[1].val)
+                // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
+                setFrameActionsC(momentC.value, timer.value)
+            }
 
         }
     }
@@ -347,6 +427,7 @@ export default function useTimeline() {
         //removeRepresentation,
         playerStatus,
         checkTimer,
+        checkTimerC,
         setFrameActions,
         onTimeChanged,
         onSelected,
