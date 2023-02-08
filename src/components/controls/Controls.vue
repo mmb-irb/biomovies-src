@@ -19,11 +19,11 @@
         </div>
     </div>
     <!--<div class="mt-3" v-else>Please, select a keyframe in the timeline to edit representations</div>-->
-    <div class="mt-3 px-4" v-if="!isKeyFrame && !isKeyFrameCaption">Please, select a keyframe in the timeline to edit representations</div>
+    <div class="mt-3 px-4" v-if="!isKeyFrame && !isKeyFrameCaption">Please, select a keyframe in the timeline to edit representations or captions</div>
 
     <div class="mt-3 px-4" v-if="isKeyFrame && isTransition && !isKeyFrameCaption">The representations of the transitions can't be edited, please select a keyframe</div>
 
-    <div  v-if="isKeyFrameCaption">
+    <div  v-if="isKeyFrameCaption && currCaption">
       <Caption :caption="currCaption" />
     </div>
     

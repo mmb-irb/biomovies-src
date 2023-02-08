@@ -173,5 +173,7 @@ export default {
 </script>
 
 <style>
-
+    .p-inputswitch.p-inputswitch-checked .p-inputswitch-slider {
+        background: #738f83!important;
+    }
 </style>

@@ -64,7 +64,7 @@ export default function useRepresentations() {
             return kfPair.value.kfs[1].id.includes(g1)
         }
 
-        console.log(kfPair.value)
+        //console.log(kfPair.value)
 
         return true
     }
@@ -152,10 +152,15 @@ export default function useRepresentations() {
                         .keyframes.filter(item => item.id === nxt_tml_gp.limits.next_clip)[0].min = nxt_tml_gp.limits.limit_next
         }
 
+        // if setTime is set to the current time, the timeline does not refreshes, so this little trick compares
+        // the current time with the first frame of the transition and if the crash, moves the ticker to the last frame of the transition
+        const new_time = timeline.getTime() === newKeyframes[0].val ? newKeyframes[1].val : newKeyframes[0].val
+        // same of new_time =)
+        const new_kf = timeline.getTime() === newKeyframes[0].val ? newKeyframes[1].id : newKeyframes[0].id
         // set time timeline to first frame of the new clip
-        timeline.setTime(newKeyframes[0].val)
+        timeline.setTime(new_time)
         // set keyframe to first frame of the new clip
-        setKeyframe(newKeyframes[0].id)
+        setKeyframe(new_kf)
 
         // enable mouse controls
         enableControls(stage)
@@ -287,10 +292,15 @@ export default function useRepresentations() {
                         .keyframes.filter(item => item.id === nxt_tml_gp.limits.next_clip)[0].min = nxt_tml_gp.limits.limit_next
         }
 
+        // if setTime is set to the current time, the timeline does not refreshes, so this little trick compares
+        // the current time with the first frame of the transition and if the crash, moves the ticker to the last frame of the transition
+        const new_time = timeline.getTime() === newKeyframes[0].val ? newKeyframes[1].val : newKeyframes[0].val
+        // same of new_time =)
+        const new_kf = timeline.getTime() === newKeyframes[0].val ? newKeyframes[1].id : newKeyframes[0].id
         // set time timeline to first frame of the new clip
-        timeline.setTime(newKeyframes[0].val)
+        timeline.setTime(new_time)
         // set keyframe to first frame of the new clip
-        setKeyframe(newKeyframes[0].id)
+        setKeyframe(new_kf)
 
         // enable mouse controls
         enableControls(stage)
@@ -314,7 +324,7 @@ export default function useRepresentations() {
         // get clip bounds for recalculating min / max further
         setClipBounds(clip)
 
-        // clean representations & representationNames from strutureStorage 
+        // clean representations & representationNames from structureStorage 
         const trans = removeClipStorage(clip)
 
         // if transition associated to clip, clean Storage representations 
@@ -371,9 +381,7 @@ export default function useRepresentations() {
                             .keyframes.filter(item => item.clip !== clip)
         timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes = new_kfs
 
-        // dirty trick for "resetting" the timeline and avoid to load at the beggining representations that souldn't be there
-        timeline.setTime(globals.timeline.step)
-        setTimeout(() => timeline.setTime(0), 1 )
+        timeline.redraw()
 
         // set current representation to the last one of the timeline
         // TODO: SET TO LAST BEFORE REMOVED?

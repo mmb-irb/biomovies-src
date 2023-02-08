@@ -8,6 +8,7 @@ let settings = reactive({
     currentKeyframe: null,
     currentKeyframeC: null,
     currentClip: null,
+    firstCaption: false,
     currentCaption: 'caption_1',
     bgColor: 'f1f1f1',
     stageTooltips: false,
@@ -55,6 +56,8 @@ export default function structureSettings() {
         // ???????????
         settings.currentKeyframe = kf1
         settings.currentClip = c
+        //settings.currentKeyframeC = null // ???????????
+        //settings.currentCaption = null // ???????????
         // ???????????
         timelineModel.rows.filter(item => item.id === settings.currentFile)[0].keyframes
             .filter(item => item.clip === c)
@@ -71,6 +74,8 @@ export default function structureSettings() {
         // ???????????
         settings.currentKeyframeC = kf1
         settings.currentCaption = c
+        //settings.currentKeyframe = null // ???????????
+        //settings.currentClip = null // ???????????
         // ???????????
         timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0].keyframes
             .filter(item => item.caption === c)
@@ -84,19 +89,36 @@ export default function structureSettings() {
 
     const setCurrentClip = (clip) => {
         settings.currentClip = clip
+       //settings.currentCaption = null // ???????????
     }
 
     const setCurrentCaption = (caption) => {
         settings.currentCaption = caption
+        //settings.currentClip = null // ???????????
     }
 
     const unsetClip = () => {
         settings.currentClip = null
     }
 
+    const unsetCaption = () => {
+        settings.currentCaption = null
+    }
+
     const deselectAllKeyFrames = () => {
         timelineModel.rows.filter(item => item.id === settings.currentFile)[0].keyframes
         .filter(item => item.clip !== undefined)
+        .map((item) => { 
+            item.selected = false; 
+            return item
+        });
+
+        //console.log(timelineModel)
+    }
+
+    const deselectAllKeyFramesC = () => {
+        timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0].keyframes
+        .filter(item => item.caption !== undefined)
         .map((item) => { 
             item.selected = false; 
             return item
@@ -189,7 +211,9 @@ export default function structureSettings() {
         setCurrentClip,
         setCurrentCaption,
         unsetClip,
+        unsetCaption,
         deselectAllKeyFrames,
+        deselectAllKeyFramesC,
         getFirstKeyframe,
         getKeyframe,
         getKeyframeC,

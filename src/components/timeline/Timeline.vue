@@ -60,6 +60,7 @@ import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import useTransitions from '@/modules/representations/useTransitions'
+import useCaptions from '@/modules/captions/useCaptions'
 import ButtonNew from '@/components/timeline/ButtonNew'
 //import useComponents from '@/modules/ngl/useComponents'
 export default {
@@ -79,6 +80,7 @@ export default {
     const { setFlagStatus } = useFlags()
     const { currentRepresentationName, removeClip, reorientClip/*, getRepresentationByName, setCurrentRepresentation*/ } = useRepresentations()
     const { removeTransition } = useTransitions()
+    const { removeCaption } = useCaptions()
     //const { setComponentVisibility } = useComponents()
 
     const stage = getStage()
@@ -158,10 +160,7 @@ export default {
         var init_orientation = timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes
                                     .filter(item => item.id === firstKFSelected)[0].orientation
         setStageOrientation(stage, init_orientation)
-
-        // dirty trick for "resetting" the timeline and avoid to load at the beggining representations that souldn't be there
-        timeline.setTime(settingsTml.step)
-        setTimeout(() => timeline.setTime(0), 1 )
+        timeline.redraw()
       }
 
       // click on a frame of the timeline
@@ -194,8 +193,9 @@ export default {
     // remove representation (here??)
     const deleteClip = () => {
       //console.log(`removing representation ${remClip.value.name}`) 
-      if(!remClip.value.name.includes('trans')) removeClip(remClip.value.name) 
-      else removeTransition(remClip.value.name) 
+      if(remClip.value.name.includes('repr')) removeClip(remClip.value.name) 
+      else if (remClip.value.name.includes('trans')) removeTransition(remClip.value.name) 
+      else if (remClip.value.name.includes('caption')) removeCaption(remClip.value.name)
     }
 
     // TIMELINE MENU

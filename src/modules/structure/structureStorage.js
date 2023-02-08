@@ -424,7 +424,7 @@ export default function structureStorage() {
         mapFramesC([ { [time[0]]: `kf_${name}_1` }, { [time[1]]: `kf_${name}_2` }], name)
 
 
-        console.log(storedCaptions, captionNames)
+        //console.log(storedCaptions, captionNames)
 
         return new_capt
 
@@ -811,7 +811,7 @@ export default function structureStorage() {
             id: name,
             props: props
         })
-        console.log(captions.value)
+        //console.log(captions.value)
     }
 
     const addNewDistance = (repr, newr, properties, type, measure) => {
@@ -1730,6 +1730,10 @@ export default function structureStorage() {
         return visibility
     }
 
+    const getNumberOfClips = () => {
+        return representations.value.length
+    }
+
     watch(representations, (repr, prevRepr) => {
         setSaved(false)
     })
@@ -1809,7 +1813,8 @@ export default function structureStorage() {
         removeStorageLabel,
         getStorage,
         setStructureStorage,
-        checkRepresentationVisibility
+        checkRepresentationVisibility,
+        getNumberOfClips
     }
 
 }

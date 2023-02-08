@@ -8,7 +8,7 @@ import commonUtils from '@/modules/utils/common'
 export default function useCaptions() {
 
     const toast = useToast()
-    const { settings, timeline, timelineModel, setKeyframeC } = structureSettings()
+    const { settings, timeline, timelineModel, setKeyframeC, setProperty, getProperty, setCurrentCaption } = structureSettings()
     const { 
         storeNewCaption, 
         getNextTimelineGapC, 
@@ -22,7 +22,9 @@ export default function useCaptions() {
 
     const createNewCaption = () => {
 
-        if(!currCaption.value) {
+        console.log(currCaption.value, getProperty('firstCaption'))
+
+        if(!currCaption.value && getProperty('firstCaption')) {
             toast.add({ 
                 severity:'warn', 
                 summary: 'No caption selected', 
@@ -77,10 +79,9 @@ export default function useCaptions() {
             }
         }
 
-        // dirty trick for "resetting" the timeline and avoid to load at the beggining representations that souldn't be there
-        const currTime = timeline.getTime()
-        timeline.setTime(currTime + globals.timeline.step)
-        setTimeout(() => timeline.setTime(currTime), 1 )
+        if(max_capt === 0) {
+            timeline.redraw()
+        }
 
         const props = {
             text: 'I\'m a text',
@@ -105,14 +106,17 @@ export default function useCaptions() {
         // append html element to stage
         document.querySelector("#stage").appendChild(caption)
 
-        //console.log(new_capt.keyframes[0].id)
+        setProperty('firstCaption', true)
+
+        // set time timeline to first frame of the new clip
+        timeline.setTime(new_capt.keyframes[0].val)
+        // set keyframe to first frame of the new clip
         // sense posar-ho aquí ja es crida dos cops...
-        //setKeyframeC(new_capt.keyframes[0].id)
+        setKeyframeC(new_capt.keyframes[0].id)
 
         addCaption(new_capt_name, props)
 
-        // ICONS FOR ALIGN:
-        //<i class="fa-solid fa-t"></i> <i class="fa-solid fa-l"></i> <i class="fa-solid fa-xmark fa-rotate-by" style="--fa-rotate-angle: 45deg;"></i>
+        setProperty('removeClipEnabled', true)
 
     }
 
@@ -151,11 +155,47 @@ export default function useCaptions() {
 
     }
 
+    const removeCaption = (caption) => {
+
+        console.log(`removing caption ${caption}`)
+
+        // TODO A LOOOOOOOOT OF STUFFFFF :___(
+
+        // get caption bounds for recalculating min / max further
+        // TODO setCaptionBounds(caption)
+
+        // clean representations & representationNames from strutureStorage 
+        // ONLY IF REMOVING LAST ONE (TO PUT INSIDE removeCaptionStorage)
+        // setProperty('firstCaption', false)
+        // TODO const trans = removeCaptionStorage(caption)
+
+        // remove from storage (all)
+
+        // remove from timeline
+        const new_kfs = timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0]
+                            .keyframes.filter(item => item.caption !== caption)
+        timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0].keyframes = new_kfs
+
+        timeline.redraw()
+
+        // remove from html
+        const node =  document.querySelector(`#${caption}`)
+        node.parentNode.removeChild(node)
+
+        setProperty('removeClip', { status: false, name: null })
+
+        setCurrentCaption(null)
+
+        
+        
+    }
+
     return  {
 
         createNewCaption,
         setCaptionsVisibility,
-        updateCaption
+        updateCaption,
+        removeCaption
 
     }
 
