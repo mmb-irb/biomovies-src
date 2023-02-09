@@ -14,7 +14,9 @@ export default function useCaptions() {
         getNextTimelineGapC, 
         getMaxCaptionNames,
         getRowKeyframesC,
-        addCaption
+        addCaption,
+        removeCaptionStorage,
+        setCaptionBounds
     } = structureStorage()
     const { hex2rgba } = commonUtils()
 
@@ -162,12 +164,13 @@ export default function useCaptions() {
         // TODO A LOOOOOOOOT OF STUFFFFF :___(
 
         // get caption bounds for recalculating min / max further
-        // TODO setCaptionBounds(caption)
+        setCaptionBounds(caption)
 
         // clean representations & representationNames from strutureStorage 
         // ONLY IF REMOVING LAST ONE (TO PUT INSIDE removeCaptionStorage)
         // setProperty('firstCaption', false)
         // TODO const trans = removeCaptionStorage(caption)
+        removeCaptionStorage(caption)
 
         // remove from storage (all)
 
