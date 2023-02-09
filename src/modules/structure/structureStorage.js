@@ -248,61 +248,65 @@ export default function structureStorage() {
     }
 
     const setCaptionBounds = (caption) => {
-        const kfs_to_remove = storedCaptions.filter(item => item.id === caption)[0].keyframes
-        const kf1 = kfs_to_remove[0].val
-        const kf2 = kfs_to_remove[1].val
+        if(storedCaptions.length > 1) {
 
-        //console.log(kf1, kf2)
-        //console.log(mappedKeyframesC)
+            const kfs_to_remove = storedCaptions.filter(item => item.id === caption)[0].keyframes
+            const kf1 = kfs_to_remove[0].val
+            const kf2 = kfs_to_remove[1].val
 
-        // get times of mappedKeyframesC as an array
-        var arrayTimes = Object.keys(mappedKeyframesC)
-        // convert to integers
-        arrayTimes = arrayTimes.map((item) => parseInt(item))
+            //console.log(kf1, kf2)
+            //console.log(mappedKeyframesC)
 
-        var index1 = arrayTimes.indexOf(kf1)
-        var index2 = arrayTimes.indexOf(kf2)
-        //console.log(index1, index2)
-        //console.log(arrayTimes)
+            // get times of mappedKeyframesC as an array
+            var arrayTimes = Object.keys(mappedKeyframesC)
+            // convert to integers
+            arrayTimes = arrayTimes.map((item) => parseInt(item))
 
-        var next_time, next_kf, prev_time, prev_kf
+            var index1 = arrayTimes.indexOf(kf1)
+            var index2 = arrayTimes.indexOf(kf2)
+            //console.log(index1, index2)
+            //console.log(arrayTimes)
 
-        // if removed caption was the first one: set first kf min to 0
-        if(arrayTimes[index1 - 1] === undefined) {
-            //console.log('no prev caption')
-            next_time = arrayTimes[index2 + 1]
-            next_kf = mappedKeyframesC[next_time]
+            var next_time, next_kf, prev_time, prev_kf
 
-            timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0]
-                        .keyframes.filter(item => item.id === next_kf)[0].min = 0
+            // if removed caption was the first one: set first kf min to 0
+            if(arrayTimes[index1 - 1] === undefined) {
+                //console.log('no prev caption')
+                next_time = arrayTimes[index2 + 1]
+                next_kf = mappedKeyframesC[next_time]
+
+                timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0]
+                            .keyframes.filter(item => item.id === next_kf)[0].min = 0
+            }
+
+            // if removed caption was the last one: set last kf max to a big number
+            if(arrayTimes[index2 + 1] === undefined) {
+                //console.log('no next caption')
+                prev_time = arrayTimes[index1 - 1]
+                prev_kf = mappedKeyframesC[prev_time]
+
+                timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0]
+                            .keyframes.filter(item => item.id === prev_kf)[0].max = 10000000
+            } 
+
+            // if removed caption was in the middle of 2 
+            if(arrayTimes[index1 - 1] !== undefined && arrayTimes[index2 + 1] !== undefined) {
+
+                next_time = arrayTimes[index2 + 1]
+                next_kf = mappedKeyframesC[next_time]
+                prev_time = arrayTimes[index1 - 1]
+                prev_kf = mappedKeyframesC[prev_time]
+
+                timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0]
+                            .keyframes.filter(item => item.id === next_kf)[0].min = kf1
+                timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0]
+                            .keyframes.filter(item => item.id === prev_kf)[0].max = kf2
+
+            }
+
+            //console.log(arrayTimes[index1 - 1], arrayTimes[index2 + 1])
+
         }
-
-        // if removed caption was the last one: set last kf max to a big number
-        if(arrayTimes[index2 + 1] === undefined) {
-            //console.log('no next caption')
-            prev_time = arrayTimes[index1 - 1]
-            prev_kf = mappedKeyframesC[prev_time]
-
-            timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0]
-                        .keyframes.filter(item => item.id === prev_kf)[0].max = 10000000
-        } 
-
-        // if removed caption was in the middle of 2 
-        if(arrayTimes[index1 - 1] !== undefined && arrayTimes[index2 + 1] !== undefined) {
-
-            next_time = arrayTimes[index2 + 1]
-            next_kf = mappedKeyframesC[next_time]
-            prev_time = arrayTimes[index1 - 1]
-            prev_kf = mappedKeyframesC[prev_time]
-
-            timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0]
-                        .keyframes.filter(item => item.id === next_kf)[0].min = kf1
-            timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0]
-                        .keyframes.filter(item => item.id === prev_kf)[0].max = kf2
-
-        }
-
-        //console.log(arrayTimes[index1 - 1], arrayTimes[index2 + 1])
 
     }
 

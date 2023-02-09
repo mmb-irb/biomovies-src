@@ -14,7 +14,7 @@ export default {
 
     const { ipcRenderer } = window.require("electron");
 
-    const drawTextBG = (ctx, label, x0, y0, px, py, ratio) => {
+    const drawLabel = (ctx, label, x0, y0, px, py, ratio) => {
 
       var pixelRatio = window.devicePixelRatio
 
@@ -42,6 +42,36 @@ export default {
     
     }
 
+    const drawCaption = (ctx, caption, x0, y0, px, py, ratio) => {
+
+      var pixelRatio = window.devicePixelRatio
+
+      var font = parseInt(caption.style.fontSize, 10) * pixelRatio + 'px ' + caption.style.fontFamily
+      var padding = parseInt(caption.style.padding.replace('px', '')) * ratio * pixelRatio
+
+      ctx.font = font;
+      ctx.textBaseline = "top";
+      // per un problema de no sé què dels píxels, a cada iteració augmenta la opacitat, mirar si hi ha ganes:
+      // https://stackoverflow.com/questions/7895306/rgba-fillstyle-with-alpha-does-not-get-fully-opaque-if-applied-multiple-times
+      ctx.fillStyle = caption.style.backgroundColor;
+
+      console.log(caption.style.backgroundColor)
+
+      var width = ctx.measureText(caption.innerText).width / pixelRatio + padding;     
+      var x = px + x0 * pixelRatio
+      var y = py + y0 * pixelRatio
+
+      ctx.fillRect(x, y, width * pixelRatio, parseInt(font, 10) * 2);
+
+      ctx.shadowColor="black";
+      ctx.shadowBlur=1;
+      ctx.lineWidth=2;
+      ctx.strokeText(caption.innerText, x + padding * ( pixelRatio / 2), y + parseInt(font, 10) / 2)
+      ctx.fillStyle = caption.style.color;
+      ctx.fillText(caption.innerText, x + padding * ( pixelRatio / 2), y + parseInt(font, 10) / 2);
+
+    }
+
     const getSiblings = (elm, withTextNodes) => {
 
       if( !elm || !elm.parentNode ) return
@@ -61,6 +91,9 @@ export default {
 
       var canvas = document.querySelector("#stage #viewport canvas");
       var labels = getSiblings(canvas).after
+
+      var viewport = document.querySelector("#stage #viewport");
+      var captions = getSiblings(viewport).after
 
       let count = 0;
 
@@ -112,7 +145,14 @@ export default {
         // if labels, draw them
         if(labels.length > 0) {
           labels.forEach((label) => {
-            drawTextBG(inMemCtx, label, label.offsetLeft, label.offsetTop, posx, posy, hratio);
+            drawLabel(inMemCtx, label, label.offsetLeft, label.offsetTop, posx, posy, hratio);
+          });
+        }
+
+        // if captions, draw them
+        if(captions.length > 0) {
+          captions.forEach((caption) => {
+            drawCaption(inMemCtx, caption, caption.offsetLeft, caption.offsetTop, posx, posy, hratio);
           });
         }
 

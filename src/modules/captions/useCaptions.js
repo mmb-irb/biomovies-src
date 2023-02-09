@@ -104,6 +104,7 @@ export default function useCaptions() {
         caption.style.backgroundColor = hex2rgba(props.background, 0.6)
         caption.style.fontSize = `${props.size}px`
         caption.style.fontFamily = props.font
+        caption.style.padding = "15px"
 
         // append html element to stage
         document.querySelector("#stage").appendChild(caption)
@@ -161,18 +162,11 @@ export default function useCaptions() {
 
         console.log(`removing caption ${caption}`)
 
-        // TODO A LOOOOOOOOT OF STUFFFFF :___(
-
         // get caption bounds for recalculating min / max further
         setCaptionBounds(caption)
 
-        // clean representations & representationNames from strutureStorage 
-        // ONLY IF REMOVING LAST ONE (TO PUT INSIDE removeCaptionStorage)
-        // setProperty('firstCaption', false)
-        // TODO const trans = removeCaptionStorage(caption)
+        // clean captions & captionNames from structureStorage 
         removeCaptionStorage(caption)
-
-        // remove from storage (all)
 
         // remove from timeline
         const new_kfs = timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0]
