@@ -533,8 +533,14 @@ export default function structureStorage() {
         var arrayTimes = Object.keys(mappedKeyframes)
         // convert to integers
         arrayTimes = arrayTimes.map((item) => parseInt(item))
-        // return max value
-        return Math.max(...arrayTimes)
+
+        // get times of mappedKeyframesC as an array
+        var arrayTimesC = Object.keys(mappedKeyframesC)
+        // convert to integers
+        arrayTimesC = arrayTimesC.map((item) => parseInt(item))
+
+        // return max value depending on wich one (clips or captions) is bigger
+        return Math.max(...arrayTimes) > Math.max(...arrayTimesC) ? Math.max(...arrayTimes) : Math.max(...arrayTimesC)
     }
 
     const getKeyframeOrientation = (kf) => {
