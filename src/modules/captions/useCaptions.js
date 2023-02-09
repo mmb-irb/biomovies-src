@@ -104,7 +104,7 @@ export default function useCaptions() {
         caption.style.backgroundColor = hex2rgba(props.background, 0.6)
         caption.style.fontSize = `${props.size}px`
         caption.style.fontFamily = props.font
-        caption.style.padding = "15px"
+        caption.style.padding = '15px'
 
         // append html element to stage
         document.querySelector("#stage").appendChild(caption)
