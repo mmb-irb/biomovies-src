@@ -1,4 +1,4 @@
-import { reactive } from 'vue'
+import { reactive, ref } from 'vue'
 import globals from '@/globals'
 import structureStorage from '@/modules/structure/structureStorage'
 import animationControls from '@/modules/ngl/animationControls'
@@ -45,6 +45,8 @@ export default function useTimeline() {
     const { setKeyframe, setKeyframeC, setClip, setCaption, setCurrentClip, setCurrentCaption, unsetClip, unsetCaption, deselectAllKeyFrames, deselectAllKeyFramesC, setProperty } = structureSettings()
     const { enableControls, disableControls } = mouseControls()
     const { setCaptionsVisibility } = useCaptions()
+
+    const clicking = ref(false)
 
     const checkTimer = (t) => {
         if(mappedKeyframes[t]) {
@@ -177,160 +179,176 @@ export default function useTimeline() {
 
     // variable to control if obj.preventDefault() when selecting clip
     let clipSelected = false
+    // variable to control if obj.preventDefault() when selecting caption
+    let captionSelected = false
 
     // click on a frame of the timeline
     const onSelected = (obj, timeline, stage, moment, timer) => {
 
-        //unsetCaption()
+        if(clicking.value) {
+            // avoid calling twice this function
+            clicking.value = false
 
-        /*if(obj.selected.length === 0 && "caption" in obj.selected[0]) {
-            //clipSelected = false
-            unsetCaption()
-            console.log('No keyframe selected!')
-        }*/
+            //unsetCaption()
 
-        //if(!("caption" in obj.selected[0])) {
-        if(obj.selected.length > 0 && "caption" in obj.selected[0]) {
-
-            // ??????????????
-            // ??????????????
-            //setProperty('removeClip', { status: false, name: null })
-            //setProperty('kfPair', null)
-            // ??????????????
-            // ??????????????
-
-            if (obj.selected.length === 1) {
-
-                //clipSelected = false
-                //unsetCaption()
-                //************** */
-
-                console.log(obj.selected[0])
-
-                //console.log(`Selecting ${obj.selected[0].id} keyframe`)
-                timer.value = obj.selected[0].val
-                timeline.setTime(timer.value)
-
-                console.log("selecting caption (1 KF)!!")
-
-                setCurrentCaption(obj.selected[0].caption)
-                setKeyframeC(obj.selected[0].id)
- 
-
-            } else {
-
-                //console.log('Selecting more than one KF!!!')
-                if(obj.selected.length === 2) {
-                     // **************************
-                    // TODO WHEN CAPTIONS IN CONTROLS
-                    console.log("selecting caption (2 KFs)!!")
-                    //console.log(obj.selected[0])
-                    setCurrentCaption(obj.selected[0].caption)
-                    // ????????????????
-                    //setKeyframeC(obj.selected[0].id)
-                    // ????????????????
-                    //setKeyframe(null)
-                    // **************************
-
-                    // CHECK IF BOTH BELONG TO THE SAME CAPTION!!!
-                    setProperty('removeClip', { status: true, name: obj.selected[0].caption })
-
-                }
-
-            }    
-
-        } else{
-
-            // resetting remove representation
-            /*removeRepresentation.status = false
-            removeRepresentation.name = null*/
-            setProperty('removeClip', { status: false, name: null })
-            
-            // TODO: MOVE FROM HERE WHEN ACCEPTING TRANSTIONS AT THE BEGGINING AND END OF THE TIMELINE (ONLY ONE KF SELECTED AND TRANSITION BEFORE OR AFTER IT)
-            setProperty('kfPair', null)
-
-            //console.log(obj)
-            
             if(obj.selected.length === 0) {
+                captionSelected = false
                 clipSelected = false
+                unsetCaption()
                 unsetClip()
-                //console.log('No keyframe selected!')
-            } else if (obj.selected.length === 1) {
-                // leaving this empty disables the option of selecting more than one keyframe via ctrl + click
+                console.log('No keyframe selected!')
+            }
 
-                //console.log(obj.selected)
+            //if(!("caption" in obj.selected[0])) {
+            if(obj.selected.length > 0 && "caption" in obj.selected[0]) {
 
-                // **********
-                clipSelected = false
-                unsetClip()
-                //************** 
+                // ??????????????
+                // ??????????????
+                //setProperty('removeClip', { status: false, name: null })
+                //setProperty('kfPair', null)
+                // ??????????????
+                // ??????????????
+
+                if (obj.selected.length === 1) {
+
+                    captionSelected = false
+                    //unsetCaption()
+                    //************** */
+
+                    console.log(obj.selected[0])
+
+                    //console.log(`Selecting ${obj.selected[0].id} keyframe`)
+                    timer.value = obj.selected[0].val
+                    timeline.setTime(timer.value)
+
+                    console.log("selecting caption (1 KF)!!")
+
+                    setCurrentCaption(obj.selected[0].caption)
+                    setKeyframeC(obj.selected[0].id)
+    
+
+                } else {
+
+                    //console.log('Selecting more than one KF!!!')
+                    if(obj.selected.length === 2) {
+
+                        captionSelected = true
+
+                        //console.log(obj.selected[0])
+                        // **************************
+                        // TODO WHEN CAPTIONS IN CONTROLS
+                        console.log("selecting caption (2 KFs)!!")
+                        //console.log(obj.selected[0])
+                        setCurrentCaption(obj.selected[0].caption)
+                        //console.log(obj.selected[0])
+                        // ????????????????
+                        //setKeyframeC(obj.selected[0].id)
+                        // ????????????????
+                        //setKeyframe(null)
+                        // **************************
+
+                        // CHECK IF BOTH BELONG TO THE SAME CAPTION!!!
+                        setProperty('removeClip', { status: true, name: obj.selected[0].caption })
+                        //console.log(obj)
+
+                    }
+
+                }    
+
+            } else{
+
+                // resetting remove representation
+                /*removeRepresentation.status = false
+                removeRepresentation.name = null*/
+                setProperty('removeClip', { status: false, name: null })
+                
+                // TODO: MOVE FROM HERE WHEN ACCEPTING TRANSTIONS AT THE BEGGINING AND END OF THE TIMELINE (ONLY ONE KF SELECTED AND TRANSITION BEFORE OR AFTER IT)
+                setProperty('kfPair', null)
+
+                //console.log(obj)
+                
+                if(obj.selected.length === 0) {
+                    clipSelected = false
+                    unsetClip()
+                    //console.log('No keyframe selected!')
+                } else if (obj.selected.length === 1) {
+                    // leaving this empty disables the option of selecting more than one keyframe via ctrl + click
+
+                    //console.log(obj.selected)
+
+                    // **********
+                    clipSelected = false
+                    unsetClip()
+                    //************** 
 
 
-                //console.log(`Selecting ${obj.selected[0].id} keyframe`)
-                timer.value = obj.selected[0].val
-                // ******************************
-                // TO CHECK THAT!!!!! IT'S CALLED TWO TIMES!!!!!
-                // this function is called more than once ???? O_o'
-                // I don't like to put the cursor on the selected, KF; but at this moment, if I don't do that,
-                // it doesn't work
-                // THIS CALL MAKES THAT THE FUNCION onSelected IS CALLED AGAIN. TAKE A LOOK TO SEE WHAT HAPPENS 
-                // WITH THIS FUNCTION DISABLED
-                // if this function is disabled, when I select a KF, what I'm visualizing does not correspond with the selected KF
-                timeline.setTime(timer.value)
-                // ******************************
-                // enable controls only when selected KF belongs to a clip
-                if(!obj.selected[0].id.includes('trans')) enableControls(stage)
-                // AIXÒ DEIXA DE FUNCIONAR EN ALGUN MOMENT!!!!!!!
-                setKeyframe(moment.value.frame)
-                setKeyframeC(null)
-                //console.log(timeline.getSelectedKeyframes())
-                // change current representation
-                var rep = getRepresentationByName(moment.value.representation)
-                setCurrentRepresentation(rep, moment.value.representation)
+                    //console.log(`Selecting ${obj.selected[0].id} keyframe`)
+                    timer.value = obj.selected[0].val
+                    // ******************************
+                    // TO CHECK THAT!!!!! IT'S CALLED TWO TIMES!!!!!
+                    // this function is called more than once ???? O_o'
+                    // I don't like to put the cursor on the selected, KF; but at this moment, if I don't do that,
+                    // it doesn't work
+                    // THIS CALL MAKES THAT THE FUNCION onSelected IS CALLED AGAIN. TAKE A LOOK TO SEE WHAT HAPPENS 
+                    // WITH THIS FUNCTION DISABLED
+                    // if this function is disabled, when I select a KF, what I'm visualizing does not correspond with the selected KF
+                    timeline.setTime(timer.value)
+                    // ******************************
+                    // enable controls only when selected KF belongs to a clip
+                    if(!obj.selected[0].id.includes('trans')) enableControls(stage)
+                    // AIXÒ DEIXA DE FUNCIONAR EN ALGUN MOMENT!!!!!!!
+                    setKeyframe(moment.value.frame)
+                    setKeyframeC(null)
+                    //console.log(timeline.getSelectedKeyframes())
+                    // change current representation
+                    var rep = getRepresentationByName(moment.value.representation)
+                    setCurrentRepresentation(rep, moment.value.representation)
 
-            } else {
+                } else {
 
-                //console.log('Selecting more than one KF!!!')
-                if(obj.selected.length === 2) {
-                    //console.log(obj)
+                    //console.log('Selecting more than one KF!!!')
+                    if(obj.selected.length === 2) {
+                        //console.log(obj)
 
-                    clipSelected = true
-                    setCurrentClip(obj.selected[0].clip)
+                        clipSelected = true
+                        setCurrentClip(obj.selected[0].clip)
 
-                    //console.log(`Selecting ${obj.selected[0].id} and ${obj.selected[1].id}`)
-                    //console.log(obj.selected[0].id.match(globals.timeline.kf_regex)[1])
-                    // check if both are part of the same representation
-                    var r = obj.selected[0].id.match(globals.timeline.kf_regex)[1]
-                    if(obj.selected[0].id.includes(r) && obj.selected[1].id.includes(r)) {
-                        //console.log('Both KFs are part of the same representation')
-                        /*removeRepresentation.status = true
-                        removeRepresentation.name = r*/
+                        //console.log(`Selecting ${obj.selected[0].id} and ${obj.selected[1].id}`)
+                        //console.log(obj.selected[0].id.match(globals.timeline.kf_regex)[1])
+                        // check if both are part of the same representation
+                        var r = obj.selected[0].id.match(globals.timeline.kf_regex)[1]
+                        if(obj.selected[0].id.includes(r) && obj.selected[1].id.includes(r)) {
+                            //console.log('Both KFs are part of the same representation')
+                            /*removeRepresentation.status = true
+                            removeRepresentation.name = r*/
 
-                        // check if more than one clip created
-                        if(getNumberOfClips() > 1) setProperty('removeClip', { status: true, name: r })
-                    } else {
-                        // check if they are suitable
-                        console.log(`Selecting ${obj.selected[0].id} and ${obj.selected[1].id}`)
+                            // check if more than one clip created
+                            if(getNumberOfClips() > 1) setProperty('removeClip', { status: true, name: r })
+                        } else {
+                            // check if they are suitable
+                            console.log(`Selecting ${obj.selected[0].id} and ${obj.selected[1].id}`)
 
-                        //console.log(obj.selected[0]) // group, id, val
-                        const suitable = checkIfSuitableForTransition(obj.selected[0], obj.selected[1])
+                            //console.log(obj.selected[0]) // group, id, val
+                            const suitable = checkIfSuitableForTransition(obj.selected[0], obj.selected[1])
 
-                        if(suitable.consecutive && suitable.gap) {
-                            // console.log(`${obj.selected[0].id} and ${obj.selected[1].id} are suitable`)
-                            setProperty('kfPair', { kfs: [obj.selected[0], obj.selected[1]], gap: true })
+                            if(suitable.consecutive && suitable.gap) {
+                                // console.log(`${obj.selected[0].id} and ${obj.selected[1].id} are suitable`)
+                                setProperty('kfPair', { kfs: [obj.selected[0], obj.selected[1]], gap: true })
+                            }
+
+                            if(suitable.consecutive && !suitable.gap) {
+                                setProperty('kfPair', { kfs: [obj.selected[0], obj.selected[1]], gap: false })
+                            }
+
+                            /*if(suitable.consecutive && !suitable.gap)
+                                console.log(`${obj.selected[0].id} and ${obj.selected[1].id} are consecutive but the gap is too small`)
+
+                            if(!suitable.consecutive)
+                                console.log(`${obj.selected[0].id} and ${obj.selected[1].id} are not suitable`)*/
                         }
-
-                        if(suitable.consecutive && !suitable.gap) {
-                            setProperty('kfPair', { kfs: [obj.selected[0], obj.selected[1]], gap: false })
-                        }
-
-                        /*if(suitable.consecutive && !suitable.gap)
-                            console.log(`${obj.selected[0].id} and ${obj.selected[1].id} are consecutive but the gap is too small`)
-
-                        if(!suitable.consecutive)
-                            console.log(`${obj.selected[0].id} and ${obj.selected[1].id} are not suitable`)*/
                     }
                 }
+
             }
 
         }
@@ -338,6 +356,8 @@ export default function useTimeline() {
     }
 
     const onMouseDown = (obj, timeline, stage, moment, timer) => {
+
+        clicking.value = true
 
         if(obj.target && obj.target.row && obj.target.row.id !== globals.timeline.captions) {
 
@@ -358,7 +378,7 @@ export default function useTimeline() {
                 //setCurrentRepresentation(rep, obj.target.group.group)
                 setCurrentRepresentation(rep, obj.target.keyframes[0].clip)
 
-                setKeyframeC(null)
+                //setKeyframeC(null)
 
                 //console.log([obj.target.keyframes[0].id, obj.target.keyframes[1].id])
 
@@ -375,12 +395,15 @@ export default function useTimeline() {
         } else {
 
             if(obj.target && obj.target.type === 'group') {
+                if(!captionSelected) obj.preventDefault()
+                captionSelected = true
                 console.log('mouse down Captions group')
+                console.log(obj.target.keyframes[0])
                 timeline.select(obj.target.keyframes)
                 //console.log(obj.target.keyframes)
                 setCaption(obj.target.keyframes[0].caption, obj.target.keyframes[0].id)
             } else if(obj.target && obj.target.type === 'keyframe') {
-                //clipSelected = false
+                captionSelected = false
                 unsetCaption()
                 console.log('unset caption')
                 // nothing at this moment?
