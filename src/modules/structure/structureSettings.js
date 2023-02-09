@@ -191,6 +191,11 @@ export default function structureSettings() {
                                 .forEach(item => {
                                     item.group = _timelineGroups[key].group
                                 })
+            _timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0].keyframes
+                                .filter(item => item.caption === key)
+                                .forEach(item => {
+                                    item.group = _timelineGroups[key].group
+                                })
         });
 
         // update timelineModel

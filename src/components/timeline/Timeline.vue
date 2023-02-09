@@ -344,7 +344,8 @@ export default {
       customOptions.snapStep = frameRate.value.value
       timeline.setOptions(customOptions)
       // set time to 0 in order to avoid problems with the new step 
-      timeline.setTime(0)
+      //timeline.setTime(0)
+      timeline.redraw()
       // NOW I MUST RECALCULATE THE DIFFERENCE BETWEEN REPRESENTATIONS WITH THE NEW STEP!!!!!!
     }
 

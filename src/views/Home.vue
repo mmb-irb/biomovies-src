@@ -132,7 +132,18 @@ export default {
         // do magic here with strutureStorage and structureSettings...
         console.log(json)
         setStructureSettings(json.settings, json.timeline, json.timelineGroups)
-        setStructureStorage(json.representations, json.storedRepresentations, json.representationNames, json.mappedKeyframes, json.mappedFrames, json.timelineGroups)
+        setStructureStorage(
+          json.representations, 
+          json.storedRepresentations, 
+          json.representationNames, 
+          json.mappedKeyframes, 
+          json.mappedFrames, 
+          json.captions,
+          json.storedCaptions,
+          json.captionNames,
+          json.mappedKeyframesC,
+          json.mappedFramesC,
+          json.timelineGroups)
 
         isProject = true
 
@@ -165,6 +176,11 @@ export default {
           representationNames: JSON.parse(JSON.stringify(storage.representationNames)),
           mappedKeyframes: JSON.parse(JSON.stringify(storage.mappedKeyframes)),
           mappedFrames: JSON.parse(JSON.stringify(storage.mappedFrames)),
+          captions: JSON.parse(JSON.stringify(storage.captions)),
+          storedCaptions: JSON.parse(JSON.stringify(storage.storedCaptions)),
+          captionNames: JSON.parse(JSON.stringify(storage.captionNames)),
+          mappedKeyframesC: JSON.parse(JSON.stringify(storage.mappedKeyframesC)),
+          mappedFramesC: JSON.parse(JSON.stringify(storage.mappedFramesC)),
           timelineGroups: JSON.parse(JSON.stringify(storage.timelineGroups)),
           timeline: JSON.parse(JSON.stringify(getTimeline())), // convert timeline object into plain old JS object (to avoid error sending through ipc)
           settings: JSON.parse(JSON.stringify(getSettings())) // convert settings object into plain old JS object (to avoid error sending through ipc)

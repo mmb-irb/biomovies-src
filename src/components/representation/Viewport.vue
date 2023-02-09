@@ -12,7 +12,9 @@ import useFlags from '@/modules/common/useFlags'
 import useStage from '@/modules/ngl/useStage'
 import useComponents from '@/modules/ngl/useComponents'
 import useRepresentations from '@/modules/representations/useRepresentations'
+import useCaptions from '@/modules/captions/useCaptions'
 import structureSettings from '@/modules/structure/structureSettings'
+import structureStorage from '@/modules/structure/structureStorage'
 import useRecorder from '@/modules/videos/useRecorder'
 import mouseObserver from '@/modules/ngl/mouseObserver'
 import mouseControls from '@/modules/ngl/mouseControls'
@@ -26,7 +28,9 @@ export default {
 
     const { setFlagStatus } = useFlags()
     const { setCurrentRepresentation } = useRepresentations()
+    const { drawCaptions } = useCaptions()
     const { setLoading } = structureSettings()
+    const { getAllCaptions } = structureStorage()
     const { getStream } = useRecorder()
     const { checkMouseSignals, getDistance, getAngle, addNewLabel } = mouseObserver()
     const { disableClickPick/*, redefineClickPick*/ } = mouseControls()
@@ -81,6 +85,10 @@ export default {
         stage.mouseControls.add('clickPick+left-alt', (stage, pickingProxy) => addNewLabel(stage, pickingProxy))
 
       })
+
+      // CAPTIONS
+      const captions = getAllCaptions()
+      if(captions.length > 0) drawCaptions(captions)
 
     });
     

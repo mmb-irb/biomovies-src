@@ -473,6 +473,11 @@ export default function structureStorage() {
             }
         }
 
+        timelineGroups[name] = {
+            "color": "#a6c9ba",
+            "group": grp
+        }
+
         const new_capt = {
             id: name,
             keyframes: [{
@@ -522,6 +527,10 @@ export default function structureStorage() {
 
     const getAllRepresentations = () => {
         return representations.value
+    }
+
+    const getAllCaptions = () => {
+        return captions.value
     }
 
     const getRowKeyframes = (repr_id) => {
@@ -1797,31 +1806,49 @@ export default function structureStorage() {
             representationNames: representationNames,
             mappedKeyframes: mappedKeyframes,
             mappedFrames: mappedFrames,
+            captions: captions.value,
+            storedCaptions: storedCaptions, 
+            captionNames: captionNames,
+            mappedKeyframesC: mappedKeyframesC,
+            mappedFramesC: mappedFramesC,
             timelineGroups: timelineGroups
         }
     }
 
-    const setStructureStorage = (_representations, _storedRepresentations, _representationNames, _mappedKeyframes, _mappedFrames, _timelineGroups) => {
+    const setStructureStorage = (
+        _representations, 
+        _storedRepresentations, 
+        _representationNames, 
+        _mappedKeyframes,
+        _mappedFrames, 
+        _captions,
+        _storedCaptions,
+        _captionNames,
+        _mappedKeyframesC,
+        _mappedFramesC,
+        _timelineGroups) => {
         
         representations.value = _representations
 
         _storedRepresentations.forEach(item => storedRepresentations.push(item));
 
-        for (const [key, value] of Object.entries(_representationNames)) {
-            representationNames[key] = value;
-        }
+        for (const [key, value] of Object.entries(_representationNames)) representationNames[key] = value
 
-        for (const [key, value] of Object.entries(_mappedKeyframes)) {
-            mappedKeyframes[key] = value;
-        }
+        for (const [key, value] of Object.entries(_mappedKeyframes)) mappedKeyframes[key] = value
 
-        for (const [key, value] of Object.entries(_mappedFrames)) {
-            mappedFrames[key] = value;
-        }
+        for (const [key, value] of Object.entries(_mappedFrames)) mappedFrames[key] = value
 
-        for (const [key, value] of Object.entries(_timelineGroups)) {
-            timelineGroups[key] = value;
-        }
+        captions.value = _captions
+
+        _storedCaptions.forEach(item => storedCaptions.push(item));
+
+        for (const [key, value] of Object.entries(_captionNames)) captionNames[key] = value
+
+        for (const [key, value] of Object.entries(_mappedKeyframesC)) mappedKeyframesC[key] = value
+
+        for (const [key, value] of Object.entries(_mappedFramesC)) mappedFramesC[key] = value
+
+        for (const [key, value] of Object.entries(_timelineGroups)) timelineGroups[key] = value
 
         /*console.log(representations.value)
         console.log(storedRepresentations)
@@ -1872,6 +1899,7 @@ export default function structureStorage() {
         //loadProjectRepresentations,
         getStoredRepresentationsList,
         getAllRepresentations,
+        getAllCaptions,
         getRowKeyframes,
         getRowKeyframesC,
         getLastKeyframe,

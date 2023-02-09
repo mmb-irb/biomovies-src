@@ -4,6 +4,7 @@ import globals from '@/globals'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import commonUtils from '@/modules/utils/common'
+import { captions } from '../../globals'
 
 export default function useCaptions() {
 
@@ -182,9 +183,26 @@ export default function useCaptions() {
         setProperty('removeClip', { status: false, name: null })
 
         setCurrentCaption(null)
+        
+    }
 
-        
-        
+    const drawCaptions = (captions) => {
+        captions.forEach(caption => {
+            const elm = document.createElement("div")
+            elm.setAttribute('id', caption.id)
+            elm.classList.add('caption', `caption-${caption.props.position}`);
+            elm.innerText = caption.props.text
+            elm.style.color = caption.props.color
+            var opacity = caption.props.opaque ? 0.6 : 0
+            elm.style.backgroundColor = hex2rgba(caption.props.background, opacity)
+            elm.style.fontSize = `${caption.props.size}px`
+            elm.style.fontFamily = caption.props.font
+            elm.style.padding = '15px'
+
+            document.querySelector("#stage").appendChild(elm)
+        })
+        // dirty trick for "resetting" the timeline and avoid to load all the captions at the same time
+        timeline.setTime(100)
     }
 
     return  {
@@ -192,7 +210,8 @@ export default function useCaptions() {
         createNewCaption,
         setCaptionsVisibility,
         updateCaption,
-        removeCaption
+        removeCaption,
+        drawCaptions
 
     }
 
