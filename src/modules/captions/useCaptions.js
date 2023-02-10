@@ -4,7 +4,6 @@ import globals from '@/globals'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import commonUtils from '@/modules/utils/common'
-import { captions } from '../../globals'
 
 export default function useCaptions() {
 
@@ -119,6 +118,8 @@ export default function useCaptions() {
         setKeyframeC(new_capt.keyframes[0].id)
 
         addCaption(new_capt_name, props)
+
+        setCurrentCaption(new_capt_name)
 
         setProperty('removeClipEnabled', true)
 

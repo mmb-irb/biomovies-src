@@ -6,7 +6,7 @@ import useMeasurements from '@/modules/structure/useMeasurements'
 import commonUtils from '@/modules/utils/common'
 //import useLabels from '@/modules/structure/useLabels'
 
-const { settings, getProperty, setProperty, timelineModel, setSaved } = structureSettings()
+const { settings, getProperty, setProperty, timelineModel, setSaved, setCurrentCaption } = structureSettings()
 const timelineStep = computed(() => settings.timelineStep)
 const { cloneMeasurement } = useMeasurements()
 const { hex2rgba, createRandomLightColor } = commonUtils()
@@ -1587,7 +1587,7 @@ export default function structureStorage() {
         if(storedCaptions.length === 0) {
             setProperty('removeClipEnabled', false)
             setProperty('firstCaption', false)
-            setProperty('currentCaption', 'caption_1')
+            setCurrentCaption('caption_1')
         }
 
     }

@@ -24,7 +24,6 @@
             <div class="col-4">
                 <div class="p-inputgroup">
                     <InputText type="text" v-model="item.props.text" placeholder="Label text" />
-                    <Button icon="fa-solid fa-check" class="p-button-sm" @click="changeText(item.name, item.props.text)"/>
                 </div>
             </div>
             <div class="col-2">
@@ -78,6 +77,12 @@ export default {
         })
 
         /* LABEL TEXT */
+
+        watch(labelsList.value, (newValues, prevValues) => {
+            newValues.forEach(item => {
+                changeText(item.name, item.props.text)
+            });
+        })
 
         const changeText = (id, txt) => {
             // update labels
@@ -235,7 +240,7 @@ export default {
 
         }
 
-        /* WATCHERS */
+        /* WATCHERS COLORS */
 
         watch(bgcolors, (newValues, prevValues) => {
             if( currentIndex !== null ) changeBackground(newValues.filter(item => item.id === currentIndex)[0].bgcolor)

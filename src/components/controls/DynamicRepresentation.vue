@@ -2,8 +2,9 @@
 <div class="grid block-repr mt-2">
     <div class="col-6">
         <div class="p-inputgroup">
-            <InputText type="text" v-model="settings.name" placeholder="Representation name" class="text-selection p-inputtext-sm" />
-            <Button icon="fa-solid fa-check" class="p-button-sm switch-sel" @click="changeName"/>
+            <!--<InputText type="text" v-model="settings.name" placeholder="Representation name" class="text-selection p-inputtext-sm" />
+            <Button icon="fa-solid fa-check" class="p-button-sm switch-sel" @click="changeName"/>-->
+            <InputText type="text" v-model="modelName" placeholder="Representation name" class="text-selection p-inputtext-sm" />
         </div>
     </div>
     <div class="col-6 repr-menu">
@@ -33,8 +34,9 @@
             <div v-else class="cust-sel">
                 <div class="p-inputgroup">
                     <Button icon="fa-regular fa-rectangle-list" class="switch-sel p-button-secondary" @click="switchSelection" />
-                    <InputText type="text" v-model="selection" placeholder="Custom selection" class="text-selection p-inputtext-sm" />
-                    <Button icon="fa-solid fa-check" class="p-button-sm switch-sel" @click="setCustomSelection"/>
+                    <!--<InputText type="text" v-model="selection" placeholder="Custom selection" class="text-selection p-inputtext-sm" />
+                    <Button icon="fa-solid fa-check" class="p-button-sm switch-sel" @click="setCustomSelection"/>-->
+                    <InputText type="text" v-model="modelCustomSelection" placeholder="Custom selection" class="text-selection p-inputtext-sm" />
                 </div>
             </div>
         </div>
@@ -216,10 +218,15 @@ export default {
 
         /* NAME */ 
 
-        const changeName = () => {
+        const modelName = computed({
+            get: () => settings.value.name,
+            set: val => updateRepresentationList(props.parentName, settings.value.id, 'name', val)
+        })
+
+        /*const changeName = () => {
             //console.log(settings.value.name)
             updateRepresentationList(props.parentName, settings.value.id, 'name', settings.value.name)
-        }
+        }*/
         
         /* SELECTION */
 
@@ -274,13 +281,21 @@ export default {
             modelSelection.value = globals.selection.filter(item => item.id === lastSel)[0]
         }
 
-        const setCustomSelection = () => {
+        const modelCustomSelection = computed({
+            get: () => selection.value,
+            set: val => {
+                updateRepresentationListProp(props.parentName, settings.value.id, 'selectionText', val)
+                setSelectionRepresentation(stage, settings.value.id, val)
+            }
+        })
+
+        /*const setCustomSelection = () => {
             //console.log(selection.value)
             updateRepresentationListProp(props.parentName, settings.value.id, 'selectionText', selection.value)
 
             // update representation selection
             setSelectionRepresentation(stage, settings.value.id, selection.value)
-        }
+        }*/
 
         /* STYLE */
 
@@ -405,8 +420,8 @@ export default {
         return {
             show, settings, canRemove,
             toggleVisibility, visible, removeRepresentation, cloneCurrentRepresentation,
-            changeName,
-            selection, customSelection, modelSelection, listSelection, selectSelection, switchSelection, setCustomSelection,
+            modelName, //changeName,
+            selection, customSelection, modelSelection, listSelection, selectSelection, switchSelection, modelCustomSelection, //setCustomSelection,
             modelStyle, listStyle, selectStyle,
             modelColor, listColor, selectColor, colorUniform, color, 
             opacity,
