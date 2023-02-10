@@ -65,7 +65,7 @@ export default {
     const stageLoaded = computed(() => flags.stageLoaded)
     const timelineLoaded = computed(() => flags.timelineLoaded)
 
-    console.log(pdb_path.value)
+    //console.log(pdb_path.value)
 
     /* disabled because now we close and reopen windows instead of doing it via router
     ipcRenderer.on("file-close", (event) => {

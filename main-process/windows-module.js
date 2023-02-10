@@ -184,6 +184,7 @@ module.exports.onWindowClose = async (e, win) => {
               }
 
               shared.projectStarted = false;
+              shared.projectCreated = false;
               shared.currPath = null
 
               //win = null
@@ -195,6 +196,7 @@ module.exports.onWindowClose = async (e, win) => {
             if(response === 1) {
               console.log("Close without saving");
               shared.projectStarted = false;
+              shared.projectCreated = false;
               shared.currPath = null
               
               try{ 
@@ -223,6 +225,7 @@ module.exports.onWindowClose = async (e, win) => {
         } else {
 
           shared.projectStarted = false;
+          shared.projectCreated = false;
           shared.currPath = null
           // if project saved, close window
           // conditional to control if win exists!!!

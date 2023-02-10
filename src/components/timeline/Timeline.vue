@@ -160,7 +160,11 @@ export default {
         var init_orientation = timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes
                                     .filter(item => item.id === firstKFSelected)[0].orientation
         setStageOrientation(stage, init_orientation)
-        timeline.redraw()
+        //timeline.redraw()
+        
+        // dirty trick for "resetting" the timeline and avoid to load all the captions at the same time
+        timeline.setTime(1)
+        setTimeout(() => timeline.setTime(0), 1 )
       }
 
       // click on a frame of the timeline

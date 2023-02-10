@@ -1283,12 +1283,26 @@ export default function structureStorage() {
             representations.value.filter(item => item.id === trans_in)[0].list.filter(item => item.copy_of === repr)[0]
                 .properties[property] = value
 
+            // if style, set radius
+            if(property === 'style') {
+                var newR_in = globals.style.filter(item => item.id === value.id)[0].radius ? globals.style.filter(item => item.id === value.id)[0].radius.def : null
+                representations.value.filter(item => item.id === trans_in)[0].list.filter(item => item.copy_of === repr)[0]
+                .properties.radius = newR_in
+            }
+
             t_in = representations.value.filter(item => item.id === trans_in)[0].list.filter(item => item.copy_of === repr)[0].id
         }
         var t_out = null
         if(trans_out) {
             representations.value.filter(item => item.id === trans_out)[0].list.filter(item => item.copy_of === repr)[0]
                 .properties[property] = value
+
+            // if style, set radius
+            if(property === 'style') {
+                var newR_out = globals.style.filter(item => item.id === value.id)[0].radius ? globals.style.filter(item => item.id === value.id)[0].radius.def : null
+                representations.value.filter(item => item.id === trans_out)[0].list.filter(item => item.copy_of === repr)[0]
+                .properties.radius = newR_out
+            }
 
             t_out = representations.value.filter(item => item.id === trans_out)[0].list.filter(item => item.copy_of === repr)[0].id
         }
@@ -1559,6 +1573,8 @@ export default function structureStorage() {
 
         if(storedRepresentations.length === 1) setProperty('removeClipEnabled', false)
 
+        delete timelineGroups[clip]
+
         return trans
 
         //return reprs_list
@@ -1589,6 +1605,8 @@ export default function structureStorage() {
             setProperty('firstCaption', false)
             setCurrentCaption('caption_1')
         }
+
+        delete timelineGroups[caption]
 
     }
 
@@ -1622,6 +1640,8 @@ export default function structureStorage() {
         storedRepresentations = storedRepresentations.filter(item => item.id !== trans)
 
         if(storedRepresentations.length === 1) setProperty('removeClipEnabled', false)
+
+        delete timelineGroups[trans]
 
         //return reprs_list
     }
@@ -1705,7 +1725,17 @@ export default function structureStorage() {
     // this function has been created because the reactivity of "representations" doesn't work always 
     const getClipRepresentations = (clip) => {
         //console.log(representations)
-        return representations.value.filter(item => item.id === clip)[0].list
+
+        let list
+        try {
+            list = representations.value.filter(item => item.id === clip)[0].list
+        } catch (e) {
+            list = representations.value[0].list
+        }
+
+        return list
+
+        //return representations.value.filter(item => item.id === clip)[0].list
     }
 
     /* CAPTIONS */
@@ -1876,6 +1906,14 @@ export default function structureStorage() {
         return representations.value.length
     }
 
+    const getFirstClip = () => {
+        return representations.value[0].id
+    }
+        
+    const getFirstRepresentation = () => {
+        return representations.value[0].list[0].id
+    }
+
     watch(representations, (repr, prevRepr) => {
         setSaved(false)
     })
@@ -1959,7 +1997,9 @@ export default function structureStorage() {
         getStorage,
         setStructureStorage,
         checkRepresentationVisibility,
-        getNumberOfClips
+        getNumberOfClips,
+        getFirstClip,
+        getFirstRepresentation
     }
 
 }

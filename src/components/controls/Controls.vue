@@ -49,7 +49,7 @@ export default {
 
     const { getStage } = useStage()
     const { currentRepresentationName, setVisibilityClip } = useRepresentations()
-    const { getKeyframe, getKeyframeC, setLoading, getProperty } = structureSettings()
+    const { timeline, getKeyframe, getKeyframeC, setLoading, getProperty } = structureSettings()
     const { /*representations,*/ addNewRepresentation, getClipRepresentations, checkTransAndInsertToRepr } = structureStorage()
     const { currentComponentName } = useComponents()
     const { drawNewRepresentation, drawTransitionRepresentations } = drawRepresentation()
@@ -63,6 +63,12 @@ export default {
 
     // trick to give time to show the progress spinner
     setTimeout(() => setLoading(false), 1000)
+
+     // dirty trick for "resetting" the timeline and avoid firtst time error when perspective == orthographic
+    setTimeout(() => {
+      timeline.setTime(1)
+      timeline.setTime(0)
+    }, 100 )
 
     //const isProject = ref(props.isProject)
 

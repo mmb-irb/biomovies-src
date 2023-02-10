@@ -35,6 +35,7 @@ module.exports = {
     kf_type_regex: /kf_(?:.*)_\d+_(\d+)/,
     f_regex: /(.*)_\d/,
     r_regex: /repr_(\d+)/,
+    rr_regex: /repr_(\d+).(\d+)/,
     t_regex: /trans_(\d+)/,
     c_regex: /(repr_\d+)\.\d+/,
     ct_regex: /(trans_\d+)\.\d+/,

@@ -47,14 +47,16 @@ export default function useRepresentations() {
     const kfPair = computed(() => settings.kfPair)
 
     const setCurrentRepresentation = (value, name) => {
-        if(name.includes('trans')) {
-            currentRepresentation.value = null
-            currentRepresentationName.value = null
-        } else {
-            currentRepresentation.value = value
-            //currentRepresentationName.value = currentRepresentation.value.name
-            currentRepresentationName.value = name
-            console.log('setting current representation to ', name)
+        if(name) {
+            if(name.includes('trans')) {
+                currentRepresentation.value = null
+                currentRepresentationName.value = null
+            } else {
+                currentRepresentation.value = value
+                //currentRepresentationName.value = currentRepresentation.value.name
+                currentRepresentationName.value = name
+                console.log('setting current representation to ', name)
+            }
         }
     }
 
@@ -328,7 +330,7 @@ export default function useRepresentations() {
         const trans = removeClipStorage(clip)
 
         // if transition associated to clip, clean Storage representations 
-        // adn remove transitions representations from stage
+        // and remove transitions representations from stage
         let ts
         if(trans.in) {
             ts = cleanClipStorage(clip, trans.in)
@@ -338,9 +340,11 @@ export default function useRepresentations() {
                 currComp.removeRepresentation(item)
             }
             // remove measurements in transition
-            const rem1 = new RegExp(`\\b${ts.measurements.join('\\b|\\b')}\\b`, 'gm')
-            for(const item of stage.getRepresentationsByName(rem1).list) {
-                currComp.removeRepresentation(item)
+            if(ts.measurements.length > 0) {
+                const rem1 = new RegExp(`\\b${ts.measurements.join('\\b|\\b')}\\b`, 'gm')
+                for(const item of stage.getRepresentationsByName(rem1).list) {
+                    currComp.removeRepresentation(item)
+                }
             }
             // remove labels in transition
             ts.labels.forEach(item => {
@@ -357,9 +361,11 @@ export default function useRepresentations() {
                 currComp.removeRepresentation(item)
             }
             // remove measurements in transition
-            const rem2 = new RegExp(`\\b${ts.measurements.join('\\b|\\b')}\\b`, 'gm')
-            for(const item of stage.getRepresentationsByName(rem2).list) {
-                currComp.removeRepresentation(item)
+            if(ts.measurements.length > 0) {
+                const rem2 = new RegExp(`\\b${ts.measurements.join('\\b|\\b')}\\b`, 'gm')
+                for(const item of stage.getRepresentationsByName(rem2).list) {
+                    currComp.removeRepresentation(item)
+                }
             }
             // remove labels in transition
             ts.labels.forEach(item => {
@@ -371,7 +377,10 @@ export default function useRepresentations() {
 
         // remove clip representations
         const re = new RegExp(`.*\\b${clip}\\b.*`, 'gm')
+        console.log(re)
+        console.log(currComp)
         for(const item of stage.getRepresentationsByName(re).list) {
+            console.log(item)
             currComp.removeRepresentation(item)
         }
         // remove labels
@@ -513,6 +522,17 @@ export default function useRepresentations() {
         }
         // create new representation
         drawNewRepresentation(comp, mol_repr, repname, props)
+
+        // dirty trick for "resetting" the timeline and avoid to load all the captions at the same time
+        /*var ct = timeline.getTime()
+        timeline.setTime(ct + 1)
+        setTimeout(() => timeline.setTime(ct), 1 )*/
+
+        // COMPROVAR QUE timeline.getTime() ÉS ENTRE ELS FRAMES DEL CLIP (parent de repname)
+        // SI NO HI ÉS, ANAR AL 1R KF
+        //timeline.setTime(1100)
+
+        // I QUE DESPRÉS SELECCIONI ELS DOS FRAMES A PODER SER (SELECCIONAR CLIP, HEHE) O UN (timeline.select???)
     }
 
     const setVisibilityRepresentation = (stage, repname, status) => {

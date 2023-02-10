@@ -30,7 +30,7 @@ export default {
     const { setCurrentRepresentation } = useRepresentations()
     const { drawCaptions } = useCaptions()
     const { setLoading } = structureSettings()
-    const { getAllCaptions } = structureStorage()
+    const { getAllCaptions, getFirstClip, getFirstRepresentation } = structureStorage()
     const { getStream } = useRecorder()
     const { checkMouseSignals, getDistance, getAngle, addNewLabel } = mouseObserver()
     const { disableClickPick/*, redefineClickPick*/ } = mouseControls()
@@ -54,7 +54,7 @@ export default {
 
       let extension
       await (async () => {
-        console.log(pdb_path.value)
+          //console.log(pdb_path.value)
           // send  / on in one instruction
           const content = await ipcRenderer.invoke('file-content', pdb_path.value);
           extension = pdb_path.value.split('.').pop()
@@ -63,8 +63,17 @@ export default {
 
       // CHECK IF OPEN PROJECT AND PASS JSON DATA?
       // THIS settingsRepr.first_name and '1' AS REPRESENTATION ID ONLY WHEN WE OPEN NEW FILE
-      const repr_name = settingsRepr.first_name
-      const repr_id = '1'
+      // ************
+      // això està fataaaaaaal!!!!!!!
+      // ************
+      let repr_name = settingsRepr.first_name
+      let repr_id = '1'
+      if(isProject.value) {
+        // get first from representations
+        repr_name = getFirstClip()
+        // get first from representations[repr_name].list
+        repr_id = getFirstRepresentation().match(globals.timeline.rr_regex)[2]
+      } 
       Promise.resolve(loadFileToStage(stage, blob, extension, "comp1", repr_name, repr_id, isProject.value)).then((ol) => {
         //console.log(ol.reprList);
         setFlagStatus('stageLoaded', true)
