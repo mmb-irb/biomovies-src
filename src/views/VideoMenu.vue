@@ -10,16 +10,20 @@
     <Checkbox inputId="compress" v-model="compress" :binary="true" :disabled="recording" />
     <label for="compress">Compress video</label>
   </div>
-  <div class="mt-3" style="color:black;">{{ Math.floor(progress) }}</div>
+  <div v-if="showMessage">
+    <div v-if="showProgress" class="mt-3" style="color:black;">{{ Math.floor(progress) }}%</div>
+    <div v-else class="mt-3" style="color:black;">Recording screen</div>
+  </div>
 </template>
 
 <script>
-import { ref, computed } from 'vue'
-import structureSettings from '@/modules/structure/structureSettings'
+import { ref } from 'vue'
 export default {
   props: ["type"],
   setup(props) {
 
+    const showMessage = ref(false)
+    const showProgress = ref(false)
     const progress = ref(0)
 
     const recording = ref(false);
@@ -41,6 +45,8 @@ export default {
           console.log("start recording video!!");
 
           ipcRenderer.send("start-record-low", { compress: compress.value });
+
+          showMessage.value = true
 
           timerInterval = setInterval(() => {
             timer++;
@@ -90,13 +96,13 @@ export default {
     })
 
     ipcRenderer.on("progress-video", (prgss) => {
-
+      showProgress.value = true
       progress.value = prgss
 
     })
 
     return { 
-      progress,
+      showMessage, showProgress, progress,
       recording, compress, handleClick 
     }
   }

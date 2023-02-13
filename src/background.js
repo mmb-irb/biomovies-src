@@ -237,11 +237,8 @@ app.on('ready', async () => {
 
   // save video
   ipcMain.on('progress-video', async(event, progress) => {
-        
-    console.log(progress)
-    // start recording on viewport
+    // send progress to lowreswin
     shared.lowreswin.webContents.send('progress-video', progress);
-    
   })
 
   // save video

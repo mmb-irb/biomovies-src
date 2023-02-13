@@ -17,8 +17,6 @@ export default function useRecorder() {
       corePath: "ffmpeg_core_dist/ffmpeg-core.js"
     });
 
-    let progress = ref(0)
-
     const initFFmpeg = async() => {
       await ffmpeg.load();
 
