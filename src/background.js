@@ -236,6 +236,15 @@ app.on('ready', async () => {
   // *************
 
   // save video
+  ipcMain.on('progress-video', async(event, progress) => {
+        
+    console.log(progress)
+    // start recording on viewport
+    shared.lowreswin.webContents.send('progress-video', progress);
+    
+  })
+
+  // save video
   ipcMain.on('video-save', async(event, buffer) => {
         
     //const win = BrowserWindow.getFocusedWindow()

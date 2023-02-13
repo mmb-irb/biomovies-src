@@ -31,7 +31,7 @@ export default {
     const { drawCaptions } = useCaptions()
     const { setLoading } = structureSettings()
     const { getAllCaptions, getFirstClip, getFirstRepresentation } = structureStorage()
-    const { getStream } = useRecorder()
+    const { getStream, initFFmpeg } = useRecorder()
     const { checkMouseSignals, getDistance, getAngle, addNewLabel } = mouseObserver()
     const { disableClickPick/*, redefineClickPick*/ } = mouseControls()
     const { createStage } = useStage();
@@ -98,6 +98,9 @@ export default {
       // CAPTIONS
       const captions = getAllCaptions()
       if(captions.length > 0) drawCaptions(captions)
+
+      // FFPMEG
+      await initFFmpeg()
 
     });
     

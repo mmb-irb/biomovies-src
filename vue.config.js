@@ -1,5 +1,22 @@
 module.exports = {
     publicPath: '/',
+    configureWebpack: {
+      /*resolve: {
+        alias: {
+          src: path.resolve(__dirname, 'src')
+        }
+      },*/
+      devServer: {
+        /*before: app => {
+        app.use('/node_modules/', express.static(path.resolve(__dirname, 'node_modules')))
+        },*/
+        headers: {
+          'Cross-Origin-Embedder-Policy':'require-corp',
+          'Cross-Origin-Opener-Policy':'same-origin',
+        },
+        // Add Embedder Policy In order to resolve sharedarraybuffer issue
+      }
+    },
     pluginOptions: {
       electronBuilder: {
         builderOptions: {
