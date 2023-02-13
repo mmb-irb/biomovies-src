@@ -36,7 +36,7 @@ export default {
 
           console.log("start recording video!!");
 
-          ipcRenderer.send("start-record-low", compress.value);
+          ipcRenderer.send("start-record-low", { compress: compress.value });
 
           timerInterval = setInterval(() => {
             timer++;

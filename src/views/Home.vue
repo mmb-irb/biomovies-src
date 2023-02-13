@@ -186,8 +186,8 @@ export default {
           settings: JSON.parse(JSON.stringify(getSettings())) // convert settings object into plain old JS object (to avoid error sending through ipc)
         }
 
-        //console.log(prj_path)
-        ipcRenderer.send("save-project", prj_path, str_path, jsonData, type)
+        console.log(prj_path, str_path, jsonData, type)
+        ipcRenderer.send("save-project", { prj_path: prj_path, str_path: str_path, jsonData: jsonData, type: type })
 
         setProperty('projecTitle', `${pckg.name} - ${prj_path.replace(/^.*[\\/]/, '')}`)
         setSaved(true)
@@ -206,7 +206,7 @@ export default {
 
       console.log(`sending saved status: ${isSaved}`)
 
-      ipcRenderer.send(`is-saved-${type}`, isSaved)
+      ipcRenderer.send(`is-saved-${type}`, { saved: isSaved })
 
     });
 

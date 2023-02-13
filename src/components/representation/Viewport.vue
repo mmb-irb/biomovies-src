@@ -38,7 +38,6 @@ export default {
     const { loadFileToStage } = useComponents();
 
     const settingsRepr = globals.representations
-    console.log(props)
     const pdb_path = ref(props.path)
     const isProject = ref(props.isProject)
 

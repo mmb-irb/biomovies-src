@@ -169,7 +169,7 @@ app.on('ready', async () => {
   })
 
   // open existing project
-  ipcMain.on('open-project', (event, message) => {
+  ipcMain.on('open-project', (event/*, message*/) => {
     
     const win = BrowserWindow.getFocusedWindow()
     const status = openProject(win, settings.project_extensions)
@@ -222,7 +222,13 @@ app.on('ready', async () => {
   // *************
   // *************
   // save screenshot (PROVISIONAL)
-  ipcMain.on('image-save', (event, path, buffer) => {
+  ipcMain.on('image-save', (event, obj) => {
+
+    console.log(obj)
+
+    const path = obj.path
+    const buffer = obj.buffer
+
     //const win = BrowserWindow.getFocusedWindow()
     saveImage(win, path, buffer)
   })
@@ -238,8 +244,9 @@ app.on('ready', async () => {
   })
 
   // start recording low-res video
-  ipcMain.on('start-record-low', async(event, compress) => {
+  ipcMain.on('start-record-low', async(event, obj) => {
       
+      const compress = obj.compress
       const id = await getVideoSources()
 
       //const win = BrowserWindow.getFocusedWindow()
@@ -281,8 +288,13 @@ app.on('ready', async () => {
   })
 
   // save project to .biomovies file
-  ipcMain.on('save-project', async(event, prj_path, str_path, jsonData, type) => {
+  ipcMain.on('save-project', async(event, obj) => {
     
+    const prj_path = obj.prj_path
+    const str_path = obj.str_path
+    const jsonData = obj.jsonData
+    const type = obj.type
+
     var zip
     // project it's created, save to existing file (only modify .json)
     if(shared.projectCreated && type === 'save') {

@@ -68,8 +68,12 @@ module.exports.openLowResVideo = async (parent) => {
             modal: false,
             ////////////////////
             webPreferences: {
-                nodeIntegration: true,
-                contextIsolation: false
+                // put preload.js into public folder seems to be the only solution for loading it in production...
+                preload: isDevelopment ? path.join(process.cwd(), 'public/preload.js') : path.join(__dirname, './preload.js'),
+                nodeIntegration: false,
+                enableRemoteModule: false,
+                contextIsolation: true,
+                webSecurity: false
             }
         })
 
@@ -149,7 +153,9 @@ module.exports.onWindowClose = async (e, win) => {
       win.webContents.send('get-saved-status', 'win');
 
       // check from renderer if project has been saved
-      ipcMain.on('is-saved-win', async(event, saved) => {
+      ipcMain.on('is-saved-win', async(event, obj) => {
+
+        const saved = obj.saved
 
         event.preventDefault()
 

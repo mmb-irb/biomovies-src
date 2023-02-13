@@ -189,7 +189,7 @@ export default function useTimeline() {
         // AIXÒ FORÇA LA SELECCIÓ DELS DOS KFS, 
         // LÒGICAMENT NO S'HA DE PSOAR AQUÍ. REVISAR I ANAR PROVANT I COMBINANT 
         // AMB setClip() I EL QUE CALGUI
-        timeline.select(kfs_selected)
+        //timeline.select(kfs_selected)
 
         if(clicking.value) {
             // avoid calling twice this function

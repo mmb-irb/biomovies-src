@@ -206,7 +206,9 @@ const template = [
                         win.webContents.send('get-saved-status', 'project');
 
                         // check from renderer if project has been saved
-                        ipcMain.on('is-saved-project', async(event, saved) => {
+                        ipcMain.on('is-saved-project', async(event, obj) => {
+
+                            const saved = obj.saved
 
                             if(!saved) {
 
