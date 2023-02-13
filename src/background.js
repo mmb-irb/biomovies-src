@@ -18,7 +18,7 @@ const { name, version, contributors, copyright, versionName, website } = require
 
 // Scheme must be registered before the app is ready
 protocol.registerSchemesAsPrivileged([
-  { scheme: 'app', privileges: { secure: true, standard: true } }
+  { scheme: 'app', privileges: { secure: true, standard: true, supportFetchAPI: true } }
 ])
 
 process.env['ELECTRON_DISABLE_SECURITY_WARNINGS'] = true;

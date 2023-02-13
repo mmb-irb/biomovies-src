@@ -7,7 +7,7 @@
 export default {
   setup() {
 
-    const { ipcRenderer } = window.require("electron");
+    const ipcRenderer = window.ipcRenderer
 
     const ttp = "Trigger background notification"
 

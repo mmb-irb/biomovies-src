@@ -3,6 +3,9 @@ const { saveProject, removeFolder } = require('./fs-module')
 const settings = require('./settings')
 const shared = require('./shared-vars')
 const { loadRoute } = require('./routing')
+const path = require('path')
+
+const isDevelopment = process.env.NODE_ENV !== 'production'
 
 module.exports.openMainWindow = () => {
     const win = new BrowserWindow({
@@ -12,12 +15,12 @@ module.exports.openMainWindow = () => {
         minHeight: settings.main_window.height,
         //icon: __dirname + "assets/icon.png",
         webPreferences: {
-          
-          // Use pluginOptions.nodeIntegration, leave this alone
-          // See nklayman.github.io/vue-cli-plugin-electron-builder/guide/security.html#node-integration for more info
-          nodeIntegration: true,
-          contextIsolation: false
-          //enableRemoteModule: process.env.ELECTRON_NODE_INTEGRATION
+          // put preload.js into public folder seems to be the only solution for loading it in production...
+          preload: isDevelopment ? path.join(process.cwd(), 'public/preload.js') : path.join(__dirname, './preload.js'),
+          nodeIntegration: false,
+          enableRemoteModule: false,
+          contextIsolation: true,
+          webSecurity: false
         }
       })
 

@@ -57,7 +57,7 @@ import structureStorage from '@/modules/structure/structureStorage'
 export default {
     setup() {
 
-        const { ipcRenderer } = window.require("electron");
+        const ipcRenderer = window.ipcRenderer
 
         const { getStage } = useStage()
         const { getLabels, updateLabels, updateLabelProperty, deleteLabel } = useLabels()

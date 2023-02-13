@@ -24,7 +24,7 @@ export default {
   props: [/*"file", */"path", "isProject"],
   setup(props) {
 
-    const { ipcRenderer } = window.require("electron");
+    const ipcRenderer = window.ipcRenderer
 
     const { setFlagStatus } = useFlags()
     const { setCurrentRepresentation } = useRepresentations()
@@ -38,6 +38,7 @@ export default {
     const { loadFileToStage } = useComponents();
 
     const settingsRepr = globals.representations
+    console.log(props)
     const pdb_path = ref(props.path)
     const isProject = ref(props.isProject)
 
@@ -54,7 +55,7 @@ export default {
 
       let extension
       await (async () => {
-          //console.log(pdb_path.value)
+          console.log(pdb_path.value)
           // send  / on in one instruction
           const content = await ipcRenderer.invoke('file-content', pdb_path.value);
           extension = pdb_path.value.split('.').pop()
@@ -107,7 +108,7 @@ export default {
     }, false ); 
 
     // when stage is full screen (recording low res video)
-    ipcRenderer.on("full-screen", async (event, state) => {
+    ipcRenderer.on("full-screen", async (state) => {
       setLoading(true)
       if(state) {
         document.querySelector("#stage").style.width = "100%"
@@ -120,7 +121,7 @@ export default {
     });
 
     // when starting low res video recording
-    ipcRenderer.on("start-record-low", async (event, id, compress) => {
+    ipcRenderer.on("start-record-low", async (id, compress) => {
       console.log("starting record!!!!")
 
       mediaRecorder = await getStream(id, compress);
@@ -130,7 +131,7 @@ export default {
     });
 
     // when stopping low res video recording
-    ipcRenderer.on("stop-record-low", async (event) => {
+    ipcRenderer.on("stop-record-low", async () => {
       console.log("stoping record!!!!")
 
       mediaRecorder.stop();

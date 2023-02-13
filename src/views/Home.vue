@@ -95,7 +95,7 @@ export default {
     const $router = inject('$router')
     const pckg = inject('$package')
 
-    const { ipcRenderer } = window.require("electron");
+    const ipcRenderer = window.ipcRenderer
 
     const loadingProject = computed(() => loading.value)
 
@@ -120,7 +120,7 @@ export default {
     })
 
     // get initial pdb 
-    ipcRenderer.on("file-open", (event, path_structure, json = null) => {
+    ipcRenderer.on("file-open", (path_structure, json = null) => {
       str_path = path_structure
       // passing only path
       setLoading(true)
@@ -156,14 +156,14 @@ export default {
     });
 
     // get name of open file and put it into title
-    ipcRenderer.on("file-path", (event, msg) => {
+    ipcRenderer.on("file-path", (msg) => {
       document.title = `${pckg.name} - ${msg} ●`
       setProperty('projecTitle', `${pckg.name} - ${msg}`)
       setProperty('currentFile', msg)
     });
 
     // save file
-    ipcRenderer.on("get-project-data", (event, type, prj_path) => {
+    ipcRenderer.on("get-project-data", (type, prj_path) => {
 
       if(!getProperty('saved')) {
 
@@ -196,7 +196,7 @@ export default {
 
     });
 
-    ipcRenderer.on("get-saved-status", (event, type) => {
+    ipcRenderer.on("get-saved-status", (type) => {
 
       console.log(`check saved for ${type}`)
 

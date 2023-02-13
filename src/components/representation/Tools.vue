@@ -30,13 +30,13 @@ export default {
     components: { Center, Background, Measurements, Label, NavigationMode, Camera, Tooltips, Picture, Notification, Notification2 },
     setup() {
 
-        const { ipcRenderer } = window.require("electron");
+        const ipcRenderer = window.ipcRenderer
 
         /*const { getStage } = useStage()
 
         const stage = getStage()*/
 
-        ipcRenderer.on("full-screen", async (event, state) => {
+        ipcRenderer.on("full-screen", async (state) => {
             if(state) document.querySelector("#tools").style.display = 'none';
             else document.querySelector("#tools").style.display = 'block';
         });

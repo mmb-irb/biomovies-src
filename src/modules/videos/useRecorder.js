@@ -1,6 +1,6 @@
 export default function useRecorder() {
 
-    const { ipcRenderer } = window.require("electron");
+    const ipcRenderer = window.ipcRenderer
 
     let recordedChunks = [];
 

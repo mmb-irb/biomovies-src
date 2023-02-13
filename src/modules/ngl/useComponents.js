@@ -12,7 +12,8 @@ let currentComponentName = ref(null)
 // Stage interactions
 export default function useComponents() {
 
-    const { ipcRenderer } = window.require("electron");
+    // TO USE FOR TRAJECTORIES?
+    //const ipcRenderer = window.ipcRenderer
 
     const { storeNewRepresentation/*, loadProjectRepresentations*/, getAllRepresentations } = structureStorage()
     const { drawNewRepresentation } = drawRepresentation()

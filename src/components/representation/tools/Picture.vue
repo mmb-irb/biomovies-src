@@ -12,7 +12,7 @@ export default {
   setup(props) {
     //const stage = ref(props.stage);
 
-    const { ipcRenderer } = window.require("electron");
+    const ipcRenderer = window.ipcRenderer
 
     const drawLabel = (ctx, label, x0, y0, px, py, ratio) => {
 

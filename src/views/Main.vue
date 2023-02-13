@@ -51,10 +51,6 @@ export default {
   props: ["path", "isProject"],
   setup(props) {
 
-    //const { ipcRenderer } = window.require("electron")
-
-    //const $router = inject('$router')
-
     const { loading/*, setLoading, setStructureSettings*/ } = structureSettings()
     const { flags } = useFlags()
 
@@ -64,15 +60,6 @@ export default {
     const loadingProject = computed(() => loading.value)
     const stageLoaded = computed(() => flags.stageLoaded)
     const timelineLoaded = computed(() => flags.timelineLoaded)
-
-    //console.log(pdb_path.value)
-
-    /* disabled because now we close and reopen windows instead of doing it via router
-    ipcRenderer.on("file-close", (event) => {
-      setLoading(true)
-      //setStructureSettings()
-      $router.push({ name: 'Home', params: { closing: true } }) 
-    });*/
 
     return { 
       loadingProject,

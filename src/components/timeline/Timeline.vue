@@ -68,7 +68,7 @@ export default {
   props: ["isProject"],
   setup(props) {
 
-    const { ipcRenderer } = window.require("electron");
+    const ipcRenderer = window.ipcRenderer
 
     const { convertMsToMinutesSecondsMs } = commonUtils()
     const { storedRepresentations, getRowKeyframes, getLastKeyframe, mapFrames/*getKeyframeOrientation, getFrameOrientation, setKeyframeValue*, getStoredRepresentationsList*/ } = structureStorage()
@@ -367,7 +367,7 @@ export default {
     }
 
     let interval_auto
-    ipcRenderer.on("start-play-timeline", async (event) => {
+    ipcRenderer.on("start-play-timeline", async () => {
       // go to begginning of timeline
       timeline.setTime(0)
       player_auto.value = true

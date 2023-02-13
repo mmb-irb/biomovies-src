@@ -21,7 +21,7 @@ export default {
     const recording = ref(false);
     const compress = ref(false)
 
-    const { ipcRenderer } = window.require("electron");
+    const ipcRenderer = window.ipcRenderer
 
     let timer = 0;
     let timerInterval;
@@ -75,7 +75,7 @@ export default {
     };
 
     // stop record when auto player gets last frame of the timeline
-    ipcRenderer.on("stop-record-low-timeline", async (event) => {
+    ipcRenderer.on("stop-record-low-timeline", async () => {
 
       console.log("stop recording video autom!!");
 
