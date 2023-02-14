@@ -2,7 +2,7 @@
 module.exports = {
     projectStarted: false,
     projectCreated: false,
-    lowreswin: null,
+    videowin: null,
     currRepr: null,
     currPath: null
 };

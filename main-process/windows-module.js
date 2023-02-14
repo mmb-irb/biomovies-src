@@ -119,6 +119,7 @@ module.exports.openLowResVideo = async (parent) => {
     // when lowres window closed, main window to normal state
     lowreswin.on('closed', function () {
         console.log("Close lowres video modal")
+        shared.videowin = null
         parent.setFullScreen(false)
         parent.webContents.send('full-screen', false);
     });

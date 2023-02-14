@@ -125,10 +125,10 @@ export default {
     });
 
     // when starting low res video recording
-    ipcRenderer.on("start-record-low", async (id, resolution) => {
-      console.log(`starting record at ${resolution}!!!!`)
+    ipcRenderer.on("start-record-low", async (id, resolution, framerate) => {
+      console.log(`starting record at ${resolution} & ${framerate}!!!!`)
 
-      mediaRecorder = await getStream(id, resolution);
+      mediaRecorder = await getStream(id, resolution, framerate);
 
       mediaRecorder.start();
      

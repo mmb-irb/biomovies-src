@@ -10,6 +10,7 @@ export default function useRecorder() {
 
     let recordedChunks = [];
     let resolution = ref(null)
+    let framerate = ref(null)
 
     const ffmpeg = createFFmpeg({ 
       // ************
@@ -29,11 +30,12 @@ export default function useRecorder() {
 
     }
 
-    const getStream = async (id, res) => {
+    const getStream = async (id, res, fr) => {
 
       //console.log(id)
 
       resolution.value = res
+      framerate.value = fr
 
       const constraints = {
         audio: false,
@@ -86,7 +88,7 @@ export default function useRecorder() {
 
       // convert memory mp4 to output mp4
       //await ffmpeg.run('-i', 'screen.mp4', '-vf', 'scale=1024:-2', '-c:v', 'libx264', 'output.mp4');
-      await ffmpeg.run('-i', 'screen.mp4', '-vf', `scale=${resolution.value}:-2`, '-c:v', 'libx264', 'output.mp4');
+      await ffmpeg.run('-i', 'screen.mp4', '-vf', `scale=${resolution.value}:-2`, '-c:v', 'libx264', '-r', `${framerate.value}`, 'output.mp4');
       // read output from memory
       let data = ffmpeg.FS('readFile', 'output.mp4');
 

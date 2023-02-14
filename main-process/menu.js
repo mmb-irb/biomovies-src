@@ -363,7 +363,7 @@ const template = [
                     if(shared.projectStarted) {
                         // ONLY IF PROJECT STARTED
                         const win = BrowserWindow.getFocusedWindow()
-                        shared.lowreswin = await openLowResVideo(win)
+                        shared.videowin = await openLowResVideo(win)
                     } else {
                         console.log("warning, no project started")
                         dialog.showMessageBox({
@@ -383,6 +383,12 @@ const template = [
                         // ONLY IF PROJECT STARTED
                         /*const win = BrowserWindow.getFocusedWindow()
                         openLowResVideo(win)*/
+                        // **************
+                        // TODO
+                        // check if shared.videowin !== null, IF NOT, dialog warning!!!!
+                        // SAME FOR FAST &HD VIDEO
+                        // **************
+                        console.log(shared.videowin)
                         console.log("GIF")
                     } else {
                         console.log("warning, no project started")

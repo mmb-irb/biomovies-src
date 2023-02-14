@@ -29,9 +29,9 @@
       <Button icon="fa-solid fa-forward-step" class="p-button-rounded p-button-text toolbar-button" @click="stepTimeline(1)" />
       <Button icon="fa-solid fa-forward-fast" class="p-button-rounded p-button-text toolbar-button" @click="fastTimeline(1)" />
 
-      <div id="frame-btn">
+      <!--<div id="frame-btn">
         <SelectButton v-model="frameRate" :options="frameOptions"  optionLabel="name" @change="changeFrameRate" />
-      </div>
+      </div>-->
 
     </div>
     <div id="tml-content">

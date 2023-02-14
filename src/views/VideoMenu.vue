@@ -93,11 +93,12 @@ export default {
     // create listFramerate
     Object.keys(framerate).forEach(key => {
       listFramerate.value.push({
-        name: `${key}`,
+        name: `${key}fps`,
         id: key
       })
     });
-    modelFramerate.value = listFramerate.value[0]
+    modelFramerate.value = listFramerate.value.filter(item => item.id === '25')[0]
+    selectedFramerate.value = '25'
 
     // calculate heights from screen ratio and add native screen resolution
     if(props.type === "low") {
@@ -128,7 +129,7 @@ export default {
 
           console.log("start recording video!!");
 
-          ipcRenderer.send("start-record-low", { resolution: selectedResolution.value });
+          ipcRenderer.send("start-record-low", { resolution: selectedResolution.value,  framerate: selectedFramerate.value });
 
           showProgress.value = true
 
@@ -168,7 +169,7 @@ export default {
     }
 
     const selectFramerate = (e) => {
-      console.log(e.value.id, framerate[e.value.id])
+      selectedFramerate.value = e.value.id
     }
 
     // stop record when auto player gets last frame of the timeline

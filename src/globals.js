@@ -1,6 +1,6 @@
 module.exports = {
   timeline: {
-    step: 100,
+    step: 40,
     model: { 
       rows: [
         {
@@ -226,19 +226,19 @@ module.exports = {
   },
   framerate: {
     low: {
-      '10fps': 100,
-      '20fps': 50,
-      '25fps': 40 
+      10: 100,
+      20: 50,
+      25: 40 
     },
     gif: {
-      '2fps': 500,
-      '5fps': 200,
-      '10fps': 100 
+      2: 500,
+      5: 200,
+      10: 100 
     },
     hd: {
-      '10fps': 100,
-      '20fps': 50,
-      '25fps': 40 
+      10: 100,
+      20: 50,
+      25: 40 
     }
   }
 }
