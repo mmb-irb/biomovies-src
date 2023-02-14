@@ -343,14 +343,21 @@ export default {
       arr_reprs.forEach(repr => {
         var kfs = storedRepresentations.filter(item => item.id === repr)[0].keyframes
         mapFrames([ { [kfs[0].val]: kfs[0].id }, { [kfs[1].val]: kfs[1].id }], repr)
+
+        // TODO CAPTIONS
       });
+      console.log(customOptions.snapStep)
       // modify and set timeline options with new snapStep
       customOptions.snapStep = frameRate.value.value
       timeline.setOptions(customOptions)
+      console.log(customOptions.snapStep)
       // set time to 0 in order to avoid problems with the new step 
       //timeline.setTime(0)
       timeline.redraw()
       // NOW I MUST RECALCULATE THE DIFFERENCE BETWEEN REPRESENTATIONS WITH THE NEW STEP!!!!!!
+
+      // RECALCULATE recalculateMaxMinKF??? I HAVE TO MOVE THE KF's TO THE CLOSER ONE ACCORDING TO NEW snapStep
+      // SOMETHING SIMILAR TO editMapKeyframes BUT MODIFYING THE timelineModel AS WELL
     }
 
     const sameClipReorientation = (type) => {
