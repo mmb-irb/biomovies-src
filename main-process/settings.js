@@ -20,8 +20,8 @@ module.exports = {
         y: 800
     },
     lowres_window: {
-        width: 300,
-        height: 200,
+        width: 330,
+        height: 285,
         x: 900,
         y: 0
     },

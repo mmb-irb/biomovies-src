@@ -235,6 +235,16 @@ app.on('ready', async () => {
   // *************
   // *************
 
+  // ask the main window for the timeline length
+  ipcMain.on('ask-timeline-length', async(event) => {
+    win.webContents.send('query-timeline-lenght');
+  })
+
+  // send the timeline length to the lowreswin
+  ipcMain.on('answer-timeline-length', async(event, length) => {
+    shared.lowreswin.webContents.send('get-timeline-lenght', length);
+  })
+
   // save video
   ipcMain.on('progress-video', async(event, progress) => {
     // send progress to lowreswin
@@ -252,12 +262,12 @@ app.on('ready', async () => {
   // start recording low-res video
   ipcMain.on('start-record-low', async(event, obj) => {
       
-      const compress = obj.compress
+      const resolution = obj.resolution
       const id = await getVideoSources()
 
       //const win = BrowserWindow.getFocusedWindow()
       // start recording on viewport
-      win.webContents.send('start-record-low', id, compress);
+      win.webContents.send('start-record-low', id, resolution);
       // start playing on Timeline.vue
       win.webContents.send('start-play-timeline');
 

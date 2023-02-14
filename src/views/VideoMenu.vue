@@ -1,38 +1,123 @@
 <template>
-  <Button
-    :label="recording ? 'Stop' : 'Record'"
-    :icon="recording ? 'fa-solid fa-square' : 'fa-solid fa-circle'"
-    :class="'p-button-raised mt-4 ' + (recording ? '' : 'p-button-danger')"
-    @click="handleClick"
-  />
-  <div class="mt-3" id="record-clock">00:00:00</div>
-  <div class="mt-3" id="">
-    <Checkbox inputId="compress" v-model="compress" :binary="true" :disabled="recording" />
-    <label for="compress">Compress video</label>
-  </div>
-  <div v-if="showMessage">
-    <div v-if="showProgress" class="mt-3" style="color:black;">{{ Math.floor(progress) }}%</div>
-    <div v-else class="mt-3" style="color:black;">Recording screen</div>
+  <div class="grid">
+    <div class="col-12"><h2 style="margin-bottom:0">{{ header }}</h2></div>
+    <div class="col-12">
+      <Button
+        :label="recording ? 'Stop' : 'Record'"
+        :icon="recording ? 'fa-solid fa-square' : 'fa-solid fa-circle'"
+        :class="'p-button-raised ' + (recording ? '' : 'p-button-danger')"
+        :disabled="showGeneration"
+        @click="handleClick"
+      />
+    </div>
+    <div class="col-7">
+      <label class="label-repr">Resolution</label>
+        <Dropdown 
+            v-model="modelResolutions" 
+            :options="listResolutions" 
+            optionLabel="name"
+            @change="selectResolution"
+            inputClass="p-inputtext-sm"
+            />
+    </div>
+    <div class="col-5">
+        <label class="label-repr">Frame rate</label>
+        <Dropdown 
+            v-model="modelFramerate" 
+            :options="listFramerate" 
+            optionLabel="name"
+            @change="selectFramerate"
+            inputClass="p-inputtext-sm"
+            />
+    </div>
+    <div class="col-12" v-if="showProgress">
+      <div v-if="showGeneration">
+        <label class="label-repr">Generating video</label>
+        <ProgressBar :value="progressGen" />
+      </div>
+      <div v-else>
+        <label class="label-repr">Rendering video</label>
+        <ProgressBar :value="progressRen" />
+      </div>
+    </div>
+    <div class="col-12 init-message" v-else style="color:#555;">
+      Select resolution, frame rate and click Record button to start recording, take into account that the total time will depend on several 
+      parameters such as the video length and the chosen resolution or frame rate.
+    </div>
   </div>
 </template>
 
 <script>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
+import globals from '@/globals'
 export default {
   props: ["type"],
   setup(props) {
 
-    const showMessage = ref(false)
     const showProgress = ref(false)
-    const progress = ref(0)
+    const showGeneration = ref(false)
+    const progressGen = ref(0)
+    const progressRen = ref(0)
+    const provProgressRen = ref(0)
 
-    const recording = ref(false);
-    const compress = ref(false)
+    const recording = ref(false)
 
     const ipcRenderer = window.ipcRenderer
 
+    let header = ''
+
     let timer = 0;
-    let timerInterval;
+    let timerIntervalRen;
+    let timerIntervalGen;
+    let totalTimelineLenght = 0
+
+    onMounted(async () => {
+      // ask main process for the timeline length
+      ipcRenderer.send('ask-timeline-length');
+    });
+
+    ipcRenderer.on("get-timeline-lenght", (tmlLength) => {
+      totalTimelineLenght = tmlLength
+    })
+
+    const modelResolutions = ref(null)
+    const resolutions = globals.resolutions[props.type]
+    const listResolutions = ref([])
+    const selectedResolution = ref(null)
+
+    const modelFramerate = ref(null)
+    const framerate = globals.framerate[props.type]
+    const listFramerate = ref([])
+    const selectedFramerate = ref(null)
+
+    // create listFramerate
+    Object.keys(framerate).forEach(key => {
+      listFramerate.value.push({
+        name: `${key}`,
+        id: key
+      })
+    });
+    modelFramerate.value = listFramerate.value[0]
+
+    // calculate heights from screen ratio and add native screen resolution
+    if(props.type === "low") {
+      header = 'Fast video'
+      const ratio = screen.width / screen.height
+      resolutions['xl'] = { w: screen.width, h: screen.height }
+      Object.keys(resolutions).forEach(key => {
+        listResolutions.value.push({
+          name: `${key.toUpperCase()} - (${resolutions[key].w}x${Math.floor(resolutions[key].w / ratio)})`,
+          id: key
+        })
+      });
+      modelResolutions.value = listResolutions.value.filter(item => item.id === 'xl')[0]
+      selectedResolution.value = resolutions['xl'].w
+    }
+
+    // calculate heights from screen ratio
+    if(props.type === "gif") {
+      //
+    }
 
     const handleClick = () => {
       recording.value = !recording.value;
@@ -40,30 +125,20 @@ export default {
       if (props.type === "low") {
         if (recording.value) {
           timer = 0
-          document.querySelector("#record-clock").innerHTML = "00:00:00"
 
           console.log("start recording video!!");
 
-          ipcRenderer.send("start-record-low", { compress: compress.value });
+          ipcRenderer.send("start-record-low", { resolution: selectedResolution.value });
 
-          showMessage.value = true
+          showProgress.value = true
 
-          timerInterval = setInterval(() => {
-            timer++;
+          timerIntervalRen = setInterval(() => {
+            timer += 1000;
 
-            var h = Math.floor((timer % (60 * 60 * 24)) / (60 * 60));
-            var m = Math.floor((timer % (60 * 60)) / (60));
-            var s = Math.floor((timer % (60)));
+            progressRen.value = Math.floor((timer / totalTimelineLenght) * 100)
+            console.log(progressRen.value)
 
-            h = h < 10 ? "0" + h : h
-            m = m < 10 ? "0" + m : m
-            s = s < 10 ? "0" + s : s
-
-            document.querySelector("#record-clock").innerHTML = h + ":" + m + ":" + s
           }, 1000);
-
-          // POSSIBLE SOLUCIÓ PEL MOUSE, CLICO, TIMEOUT PER TREURE MENÚS, OCULTO CURSOR I L'STOP PER TECLAT
-          //document.querySelector('#viewport').style.cursor = 'none'
 
           //ipcRenderer.send("hide-menu");
 
@@ -71,45 +146,73 @@ export default {
         } else {
           console.log("stop recording video!!");
 
-          clearInterval(timerInterval);
+          clearInterval(timerIntervalRen);
 
           ipcRenderer.send("stop-record-low");
           
+          //showProgress.value = false
+
           //ipcRenderer.send('show-menu');
 
           //mediaRecorder.stop();
         }
-      } else {
+      } else if (props.type === "gif") {
+        // TODO GIF
+      } else if (props.type === "hd") {
         // TODO HIGH RES
       }
     };
+
+    const selectResolution = (e) => {
+      selectedResolution.value = resolutions[e.value.id].w
+    }
+
+    const selectFramerate = (e) => {
+      console.log(e.value.id, framerate[e.value.id])
+    }
 
     // stop record when auto player gets last frame of the timeline
     ipcRenderer.on("stop-record-low-timeline", async () => {
 
       console.log("stop recording video autom!!");
 
-      clearInterval(timerInterval);
+      clearInterval(timerIntervalRen);
+
+      progressRen.value = 0
+
+      // init new interval for rendering. It must be updated every 1s because of a bug in the progress bar element
+      timerIntervalGen = setInterval(() => {
+        progressGen.value = Math.floor(provProgressRen.value)
+        if(progressGen.value >= 100) {
+          clearInterval(timerIntervalGen)
+          showProgress.value = false
+          showGeneration.value = false
+          recording.value = false
+        }
+      }, 1000);
 
       ipcRenderer.send("stop-record-low");
 
     })
 
+    // get FFMPEG progress
     ipcRenderer.on("progress-video", (prgss) => {
-      showProgress.value = true
-      progress.value = prgss
-
+      showGeneration.value = true
+      provProgressRen.value = prgss
     })
 
     return { 
-      showMessage, showProgress, progress,
-      recording, compress, handleClick 
+      header,
+      modelResolutions, listResolutions, selectResolution,
+      modelFramerate, listFramerate, selectFramerate,
+      showProgress, showGeneration, progressGen, progressRen,
+      recording, handleClick 
     }
   }
 };
 </script>
 
 <style>
-  #record-clock { font-family: Roboto Mono; font-size: 20px; color:#555; }
-  label[for=compress] { color:#555; margin-left: .5rem; font-size:16px; }
+  .init-message { color: #555; font-size: 0.8rem;}
+  label { color: #555; }
 </style>

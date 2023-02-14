@@ -30,7 +30,7 @@ export default {
     const { setCurrentRepresentation } = useRepresentations()
     const { drawCaptions } = useCaptions()
     const { setLoading } = structureSettings()
-    const { getAllCaptions, getFirstClip, getFirstRepresentation } = structureStorage()
+    const { getAllCaptions, getFirstClip, getFirstRepresentation, getLastKeyframe } = structureStorage()
     const { getStream, initFFmpeg } = useRecorder()
     const { checkMouseSignals, getDistance, getAngle, addNewLabel } = mouseObserver()
     const { disableClickPick/*, redefineClickPick*/ } = mouseControls()
@@ -115,18 +115,20 @@ export default {
       if(state) {
         document.querySelector("#stage").style.width = "100%"
         document.querySelector("#stage").style.height = "100%"
+        document.querySelector("#stage").style.cursor = "none"
       } else {
         document.querySelector("#stage").style.width = "75%"
         document.querySelector("#stage").style.height = "80%"
+        document.querySelector("#stage").style.cursor = "default"
       }
       setTimeout(() => setLoading(false), 1000)
     });
 
     // when starting low res video recording
-    ipcRenderer.on("start-record-low", async (id, compress) => {
-      console.log("starting record!!!!")
+    ipcRenderer.on("start-record-low", async (id, resolution) => {
+      console.log(`starting record at ${resolution}!!!!`)
 
-      mediaRecorder = await getStream(id, compress);
+      mediaRecorder = await getStream(id, resolution);
 
       mediaRecorder.start();
      
@@ -138,6 +140,11 @@ export default {
 
       mediaRecorder.stop();
      
+    });
+
+    // send to the main process the total timeline length (to calculate progress in video window)
+    ipcRenderer.on("query-timeline-lenght", async () => {
+      ipcRenderer.send('answer-timeline-length', getLastKeyframe());
     });
 
   },

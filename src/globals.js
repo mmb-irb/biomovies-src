@@ -205,5 +205,40 @@ module.exports = {
     { name: '10fps', value: 100 },
     { name: '20fps', value: 50 },
     { name: '25fps', value: 40 }
-  ]
+  ],
+  resolutions: {
+    low: {
+      s: { w: 800, h: null },
+      m: { w: 1024, h: null },
+      l: { w: 1280, h: null }
+    },
+    gif: {
+      xs: { w: 480, h: null },
+      s: { w: 640, h: null },
+      m: { w: 800, h: null },
+      l: { w: 1024, h: null }
+    },
+    hd: {
+      hd: { w: 1280, h: 720 },
+      fullhd: { w: 1920, h: 1080 },
+      qhd: { w: 2560, h: 1440 }
+    }
+  },
+  framerate: {
+    low: {
+      '10fps': 100,
+      '20fps': 50,
+      '25fps': 40 
+    },
+    gif: {
+      '2fps': 500,
+      '5fps': 200,
+      '10fps': 100 
+    },
+    hd: {
+      '10fps': 100,
+      '20fps': 50,
+      '25fps': 40 
+    }
+  }
 }

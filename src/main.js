@@ -9,6 +9,7 @@ import Inplace from 'primevue/inplace'
 import SpeedDial from 'primevue/speeddial'
 import Dropdown from 'primevue/dropdown'
 import ProgressSpinner from 'primevue/progressspinner'
+import ProgressBar from 'primevue/progressbar'
 import ColorPicker from 'primevue/colorpicker'
 import Tooltip from 'primevue/tooltip'
 import SplitButton from 'primevue/splitbutton'
@@ -57,6 +58,7 @@ app.component('Inplace', Inplace)
 app.component('SpeedDial', SpeedDial)
 app.component('Dropdown', Dropdown)
 app.component('ProgressSpinner', ProgressSpinner)
+app.component('ProgressBar', ProgressBar)
 app.component('ColorPicker', ColorPicker)
 app.component('SplitButton', SplitButton)
 app.component('SelectButton', SelectButton)

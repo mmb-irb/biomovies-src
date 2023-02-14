@@ -1,14 +1,15 @@
 import { ref } from 'vue'
 import { createFFmpeg, fetchFile } from "@ffmpeg/ffmpeg"
-import structureSettings from '@/modules/structure/structureSettings'
+//import structureSettings from '@/modules/structure/structureSettings'
 
 export default function useRecorder() {
 
     const ipcRenderer = window.ipcRenderer
 
-    const { setProperty, getProperty } = structureSettings()
+    //const { setProperty, getProperty } = structureSettings()
 
     let recordedChunks = [];
+    let resolution = ref(null)
 
     const ffmpeg = createFFmpeg({ 
       // ************
@@ -21,27 +22,18 @@ export default function useRecorder() {
       await ffmpeg.load();
 
       ffmpeg.setProgress(({ ratio }) => {
-
         if(!isNaN(ratio)) {
-
           ipcRenderer.send('progress-video', ratio*100);
-
         }
-
-        /*if(getProgress.value && !isNaN(ratio)) {
-         //console.log(ratio);
-         if(ratio < 1)
-           progress.value = ratio*100
-         else 
-           progress.value = 100
-        }*/
      }); 
 
     }
 
-    const getStream = async (id, compress) => {
+    const getStream = async (id, res) => {
 
       //console.log(id)
+
+      resolution.value = res
 
       const constraints = {
         audio: false,
@@ -67,7 +59,8 @@ export default function useRecorder() {
       // ****************************
 
       // Create the Media Recorder object (vp8 is compressed codec)
-      const options = compress ? { mimeType: "video/webm;codecs=vp8" } : { mimeType: "video/webm;codecs=h264" }
+      //const options = compress ? { mimeType: "video/webm;codecs=vp8" } : { mimeType: "video/webm;codecs=h264" }
+      const options = { mimeType: "video/webm;codecs=h264" }
       let medR = new MediaRecorder(stream, options);
 
       // Register Event Handlers
@@ -92,7 +85,8 @@ export default function useRecorder() {
       await ffmpeg.run('-i', 'blob.mp4', '-c', 'copy', 'screen.mp4');
 
       // convert memory mp4 to output mp4
-      await ffmpeg.run('-i', 'screen.mp4', '-vf', 'scale=1024:-2', 'output.mp4');
+      //await ffmpeg.run('-i', 'screen.mp4', '-vf', 'scale=1024:-2', '-c:v', 'libx264', 'output.mp4');
+      await ffmpeg.run('-i', 'screen.mp4', '-vf', `scale=${resolution.value}:-2`, '-c:v', 'libx264', 'output.mp4');
       // read output from memory
       let data = ffmpeg.FS('readFile', 'output.mp4');
 
