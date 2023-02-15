@@ -178,6 +178,56 @@ module.exports.openGIFVideo = async (parent) => {
   return gifwin
 }
 
+module.exports.openHDVideo = async (parent) => {
+  console.log("Open HD modal")
+  const primaryDisplay = screen.getPrimaryDisplay()
+  const win_x = primaryDisplay.workAreaSize.width / 2 - settings.hd_window.width / 2
+  const win_y = primaryDisplay.workAreaSize.height / 2 - settings.hd_window.height / 2
+  let hdwin = new BrowserWindow(
+      { 
+          width: settings.hd_window.width, 
+          height: settings.hd_window.height,
+          x: win_x,
+          y: win_y,
+          frame:true,
+          // only resizable in development mode
+          resizable: process.env.DEBUG, 
+          minimizable: false,
+          parent: parent, 
+          fullscreen: false,
+          modal: false,
+          webPreferences: {
+              // put preload.js into public folder seems to be the only solution for loading it in production...
+              preload: isDevelopment ? path.join(process.cwd(), 'public/preload.js') : path.join(__dirname, './preload.js'),
+              nodeIntegration: false,
+              enableRemoteModule: false,
+              contextIsolation: true,
+              webSecurity: false
+          }
+      })
+
+  loadRoute(hdwin, '#video/hd')
+
+  hdwin.setMenu(null)
+  hdwin.setFullScreen(false)
+
+  // when HD window open, main window to fullscreen
+  parent.setFullScreen(true)  
+  // viewport to 100% (TODO) in order to record only it
+  parent.webContents.send('full-screen', true);
+
+  // when HD window closed, main window to normal state
+  hdwin.on('closed', function () {
+      console.log("Close HD modal")
+      shared.videowin = null
+      shared.typeVideoWin = null
+      parent.setFullScreen(false)
+      parent.webContents.send('full-screen', false);
+  });
+
+  return hdwin
+}
+
 module.exports.onWindowClose = async (e, win) => {
 
     if(settings.tmpPath) {

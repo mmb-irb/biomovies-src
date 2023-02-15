@@ -1,6 +1,6 @@
-const { ipcMain, Menu, shell, BrowserWindow, dialog, app, screen } = require('electron');
+const { ipcMain, Menu, shell, BrowserWindow, dialog, app } = require('electron');
 const { openSingleFile, openTrajectoryFiles, openProject, saveProject, saveProjectAs } = require('./fs-module');
-const { openMainWindow, resizeWindow, openLowResVideo, openGIFVideo, onWindowClose, onNewWindow } = require('./windows-module');
+const { openMainWindow, resizeWindow, openLowResVideo, openGIFVideo, openHDVideo, onWindowClose, onNewWindow } = require('./windows-module');
 const shared = require('./shared-vars');
 const settings = require('./settings');
 const { loadRoute } = require('../main-process/routing')
@@ -341,11 +341,23 @@ const template = [
                 click: async () => {
                     // ONLY IF PROJECT STARTED
                     if(shared.projectStarted) {
-                        // ONLY IF PROJECT STARTED
-                        /*const win = BrowserWindow.getFocusedWindow()
-                        openLowResVideo(win)*/
-                        const primaryDisplay = screen.getPrimaryDisplay()
-                        console.log(`HIGH RES VIDEO (${primaryDisplay.size.width}x${primaryDisplay.size.height})`)
+                        // if videowin exists and is different that this one, show dialog
+                        if(shared.videowin && shared.typeVideoWin !== 'HD Video') {
+                            console.log("warning, video window already open")
+                            dialog.showMessageBox({
+                                title: 'Warning',
+                                buttons: ['Ok'],
+                                type: 'warning',
+                                message: `Please, close the ${shared.typeVideoWin} modal window and try again.`,
+                            });
+                            return;
+                        }
+                        // if videowin exists and is this one, do nothing
+                        if(shared.videowin && shared.typeVideoWin === 'HD Video') return;
+                        // if videowin doesn't exist, open it
+                        const win = BrowserWindow.getFocusedWindow()
+                        shared.videowin = await openHDVideo(win)
+                        shared.typeVideoWin = 'HD Video'
                     } else {
                         console.log("warning, no project started")
                         dialog.showMessageBox({

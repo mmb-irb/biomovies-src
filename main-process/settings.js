@@ -20,14 +20,20 @@ module.exports = {
         y: 800
     },
     lowres_window: {
-        width: 330,
+        width: 350,
         height: 285,
         x: 900,
         y: 0
     },
     gif_window: {
-        width: 330,
+        width: 350,
         height: 285,
+        x: 900,
+        y: 0
+    },
+    hd_window: {
+        width: 450,
+        height: 300,
         x: 900,
         y: 0
     },

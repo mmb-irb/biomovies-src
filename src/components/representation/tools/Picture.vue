@@ -16,6 +16,9 @@ export default {
 
     const drawLabel = (ctx, label, x0, y0, px, py, ratio) => {
 
+      // if label not present in this frame, pass
+      if(label.style.display === 'none') return;
+
       var pixelRatio = window.devicePixelRatio
 
       var font = parseInt(label.firstChild.style.fontSize, 10) * pixelRatio + 'px ' + label.firstChild.style.fontFamily
@@ -43,6 +46,9 @@ export default {
     }
 
     const drawCaption = (ctx, caption, x0, y0, px, py, ratio) => {
+
+      // if caption not present in this frame, pass
+      if(caption.style.visibility === 'hidden') return;
 
       var pixelRatio = window.devicePixelRatio
 

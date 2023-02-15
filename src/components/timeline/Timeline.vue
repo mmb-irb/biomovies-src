@@ -63,6 +63,7 @@ import useTransitions from '@/modules/representations/useTransitions'
 import useCaptions from '@/modules/captions/useCaptions'
 import ButtonNew from '@/components/timeline/ButtonNew'
 //import useComponents from '@/modules/ngl/useComponents'
+import useRecorder from '@/modules/videos/useRecorder'
 export default {
   components: { ButtonNew },
   props: ["isProject"],
@@ -82,6 +83,7 @@ export default {
     const { removeTransition } = useTransitions()
     const { removeCaption } = useCaptions()
     //const { setComponentVisibility } = useComponents()
+    const { saveRawFrame } = useRecorder()
 
     const stage = getStage()
 
@@ -399,6 +401,14 @@ export default {
           }
 
       }, snapStep.value)
+    })
+
+    ipcRenderer.on("record-hd", async (w, h, frame) => {
+
+      timeline.setTime(frame)
+
+      saveRawFrame(w, h, frame)
+
     })
 
     return {

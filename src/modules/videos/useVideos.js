@@ -32,6 +32,13 @@ export default function useVideos() {
                             selected: '5'
                         }
                         break;
+            case 'hd': listFramerate = []
+                        out = {
+                            list: listFramerate,
+                            model: null,
+                            selected: null
+                        }
+                        break;
 
         }
 
@@ -63,6 +70,18 @@ export default function useVideos() {
         return listResolutions;
     }
 
+    const createListResHD = (resolutions, screen) => {
+        var ratio = screen.width / screen.height
+        var listResolutions = []
+        Object.keys(resolutions).forEach(key => {
+            listResolutions.push({
+            name: `${key.toUpperCase()} - (${resolutions[key].w}x${Math.floor(resolutions[key].w / ratio)})`,
+            id: key
+            })
+        });
+        return listResolutions;
+    }
+
     const generateResolutions = (resolutions, screen, type) => {
         var listResolutions
         var out
@@ -79,6 +98,13 @@ export default function useVideos() {
                             list: listResolutions,
                             model: listResolutions.filter(item => item.id === 'm')[0],
                             selected: resolutions['m'].w
+                        }
+                        break;
+            case 'hd': listResolutions = createListResHD(resolutions, screen)
+                        out = {
+                            list: listResolutions,
+                            model: listResolutions.filter(item => item.id === 'hd')[0],
+                            selected: resolutions['hd']
                         }
                         break;
         }

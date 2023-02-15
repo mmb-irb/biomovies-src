@@ -11,7 +11,7 @@ const settings = require('../main-process/settings')
 const menu = require('../main-process/menu')
 const shared = require('../main-process/shared-vars')
 const { getVideoSources } = require('../main-process/render')
-const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, openFileContent, openTrajectoryContent, /*saveProject,*/ saveImage, saveVideo, saveGIF } = require('../main-process/fs-module')
+const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, openFileContent, openTrajectoryContent, createHDFolder, saveImage, saveImageHD, saveVideo, saveGIF } = require('../main-process/fs-module')
 const { openMainWindow, resizeWindow, onWindowClose, onNewWindow } = require('../main-process/windows-module')
 const { loadRoute } = require('../main-process/routing')
 const { name, version, contributors, copyright, versionName, website } = require('../package.json')
@@ -303,6 +303,60 @@ app.on('ready', async () => {
     //console.log(id)
 
   })
+
+  // start recording low-res video
+  ipcMain.on('start-record-hd', async(event, obj) => {
+      
+    const resolutionW = obj.resolutionW
+    const resolutionH = obj.resolutionH
+    const frames = obj.frames
+
+    console.log(`starting HD video at ${resolutionW}x${resolutionH}, total frames: ${frames}`)
+
+    // save frames to settings to control total in other function of background??
+    shared.hd.w = resolutionW
+    shared.hd.h = resolutionH
+    shared.hd.frames = frames
+    shared.hd.current = 0
+
+    // create HD folder
+    const hd_folder = createHDFolder(settings.tmpPath)
+    console.log(`creating HD folder ${hd_folder}`)
+
+    shared.hd.path = hd_folder
+
+    // start recording on timeline
+    win.webContents.send('record-hd', resolutionW, resolutionH, 0);
+
+  })
+
+  // save screenshot (PROVISIONAL)
+  ipcMain.on('save-image-hd', async (event, obj) => {
+
+    console.log(obj)
+
+    const fileName = obj.fileName
+    const buffer = obj.buffer
+    const frame = parseInt(obj.frame)
+
+    const hdPth = path.join(shared.hd.path, fileName)
+
+    //const win = BrowserWindow.getFocusedWindow()
+    await saveImageHD(win, fileName, hdPth, buffer)
+
+    // TODO:
+    // compare with shared.hd.frames
+    // if not last:
+    // update shared.hd.current 
+    // win.webContents.send('record-hd', shared.hd.w, shared.hd.w, shared.hd.current);
+    // if last: 
+    // stop: win.webContents.send('save-hd-video', all images in array of blobs? see FFMPEG EXAMPLE);
+
+    
+    console.log('NEXT IMAGE!!!!')
+  })
+
+  // WHEN THE LAST HD FRAME IS SAVED, SEND TO VIEWPORT??? IT HAS THE FFMPEG ALREADY INITIALISED
 
   // check platform and send to front end
   ipcMain.handle('platform', (event) => {

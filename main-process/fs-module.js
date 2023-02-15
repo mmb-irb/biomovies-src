@@ -315,6 +315,13 @@ module.exports.saveImage = (win, name, data) => {
     console.log(`saving ${path}`)
 }
 
+module.exports.saveImageHD = async (win, name, hdPth, data) => {
+
+    fs.writeFileSync(hdPth, data)
+
+    console.log(`saving ${hdPth}`)
+}
+
 
 module.exports.saveVideo = (win, data) => {
     const option = {
@@ -391,5 +398,22 @@ module.exports.saveGIF = (win, data) => {
 module.exports.removeFolder = (dir) => {
 
     fs.rmSync(dir, { recursive: true, force: true });
+
+}
+
+module.exports.createHDFolder = (dir) => {
+
+    const project_folder = `HD.${(Math.random()*100).toString(36)}`
+    const tmp_path = path.join(dir, project_folder)
+    fs.mkdir(tmp_path, (err) => {
+        if (err) {
+            return {
+                error: true,
+                msg: err.message
+            }
+        }
+    });
+
+    return tmp_path
 
 }

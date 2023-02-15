@@ -10,8 +10,8 @@
         @click="handleClick"
       />
     </div>
-    <div class="col-7">
-      <label class="label-repr">Resolution</label>
+    <div v-if="type === 'low' || type === 'gif'" class="col-7">
+      <label class="label-video">Resolution</label>
         <Dropdown 
             v-model="modelResolutions" 
             :options="listResolutions" 
@@ -20,8 +20,8 @@
             inputClass="p-inputtext-sm"
             />
     </div>
-    <div class="col-5">
-        <label class="label-repr">Frame rate</label>
+    <div v-if="type === 'low' || type === 'gif'" class="col-5">
+        <label class="label-video">Frame rate</label>
         <Dropdown 
             v-model="modelFramerate" 
             :options="listFramerate" 
@@ -30,19 +30,43 @@
             inputClass="p-inputtext-sm"
             />
     </div>
+    <div v-if="type === 'hd'" class="col-6">
+      <label class="label-video">Resolution</label>
+        <Dropdown 
+            v-model="modelResolutions" 
+            :options="listResolutions" 
+            optionLabel="name"
+            @change="selectResolution"
+            inputClass="p-inputtext-sm"
+            />
+    </div>
+    <div v-if="type === 'hd'" class="col-6">
+      <label class="label-video">Raw images folder</label>
+        <Button
+          :label="'Select folder'"
+          :icon="'fa-regular fa-folder-open'"
+          :class="'button-folder'"
+          :disabled="true"
+        />
+    </div>
     <div class="col-12" v-if="showProgress">
       <div v-if="showGeneration">
-        <label class="label-repr">Generating video</label>
+        <label class="label-video">Generating video</label>
         <ProgressBar :value="progressGen" />
       </div>
       <div v-else>
-        <label class="label-repr">Rendering video</label>
+        <label class="label-video">Rendering video</label>
         <ProgressBar :value="progressRen" />
       </div>
     </div>
     <div class="col-12 init-message" v-else style="color:#555;">
-      Select resolution, frame rate and click <strong>Record</strong> button to start recording. Take into account that the total time will depend on several 
+      <span v-if="type === 'low' || type === 'gif'">
+      Select resolution, frame rate and click <strong>Record</strong> button to start recording. Take into account that the total elapsed time will depend on several 
       parameters such as the video length and the chosen resolution or frame rate.
+      </span>
+      <span v-else>
+      Select resolution and click <strong>Record</strong> button to start recording. Optionally, the folder where the raw images will be saved can be selected as well. By default, these images will be stored in a temporary folder. Take into account that the total elapsed time can be long depending on several parameters such as the video length and the chosen resolution.
+      </span>
     </div>
   </div>
 </template>
@@ -72,7 +96,8 @@ export default {
     let timer = 0;
     let timerIntervalRen;
     let timerIntervalGen;
-    let totalTimelineLenght = 0
+    let totalTimelineLenghtMS = 0
+    let totalTimelineLenghtFR = 0
 
     onMounted(async () => {
       // ask main process for the timeline length
@@ -80,7 +105,8 @@ export default {
     });
 
     ipcRenderer.on("get-timeline-lenght", (tmlLength) => {
-      totalTimelineLenght = tmlLength
+      totalTimelineLenghtMS = tmlLength
+      totalTimelineLenghtFR = tmlLength / globals.timeline.step
     })
 
     const modelResolutions = ref(null)
@@ -111,12 +137,12 @@ export default {
       if (props.type === "low") {
         if (recording.value) {
           timer = 0
-          console.log("start recording video!!");
+          console.log("start recording fast video!!");
           ipcRenderer.send("start-record-low", { resolution: selectedResolution.value,  framerate: selectedFramerate.value, type: 'low' });
           showProgress.value = true
           timerIntervalRen = setInterval(() => {
             timer += 1000;
-            progressRen.value = Math.floor((timer / totalTimelineLenght) * 100)
+            progressRen.value = Math.floor((timer / totalTimelineLenghtMS) * 100)
           }, 1000);
 
           // ****************
@@ -124,7 +150,7 @@ export default {
           // ****************
 
         } else {
-          console.log("stop recording video!!");
+          console.log("stop recording fast video!!");
           clearInterval(timerIntervalRen);
           ipcRenderer.send("stop-record-low");
 
@@ -141,7 +167,7 @@ export default {
           showProgress.value = true
           timerIntervalRen = setInterval(() => {
             timer += 1000;
-            progressRen.value = Math.floor((timer / totalTimelineLenght) * 100)
+            progressRen.value = Math.floor((timer / totalTimelineLenghtMS) * 100)
           }, 1000);
         } else {
           console.log("stop recording gif!!");
@@ -149,12 +175,26 @@ export default {
           ipcRenderer.send("stop-record-low");
         }
       } else if (props.type === "hd") {
-        // TODO HIGH RES
+        if (recording.value) {
+          timer = 0
+          console.log("start recording HD!!");
+          ipcRenderer.send("start-record-hd", { resolutionW: selectedResolution.value.w, resolutionH: selectedResolution.value.h, frames: totalTimelineLenghtFR /*,  folder: selectedFolder.value*/ });
+          showProgress.value = true
+          /*timerIntervalRen = setInterval(() => {
+            timer += 1000;
+            progressRen.value = Math.floor((timer / totalTimelineLenghtMS) * 100)
+          }, 1000);*/
+        } else {
+          console.log("stop recording HD!!");
+          //clearInterval(timerIntervalRen);
+          ipcRenderer.send("stop-record-hd");
+        }
       }
     };
 
     const selectResolution = (e) => {
-      selectedResolution.value = resolutions[e.value.id].w
+      if(props.type === 'low' || props.type === 'gif') selectedResolution.value = resolutions[e.value.id].w
+      else selectedResolution.value = resolutions[e.value.id]
     }
 
     const selectFramerate = (e) => {
@@ -210,5 +250,6 @@ export default {
 
 <style>
   .init-message { color: #555; font-size: 0.8rem;}
-  label { color: #555; }
+  label.label-video { display: flex; color: #555; }
+  .button-folder { width: 100%; text-align: left!important; height: 33px; }
 </style>

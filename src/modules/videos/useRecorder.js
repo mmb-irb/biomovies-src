@@ -18,7 +18,7 @@ export default function useRecorder() {
       //log: true,
       // ************
       corePath: "ffmpeg_core_dist/ffmpeg-core.js"
-    });
+    })
 
     const initFFmpeg = async() => {
       await ffmpeg.load();
@@ -27,7 +27,7 @@ export default function useRecorder() {
         if(!isNaN(ratio)) {
           ipcRenderer.send('progress-video', ratio*100);
         }
-     }); 
+     })
 
     }
 
@@ -77,7 +77,7 @@ export default function useRecorder() {
     const handleDataAvailable = (e) => {
       console.log("video data available");
       recordedChunks.push(e.data);
-    };
+    }
 
     // save data
     const handleStop = async (e) => {
@@ -122,11 +122,161 @@ export default function useRecorder() {
       // clean buffer
       recordedChunks = [];
 
-    };
+    }
+
+    const saveRawFrame = (w, h, frame) => {
+
+      console.log(w, h, frame)
+
+      var canvas = document.querySelector("#stage #viewport canvas");
+      // ****************
+      //var labels = getSiblings(canvas).after
+      // ****************
+
+      var viewport = document.querySelector("#stage #viewport");
+      // ****************
+      //var captions = getSiblings(viewport).after
+      // ****************
+
+      // horizontal proportion
+      const hratio = h / canvas.height
+
+      // canvas width after applying ratio
+      const newWidth = canvas.width*hratio
+
+      // create canvas item in memory
+      var inMemCanvas = document.createElement("canvas");
+      var inMemCtx = inMemCanvas.getContext("2d");
+      // scale canvas to desired resolution
+      inMemCanvas.width = w;
+      inMemCanvas.height = h;
+      // scale memory canvas at the hratio calculated from original and desired weights
+      // it scales the image in the canvas, so if not done in retina, it loses quality
+      inMemCtx.scale(hratio, hratio)
+
+      // calculate position in new canvas
+      const posx = ((w - newWidth) / 2) * (1/hratio)
+      const posy = 0
+      // draw canvas to canvas memory
+      inMemCtx.drawImage(canvas, posx, posy);
+
+      // TODO LABELS
+
+      // TODO CAPTIONS
+
+      // convert new canvas to blob and save it to FS
+      inMemCanvas.toBlob(function (blob) {
+        // set name
+        var fileName = `new-image-${frame}.png`;
+        // create FileReader
+        let reader = new FileReader();
+        reader.onload = function () {
+          if (reader.readyState == 2) {
+            // send to background
+            var buffer = Buffer.from(reader.result);
+            // ****************
+            ipcRenderer.send("save-image-hd", { fileName: fileName, buffer: buffer, frame: frame });
+            // ****************
+            console.log(
+              `Saving ${JSON.stringify({ fileName, size: blob.size })}`
+            );
+          }
+        };
+        reader.readAsArrayBuffer(blob);
+      });
+
+      /*console.log("take picture!!");
+
+      var canvas = document.querySelector("#stage #viewport canvas");
+      var labels = getSiblings(canvas).after
+
+      var viewport = document.querySelector("#stage #viewport");
+      var captions = getSiblings(viewport).after
+
+      let count = 0;
+
+
+        // RESOLUTIONS (PUT IN GLOBALS):
+        const resolutions = {
+          hd: { w: 1280, h: 720 },
+          fullhd: { w: 1920, h: 1080 },
+          qhd: { w: 2560, h: 1440 },
+        }
+
+        // ******************
+        const resolution = 'hd'
+        // ******************
+        
+        // horizontal proportion
+        const hratio = resolutions[resolution].h / canvas.height
+
+        // canvas width after applying ratio
+        const newWidth = canvas.width*hratio
+
+        // create canvas item in memory
+        var inMemCanvas = document.createElement("canvas");
+        var inMemCtx = inMemCanvas.getContext("2d");
+        // scale canvas to desired resolution
+        inMemCanvas.width = resolutions[resolution].w;
+        inMemCanvas.height = resolutions[resolution].h;
+        // scale memory canvas at the hratio calculated from original and desired weights
+        // it scales the image in the canvas, so if not done in retina, it loses quality
+        inMemCtx.scale(hratio, hratio)
+
+        // calculate position in new canvas
+        const posx = ((resolutions[resolution].w - newWidth) / 2) * (1/hratio)
+        const posy = 0
+        // draw canvas to canvas memory
+        inMemCtx.drawImage(canvas, posx, posy);
+
+        // ******************************
+        // ******************************
+        // FOR DEVELOPMENT PURPOSES!!!!
+        inMemCtx.lineWidth = 1;
+        //inMemCtx.strokeStyle="#FF0000";
+        //inMemCtx.strokeRect(posx, posy, canvas.width, canvas.height);
+        // ******************************
+        // ******************************
+
+        // if labels, draw them
+        if(labels.length > 0) {
+          labels.forEach((label) => {
+            drawLabel(inMemCtx, label, label.offsetLeft, label.offsetTop, posx, posy, hratio);
+          });
+        }
+
+        // if captions, draw them
+        if(captions.length > 0) {
+          captions.forEach((caption) => {
+            drawCaption(inMemCtx, caption, caption.offsetLeft, caption.offsetTop, posx, posy, hratio);
+          });
+        }
+
+        // convert new canvas to blob and save it to FS
+        inMemCanvas.toBlob(function (blob) {
+          // set name
+          var fileName = `new-image-${count}.png`;
+          // create FileReader
+          let reader = new FileReader();
+          reader.onload = function () {
+            if (reader.readyState == 2) {
+              // send to background
+              var buffer = Buffer.from(reader.result);
+              ipcRenderer.send("image-save", { path: fileName, buffer: buffer });
+              console.log(
+                `Saving ${JSON.stringify({ fileName, size: blob.size })}`
+              );
+            }
+          };
+          reader.readAsArrayBuffer(blob);
+        });*/
+
+    }
 
     return { 
       initFFmpeg,
-      getStream
+      getStream,
+      saveRawFrame
     }
 
 }
