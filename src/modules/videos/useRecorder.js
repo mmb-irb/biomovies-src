@@ -124,19 +124,93 @@ export default function useRecorder() {
 
     }
 
+    const drawLabel = (ctx, label, x0, y0, px, py, ratio) => {
+
+      // if label not present in this frame, pass
+      if(label.style.display === 'none') return;
+
+      var pixelRatio = window.devicePixelRatio
+
+      var font = parseInt(label.firstChild.style.fontSize, 10) * pixelRatio + 'px ' + label.firstChild.style.fontFamily
+      var padding = parseInt(label.firstChild.style.padding.replace('px', '')) * ratio * pixelRatio
+
+      ctx.font = font;
+      ctx.textBaseline = "top";
+      // per un problema de no sé què dels píxels, a cada iteració augmenta la opacitat, mirar si hi ha ganes:
+      // https://stackoverflow.com/questions/7895306/rgba-fillstyle-with-alpha-does-not-get-fully-opaque-if-applied-multiple-times
+      ctx.fillStyle = label.firstChild.style.backgroundColor;
+
+      var width = ctx.measureText(label.innerText).width / pixelRatio + padding;     
+      var x = px + x0 * pixelRatio
+      var y = py + y0 * pixelRatio
+
+      ctx.fillRect(x, y, width * pixelRatio, parseInt(font, 10) * 2);
+
+      ctx.shadowColor="black";
+      ctx.shadowBlur=1;
+      ctx.lineWidth=2;
+      ctx.strokeText(label.innerText, x + padding * ( pixelRatio / 2), y + parseInt(font, 10) / 2)
+      ctx.fillStyle = label.firstChild.style.color;
+      ctx.fillText(label.innerText, x + padding * ( pixelRatio / 2), y + parseInt(font, 10) / 2);
+    
+    }
+
+    const drawCaption = (ctx, caption, x0, y0, px, py, ratio) => {
+
+      // if caption not present in this frame, pass
+      if(caption.style.visibility === 'hidden') return;
+
+      var pixelRatio = window.devicePixelRatio
+
+      var font = parseInt(caption.style.fontSize, 10) * pixelRatio + 'px ' + caption.style.fontFamily
+      var padding = parseInt(caption.style.padding.replace('px', '')) * ratio * pixelRatio
+
+      ctx.font = font;
+      ctx.textBaseline = "top";
+      // per un problema de no sé què dels píxels, a cada iteració augmenta la opacitat, mirar si hi ha ganes:
+      // https://stackoverflow.com/questions/7895306/rgba-fillstyle-with-alpha-does-not-get-fully-opaque-if-applied-multiple-times
+      ctx.fillStyle = caption.style.backgroundColor;
+
+      console.log(caption.style.backgroundColor)
+
+      var width = ctx.measureText(caption.innerText).width / pixelRatio + padding;     
+      var x = px + x0 * pixelRatio
+      var y = py + y0 * pixelRatio
+
+      ctx.fillRect(x, y, width * pixelRatio, parseInt(font, 10) * 2);
+
+      ctx.shadowColor="black";
+      ctx.shadowBlur=1;
+      ctx.lineWidth=2;
+      ctx.strokeText(caption.innerText, x + padding * ( pixelRatio / 2), y + parseInt(font, 10) / 2)
+      ctx.fillStyle = caption.style.color;
+      ctx.fillText(caption.innerText, x + padding * ( pixelRatio / 2), y + parseInt(font, 10) / 2);
+
+    }
+
+    const getSiblings = (elm, withTextNodes) => {
+
+      if( !elm || !elm.parentNode ) return
+      
+      let siblings = [...elm.parentNode[withTextNodes ? 'childNodes' : 'children']],
+          idx = siblings.indexOf(elm);
+      
+      siblings.before = siblings.slice(0, idx)
+      siblings.after = siblings.slice(idx + 1)
+      
+      return siblings
+
+    }
+
     const saveRawFrame = (w, h, frame) => {
 
       console.log(w, h, frame)
 
       var canvas = document.querySelector("#stage #viewport canvas");
-      // ****************
-      //var labels = getSiblings(canvas).after
-      // ****************
+      var labels = getSiblings(canvas).after
 
       var viewport = document.querySelector("#stage #viewport");
-      // ****************
-      //var captions = getSiblings(viewport).after
-      // ****************
+      var captions = getSiblings(viewport).after
 
       // horizontal proportion
       const hratio = h / canvas.height
@@ -160,9 +234,19 @@ export default function useRecorder() {
       // draw canvas to canvas memory
       inMemCtx.drawImage(canvas, posx, posy);
 
-      // TODO LABELS
+      // if labels, draw them
+      if(labels.length > 0) {
+        labels.forEach((label) => {
+          drawLabel(inMemCtx, label, label.offsetLeft, label.offsetTop, posx, posy, hratio);
+        });
+      }
 
-      // TODO CAPTIONS
+      // if captions, draw them
+      if(captions.length > 0) {
+        captions.forEach((caption) => {
+          drawCaption(inMemCtx, caption, caption.offsetLeft, caption.offsetTop, posx, posy, hratio);
+        });
+      }
 
       // convert new canvas to blob and save it to FS
       inMemCanvas.toBlob(function (blob) {
@@ -174,9 +258,7 @@ export default function useRecorder() {
           if (reader.readyState == 2) {
             // send to background
             var buffer = Buffer.from(reader.result);
-            // ****************
             ipcRenderer.send("save-image-hd", { fileName: fileName, buffer: buffer, frame: frame });
-            // ****************
             console.log(
               `Saving ${JSON.stringify({ fileName, size: blob.size })}`
             );

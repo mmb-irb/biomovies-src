@@ -223,6 +223,13 @@ module.exports.openHDVideo = async (parent) => {
       shared.typeVideoWin = null
       parent.setFullScreen(false)
       parent.webContents.send('full-screen', false);
+
+      // reset HD vars
+      shared.hd.w = null
+      shared.hd.h = null
+      shared.hd.frames = null
+      shared.hd.current = null
+      shared.hd.path = null
   });
 
   return hdwin

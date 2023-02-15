@@ -405,10 +405,18 @@ export default {
 
     ipcRenderer.on("record-hd", async (w, h, frame) => {
 
-      timeline.setTime(frame)
+      timeline.setTime(frame * globals.timeline.step)
 
       saveRawFrame(w, h, frame)
+      
+    })
 
+    ipcRenderer.on("reset-timeline", () => {
+
+      timeline.setTime(0)
+
+      console.log("finished, coming back to first frame")
+      
     })
 
     return {

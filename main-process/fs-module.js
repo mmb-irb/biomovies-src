@@ -319,7 +319,7 @@ module.exports.saveImageHD = async (win, name, hdPth, data) => {
 
     fs.writeFileSync(hdPth, data)
 
-    console.log(`saving ${hdPth}`)
+    console.log(`saving HD ${hdPth}`)
 }
 
 

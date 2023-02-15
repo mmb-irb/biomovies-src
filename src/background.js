@@ -272,7 +272,6 @@ app.on('ready', async () => {
       const type = obj.type
       const id = await getVideoSources()
 
-      //const win = BrowserWindow.getFocusedWindow()
       // start recording on viewport
       win.webContents.send('start-record-low', id, resolution, framerate, type);
       // start playing on Timeline.vue
@@ -316,7 +315,7 @@ app.on('ready', async () => {
     // save frames to settings to control total in other function of background??
     shared.hd.w = resolutionW
     shared.hd.h = resolutionH
-    shared.hd.frames = frames
+    shared.hd.frames = parseInt(frames)
     shared.hd.current = 0
 
     // create HD folder
@@ -333,7 +332,7 @@ app.on('ready', async () => {
   // save screenshot (PROVISIONAL)
   ipcMain.on('save-image-hd', async (event, obj) => {
 
-    console.log(obj)
+    console.log(obj.frame)
 
     const fileName = obj.fileName
     const buffer = obj.buffer
@@ -344,16 +343,25 @@ app.on('ready', async () => {
     //const win = BrowserWindow.getFocusedWindow()
     await saveImageHD(win, fileName, hdPth, buffer)
 
-    // TODO:
-    // compare with shared.hd.frames
-    // if not last:
-    // update shared.hd.current 
-    // win.webContents.send('record-hd', shared.hd.w, shared.hd.w, shared.hd.current);
-    // if last: 
-    // stop: win.webContents.send('save-hd-video', all images in array of blobs? see FFMPEG EXAMPLE);
+    if(frame <= shared.hd.frames) {
 
-    
-    console.log('NEXT IMAGE!!!!')
+      shared.hd.current = frame + 1
+
+      win.webContents.send('record-hd', shared.hd.w, shared.hd.h, shared.hd.current);
+
+      // TODO: SEND PROGRESS TO VideoMenu!!!!
+
+    } else {
+
+      console.log('STOP!!!!')
+      
+      // send a setTime(0) in order to reset the timeline (otherwise it remains at the first blank frame)
+      win.webContents.send('reset-timeline');
+
+      // send to Viewport: win.webContents.send('save-hd-video', all images in array of blobs? see FFMPEG EXAMPLE);
+
+    }   
+
   })
 
   // WHEN THE LAST HD FRAME IS SAVED, SEND TO VIEWPORT??? IT HAS THE FFMPEG ALREADY INITIALISED
