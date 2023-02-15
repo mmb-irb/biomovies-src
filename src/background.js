@@ -11,7 +11,7 @@ const settings = require('../main-process/settings')
 const menu = require('../main-process/menu')
 const shared = require('../main-process/shared-vars')
 const { getVideoSources } = require('../main-process/render')
-const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, openFileContent, openTrajectoryContent, /*saveProject,*/ saveImage, saveVideo } = require('../main-process/fs-module')
+const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, openFileContent, openTrajectoryContent, /*saveProject,*/ saveImage, saveVideo, saveGIF } = require('../main-process/fs-module')
 const { openMainWindow, resizeWindow, onWindowClose, onNewWindow } = require('../main-process/windows-module')
 const { loadRoute } = require('../main-process/routing')
 const { name, version, contributors, copyright, versionName, website } = require('../package.json')
@@ -252,10 +252,15 @@ app.on('ready', async () => {
   })
 
   // save video
-  ipcMain.on('video-save', async(event, buffer) => {
+  ipcMain.on('video-save', async(event, obj) => {
         
     //const win = BrowserWindow.getFocusedWindow()
-    saveVideo(win, buffer)
+    
+    const buffer = obj.data
+    const type = obj.type
+
+    if(type === 'low') saveVideo(win, buffer)
+    else if(type === 'gif') saveGIF(win, buffer)
     
   })
 
@@ -264,11 +269,12 @@ app.on('ready', async () => {
       
       const resolution = obj.resolution
       const framerate = obj.framerate
+      const type = obj.type
       const id = await getVideoSources()
 
       //const win = BrowserWindow.getFocusedWindow()
       // start recording on viewport
-      win.webContents.send('start-record-low', id, resolution, framerate);
+      win.webContents.send('start-record-low', id, resolution, framerate, type);
       // start playing on Timeline.vue
       win.webContents.send('start-play-timeline');
 

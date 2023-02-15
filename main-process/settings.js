@@ -25,6 +25,12 @@ module.exports = {
         x: 900,
         y: 0
     },
+    gif_window: {
+        width: 330,
+        height: 285,
+        x: 900,
+        y: 0
+    },
     structure_extensions: ['pdb', 'cif', 'mcif', 'mmcif'],
     trajectory_extensions: ['pdb', 'xtc', 'netcdf', 'dcd'],
     project_extensions: ['biomovies'],

@@ -11,6 +11,7 @@ export default function useRecorder() {
     let recordedChunks = [];
     let resolution = ref(null)
     let framerate = ref(null)
+    let type = ref(null)
 
     const ffmpeg = createFFmpeg({ 
       // ************
@@ -30,12 +31,13 @@ export default function useRecorder() {
 
     }
 
-    const getStream = async (id, res, fr) => {
+    const getStream = async (id, res, fr, tp) => {
 
       //console.log(id)
 
       resolution.value = res
       framerate.value = fr
+      type.value = tp
 
       const constraints = {
         audio: false,
@@ -86,28 +88,34 @@ export default function useRecorder() {
 
       await ffmpeg.run('-i', 'blob.mp4', '-c', 'copy', 'screen.mp4');
 
-      // convert memory mp4 to output mp4
-      //await ffmpeg.run('-i', 'screen.mp4', '-vf', 'scale=1024:-2', '-c:v', 'libx264', 'output.mp4');
-      await ffmpeg.run('-i', 'screen.mp4', '-vf', `scale=${resolution.value}:-2`, '-c:v', 'libx264', '-r', `${framerate.value}`, 'output.mp4');
-      // read output from memory
-      let data = ffmpeg.FS('readFile', 'output.mp4');
+      let data
+      if(type.value === 'low') {
 
-      // Delete files in MEMFS
-      ffmpeg.FS('unlink', 'blob.mp4');
-      ffmpeg.FS('unlink', 'screen.mp4');
-      ffmpeg.FS('unlink', 'output.mp4');
+        // convert memory mp4 to output mp4
+        await ffmpeg.run('-i', 'screen.mp4', '-vf', `scale=${resolution.value}:-2`, '-c:v', 'libx264', '-r', `${framerate.value}`, 'output.mp4');
+        // read output from memory
+        data = ffmpeg.FS('readFile', 'output.mp4');
 
-      //console.log(data)
+        // Delete files in MEMFS
+        ffmpeg.FS('unlink', 'blob.mp4');
+        ffmpeg.FS('unlink', 'screen.mp4');
+        ffmpeg.FS('unlink', 'output.mp4');
 
-      // ************************
-      // ************************
-      /*var buffer = Buffer.from(await blob.arrayBuffer());
+      } else if(type.value === 'gif') {
 
-      ipcRenderer.send('video-save', buffer);*/
-      // ************************
-      // ************************
+        // convert memory mp4 to gif
+        await ffmpeg.run('-i', 'screen.mp4', '-vf', `scale=${resolution.value}:-1`, '-r', `${framerate.value}`, 'output.gif');
+        // read output from memory
+        data = ffmpeg.FS('readFile', 'output.gif');
 
-      ipcRenderer.send('video-save', data);
+        // Delete files in MEMFS
+        ffmpeg.FS('unlink', 'blob.mp4');
+        ffmpeg.FS('unlink', 'screen.mp4');
+        ffmpeg.FS('unlink', 'output.gif');
+
+      }
+
+      ipcRenderer.send('video-save', { data: data, type: type.value });
 
       data = null
 

@@ -50,14 +50,14 @@ module.exports.resizeWindow = (win, type) => {
 module.exports.openLowResVideo = async (parent) => {
     console.log("Open lowres video modal")
     const primaryDisplay = screen.getPrimaryDisplay()
-    const lrwin_x = primaryDisplay.workAreaSize.width / 2 - settings.lowres_window.width / 2
-    const lrwin_y = primaryDisplay.workAreaSize.height / 2 - settings.lowres_window.height / 2
+    const win_x = primaryDisplay.workAreaSize.width / 2 - settings.lowres_window.width / 2
+    const win_y = primaryDisplay.workAreaSize.height / 2 - settings.lowres_window.height / 2
     let lowreswin = new BrowserWindow(
         { 
             width: settings.lowres_window.width, 
             height: settings.lowres_window.height,
-            x: lrwin_x,
-            y: lrwin_y,
+            x: win_x,
+            y: win_y,
             frame:true,
             // only resizable in development mode
             resizable: process.env.DEBUG, 
@@ -77,7 +77,7 @@ module.exports.openLowResVideo = async (parent) => {
             }
         })
 
-        loadRoute(lowreswin, '#video/low')
+    loadRoute(lowreswin, '#video/low')
 
     //lowreswin.loadFile("about.html")
     // **************************
@@ -103,28 +103,79 @@ module.exports.openLowResVideo = async (parent) => {
     win.loadURL('app://./index.html#video/low')
   }*/
 
-    lowreswin.setMenu(null)
-    lowreswin.setFullScreen(false)
-    // ************************
+  lowreswin.setMenu(null)
+  lowreswin.setFullScreen(false)
+  // ************************
 
-    // when lowres window open, main window to fullscreen
-    parent.setFullScreen(true)  
-    // viewport to 100% (TODO) in order to record only it
-    parent.webContents.send('full-screen', true);
+  // when lowres window open, main window to fullscreen
+  parent.setFullScreen(true)  
+  // viewport to 100% (TODO) in order to record only it
+  parent.webContents.send('full-screen', true);
 
-    // this hangs the app in windows
-    // TODO: test in a real windows (maybe it's a matter of memory in the UTM windows)
-    // parent.setMenu(null)
+  // this hangs the app in windows
+  // TODO: test in a real windows (maybe it's a matter of memory in the UTM windows)
+  // parent.setMenu(null)
 
-    // when lowres window closed, main window to normal state
-    lowreswin.on('closed', function () {
-        console.log("Close lowres video modal")
-        shared.videowin = null
-        parent.setFullScreen(false)
-        parent.webContents.send('full-screen', false);
-    });
+  // when lowres window closed, main window to normal state
+  lowreswin.on('closed', function () {
+      console.log("Close lowres video modal")
+      shared.videowin = null
+      shared.typeVideoWin = null
+      parent.setFullScreen(false)
+      parent.webContents.send('full-screen', false);
+  });
 
-    return lowreswin
+  return lowreswin
+}
+
+module.exports.openGIFVideo = async (parent) => {
+  console.log("Open GIF modal")
+  const primaryDisplay = screen.getPrimaryDisplay()
+  const win_x = primaryDisplay.workAreaSize.width / 2 - settings.gif_window.width / 2
+  const win_y = primaryDisplay.workAreaSize.height / 2 - settings.gif_window.height / 2
+  let gifwin = new BrowserWindow(
+      { 
+          width: settings.gif_window.width, 
+          height: settings.gif_window.height,
+          x: win_x,
+          y: win_y,
+          frame:true,
+          // only resizable in development mode
+          resizable: process.env.DEBUG, 
+          minimizable: false,
+          parent: parent, 
+          fullscreen: false,
+          modal: false,
+          webPreferences: {
+              // put preload.js into public folder seems to be the only solution for loading it in production...
+              preload: isDevelopment ? path.join(process.cwd(), 'public/preload.js') : path.join(__dirname, './preload.js'),
+              nodeIntegration: false,
+              enableRemoteModule: false,
+              contextIsolation: true,
+              webSecurity: false
+          }
+      })
+
+  loadRoute(gifwin, '#video/gif')
+
+  gifwin.setMenu(null)
+  gifwin.setFullScreen(false)
+
+  // when GIF window open, main window to fullscreen
+  parent.setFullScreen(true)  
+  // viewport to 100% (TODO) in order to record only it
+  parent.webContents.send('full-screen', true);
+
+  // when GIF window closed, main window to normal state
+  gifwin.on('closed', function () {
+      console.log("Close GIF modal")
+      shared.videowin = null
+      shared.typeVideoWin = null
+      parent.setFullScreen(false)
+      parent.webContents.send('full-screen', false);
+  });
+
+  return gifwin
 }
 
 module.exports.onWindowClose = async (e, win) => {

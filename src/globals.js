@@ -240,5 +240,10 @@ module.exports = {
       20: 50,
       25: 40 
     }
+  },
+  videoHeader: {
+    low: 'Fast Video',
+    gif: 'Animated GIF',
+    hd: 'HD Video',
   }
 }

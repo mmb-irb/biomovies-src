@@ -352,6 +352,42 @@ module.exports.saveVideo = (win, data) => {
     console.log(`saving ${path}`)
 }
 
+module.exports.saveGIF = (win, data) => {
+    const option = {
+        title: 'Save GIF',
+        defaultPath: 'animation.gif',
+        filters: [
+            {
+                name: 'animation',
+                extensions: ['gif']
+            }
+        ]
+    }
+
+    //console.log(data)
+
+    const path = dialog.showSaveDialogSync(win, option)
+
+    //fs.writeFileSync(path, data)
+    
+    if (path) {
+        fs.writeFile(path, data, () => {
+           
+            const options = {
+                title: 'GIF succesfully saved',
+                body: `Your animated GIF has been saved in ${path}`,
+                silent: false,
+                timeoutType: 'never'
+            }
+            new Notification(options).show()
+
+            console.log('GIF saved successfully!')
+        });
+      }
+    
+    console.log(`saving ${path}`)
+}
+
 module.exports.removeFolder = (dir) => {
 
     fs.rmSync(dir, { recursive: true, force: true });

@@ -41,7 +41,7 @@
       </div>
     </div>
     <div class="col-12 init-message" v-else style="color:#555;">
-      Select resolution, frame rate and click Record button to start recording, take into account that the total time will depend on several 
+      Select resolution, frame rate and click <strong>Record</strong> button to start recording. Take into account that the total time will depend on several 
       parameters such as the video length and the chosen resolution or frame rate.
     </div>
   </div>
@@ -50,9 +50,12 @@
 <script>
 import { onMounted, ref } from 'vue'
 import globals from '@/globals'
+import useVideos from '@/modules/videos/useVideos'
 export default {
   props: ["type"],
   setup(props) {
+
+    const { generateFramerate, generateResolutions } = useVideos()
 
     const showProgress = ref(false)
     const showGeneration = ref(false)
@@ -64,7 +67,7 @@ export default {
 
     const ipcRenderer = window.ipcRenderer
 
-    let header = ''
+    const header = globals.videoHeader[props.type]
 
     let timer = 0;
     let timerIntervalRen;
@@ -90,35 +93,17 @@ export default {
     const listFramerate = ref([])
     const selectedFramerate = ref(null)
 
-    // create listFramerate
-    Object.keys(framerate).forEach(key => {
-      listFramerate.value.push({
-        name: `${key}fps`,
-        id: key
-      })
-    });
-    modelFramerate.value = listFramerate.value.filter(item => item.id === '25')[0]
-    selectedFramerate.value = '25'
+    // create framerate
+    const fr = generateFramerate(framerate, props.type)
+    listFramerate.value = fr.list
+    modelFramerate.value = fr.model
+    selectedFramerate.value = fr.selected
 
     // calculate heights from screen ratio and add native screen resolution
-    if(props.type === "low") {
-      header = 'Fast video'
-      const ratio = screen.width / screen.height
-      resolutions['xl'] = { w: screen.width, h: screen.height }
-      Object.keys(resolutions).forEach(key => {
-        listResolutions.value.push({
-          name: `${key.toUpperCase()} - (${resolutions[key].w}x${Math.floor(resolutions[key].w / ratio)})`,
-          id: key
-        })
-      });
-      modelResolutions.value = listResolutions.value.filter(item => item.id === 'xl')[0]
-      selectedResolution.value = resolutions['xl'].w
-    }
-
-    // calculate heights from screen ratio
-    if(props.type === "gif") {
-      //
-    }
+    const rs = generateResolutions(resolutions, screen, props.type)
+    listResolutions.value = rs.list
+    modelResolutions.value = rs.model
+    selectedResolution.value = rs.selected
 
     const handleClick = () => {
       recording.value = !recording.value;
@@ -126,39 +111,43 @@ export default {
       if (props.type === "low") {
         if (recording.value) {
           timer = 0
-
           console.log("start recording video!!");
-
-          ipcRenderer.send("start-record-low", { resolution: selectedResolution.value,  framerate: selectedFramerate.value });
-
+          ipcRenderer.send("start-record-low", { resolution: selectedResolution.value,  framerate: selectedFramerate.value, type: 'low' });
           showProgress.value = true
-
           timerIntervalRen = setInterval(() => {
             timer += 1000;
-
             progressRen.value = Math.floor((timer / totalTimelineLenght) * 100)
-            //console.log(progressRen.value)
-
           }, 1000);
 
+          // ****************
           //ipcRenderer.send("hide-menu");
+          // ****************
 
-          //mediaRecorder.start();
         } else {
           console.log("stop recording video!!");
-
           clearInterval(timerIntervalRen);
-
           ipcRenderer.send("stop-record-low");
-          
-          //showProgress.value = false
 
+          // ****************
           //ipcRenderer.send('show-menu');
+          // ****************
 
-          //mediaRecorder.stop();
         }
       } else if (props.type === "gif") {
-        // TODO GIF
+        if (recording.value) {
+          timer = 0
+          console.log("start recording gif!!");
+          ipcRenderer.send("start-record-low", { resolution: selectedResolution.value,  framerate: selectedFramerate.value, type: 'gif' });
+          showProgress.value = true
+          timerIntervalRen = setInterval(() => {
+            timer += 1000;
+            progressRen.value = Math.floor((timer / totalTimelineLenght) * 100)
+          }, 1000);
+        } else {
+          console.log("stop recording gif!!");
+          clearInterval(timerIntervalRen);
+          ipcRenderer.send("stop-record-low");
+        }
       } else if (props.type === "hd") {
         // TODO HIGH RES
       }

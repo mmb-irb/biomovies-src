@@ -1,6 +1,6 @@
 const { ipcMain, Menu, shell, BrowserWindow, dialog, app, screen } = require('electron');
 const { openSingleFile, openTrajectoryFiles, openProject, saveProject, saveProjectAs } = require('./fs-module');
-const { openMainWindow, resizeWindow, openLowResVideo, onWindowClose, onNewWindow } = require('./windows-module');
+const { openMainWindow, resizeWindow, openLowResVideo, openGIFVideo, onWindowClose, onNewWindow } = require('./windows-module');
 const shared = require('./shared-vars');
 const settings = require('./settings');
 const { loadRoute } = require('../main-process/routing')
@@ -338,7 +338,8 @@ const template = [
             {
                 label: 'Create HD Video',
                 accelerator: 'Shift+V',
-                click() {
+                click: async () => {
+                    // ONLY IF PROJECT STARTED
                     if(shared.projectStarted) {
                         // ONLY IF PROJECT STARTED
                         /*const win = BrowserWindow.getFocusedWindow()
@@ -360,10 +361,25 @@ const template = [
                 label: 'Create Fast Video',
                 accelerator: 'CommandOrControl+Shift+V',
                 click: async ()  => {
+                    // ONLY IF PROJECT STARTED
                     if(shared.projectStarted) {
-                        // ONLY IF PROJECT STARTED
+                        // if videowin exists and is different that this one, show dialog
+                        if(shared.videowin && shared.typeVideoWin !== 'Fast Video') {
+                            console.log("warning, video window already open")
+                            dialog.showMessageBox({
+                                title: 'Warning',
+                                buttons: ['Ok'],
+                                type: 'warning',
+                                message: `Please, close the ${shared.typeVideoWin} modal window and try again.`,
+                            });
+                            return;
+                        }
+                        // if videowin exists and is this one, do nothing
+                        if(shared.videowin && shared.typeVideoWin === 'Fast Video') return;
+                        // if videowin doesn't exist, open it
                         const win = BrowserWindow.getFocusedWindow()
                         shared.videowin = await openLowResVideo(win)
+                        shared.typeVideoWin = 'Fast Video'
                     } else {
                         console.log("warning, no project started")
                         dialog.showMessageBox({
@@ -376,20 +392,28 @@ const template = [
                 }
             },
             {
-                label: 'Create animated GIF',
+                label: 'Create Animated GIF',
                 accelerator: 'Shift+G',
-                click() {
+                click: async () => {
+                    // ONLY IF PROJECT STARTED
                     if(shared.projectStarted) {
-                        // ONLY IF PROJECT STARTED
-                        /*const win = BrowserWindow.getFocusedWindow()
-                        openLowResVideo(win)*/
-                        // **************
-                        // TODO
-                        // check if shared.videowin !== null, IF NOT, dialog warning!!!!
-                        // SAME FOR FAST &HD VIDEO
-                        // **************
-                        console.log(shared.videowin)
-                        console.log("GIF")
+                        // if videowin exists and is different that this one, show dialog
+                        if(shared.videowin && shared.typeVideoWin !== 'Animated GIF') {
+                            console.log("warning, video window already open")
+                            dialog.showMessageBox({
+                                title: 'Warning',
+                                buttons: ['Ok'],
+                                type: 'warning',
+                                message: `Please, close the ${shared.typeVideoWin} modal window and try again.`,
+                            });
+                            return;
+                        }
+                        // if videowin exists and is this one, do nothing
+                        if(shared.videowin && shared.typeVideoWin === 'Animated GIF') return;
+                        // if videowin doesn't exist, open it
+                        const win = BrowserWindow.getFocusedWindow()
+                        shared.videowin = await openGIFVideo(win)
+                        shared.typeVideoWin = 'Animated GIF'
                     } else {
                         console.log("warning, no project started")
                         dialog.showMessageBox({
