@@ -2,11 +2,36 @@ import { ref } from 'vue'
 import { createFFmpeg, fetchFile } from "@ffmpeg/ffmpeg"
 //import structureSettings from '@/modules/structure/structureSettings'
 
+import image from "@/assets/watermark.png"
+
 export default function useRecorder() {
 
     const ipcRenderer = window.ipcRenderer
 
     //const { setProperty, getProperty } = structureSettings()
+
+    // convert watermark image into blob
+    let watermark
+    const base_image = new Image();
+    base_image.src = image;
+    base_image.onload = function() {
+      var canvas = document.createElement('CANVAS');
+      var ctx = canvas.getContext('2d');
+      var dataURL;
+      canvas.height = this.naturalHeight;
+      canvas.width = this.naturalWidth;
+      ctx.drawImage(this, 0, 0);
+      dataURL = canvas.toDataURL();
+      var url = dataURL;
+
+      fetch(url)
+      .then(res => res.blob())
+      .then(res => {
+        watermark = res
+      })
+    };
+
+    
 
     let recordedChunks = [];
     let resolution = ref(null)
@@ -91,26 +116,57 @@ export default function useRecorder() {
       let data
       if(type.value === 'low') {
 
+        // write watermark to memory
+        ffmpeg.FS('writeFile', `tmp.wm.png`, await fetchFile(watermark));
+
         // convert memory mp4 to output mp4
-        await ffmpeg.run('-i', 'screen.mp4', '-vf', `scale=${resolution.value}:-2`, '-c:v', 'libx264', '-r', `${framerate.value}`, 'output.mp4');
+        // old recipe, no watermark
+        // await ffmpeg.run('-i', 'screen.mp4', '-vf', `scale=${resolution.value}:-2`, '-c:v', 'libx264', '-r', `${framerate.value}`, 'output.mp4');
+        await ffmpeg.run(
+          '-i', 'screen.mp4', 
+          '-i', `tmp.wm.png`,  
+          '-filter_complex', 
+          `[0:v]scale=${resolution.value}:-1[video1];
+          [1:v]format=rgba,colorchannelmixer=aa=0.2[logo1];
+          [logo1][video1]scale2ref=oh*mdar:ih*0.15[logo2][video2];
+          [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10`, 
+          '-c:v', 'libx264', 
+          '-r', `${framerate.value}`, 
+          'output.mp4');
         // read output from memory
         data = ffmpeg.FS('readFile', 'output.mp4');
 
         // Delete files in MEMFS
         ffmpeg.FS('unlink', 'blob.mp4');
         ffmpeg.FS('unlink', 'screen.mp4');
+        ffmpeg.FS('unlink', 'tmp.wm.png');
         ffmpeg.FS('unlink', 'output.mp4');
 
       } else if(type.value === 'gif') {
 
+        // write watermark to memory
+        ffmpeg.FS('writeFile', `tmp.wm.png`, await fetchFile(watermark));
+
         // convert memory mp4 to gif
-        await ffmpeg.run('-i', 'screen.mp4', '-vf', `scale=${resolution.value}:-1`, '-r', `${framerate.value}`, 'output.gif');
+        // old recipe, no watermark
+        // await ffmpeg.run('-i', 'screen.mp4', '-vf', `scale=${resolution.value}:-1`, '-r', `${framerate.value}`, 'output.gif');
+        await ffmpeg.run(
+          '-i', 'screen.mp4', 
+          '-i', `tmp.wm.png`,  
+          '-filter_complex', 
+          `[0:v]scale=${resolution.value}:-1[video1];
+          [1:v]format=rgba,colorchannelmixer=aa=0.2[logo1];
+          [logo1][video1]scale2ref=oh*mdar:ih*0.2[logo2][video2];
+          [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10`, 
+          '-r', `${framerate.value}`, 
+          'output.gif');
         // read output from memory
         data = ffmpeg.FS('readFile', 'output.gif');
 
-        // Delete files in MEMFS
+        // Delete files in MEMFS----------------------------------
         ffmpeg.FS('unlink', 'blob.mp4');
         ffmpeg.FS('unlink', 'screen.mp4');
+        ffmpeg.FS('unlink', 'tmp.wm.png');
         ffmpeg.FS('unlink', 'output.gif');
 
       }
@@ -282,27 +338,44 @@ export default function useRecorder() {
         i ++;
       }
 
+      // write watermark to memory
+      ffmpeg.FS('writeFile', `wm.png`, await fetchFile(watermark));
+
       // force framerate to 25 (for HD video it's fixed), adding custom size and background
       // bitrate set to 10BM, playing with this parameter, the quality increases / decreases
       await ffmpeg.run(
         '-framerate', '25', 
-        '-pattern_type', 'glob', '-i', '*.png', 
+        '-pattern_type', 'glob', '-i', 'tmp.*.png', 
         '-filter_complex', `color=size=${w}x${h}:color=${bg} [bg]; [bg][0:v] overlay=shortest=1 [out]`, 
         '-map', '[out]', 
         '-c:a', 'copy',
         '-b:v', '10M',
-        /*, '-shortest', '-c:v', 'libx264'*/
+        //, '-shortest', '-c:v', 'libx264'
         'out.mp4');
+      // at this moment, IDK how to do pattern_type + watermark in a single recipe
+      await ffmpeg.run(
+          '-i', 'out.mp4', 
+        '-i', `wm.png`,  
+        '-filter_complex', 
+        `[0:v]scale=${w}x${h}[video1];
+        [1:v]format=rgba,colorchannelmixer=aa=0.2[logo1];
+        [logo1][video1]scale2ref=oh*mdar:ih*0.15[logo2][video2];
+        [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10`, 
+        '-c:a', 'copy',
+        '-b:v', '10M',
+        'output.mp4');
 
       // read output and put it into a buffer for sending it to the background
-      let data = ffmpeg.FS('readFile', 'out.mp4');
+      let data = ffmpeg.FS('readFile', 'output.mp4');
 
       // clean memory
       for (let i = 1; i <= arrayOfImages.length; i ++) {
         c = i.toString().padStart(5, '0')
         await ffmpeg.FS('unlink', `tmp.${c}.png`);
       }
+      ffmpeg.FS('unlink', 'wm.png');
       ffmpeg.FS('unlink', 'out.mp4');
+      ffmpeg.FS('unlink', 'output.mp4');
 
       // send to background
       ipcRenderer.send('video-save', { data: data, type: 'hd' })
