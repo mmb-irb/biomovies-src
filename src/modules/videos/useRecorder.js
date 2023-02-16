@@ -1,7 +1,6 @@
 import { ref } from 'vue'
 import { createFFmpeg, fetchFile } from "@ffmpeg/ffmpeg"
 //import structureSettings from '@/modules/structure/structureSettings'
-
 import image from "@/assets/watermark.png"
 
 export default function useRecorder() {
@@ -23,15 +22,9 @@ export default function useRecorder() {
       ctx.drawImage(this, 0, 0);
       dataURL = canvas.toDataURL();
       var url = dataURL;
-
-      fetch(url)
-      .then(res => res.blob())
-      .then(res => {
-        watermark = res
-      })
+      fetch(url).then(res => res.blob()).then(res => watermark = res)
+      canvas.remove()
     };
-
-    
 
     let recordedChunks = [];
     let resolution = ref(null)
@@ -343,7 +336,8 @@ export default function useRecorder() {
 
       // force framerate to 25 (for HD video it's fixed), adding custom size and background
       // bitrate set to 10BM, playing with this parameter, the quality increases / decreases
-      await ffmpeg.run(
+      // old recipe, no watermark & pattern_type
+      /*await ffmpeg.run(
         '-framerate', '25', 
         '-pattern_type', 'glob', '-i', 'tmp.*.png', 
         '-filter_complex', `color=size=${w}x${h}:color=${bg} [bg]; [bg][0:v] overlay=shortest=1 [out]`, 
@@ -351,16 +345,18 @@ export default function useRecorder() {
         '-c:a', 'copy',
         '-b:v', '10M',
         //, '-shortest', '-c:v', 'libx264'
-        'out.mp4');
-      // at this moment, IDK how to do pattern_type + watermark in a single recipe
+        'out.mp4');*/
       await ffmpeg.run(
-          '-i', 'out.mp4', 
+        '-framerate', '25', 
+        '-i', 'tmp.%5d.png', 
         '-i', `wm.png`,  
         '-filter_complex', 
-        `[0:v]scale=${w}x${h}[video1];
+        `color=size=${w}x${h}:color=${bg} [bg]; 
+        [bg][0:v] overlay=shortest=1 [video1];
         [1:v]format=rgba,colorchannelmixer=aa=0.2[logo1];
         [logo1][video1]scale2ref=oh*mdar:ih*0.15[logo2][video2];
-        [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10`, 
+        [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10 [out]`, 
+        '-map', '[out]', 
         '-c:a', 'copy',
         '-b:v', '10M',
         'output.mp4');
@@ -374,7 +370,6 @@ export default function useRecorder() {
         await ffmpeg.FS('unlink', `tmp.${c}.png`);
       }
       ffmpeg.FS('unlink', 'wm.png');
-      ffmpeg.FS('unlink', 'out.mp4');
       ffmpeg.FS('unlink', 'output.mp4');
 
       // send to background

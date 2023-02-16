@@ -75,7 +75,7 @@ export default function useVideos() {
         var listResolutions = []
         Object.keys(resolutions).forEach(key => {
             listResolutions.push({
-            name: `${key.toUpperCase()} - (${resolutions[key].w}x${Math.floor(resolutions[key].w / ratio)})`,
+            name: `${key.toUpperCase()} - (${resolutions[key].w}x${resolutions[key].h})`,
             id: key
             })
         });
