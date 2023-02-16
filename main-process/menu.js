@@ -244,9 +244,11 @@ const template = [
                                         } catch(error) {
                                             //console.log(error)
                                         }
-            
+                                        
+                                    
                                         // add here win on close actions
                                         win = await createWindow()
+                                        settings.newWin = win
 
                                         // opens all the frontend links with target="_blank" in a browser
                                         win.webContents.on('new-window', (e, url) => {
@@ -275,6 +277,7 @@ const template = [
             
                                         // add here win on close actions
                                         win = await createWindow()
+                                        settings.newWin = win
 
                                         // opens all the frontend links with target="_blank" in a browser
                                         win.webContents.on('new-window', (e, url) => {
@@ -312,6 +315,7 @@ const template = [
     
                                 // add here win on close actions
                                 win = await createWindow()
+                                settings.newWin = win
 
                                 // opens all the frontend links with target="_blank" in a browser
                                 win.webContents.on('new-window', (e, url) => {

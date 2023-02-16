@@ -239,7 +239,12 @@ app.on('ready', async () => {
 
   // ask the main window for the timeline length
   ipcMain.on('ask-timeline-length', async(event) => {
-    win.webContents.send('query-timeline-lenght');
+    //win.webContents.send('query-timeline-lenght');
+    try {
+      win.webContents.send('query-timeline-lenght');
+    } catch(e) {
+      settings.newWin.webContents.send('query-timeline-lenght');
+    }
   })
 
   // send the timeline length to the videowin
@@ -320,15 +325,25 @@ app.on('ready', async () => {
     shared.hd.frames = parseInt(frames)
     shared.hd.current = 0
 
-    // create HD folder
-    const hd_folder = await createHDFolder(settings.tmpPath)
+    let hd_folder
+    // create HD folder (in tmpPath if project created, directly in tmp if not)
+    if(settings.tmpPath) hd_folder = await createHDFolder(settings.tmpPath)
+    else {
+      hd_folder = await createHDFolder(app.getPath("temp"))
+      settings.tmpPath = hd_folder
+    }
+
     //if(checkDirectory(hd_folder)) { 
-      console.log(`creating HD folder ${hd_folder}`)
+    console.log(`creating HD folder ${hd_folder}`)
 
-      shared.hd.path = hd_folder
+    shared.hd.path = hd_folder
 
-      // start recording on timeline
+    // start recording on timeline
+    try {
       win.webContents.send('record-hd', resolutionW, resolutionH, 0);
+    } catch(e) {
+      settings.newWin.webContents.send('record-hd', resolutionW, resolutionH, 0);
+    }
 
     /*} else {
       console.log("ERROR CREATING HD FOLDER")
@@ -355,7 +370,12 @@ app.on('ready', async () => {
       shared.hd.current = frame + 1
 
       // ask timeline to make next screenshot
-      win.webContents.send('record-hd', shared.hd.w, shared.hd.h, shared.hd.current);
+      //win.webContents.send('record-hd', shared.hd.w, shared.hd.h, shared.hd.current);
+      try {
+        win.webContents.send('record-hd', shared.hd.w, shared.hd.h, shared.hd.current);
+      } catch(e) {
+        settings.newWin.webContents.send('record-hd', shared.hd.w, shared.hd.h, shared.hd.current);
+      }
 
       // send progress to videowin
       shared.videowin.webContents.send('progress-rendering', (shared.hd.current/shared.hd.frames) * 100);
@@ -365,11 +385,21 @@ app.on('ready', async () => {
       console.log('STOP!!!!')
       
       // send a setTime(0) in order to reset the timeline (otherwise it remains at the first blank frame)
-      win.webContents.send('reset-timeline');
+      //win.webContents.send('reset-timeline');
+      try {
+        win.webContents.send('reset-timeline');
+      } catch(e) {
+        settings.newWin.webContents.send('reset-timeline');
+      }
 
       // send to Viewport
       const arrayOfImages = await createArrayOfImages(shared.hd.path)
-      win.webContents.send('hd-raw-images', arrayOfImages, shared.hd.w, shared.hd.h);
+      //win.webContents.send('hd-raw-images', arrayOfImages, shared.hd.w, shared.hd.h);
+      try {
+        win.webContents.send('hd-raw-images', arrayOfImages, shared.hd.w, shared.hd.h);
+      } catch(e) {
+        settings.newWin.webContents.send('hd-raw-images', arrayOfImages, shared.hd.w, shared.hd.h);
+      }
 
       // warn videowin that rendering has finished
       shared.videowin.webContents.send('start-hd-video-generation');

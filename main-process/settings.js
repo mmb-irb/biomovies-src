@@ -42,5 +42,6 @@ module.exports = {
     project_extensions: ['biomovies'],
     allowDialogConfirmation: false,
     quitting: false,
-    tmpPath: null
+    tmpPath: null,
+    newWin: null
 }

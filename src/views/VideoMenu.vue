@@ -247,8 +247,9 @@ export default {
 
       // init new interval for rendering. It must be updated every 1s because of a bug in the progress bar element
       timerIntervalGen = setInterval(() => {
-        //console.log(Math.floor(provProgressGen.value), progressGen.value, showProgress.value)
+        // tricks...
         if(progressGen.value < 0) progressGen.value = 0
+        if(progressGen.value === 0) progressGen.value = 5
         if(Math.floor(provProgressGen.value) !== 100 || progressGen.value !== 0) progressGen.value = Math.floor(provProgressGen.value)
         if(progressGen.value >= 100 && Math.floor(provProgressGen.value) >= 100) {
           console.log(Math.floor(provProgressGen.value), progressGen.value)

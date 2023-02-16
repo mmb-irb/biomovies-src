@@ -403,8 +403,12 @@ module.exports.removeFolder = (dir) => {
 
 module.exports.createHDFolder = async (dir) => {
 
-    const project_folder = `HD.${(Math.random()*100).toString(36)}`
-    const tmp_path = path.join(dir, project_folder)
+    /*const folder = isProject ? dir : app.getPath("temp")
+
+    console.log(folder, app.getPath("temp"))*/
+
+    const hd_folder = `HD.${(Math.random()*100).toString(36)}`
+    const tmp_path = path.join(dir, hd_folder)
     fs.mkdir(tmp_path, (err) => {
         if (err) {
             return {
