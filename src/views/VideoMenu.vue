@@ -86,6 +86,7 @@ export default {
     const progressGen = ref(0)
     const progressRen = ref(0)
     const provProgressRen = ref(0)
+    const provProgressGen = ref(0)
 
     const recording = ref(false)
 
@@ -180,10 +181,11 @@ export default {
           console.log("start recording HD!!");
           ipcRenderer.send("start-record-hd", { resolutionW: selectedResolution.value.w, resolutionH: selectedResolution.value.h, frames: totalTimelineLenghtFR /*,  folder: selectedFolder.value*/ });
           showProgress.value = true
-          /*timerIntervalRen = setInterval(() => {
+          timerIntervalRen = setInterval(() => {
             timer += 1000;
-            progressRen.value = Math.floor((timer / totalTimelineLenghtMS) * 100)
-          }, 1000);*/
+            progressRen.value = Math.floor(provProgressRen.value)
+            if(progressRen.value >= 100) progressRen.value = 100
+          }, 1000);
         } else {
           console.log("stop recording HD!!");
           //clearInterval(timerIntervalRen);
@@ -212,14 +214,14 @@ export default {
       recording.value = true
       progressRen.value = 0
       progressGen.value = 0
-      provProgressRen.value = 0
+      provProgressGen.value = 0
 
       // init new interval for rendering. It must be updated every 1s because of a bug in the progress bar element
       timerIntervalGen = setInterval(() => {
-        //console.log(Math.floor(provProgressRen.value), progressGen.value, showProgress.value)
-        if(Math.floor(provProgressRen.value) !== 100 || progressGen.value !== 0) progressGen.value = Math.floor(provProgressRen.value)
-        if(progressGen.value >= 100 && Math.floor(provProgressRen.value) >= 100) {
-          console.log(Math.floor(provProgressRen.value), progressGen.value)
+        //console.log(Math.floor(provProgressGen.value), progressGen.value, showProgress.value)
+        if(Math.floor(provProgressGen.value) !== 100 || progressGen.value !== 0) progressGen.value = Math.floor(provProgressGen.value)
+        if(progressGen.value >= 100 && Math.floor(provProgressGen.value) >= 100) {
+          console.log(Math.floor(provProgressGen.value), progressGen.value)
           clearInterval(timerIntervalGen)
           showProgress.value = false
           showGeneration.value = false
@@ -231,10 +233,46 @@ export default {
 
     })
 
+    ipcRenderer.on("start-hd-video-generation", async () => {
+
+      console.log("end of HD rendering process!!");
+
+      clearInterval(timerIntervalRen);
+
+      showGeneration.value = true
+      recording.value = true
+      progressRen.value = 0
+      progressGen.value = 0
+      provProgressGen.value = 0
+
+      // init new interval for rendering. It must be updated every 1s because of a bug in the progress bar element
+      timerIntervalGen = setInterval(() => {
+        //console.log(Math.floor(provProgressGen.value), progressGen.value, showProgress.value)
+        if(Math.floor(provProgressGen.value) !== 100 || progressGen.value !== 0) progressGen.value = Math.floor(provProgressGen.value)
+        if(progressGen.value >= 100 && Math.floor(provProgressGen.value) >= 100) {
+          console.log(Math.floor(provProgressGen.value), progressGen.value)
+          clearInterval(timerIntervalGen)
+          showProgress.value = false
+          showGeneration.value = false
+          recording.value = false
+        }
+      }, 1000);
+
+    })
+
+    
+
+    // get rendering progress (only HD)
+    ipcRenderer.on("progress-rendering", (prgss) => {
+      //showGeneration.value = true
+      provProgressRen.value = prgss
+    })
+
     // get FFMPEG progress
     ipcRenderer.on("progress-video", (prgss) => {
       //showGeneration.value = true
-      provProgressRen.value = prgss
+      provProgressGen.value = prgss
+      console.log(prgss)
     })
 
     return { 

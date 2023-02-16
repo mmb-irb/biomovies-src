@@ -401,7 +401,7 @@ module.exports.removeFolder = (dir) => {
 
 }
 
-module.exports.createHDFolder = (dir) => {
+module.exports.createHDFolder = async (dir) => {
 
     const project_folder = `HD.${(Math.random()*100).toString(36)}`
     const tmp_path = path.join(dir, project_folder)
@@ -411,9 +411,38 @@ module.exports.createHDFolder = (dir) => {
                 error: true,
                 msg: err.message
             }
-        }
+        } 
     });
 
     return tmp_path
 
+}
+
+module.exports.checkDirectory = (dir) => {
+    return fs.statSync(dir).isDirectory()
+}
+
+module.exports.createArrayOfImages = async(dir) => {
+    const files = await fs.promises.readdir(dir)
+    // make sure to get only the image files
+    const regex = new RegExp('new\-image\-[0-9]+\.png', 'g');
+    const imageFiles = files.filter(item => item.match(regex));
+    
+    // order by name taking into account that the numbers have no leading zeros
+    imageFiles.sort((a, b) => a.localeCompare(b, undefined, {
+      numeric: true,
+      sensitivity: 'base'
+    }))
+    //console.log(imageFiles)
+
+    const arrayOfImages = []
+    imageFiles.forEach(async(item) => {
+      var img = fs.readFileSync(path.join(dir, item))
+      arrayOfImages.push(img)
+    });
+    
+    // IDK why, but I generate the 1st image duplicated, so remove it
+    arrayOfImages.shift()
+
+    return arrayOfImages
 }

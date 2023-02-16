@@ -11,7 +11,9 @@ const settings = require('../main-process/settings')
 const menu = require('../main-process/menu')
 const shared = require('../main-process/shared-vars')
 const { getVideoSources } = require('../main-process/render')
-const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, openFileContent, openTrajectoryContent, createHDFolder, saveImage, saveImageHD, saveVideo, saveGIF } = require('../main-process/fs-module')
+const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, 
+        openFileContent, openTrajectoryContent, createHDFolder, saveImage, 
+        saveImageHD, saveVideo, saveGIF, checkDirectory, createArrayOfImages } = require('../main-process/fs-module')
 const { openMainWindow, resizeWindow, onWindowClose, onNewWindow } = require('../main-process/windows-module')
 const { loadRoute } = require('../main-process/routing')
 const { name, version, contributors, copyright, versionName, website } = require('../package.json')
@@ -259,7 +261,7 @@ app.on('ready', async () => {
     const buffer = obj.data
     const type = obj.type
 
-    if(type === 'low') saveVideo(win, buffer)
+    if(type === 'low' || type === 'hd') saveVideo(win, buffer)
     else if(type === 'gif') saveGIF(win, buffer)
     
   })
@@ -319,13 +321,18 @@ app.on('ready', async () => {
     shared.hd.current = 0
 
     // create HD folder
-    const hd_folder = createHDFolder(settings.tmpPath)
-    console.log(`creating HD folder ${hd_folder}`)
+    const hd_folder = await createHDFolder(settings.tmpPath)
+    //if(checkDirectory(hd_folder)) { 
+      console.log(`creating HD folder ${hd_folder}`)
 
-    shared.hd.path = hd_folder
+      shared.hd.path = hd_folder
 
-    // start recording on timeline
-    win.webContents.send('record-hd', resolutionW, resolutionH, 0);
+      // start recording on timeline
+      win.webContents.send('record-hd', resolutionW, resolutionH, 0);
+
+    /*} else {
+      console.log("ERROR CREATING HD FOLDER")
+    }*/
 
   })
 
@@ -347,9 +354,11 @@ app.on('ready', async () => {
 
       shared.hd.current = frame + 1
 
+      // ask timeline to make next screenshot
       win.webContents.send('record-hd', shared.hd.w, shared.hd.h, shared.hd.current);
 
-      // TODO: SEND PROGRESS TO VideoMenu!!!!
+      // send progress to videowin
+      shared.videowin.webContents.send('progress-rendering', (shared.hd.current/shared.hd.frames) * 100);
 
     } else {
 
@@ -358,13 +367,17 @@ app.on('ready', async () => {
       // send a setTime(0) in order to reset the timeline (otherwise it remains at the first blank frame)
       win.webContents.send('reset-timeline');
 
-      // send to Viewport: win.webContents.send('save-hd-video', all images in array of blobs? see FFMPEG EXAMPLE);
+      // send to Viewport
+      const arrayOfImages = await createArrayOfImages(shared.hd.path)
+      win.webContents.send('hd-raw-images', arrayOfImages, shared.hd.w, shared.hd.h);
+
+      // warn videowin that rendering has finished
+      shared.videowin.webContents.send('start-hd-video-generation');
 
     }   
 
   })
 
-  // WHEN THE LAST HD FRAME IS SAVED, SEND TO VIEWPORT??? IT HAS THE FFMPEG ALREADY INITIALISED
 
   // check platform and send to front end
   ipcMain.handle('platform', (event) => {

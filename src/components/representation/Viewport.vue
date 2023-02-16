@@ -29,9 +29,9 @@ export default {
     const { setFlagStatus } = useFlags()
     const { setCurrentRepresentation } = useRepresentations()
     const { drawCaptions } = useCaptions()
-    const { setLoading } = structureSettings()
+    const { setLoading, getProperty } = structureSettings()
     const { getAllCaptions, getFirstClip, getFirstRepresentation, getLastKeyframe } = structureStorage()
-    const { getStream, initFFmpeg } = useRecorder()
+    const { getStream, initFFmpeg, generateHDVideo } = useRecorder()
     const { checkMouseSignals, getDistance, getAngle, addNewLabel } = mouseObserver()
     const { disableClickPick/*, redefineClickPick*/ } = mouseControls()
     const { createStage } = useStage();
@@ -145,6 +145,12 @@ export default {
     // send to the main process the total timeline length (to calculate progress in video window)
     ipcRenderer.on("query-timeline-lenght", async () => {
       ipcRenderer.send('answer-timeline-length', getLastKeyframe());
+    });
+
+    ipcRenderer.on("hd-raw-images", async (arrayOfImages, w, h) => {
+      
+      generateHDVideo(arrayOfImages, w, h, getProperty('bgColor'))
+
     });
 
   },

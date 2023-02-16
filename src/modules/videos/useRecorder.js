@@ -15,7 +15,7 @@ export default function useRecorder() {
 
     const ffmpeg = createFFmpeg({ 
       // ************
-      //log: true,
+      log: true,
       // ************
       corePath: "ffmpeg_core_dist/ffmpeg-core.js"
     })
@@ -171,7 +171,7 @@ export default function useRecorder() {
       // https://stackoverflow.com/questions/7895306/rgba-fillstyle-with-alpha-does-not-get-fully-opaque-if-applied-multiple-times
       ctx.fillStyle = caption.style.backgroundColor;
 
-      console.log(caption.style.backgroundColor)
+      //console.log(caption.style.backgroundColor)
 
       var width = ctx.measureText(caption.innerText).width / pixelRatio + padding;     
       var x = px + x0 * pixelRatio
@@ -204,7 +204,7 @@ export default function useRecorder() {
 
     const saveRawFrame = (w, h, frame) => {
 
-      console.log(w, h, frame)
+      //console.log(w, h, frame)
 
       var canvas = document.querySelector("#stage #viewport canvas");
       var labels = getSiblings(canvas).after
@@ -267,98 +267,53 @@ export default function useRecorder() {
         reader.readAsArrayBuffer(blob);
       });
 
-      /*console.log("take picture!!");
+    }
 
-      var canvas = document.querySelector("#stage #viewport canvas");
-      var labels = getSiblings(canvas).after
+    const generateHDVideo = async(arrayOfImages, w, h, bg) => {
 
-      var viewport = document.querySelector("#stage #viewport");
-      var captions = getSiblings(viewport).after
+      let i = 1
+      let c
+      // write to FFmpeg each png/blob
+      for await (const item of arrayOfImages) {
+        var blob = new Blob([item], { type: "image/png" })
+        // add zero-padding in order to fix the issue with the order of the images
+        c = i.toString().padStart(5, '0')
+        ffmpeg.FS('writeFile', `tmp.${c}.png`, await fetchFile(blob));
+        i ++;
+      }
 
-      let count = 0;
+      // force framerate to 25 (for HD video it's fixed), adding custom size and background
+      // bitrate set to 10BM, playing with this parameter, the quality increases / decreases
+      await ffmpeg.run(
+        '-framerate', '25', 
+        '-pattern_type', 'glob', '-i', '*.png', 
+        '-filter_complex', `color=size=${w}x${h}:color=${bg} [bg]; [bg][0:v] overlay=shortest=1 [out]`, 
+        '-map', '[out]', 
+        '-c:a', 'copy',
+        '-b:v', '10M',
+        /*, '-shortest', '-c:v', 'libx264'*/
+        'out.mp4');
 
+      // read output and put it into a buffer for sending it to the background
+      let data = ffmpeg.FS('readFile', 'out.mp4');
 
-        // RESOLUTIONS (PUT IN GLOBALS):
-        const resolutions = {
-          hd: { w: 1280, h: 720 },
-          fullhd: { w: 1920, h: 1080 },
-          qhd: { w: 2560, h: 1440 },
-        }
+      // clean memory
+      for (let i = 1; i <= arrayOfImages.length; i ++) {
+        c = i.toString().padStart(5, '0')
+        await ffmpeg.FS('unlink', `tmp.${c}.png`);
+      }
+      ffmpeg.FS('unlink', 'out.mp4');
 
-        // ******************
-        const resolution = 'hd'
-        // ******************
-        
-        // horizontal proportion
-        const hratio = resolutions[resolution].h / canvas.height
-
-        // canvas width after applying ratio
-        const newWidth = canvas.width*hratio
-
-        // create canvas item in memory
-        var inMemCanvas = document.createElement("canvas");
-        var inMemCtx = inMemCanvas.getContext("2d");
-        // scale canvas to desired resolution
-        inMemCanvas.width = resolutions[resolution].w;
-        inMemCanvas.height = resolutions[resolution].h;
-        // scale memory canvas at the hratio calculated from original and desired weights
-        // it scales the image in the canvas, so if not done in retina, it loses quality
-        inMemCtx.scale(hratio, hratio)
-
-        // calculate position in new canvas
-        const posx = ((resolutions[resolution].w - newWidth) / 2) * (1/hratio)
-        const posy = 0
-        // draw canvas to canvas memory
-        inMemCtx.drawImage(canvas, posx, posy);
-
-        // ******************************
-        // ******************************
-        // FOR DEVELOPMENT PURPOSES!!!!
-        inMemCtx.lineWidth = 1;
-        //inMemCtx.strokeStyle="#FF0000";
-        //inMemCtx.strokeRect(posx, posy, canvas.width, canvas.height);
-        // ******************************
-        // ******************************
-
-        // if labels, draw them
-        if(labels.length > 0) {
-          labels.forEach((label) => {
-            drawLabel(inMemCtx, label, label.offsetLeft, label.offsetTop, posx, posy, hratio);
-          });
-        }
-
-        // if captions, draw them
-        if(captions.length > 0) {
-          captions.forEach((caption) => {
-            drawCaption(inMemCtx, caption, caption.offsetLeft, caption.offsetTop, posx, posy, hratio);
-          });
-        }
-
-        // convert new canvas to blob and save it to FS
-        inMemCanvas.toBlob(function (blob) {
-          // set name
-          var fileName = `new-image-${count}.png`;
-          // create FileReader
-          let reader = new FileReader();
-          reader.onload = function () {
-            if (reader.readyState == 2) {
-              // send to background
-              var buffer = Buffer.from(reader.result);
-              ipcRenderer.send("image-save", { path: fileName, buffer: buffer });
-              console.log(
-                `Saving ${JSON.stringify({ fileName, size: blob.size })}`
-              );
-            }
-          };
-          reader.readAsArrayBuffer(blob);
-        });*/
+      // send to background
+      ipcRenderer.send('video-save', { data: data, type: 'hd' })
 
     }
 
     return { 
       initFFmpeg,
       getStream,
-      saveRawFrame
+      saveRawFrame,
+      generateHDVideo
     }
 
 }
