@@ -93,7 +93,7 @@ export default function useRecorder() {
     }
 
     const handleDataAvailable = (e) => {
-      console.log("video data available");
+      //console.log("video data available");
       recordedChunks.push(e.data);
     }
 
@@ -185,7 +185,7 @@ export default function useRecorder() {
 
       ctx.font = font;
       ctx.textBaseline = "top";
-      // per un problema de no sé què dels píxels, a cada iteració augmenta la opacitat, mirar si hi ha ganes:
+      // see that for the increasing of opacity problem:
       // https://stackoverflow.com/questions/7895306/rgba-fillstyle-with-alpha-does-not-get-fully-opaque-if-applied-multiple-times
       ctx.fillStyle = label.firstChild.style.backgroundColor;
 
@@ -204,7 +204,30 @@ export default function useRecorder() {
     
     }
 
-    const drawCaption = (ctx, caption, x0, y0, px, py, ratio) => {
+    const recalculatePositions = (cut, caption, ctx, ratio, captionWidth, captionHeight) => {
+
+      let forceX = null
+      let forceY = null
+
+      //console.log(ratio)
+
+      if(cut === 'v' && 
+        (caption.classList.contains('caption-bl') ||
+        caption.classList.contains('caption-br') ||
+        caption.classList.contains('caption-bc'))) forceY = ctx.canvas.height
+
+      if(cut === 'v' && 
+        (caption.classList.contains('caption-tl') ||
+        caption.classList.contains('caption-tr') ||
+        caption.classList.contains('caption-tc'))) forceY = 5
+
+      return {
+        x: forceX,
+        y: forceY
+      }
+    }
+
+    const drawCaption = (ctx, caption, x0, y0, px, py, ratio, cut) => {
 
       // if caption not present in this frame, pass
       if(caption.style.visibility === 'hidden') return;
@@ -216,15 +239,21 @@ export default function useRecorder() {
 
       ctx.font = font;
       ctx.textBaseline = "top";
-      // per un problema de no sé què dels píxels, a cada iteració augmenta la opacitat, mirar si hi ha ganes:
+      // see that for the increasing of opacity problem:
       // https://stackoverflow.com/questions/7895306/rgba-fillstyle-with-alpha-does-not-get-fully-opaque-if-applied-multiple-times
       ctx.fillStyle = caption.style.backgroundColor;
 
       //console.log(caption.style.backgroundColor)
 
       var width = ctx.measureText(caption.innerText).width / pixelRatio + padding;     
-      var x = px + x0 * pixelRatio
-      var y = py + y0 * pixelRatio
+      var height = ctx.measureText(caption.innerText).actualBoundingBoxAscent + ctx.measureText(caption.innerText).actualBoundingBoxDescent; 
+      
+      var force = recalculatePositions(cut, caption, ctx, ratio, width, height)
+      
+      /*var x = px + x0 * pixelRatio
+      var y = py + y0 * pixelRatio*/
+      var x = force.x ? force.x * pixelRatio : px + x0 * pixelRatio
+      var y = force.y ? force.y * pixelRatio : py + y0 * pixelRatio
 
       ctx.fillRect(x, y, width * pixelRatio, parseInt(font, 10) * 2);
 
@@ -261,39 +290,82 @@ export default function useRecorder() {
       var viewport = document.querySelector("#stage #viewport");
       var captions = getSiblings(viewport).after
 
-      // horizontal proportion
-      const hratio = h / canvas.height
+      const cratio = canvas.width / canvas.height
+      const resratio = w / h
 
-      // canvas width after applying ratio
-      const newWidth = canvas.width*hratio
+      let hratio, wratio, inMemCanvas, inMemCtx, posx, posy, drawRatio, cut
+      if(cratio >= resratio) {
 
-      // create canvas item in memory
-      var inMemCanvas = document.createElement("canvas");
-      var inMemCtx = inMemCanvas.getContext("2d");
-      // scale canvas to desired resolution
-      inMemCanvas.width = w;
-      inMemCanvas.height = h;
-      // scale memory canvas at the hratio calculated from original and desired weights
-      // it scales the image in the canvas, so if not done in retina, it loses quality
-      inMemCtx.scale(hratio, hratio)
+        //console.log("cut left - right")
 
-      // calculate position in new canvas
-      const posx = ((w - newWidth) / 2) * (1/hratio)
-      const posy = 0
+        cut = 'h'
+
+        // horizontal proportion
+        hratio = h / canvas.height
+
+        // canvas width after applying ratio
+        const newWidth = canvas.width*hratio
+
+        // create canvas item in memory
+        inMemCanvas = document.createElement("canvas");
+        inMemCtx = inMemCanvas.getContext("2d");
+        // scale canvas to desired resolution
+        inMemCanvas.width = w;
+        inMemCanvas.height = h;
+        // scale memory canvas at the hratio calculated from original and desired weights
+        // it scales the image in the canvas, so if not done in retina, it loses quality
+        inMemCtx.scale(hratio, hratio)
+
+        // calculate position in new canvas
+        posx = ((w - newWidth) / 2) * (1/hratio)
+        posy = 0
+
+        drawRatio = hratio
+
+      } else {
+        
+        //console.log("cut top - bottom")
+
+        cut = 'v'
+
+        // vertical proportion
+        wratio = w / canvas.width
+
+        // canvas width after applying ratio
+        const newHeight = canvas.height*wratio
+
+        // create canvas item in memory
+        inMemCanvas = document.createElement("canvas");
+        inMemCtx = inMemCanvas.getContext("2d");
+        // scale canvas to desired resolution
+        inMemCanvas.width = w;
+        inMemCanvas.height = h;
+        // scale memory canvas at the wratio calculated from original and desired weights
+        // it scales the image in the canvas, so if not done in retina, it loses quality
+        inMemCtx.scale(wratio, wratio)
+
+        // calculate position in new canvas
+        posx = 0
+        posy = ((h - newHeight) / 2) * (1/wratio)
+
+        drawRatio = wratio
+
+      }
+
       // draw canvas to canvas memory
       inMemCtx.drawImage(canvas, posx, posy);
 
       // if labels, draw them
       if(labels.length > 0) {
         labels.forEach((label) => {
-          drawLabel(inMemCtx, label, label.offsetLeft, label.offsetTop, posx, posy, hratio);
+          drawLabel(inMemCtx, label, label.offsetLeft, label.offsetTop, posx, posy, drawRatio);
         });
       }
 
       // if captions, draw them
       if(captions.length > 0) {
         captions.forEach((caption) => {
-          drawCaption(inMemCtx, caption, caption.offsetLeft, caption.offsetTop, posx, posy, hratio);
+          drawCaption(inMemCtx, caption, caption.offsetLeft, caption.offsetTop, posx, posy, drawRatio, cut);
         });
       }
 
@@ -308,9 +380,9 @@ export default function useRecorder() {
             // send to background
             var buffer = Buffer.from(reader.result);
             ipcRenderer.send("save-image-hd", { fileName: fileName, buffer: buffer, frame: frame });
-            console.log(
+            /*console.log(
               `Saving ${JSON.stringify({ fileName, size: blob.size })}`
-            );
+            );*/
           }
         };
         reader.readAsArrayBuffer(blob);
@@ -357,8 +429,10 @@ export default function useRecorder() {
         [logo1][video1]scale2ref=oh*mdar:ih*0.15[logo2][video2];
         [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10 [out]`, 
         '-map', '[out]', 
-        '-c:a', 'copy',
+        '-c:v', 'libx264',
         '-b:v', '10M',
+        // theoretically better quality, but I'm not sure (and the weight increases)
+        //'-crf', '10',
         'output.mp4');
 
       // read output and put it into a buffer for sending it to the background

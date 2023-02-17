@@ -36,10 +36,15 @@ export default {
 
         const stage = getStage()*/
 
+        /* FOR TESTING PICTURE!!!!! */
+        // *************
+        // *************
         ipcRenderer.on("full-screen", async (state) => {
             if(state) document.querySelector("#tools").style.display = 'none';
             else document.querySelector("#tools").style.display = 'block';
         });
+        // *************
+        // *************
 
         //return { stage }
     }

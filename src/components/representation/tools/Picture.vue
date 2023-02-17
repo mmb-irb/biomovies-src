@@ -45,7 +45,94 @@ export default {
     
     }
 
-    const drawCaption = (ctx, caption, x0, y0, px, py, ratio) => {
+    const recalculatePositions = (cut, caption, ctx, ratio, captionWidth, captionHeight) => {
+      let forceX = null
+      let forceY = null
+      if(cut === 'h' && 
+        (caption.classList.contains('caption-bl') ||
+        caption.classList.contains('caption-ml') ||
+        caption.classList.contains('caption-tl'))
+      ) {
+        forceX = 5
+      }
+      if(cut === 'h' && 
+        (caption.classList.contains('caption-br') ||
+        caption.classList.contains('caption-mr') ||
+        caption.classList.contains('caption-tr'))
+      ) {
+        console.log('right - cut horizontal')
+        forceX = ((ctx.canvas.width - captionWidth - 5) / ratio )
+      }
+      if(cut === 'v' && 
+        (caption.classList.contains('caption-br') ||
+        caption.classList.contains('caption-mr') ||
+        caption.classList.contains('caption-tr'))
+      ) {
+        console.log('right - cut vertical')
+        forceX = ((ctx.canvas.width - captionWidth - 5) / ratio ) / ratio
+      }
+
+      if(cut === 'v' && 
+        (caption.classList.contains('caption-tl') ||
+        caption.classList.contains('caption-tr') ||
+        caption.classList.contains('caption-tc'))
+      ) {
+        forceY = 5
+      }
+      if(cut === 'v' && 
+        (caption.classList.contains('caption-bl') ||
+        caption.classList.contains('caption-br') ||
+        caption.classList.contains('caption-bc'))
+      ) {
+        console.log('bottom - cut vertical')
+        console.log(ctx.canvas.height, captionHeight, ratio)
+        //forceY = ((ctx.canvas.height - captionHeight - 5) / ratio ) / ratio
+        forceY = 822
+        console.log(forceY)
+      }
+      if(cut === 'h' && 
+        (caption.classList.contains('caption-bl') ||
+        caption.classList.contains('caption-br') ||
+        caption.classList.contains('caption-bc'))
+      ) {
+        console.log('bottom - cut horizontal')
+        console.log(ctx.canvas.height, captionHeight, ratio)
+        //forceY = ((ctx.canvas.height - captionHeight - 5))
+        forceY = ctx.canvas.height
+        console.log(forceY)
+      }
+
+      return {
+        x: forceX,
+        y: forceY
+      }
+
+    }
+
+    const recalculatePositions2 = (cut, caption, ctx, ratio, captionWidth, captionHeight) => {
+
+      let forceX = null
+      let forceY = null
+
+      console.log(ratio)
+
+      if(cut === 'v' && 
+        (caption.classList.contains('caption-bl') ||
+        caption.classList.contains('caption-br') ||
+        caption.classList.contains('caption-bc'))) forceY = ctx.canvas.height
+
+      if(cut === 'v' && 
+        (caption.classList.contains('caption-tl') ||
+        caption.classList.contains('caption-tr') ||
+        caption.classList.contains('caption-tc'))) forceY = 5
+
+      return {
+        x: forceX,
+        y: forceY
+      }
+    }
+
+    const drawCaption = (ctx, caption, x0, y0, px, py, ratio, cut) => {
 
       // if caption not present in this frame, pass
       if(caption.style.visibility === 'hidden') return;
@@ -61,11 +148,21 @@ export default {
       // https://stackoverflow.com/questions/7895306/rgba-fillstyle-with-alpha-does-not-get-fully-opaque-if-applied-multiple-times
       ctx.fillStyle = caption.style.backgroundColor;
 
-      console.log(caption.style.backgroundColor)
+      //console.log(caption.style.backgroundColor)
 
-      var width = ctx.measureText(caption.innerText).width / pixelRatio + padding;     
-      var x = px + x0 * pixelRatio
-      var y = py + y0 * pixelRatio
+      var width = ctx.measureText(caption.innerText).width / pixelRatio + padding;
+      var height = ctx.measureText(caption.innerText).actualBoundingBoxAscent + ctx.measureText(caption.innerText).actualBoundingBoxDescent; 
+      
+      var force = recalculatePositions2(cut, caption, ctx, ratio, width, height)
+
+      var x = force.x ? force.x * pixelRatio : px + x0 * pixelRatio
+      var y = force.y ? force.y * pixelRatio : py + y0 * pixelRatio
+
+      console.log(py, y0)
+      /*var x = px + x0 * pixelRatio
+      var y = py + y0 * pixelRatio*/
+      /*var x = px + x0 * pixelRatio
+      var y = 750*/
 
       ctx.fillRect(x, y, width * pixelRatio, parseInt(font, 10) * 2);
 
@@ -75,6 +172,8 @@ export default {
       ctx.strokeText(caption.innerText, x + padding * ( pixelRatio / 2), y + parseInt(font, 10) / 2)
       ctx.fillStyle = caption.style.color;
       ctx.fillText(caption.innerText, x + padding * ( pixelRatio / 2), y + parseInt(font, 10) / 2);
+
+      console.log(x, y)
 
     }
 
@@ -117,25 +216,72 @@ export default {
         const resolution = 'hd'
         // ******************
         
-        // horizontal proportion
-        const hratio = resolutions[resolution].h / canvas.height
+        //console.log(canvas.width, canvas.height)
+        const cratio = canvas.width / canvas.height
+        const resratio = resolutions[resolution].w / resolutions[resolution].h
 
-        // canvas width after applying ratio
-        const newWidth = canvas.width*hratio
+        // si canvas ratio >= resolution ratio [resolutions[resolution].w / resolutions[resolution].h], cap problema
+        // sinó, haurem de fer a lo ample i tallar per dalt i baix
 
-        // create canvas item in memory
-        var inMemCanvas = document.createElement("canvas");
-        var inMemCtx = inMemCanvas.getContext("2d");
-        // scale canvas to desired resolution
-        inMemCanvas.width = resolutions[resolution].w;
-        inMemCanvas.height = resolutions[resolution].h;
-        // scale memory canvas at the hratio calculated from original and desired weights
-        // it scales the image in the canvas, so if not done in retina, it loses quality
-        inMemCtx.scale(hratio, hratio)
+        let hratio, wratio, inMemCanvas, inMemCtx, posx, posy, drawRatio, cut
+        if(cratio >= resratio) {
 
-        // calculate position in new canvas
-        const posx = ((resolutions[resolution].w - newWidth) / 2) * (1/hratio)
-        const posy = 0
+          //console.log("cut left - right")
+
+          cut = 'h'
+
+          // horizontal proportion
+          hratio = resolutions[resolution].h / canvas.height
+
+          // canvas width after applying ratio
+          const newWidth = canvas.width*hratio
+
+          // create canvas item in memory
+          inMemCanvas = document.createElement("canvas");
+          inMemCtx = inMemCanvas.getContext("2d");
+          // scale canvas to desired resolution
+          inMemCanvas.width = resolutions[resolution].w;
+          inMemCanvas.height = resolutions[resolution].h;
+          // scale memory canvas at the hratio calculated from original and desired weights
+          // it scales the image in the canvas, so if not done in retina, it loses quality
+          inMemCtx.scale(hratio, hratio)
+
+          // calculate position in new canvas
+          posx = ((resolutions[resolution].w - newWidth) / 2) * (1/hratio)
+          posy = 0
+
+          drawRatio = hratio
+
+        } else {
+
+          //console.log("cut top - bottom")
+
+          cut = 'v'
+
+          // vertical proportion
+          wratio = resolutions[resolution].w / canvas.width
+
+          // canvas width after applying ratio
+          const newHeight = canvas.height*wratio
+
+          // create canvas item in memory
+          inMemCanvas = document.createElement("canvas");
+          inMemCtx = inMemCanvas.getContext("2d");
+          // scale canvas to desired resolution
+          inMemCanvas.width = resolutions[resolution].w;
+          inMemCanvas.height = resolutions[resolution].h;
+          // scale memory canvas at the wratio calculated from original and desired weights
+          // it scales the image in the canvas, so if not done in retina, it loses quality
+          inMemCtx.scale(wratio, wratio)
+
+          // calculate position in new canvas
+          posx = 0
+          posy = ((resolutions[resolution].h - newHeight) / 2) * (1/wratio)
+
+          drawRatio = wratio
+
+        }
+
         // draw canvas to canvas memory
         inMemCtx.drawImage(canvas, posx, posy);
 
@@ -151,14 +297,15 @@ export default {
         // if labels, draw them
         if(labels.length > 0) {
           labels.forEach((label) => {
-            drawLabel(inMemCtx, label, label.offsetLeft, label.offsetTop, posx, posy, hratio);
+            drawLabel(inMemCtx, label, label.offsetLeft, label.offsetTop, posx, posy, drawRatio);
           });
         }
 
         // if captions, draw them
         if(captions.length > 0) {
           captions.forEach((caption) => {
-            drawCaption(inMemCtx, caption, caption.offsetLeft, caption.offsetTop, posx, posy, hratio);
+            //console.log(caption.offsetLeft, caption.offsetTop)
+            drawCaption(inMemCtx, caption, caption.offsetLeft, caption.offsetTop, posx, posy, drawRatio, cut);
           });
         }
 
