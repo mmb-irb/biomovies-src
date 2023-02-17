@@ -33,7 +33,7 @@ module.exports = {
     },
     hd_window: {
         width: 450,
-        height: 300,
+        height: 310,
         x: 900,
         y: 0
     },

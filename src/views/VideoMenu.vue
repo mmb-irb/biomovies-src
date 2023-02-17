@@ -1,6 +1,6 @@
 <template>
   <div class="grid">
-    <div class="col-12"><h2 style="margin-bottom:0">{{ header }}</h2></div>
+    <div class="col-12"><h2 style="margin-bottom:0; user-select: none;">{{ header }}</h2></div>
     <div class="col-12">
       <Button
         :label="recording ? 'Stop' : 'Record'"
@@ -17,6 +17,7 @@
             :options="listResolutions" 
             optionLabel="name"
             @change="selectResolution"
+            :disabled="showGeneration || recording"
             inputClass="p-inputtext-sm"
             />
     </div>
@@ -27,27 +28,31 @@
             :options="listFramerate" 
             optionLabel="name"
             @change="selectFramerate"
+            :disabled="showGeneration || recording"
             inputClass="p-inputtext-sm"
             />
     </div>
-    <div v-if="type === 'hd'" class="col-6">
+    <div v-if="type === 'hd'" class="col-6 pb-0">
       <label class="label-video">Resolution</label>
         <Dropdown 
             v-model="modelResolutions" 
             :options="listResolutions" 
             optionLabel="name"
             @change="selectResolution"
+            :disabled="showGeneration || recording"
             inputClass="p-inputtext-sm"
             />
     </div>
-    <div v-if="type === 'hd'" class="col-6">
-      <label class="label-video">Raw images folder</label>
+    <div v-if="type === 'hd'" class="col-6 pb-0">
+      <label class="label-video">Raw images folder (optional)</label>
         <Button
           :label="'Select folder'"
           :icon="'fa-regular fa-folder-open'"
           :class="'button-folder'"
-          :disabled="true"
+          :disabled="showGeneration || recording"
+          @click="selectHDFolder"
         />
+        <label class="label-video hd-path">{{ selectedFolder }}</label>
     </div>
     <div class="col-12" v-if="showProgress">
       <div v-if="showGeneration">
@@ -87,6 +92,7 @@ export default {
     const progressRen = ref(0)
     const provProgressRen = ref(0)
     const provProgressGen = ref(0)
+    const selectedFolder = ref(null)
 
     const recording = ref(false)
 
@@ -179,7 +185,7 @@ export default {
         if (recording.value) {
           timer = 0
           console.log("start recording HD!!");
-          ipcRenderer.send("start-record-hd", { resolutionW: selectedResolution.value.w, resolutionH: selectedResolution.value.h, frames: totalTimelineLenghtFR /*,  folder: selectedFolder.value*/ });
+          ipcRenderer.send("start-record-hd", { resolutionW: selectedResolution.value.w, resolutionH: selectedResolution.value.h, frames: totalTimelineLenghtFR ,  folder: selectedFolder.value });
           showProgress.value = true
           timerIntervalRen = setInterval(() => {
             timer += 1000;
@@ -201,6 +207,12 @@ export default {
 
     const selectFramerate = (e) => {
       selectedFramerate.value = e.value.id
+    }
+
+    const selectHDFolder = async (e) => {
+      console.log("select HD folder!!!!")
+      const hd_folder = await ipcRenderer.invoke('get-hd-folder')
+      selectedFolder.value = hd_folder
     }
 
     // stop record when auto player gets last frame of the timeline
@@ -262,8 +274,6 @@ export default {
 
     })
 
-    
-
     // get rendering progress (only HD)
     ipcRenderer.on("progress-rendering", (prgss) => {
       //showGeneration.value = true
@@ -280,7 +290,7 @@ export default {
     return { 
       header,
       modelResolutions, listResolutions, selectResolution,
-      modelFramerate, listFramerate, selectFramerate,
+      modelFramerate, listFramerate, selectFramerate, selectHDFolder, selectedFolder,
       showProgress, showGeneration, progressGen, progressRen,
       recording, handleClick 
     }
@@ -289,7 +299,19 @@ export default {
 </script>
 
 <style>
-  .init-message { color: #555; font-size: 0.8rem;}
-  label.label-video { display: flex; color: #555; }
+  .init-message { color: #555; font-size: 0.8rem; user-select: none; }
+  label.label-video { display: flex; color: #555; user-select: none; }
+  label.label-video.hd-path { 
+    color: #6b9080;
+    font-weight: 500;
+    text-align: left;
+    margin-top: 2px;
+    display: block;
+    white-space: nowrap;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .button-folder { width: 100%; text-align: left!important; height: 33px; }
+      
 </style>

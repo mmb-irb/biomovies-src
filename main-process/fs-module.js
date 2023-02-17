@@ -450,3 +450,30 @@ module.exports.createArrayOfImages = async(dir) => {
 
     return arrayOfImages
 }
+
+module.exports.openFolder = (win) => {
+    const option = {
+        title: 'Open folder',
+        /*filters: [
+            {
+                name: 'file',
+                extensions: extensions
+            }
+        ],*/
+        properties: ['openDirectory']
+    }
+
+    const paths = dialog.showOpenDialogSync(win, option)
+
+    if(paths && paths.length > 0) {
+
+        return paths[0]
+
+    } else {
+
+        // closing dialog without selecting
+        return undefined
+        
+    }
+    
+}

@@ -11,7 +11,7 @@ const settings = require('../main-process/settings')
 const menu = require('../main-process/menu')
 const shared = require('../main-process/shared-vars')
 const { getVideoSources } = require('../main-process/render')
-const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, 
+const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, openFolder,
         openFileContent, openTrajectoryContent, createHDFolder, saveImage, 
         saveImageHD, saveVideo, saveGIF, checkDirectory, createArrayOfImages } = require('../main-process/fs-module')
 const { openMainWindow, resizeWindow, onWindowClose, onNewWindow } = require('../main-process/windows-module')
@@ -226,7 +226,7 @@ app.on('ready', async () => {
   // save screenshot (PROVISIONAL)
   ipcMain.on('image-save', (event, obj) => {
 
-    console.log(obj)
+    //console.log(obj)
 
     const path = obj.path
     const buffer = obj.buffer
@@ -316,6 +316,9 @@ app.on('ready', async () => {
     const resolutionW = obj.resolutionW
     const resolutionH = obj.resolutionH
     const frames = obj.frames
+    const folder = obj.folder
+
+    console.log(folder)
 
     console.log(`starting HD video at ${resolutionW}x${resolutionH}, total frames: ${frames}`)
 
@@ -325,18 +328,26 @@ app.on('ready', async () => {
     shared.hd.frames = parseInt(frames)
     shared.hd.current = 0
 
-    let hd_folder
-    // create HD folder (in tmpPath if project created, directly in tmp if not)
-    if(settings.tmpPath) hd_folder = await createHDFolder(settings.tmpPath)
-    else {
-      hd_folder = await createHDFolder(app.getPath("temp"))
-      settings.tmpPath = hd_folder
+    if(!folder) {
+
+      let hd_folder
+      // create HD folder (in tmpPath if project created, directly in tmp if not)
+      if(settings.tmpPath) hd_folder = await createHDFolder(settings.tmpPath)
+      else {
+        hd_folder = await createHDFolder(app.getPath("temp"))
+        settings.tmpPath = hd_folder
+      }
+
+      //if(checkDirectory(hd_folder)) { 
+      console.log(`creating HD folder ${hd_folder}`)
+
+      shared.hd.path = hd_folder
+
+    } else {
+
+      shared.hd.custom_path = folder
+
     }
-
-    //if(checkDirectory(hd_folder)) { 
-    console.log(`creating HD folder ${hd_folder}`)
-
-    shared.hd.path = hd_folder
 
     // start recording on timeline
     try {
@@ -351,7 +362,7 @@ app.on('ready', async () => {
 
   })
 
-  // save screenshot (PROVISIONAL)
+  // save HD image to disk
   ipcMain.on('save-image-hd', async (event, obj) => {
 
     console.log(obj.frame)
@@ -360,10 +371,10 @@ app.on('ready', async () => {
     const buffer = obj.buffer
     const frame = parseInt(obj.frame)
 
-    const hdPth = path.join(shared.hd.path, fileName)
+    const hdImgPth = shared.hd.custom_path ? path.join(shared.hd.custom_path, fileName) : path.join(shared.hd.path, fileName)
 
     //const win = BrowserWindow.getFocusedWindow()
-    await saveImageHD(win, fileName, hdPth, buffer)
+    await saveImageHD(win, fileName, hdImgPth, buffer)
 
     if(frame <= shared.hd.frames) {
 
@@ -393,7 +404,8 @@ app.on('ready', async () => {
       }
 
       // send to Viewport
-      const arrayOfImages = await createArrayOfImages(shared.hd.path)
+      const hdPth = shared.hd.custom_path ? shared.hd.custom_path : shared.hd.path
+      const arrayOfImages = await createArrayOfImages(hdPth)
       //win.webContents.send('hd-raw-images', arrayOfImages, shared.hd.w, shared.hd.h);
       try {
         win.webContents.send('hd-raw-images', arrayOfImages, shared.hd.w, shared.hd.h);
@@ -408,6 +420,14 @@ app.on('ready', async () => {
 
   })
 
+  // get custom HD folder
+  ipcMain.handle('get-hd-folder', (event) => {
+    /*console.log(`getting content of the file ${path}`)
+    const content = openFileContent(path)
+    return content*/
+    const hdf = openFolder(win);
+    return hdf;
+  })
 
   // check platform and send to front end
   ipcMain.handle('platform', (event) => {

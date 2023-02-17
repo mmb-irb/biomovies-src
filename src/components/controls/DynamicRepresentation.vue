@@ -457,7 +457,7 @@ export default {
         background: transparent;
         border-color: #555!important;
     }
-    .label-repr { display: flex; }
+    .label-repr { display: flex; user-select: none; }
     .text-selection { width: 100%; border:none; }
     .switch-sel { height: 2.2rem; }
     .cust-sel { display: flex; }
