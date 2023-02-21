@@ -294,6 +294,8 @@ app.on('ready', async () => {
       //const win = BrowserWindow.getFocusedWindow()
       win.webContents.send('stop-record-low');
 
+      win.webContents.send('stop-play-timeline');
+
       //console.log(id)
 
   })

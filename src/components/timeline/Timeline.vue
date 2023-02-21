@@ -403,6 +403,13 @@ export default {
       }, snapStep.value)
     })
 
+    ipcRenderer.on("stop-play-timeline", async () => {
+
+      clearInterval(interval_auto)
+      playing.value = false
+      
+    })
+
     ipcRenderer.on("record-hd", async (w, h, frame) => {
 
       timeline.setTime(frame * globals.timeline.step)

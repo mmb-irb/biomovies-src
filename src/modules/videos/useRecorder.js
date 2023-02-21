@@ -33,7 +33,7 @@ export default function useRecorder() {
 
     const ffmpeg = createFFmpeg({ 
       // ************
-      log: true,
+      // log: true,
       // ************
       corePath: "ffmpeg_core_dist/ffmpeg-core.js"
     })
@@ -204,7 +204,7 @@ export default function useRecorder() {
     
     }
 
-    const recalculatePositions = (cut, caption, ctx, ratio, captionWidth, captionHeight) => {
+    const recalculatePositions = (cut, caption, y0, py, pixelRatio) => {
 
       let forceX = null
       let forceY = null
@@ -214,7 +214,7 @@ export default function useRecorder() {
       if(cut === 'v' && 
         (caption.classList.contains('caption-bl') ||
         caption.classList.contains('caption-br') ||
-        caption.classList.contains('caption-bc'))) forceY = ctx.canvas.height
+        caption.classList.contains('caption-bc'))) forceY = y0 + (py*2) / pixelRatio
 
       if(cut === 'v' && 
         (caption.classList.contains('caption-tl') ||
@@ -246,9 +246,10 @@ export default function useRecorder() {
       //console.log(caption.style.backgroundColor)
 
       var width = ctx.measureText(caption.innerText).width / pixelRatio + padding;     
-      var height = ctx.measureText(caption.innerText).actualBoundingBoxAscent + ctx.measureText(caption.innerText).actualBoundingBoxDescent; 
+      //var height = ctx.measureText(caption.innerText).actualBoundingBoxAscent + ctx.measureText(caption.innerText).actualBoundingBoxDescent; 
       
-      var force = recalculatePositions(cut, caption, ctx, ratio, width, height)
+      //var force = recalculatePositions(cut, caption, ctx, ratio, width, height)
+      var force = recalculatePositions(cut, caption, y0, py, pixelRatio)
       
       /*var x = px + x0 * pixelRatio
       var y = py + y0 * pixelRatio*/
@@ -430,7 +431,7 @@ export default function useRecorder() {
         [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10 [out]`, 
         '-map', '[out]', 
         '-c:v', 'libx264',
-        '-b:v', '10M',
+        '-b:v', '20M',
         // theoretically better quality, but I'm not sure (and the weight increases)
         //'-crf', '10',
         'output.mp4');

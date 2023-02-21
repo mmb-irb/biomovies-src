@@ -126,16 +126,51 @@ export default {
         caption.classList.contains('caption-tr') ||
         caption.classList.contains('caption-tc'))) forceY = 5
 
+      //forceY *= 1.3333333
+      //forceY = 960
+      //console.log(forceY)
+
       return {
         x: forceX,
         y: forceY
       }
     }
 
+    const recalculatePositions3 = (cut, caption, y0, py, pixelRatio) => {
+
+      let forceX = null
+      let forceY = null
+
+      if(cut === 'v' && 
+        (caption.classList.contains('caption-bl') ||
+        caption.classList.contains('caption-br') ||
+        caption.classList.contains('caption-bc'))) forceY = y0 + (py*2) / pixelRatio
+
+      // forceY = y0 + py*2 // pixelRatio = 1
+      //forceY = 750
+
+      if(cut === 'v' && 
+        (caption.classList.contains('caption-tl') ||
+        caption.classList.contains('caption-tr') ||
+        caption.classList.contains('caption-tc'))) forceY = 5
+
+      //forceY *= 1.3333333
+      //forceY = 960
+      //console.log(forceY)
+
+      return {
+        x: forceX,
+        y: forceY
+      }
+
+    }
+
     const drawCaption = (ctx, caption, x0, y0, px, py, ratio, cut) => {
 
       // if caption not present in this frame, pass
       if(caption.style.visibility === 'hidden') return;
+
+      console.log(x0, y0, px, py, ratio, cut)
 
       var pixelRatio = window.devicePixelRatio
 
@@ -153,12 +188,14 @@ export default {
       var width = ctx.measureText(caption.innerText).width / pixelRatio + padding;
       var height = ctx.measureText(caption.innerText).actualBoundingBoxAscent + ctx.measureText(caption.innerText).actualBoundingBoxDescent; 
       
-      var force = recalculatePositions2(cut, caption, ctx, ratio, width, height)
+      //var force = recalculatePositions2(cut, caption, ctx, ratio, width, height)
+
+      var force = recalculatePositions3(cut, caption, y0, py, pixelRatio)
 
       var x = force.x ? force.x * pixelRatio : px + x0 * pixelRatio
       var y = force.y ? force.y * pixelRatio : py + y0 * pixelRatio
 
-      console.log(py, y0)
+      //console.log(height, padding)
       /*var x = px + x0 * pixelRatio
       var y = py + y0 * pixelRatio*/
       /*var x = px + x0 * pixelRatio
@@ -173,7 +210,7 @@ export default {
       ctx.fillStyle = caption.style.color;
       ctx.fillText(caption.innerText, x + padding * ( pixelRatio / 2), y + parseInt(font, 10) / 2);
 
-      console.log(x, y)
+      //console.log(x, y)
 
     }
 
@@ -192,7 +229,7 @@ export default {
     }
 
     const handleClick = () => {
-      console.log("take picture!!");
+      //console.log("take picture!!");
 
       var canvas = document.querySelector("#stage #viewport canvas");
       var labels = getSiblings(canvas).after
@@ -216,7 +253,7 @@ export default {
         const resolution = 'hd'
         // ******************
         
-        //console.log(canvas.width, canvas.height)
+        console.log(canvas.width, canvas.height)
         const cratio = canvas.width / canvas.height
         const resratio = resolutions[resolution].w / resolutions[resolution].h
 
@@ -320,9 +357,9 @@ export default {
               // send to background
               var buffer = Buffer.from(reader.result);
               ipcRenderer.send("image-save", { path: fileName, buffer: buffer });
-              console.log(
+              /*console.log(
                 `Saving ${JSON.stringify({ fileName, size: blob.size })}`
-              );
+              );*/
             }
           };
           reader.readAsArrayBuffer(blob);

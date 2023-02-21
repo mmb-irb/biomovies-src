@@ -217,12 +217,12 @@ body, html { scrollbar-color: #858f98 #f1f1f1; scrollbar-width: thin; }
 .caption-opensans { font-family: 'Open Sans'; }
 .caption-roboto { font-family: 'Roboto Mono'; }
 
-.caption-bc { bottom: .1em; left: 0; right: 0; margin-left: auto; margin-right: auto; }
-.caption-bl { bottom: .1em; left: .1em;  }
-.caption-br { bottom: .1em; right: .1em; }
+.caption-bc { bottom: 10px; left: 0; right: 0; margin-left: auto; margin-right: auto; }
+.caption-bl { bottom: 10px; left: 10px;  }
+.caption-br { bottom: 10px; right: 10px; }
 .caption-mc { top:50%; left:50%; transform: translate(-50%, -50%); }
-.caption-ml { top:50%; left:.1em; transform: translate(0, -50%); }
-.caption-mr { top:50%; right:.1em; transform: translate(0, -50%); }
-.caption-tc { top: .1em; left: 0; right: 0; margin-left: auto; margin-right: auto; }
-.caption-tl { top: .1em; left: .1em;  }
-.caption-tr { top: .1em; right: .1em; }
+.caption-ml { top:50%; left:10px; transform: translate(0, -50%); }
+.caption-mr { top:50%; right:10px; transform: translate(0, -50%); }
+.caption-tc { top: 10px; left: 0; right: 0; margin-left: auto; margin-right: auto; }
+.caption-tl { top: 10px; left: 10px;  }
+.caption-tr { top: 10px; right: 10px; }
