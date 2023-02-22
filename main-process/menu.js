@@ -506,7 +506,14 @@ const template = [
 ]
 
 // this menu only in debug mode
-if (process.env.DEBUG) {
+// ***************
+// ***************
+// ***************
+// TO REMOVE WHEN FINISHING TESTS!!!!
+// ***************
+// ***************
+// ***************
+//if (process.env.DEBUG) {
     template.push(
         {
             label: 'Debugging',
@@ -520,7 +527,7 @@ if (process.env.DEBUG) {
             ]
         }
     )
-}
+//}
 
 // this menu only in linux
 /*if (process.platform == 'linux') { // darwin, win32

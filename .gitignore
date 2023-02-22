@@ -6,6 +6,7 @@ background.bk.js
 /videos
 *.TOREMOVE.*
 *.deprecated.*
+*.bk
 
 # PROVISIONALLY?
 .env

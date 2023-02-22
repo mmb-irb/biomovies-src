@@ -517,7 +517,9 @@ app.setAboutPanelOptions({
   //iconPath: path.join(__dirname, 'build/')
 });
 
-
+// workaround for fixing the SharedArrayBuffer problem (it couldn't work with newer versions of electron JS):
+// https://stackoverflow.com/a/72261994
+app.commandLine.appendSwitch('enable-features','SharedArrayBuffer')
 
 // Exit cleanly on request from parent process in development mode.
 if (isDevelopment) {
