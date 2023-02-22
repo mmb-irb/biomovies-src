@@ -45,7 +45,9 @@ export default {
 
       var width = ctx.measureText(label.innerText).width / pixelRatio + padding;     
       var x = px + x0 * pixelRatio
-      var y = py + y0 * pixelRatio
+      var y = py + y0 * pixelRatio+
+      
+      // NOT WORKING IN RETINA, TRY IN SCREEN
 
       ctx.fillRect(x, y, width * pixelRatio, parseInt(font, 10) * 2);
 
@@ -288,17 +290,21 @@ export default {
 
     const handleClick2 = async () => {
         
-        var canvas = document.querySelector("#stage #viewport canvas");
+        var canvas = document.querySelector("#stage #viewport canvas")
+        var labels = getSiblings(canvas).after
+
+        var viewport = document.querySelector("#stage #viewport");
+        var captions = getSiblings(viewport).after
 
         var pixelRatio = window.devicePixelRatio
 
-        //console.log(stage)
-
         // ******************
-        const resolution = 'qhd'
+        const resolution = 'hd'
         // ******************
 
-        const resratio = resolutions[resolution].w / resolutions[resolution].h
+        // const resratio = resolutions[resolution].w / resolutions[resolution].h
+
+        // canvas ratio
         const cratio = canvas.width / canvas.height
 
         //console.log(Math.floor(canvas.width / pixelRatio), Math.floor(canvas.height / pixelRatio))
@@ -316,6 +322,7 @@ export default {
 
         console.log(`zoom factor: ${factor}, final screenshot resolution: ${canvas.width*factor}x${canvas.height*factor}`)
 
+        // make NGL screenshot
         var blob = await stage.makeImage( {
           factor: factor,
           antialias: true,
@@ -323,149 +330,57 @@ export default {
           transparent: true
         } )
 
-        var inMemCanvas = document.createElement("canvas");
-        /*inMemCanvas.width = resolutions[resolution].w;
-        inMemCanvas.height = resolutions[resolution].h;*/
-
-        /*createImageBitmap(blob).then(imageBitmap => {
-            //console.log(imageBitmap);
-            inMemCanvas.getContext('2d').drawImage(imageBitmap, 0, 0)
-        })*/
-
+        // create memory canvas
+        var inMemCanvas = document.createElement("canvas")
+        inMemCanvas.width = resolutions[resolution].w
+        inMemCanvas.height = resolutions[resolution].h
 
         // create imageBitmap resized according to desired scale
-        var imageBitmap = await createImageBitmap(blob, 0, 0, canvas.width*factor, canvas.height*factor, { resizeWidth: resolutions[resolution].h*cratio, resizeHeight: resolutions[resolution].h })
+        var imageBitmap = await createImageBitmap(blob, 0, 0, Math.floor(canvas.width*factor/pixelRatio), Math.floor(canvas.height*factor/pixelRatio), { resizeWidth: resolutions[resolution].h*cratio, resizeHeight: resolutions[resolution].h })
+        
+        // create canvas context
         var inMemCtx = inMemCanvas.getContext("2d");
-        //inMemCtx.drawImage(imageBitmap, 0, 0)
 
-        console.log(imageBitmap)
-
-        // WITH THIS imageBitmap, CHECK IF CUTTING HORIZONTAL OR ADDING
-
+        // image too "squared", add blank to left - right
+        let px
         if(imageBitmap.width < resolutions[resolution].w) { 
 
             console.log('add blank to left - right')
 
+            // calculate padding for new X position
             var padding = Math.floor((resolutions[resolution].w - imageBitmap.width) / 2)
+            px = padding
 
-            inMemCanvas.width = imageBitmap.width + padding*2
-            inMemCanvas.height = imageBitmap.height
-
-            inMemCtx.drawImage(imageBitmap, padding, 0)
-
-
+        // image too "rectangular", cut left - right
         } else {
 
             console.log('cut left - right')
-
+            // calculate padding for new X position
             var cut = Math.floor((imageBitmap.width - resolutions[resolution].w) / 2)
-
-            inMemCanvas.width = imageBitmap.width - cut*2
-            inMemCanvas.height = imageBitmap.height
-
-            console.log(inMemCanvas.width, inMemCanvas.height, cut)
-
-            inMemCtx.drawImage(imageBitmap, -cut, 0)
+            px = -cut
 
         }
 
-        /*let posx, posy, hratio, wratio
-        if(resolutions[resolution].h < canvas.height) {
+        // draw bitmap
+        inMemCtx.drawImage(imageBitmap, px, 0)
 
-            // resize height to resolutions[resolution].h
-            console.log('factor 1')
+        // if labels, draw them
+        if(labels.length > 0) {
+          labels.forEach((label) => {
+            drawLabel(inMemCtx, label, label.offsetLeft, label.offsetTop, px, 0, cratio);
+          });
+        }
 
-            // horizontal proportion
-            hratio = resolutions[resolution].h / canvas.height
-
-            // canvas width after applying ratio
-            const newWidth = canvas.width*hratio
-
-            inMemCtx.scale(hratio, hratio)
-
-            // calculate position in new canvas
-            posx = ((resolutions[resolution].w - newWidth) / 2) * (1/hratio)
-            posy = 0
-
-            inMemCtx.drawImage(imageBitmap, posx, posy);
-
-        } else {
-
-            console.log('factor > 1')
-
-            // horizontal proportion
-            hratio = resolutions[resolution].h / canvas.height
-
-            // canvas width after applying ratio
-            const newWidth = canvas.width*hratio
-
-            inMemCtx.scale(hratio, hratio)
-
-            // calculate position in new canvas
-            posx = ((resolutions[resolution].w - newWidth) / 2) * (1/hratio)
-            posy = 0
-
-            console.log(canvas.width , canvas.height)
-
-            inMemCtx.drawImage(imageBitmap, posx, posy, canvas.width * hratio, canvas.height * hratio);
-
-        }*/
-        
-
-        // ALWAYS VERTICAL SCALING AND THEN INCREASE OR CUT HORIZONTALLY
-        /*let cut, wratio, posx, posy
-        if(cratio >= resratio) {
-
-            console.log("horizontal scaling")
-            cut = 'h'
-
-        } else {
-
-            console.log("vertical scaling")
-            cut = 'v'
+        // if captions, draw them
+        /*if(captions.length > 0) {
+          captions.forEach((caption) => {
+            //console.log(caption.offsetLeft, caption.offsetTop)
+            drawCaption(inMemCtx, caption, caption.offsetLeft, caption.offsetTop, px, 0, cratio, cut);
+          });
         }*/
 
-        //console.log(imageBitmap.width)
-
-        // draw canvas to canvas memory
-        //inMemCtx.drawImage(imageBitmap, posx, posy)
-
-        //*********** */
-        //*********** */
-        
-        
-        //*********** */
-        //*********** */
-
+        // convert canvas to blob and send to background as a png
         inMemCanvas.toBlob(function (blob) {
-          // set name
-          var fileName = `new-image-new.png`;
-            // create FileReader
-            let reader = new FileReader();
-            reader.onload = function () {
-                if (reader.readyState == 2) {
-                    // send to background
-                    var buffer = Buffer.from(reader.result);
-                    ipcRenderer.send("image-save", { path: fileName, buffer: buffer });
-                }
-            };
-            reader.readAsArrayBuffer(blob);
-        });
-
-        
-        
-        /*console.log(canvas.width, canvas.height)
-        const cratio = canvas.width / canvas.height
-        const resratio = resolutions[resolution].w / resolutions[resolution].h*/
-
-
-        /*stage.makeImage( {
-          factor: 2,
-          antialias: true,
-          trim: false,
-          transparent: true
-        } ).then( ( blob ) => {
-            console.log(blob)
             // set name
             var fileName = `new-image-new.png`;
             // create FileReader
@@ -478,7 +393,7 @@ export default {
                 }
             };
             reader.readAsArrayBuffer(blob);
-        } );*/
+        });
 
     }
 
