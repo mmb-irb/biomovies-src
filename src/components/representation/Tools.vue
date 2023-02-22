@@ -7,9 +7,10 @@
         <Label />
         <Camera />
         <Tooltips />
-        <Picture />
-        <Notification />
-        <Notification2 />
+        <!--<Picture />-->
+        <PictureNGL />
+        <!--<Notification />
+        <Notification2 />-->
         </div>
     </div>
 </template>
@@ -24,10 +25,11 @@ import NavigationMode from '@/components/representation/tools/NavigationMode'
 import Camera from '@/components/representation/tools/Camera'
 import Tooltips from '@/components/representation/tools/Tooltips'
 import Picture from '@/components/representation/tools/Picture'
+import PictureNGL from '@/components/representation/tools/PictureNGL'
 import Notification from '@/components/representation/tools/Notification'
 import Notification2 from '@/components/representation/tools/Notification2'
 export default {
-    components: { Center, Background, Measurements, Label, NavigationMode, Camera, Tooltips, Picture, Notification, Notification2 },
+    components: { Center, Background, Measurements, Label, NavigationMode, Camera, Tooltips, Picture, PictureNGL, Notification, Notification2 },
     setup() {
 
         const ipcRenderer = window.ipcRenderer
@@ -39,10 +41,10 @@ export default {
         /* FOR TESTING PICTURE!!!!! */
         // *************
         // *************
-        ipcRenderer.on("full-screen", async (state) => {
+        /*ipcRenderer.on("full-screen", async (state) => {
             if(state) document.querySelector("#tools").style.display = 'none';
             else document.querySelector("#tools").style.display = 'block';
-        });
+        });*/
         // *************
         // *************
 
