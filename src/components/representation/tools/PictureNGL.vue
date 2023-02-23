@@ -27,114 +27,112 @@ export default {
 
     const ipcRenderer = window.ipcRenderer
 
-    const drawLabel = (ctx, label, x0, y0, px, py, ratio) => {
+    const drawLabel = (ctx, label, px, py, ratio) => {
 
-      // if label not present in this frame, pass
-      if(label.style.display === 'none') return;
+        // if label not present in this frame, pass
+        if(label.style.display === 'none') return;
 
-      var pixelRatio = window.devicePixelRatio
+        // get label position
+        var x0 = label.offsetLeft 
+        var y0 = label.offsetTop
 
-      var font = parseInt(label.firstChild.style.fontSize, 10) * pixelRatio + 'px ' + label.firstChild.style.fontFamily
-      var padding = parseInt(label.firstChild.style.padding.replace('px', '')) * ratio * pixelRatio
+        // get pixel ratio
+        var pixelRatio = window.devicePixelRatio
 
-      ctx.font = font;
-      ctx.textBaseline = "top";
-      // per un problema de no sé què dels píxels, a cada iteració augmenta la opacitat, mirar si hi ha ganes:
-      // https://stackoverflow.com/questions/7895306/rgba-fillstyle-with-alpha-does-not-get-fully-opaque-if-applied-multiple-times
-      ctx.fillStyle = label.firstChild.style.backgroundColor;
+        // get font size (for height box) & padding
+        var font = parseInt(label.firstChild.style.fontSize, 10) * ratio * pixelRatio + 'px ' + label.firstChild.style.fontFamily
+        var padding = parseInt(label.firstChild.style.padding.replace('px', '')) * 2 / pixelRatio
 
-      var width = ctx.measureText(label.innerText).width / pixelRatio + padding;     
-      var x = px + x0 * pixelRatio
-      var y = py + y0 * pixelRatio+
-      
-      // NOT WORKING IN RETINA, TRY IN SCREEN
+        ctx.font = font;
+        ctx.textBaseline = "top";
+        // per un problema de no sé què dels píxels, a cada iteració augmenta la opacitat, mirar si hi ha ganes:
+        // https://stackoverflow.com/questions/7895306/rgba-fillstyle-with-alpha-does-not-get-fully-opaque-if-applied-multiple-times
+        ctx.fillStyle = label.firstChild.style.backgroundColor;
 
-      ctx.fillRect(x, y, width * pixelRatio, parseInt(font, 10) * 2);
+        // calculate rectangle size & position
+        var width = ctx.measureText(label.innerText).width / pixelRatio + padding;     
+        var rwidth = width * pixelRatio
+        var rheight = (parseInt(font, 10) * 2) + parseInt(label.firstChild.style.padding.replace('px', '')) * ratio * pixelRatio
+        var x = x0 * ratio * pixelRatio + px
+        var y = (y0 * ratio * pixelRatio)/* - rheight/2*/
 
-      ctx.shadowColor="black";
-      ctx.shadowBlur=1;
-      ctx.lineWidth=2;
-      ctx.strokeText(label.innerText, x + padding * ( pixelRatio / 2), y + parseInt(font, 10) / 2)
-      ctx.fillStyle = label.firstChild.style.color;
-      ctx.fillText(label.innerText, x + padding * ( pixelRatio / 2), y + parseInt(font, 10) / 2);
+        // draw rectangle
+        ctx.fillRect(x, y, rwidth, rheight);
+
+        // stroke text
+        ctx.shadowColor="black";
+        ctx.shadowBlur=1;
+        ctx.lineWidth=2;
+        ctx.strokeText(label.innerText, x + padding * ( pixelRatio / 2), y + parseInt(font, 10))
+        // text
+        ctx.fillStyle = label.firstChild.style.color;
+        ctx.fillText(label.innerText, x + padding * ( pixelRatio / 2), y + parseInt(font, 10));
     
     }
 
-    const recalculatePositions3 = (cut, caption, y0, py, pixelRatio) => {
+    const calculatePositionsCaption = (caption, rh, rheight, rw, rwidth) => {
 
-      let forceX = null
-      let forceY = null
+        let pX = null
+        let pY = null
 
-      if(cut === 'v' && 
-        (caption.classList.contains('caption-bl') ||
-        caption.classList.contains('caption-br') ||
-        caption.classList.contains('caption-bc'))) forceY = y0 + (py*2) / pixelRatio
+        if(caption.classList.contains('caption-bl')) { pX = 10; pY = rh - rheight - 10 }
+        if(caption.classList.contains('caption-br')) { pX = rw - rwidth - 10; pY = rh - rheight - 10 }
+        if(caption.classList.contains('caption-bc')) { pX = rw / 2 - rwidth / 2; pY = rh - rheight - 10 }
 
-      // forceY = y0 + py*2 // pixelRatio = 1
-      //forceY = 750
+        if(caption.classList.contains('caption-ml')) { pX = 10; pY = rh / 2 - rheight / 2 }
+        if(caption.classList.contains('caption-mr')) { pX = rw - rwidth - 10; pY = rh / 2 - rheight / 2 }
+        if(caption.classList.contains('caption-mc')) { pX = rw / 2 - rwidth / 2; pY = rh / 2 - rheight / 2 }
+        
+        if(caption.classList.contains('caption-tl')) { pX = 10; pY = 10 }
+        if(caption.classList.contains('caption-tr')) { pX = rw - rwidth - 10; pY = 10 }
+        if(caption.classList.contains('caption-tc')) { pX = rw / 2 - rwidth / 2; pY = 10 }
 
-      if(cut === 'v' && 
-        (caption.classList.contains('caption-tl') ||
-        caption.classList.contains('caption-tr') ||
-        caption.classList.contains('caption-tc'))) forceY = 5
-
-      //forceY *= 1.3333333
-      //forceY = 960
-      //console.log(forceY)
-
-      return {
-        x: forceX,
-        y: forceY
-      }
+        return {
+            x: pX,
+            y: pY
+        }
 
     }
 
-    const drawCaption = (ctx, caption, x0, y0, px, py, ratio, cut) => {
+    const drawCaption = (ctx, caption, rw, rh, ratio) => {
 
-      // if caption not present in this frame, pass
-      if(caption.style.visibility === 'hidden') return;
+        // if caption not present in this frame, pass
+        if(caption.style.visibility === 'hidden') return;
 
-      console.log(x0, y0, px, py, ratio, cut)
+        // get pixel ratio
+        var pixelRatio = window.devicePixelRatio
 
-      var pixelRatio = window.devicePixelRatio
+        // get font size (for height box) & padding
+        var font = parseInt(caption.style.fontSize, 10) * ratio * pixelRatio + 'px ' + caption.style.fontFamily
+        var padding = parseInt(caption.style.padding.replace('px', '')) * 2 / pixelRatio
 
-      var font = parseInt(caption.style.fontSize, 10) * pixelRatio + 'px ' + caption.style.fontFamily
-      var padding = parseInt(caption.style.padding.replace('px', '')) * ratio * pixelRatio
+        ctx.font = font;
+        ctx.textBaseline = "top";
+        // per un problema de no sé què dels píxels, a cada iteració augmenta la opacitat, mirar si hi ha ganes:
+        // https://stackoverflow.com/questions/7895306/rgba-fillstyle-with-alpha-does-not-get-fully-opaque-if-applied-multiple-times
+        ctx.fillStyle = caption.style.backgroundColor
 
-      ctx.font = font;
-      ctx.textBaseline = "top";
-      // per un problema de no sé què dels píxels, a cada iteració augmenta la opacitat, mirar si hi ha ganes:
-      // https://stackoverflow.com/questions/7895306/rgba-fillstyle-with-alpha-does-not-get-fully-opaque-if-applied-multiple-times
-      ctx.fillStyle = caption.style.backgroundColor;
+        // calculate rectangle size & position
+        var width = ctx.measureText(caption.innerText).width / pixelRatio + padding;        
+        var rwidth = width * pixelRatio
+        var rheight = (parseInt(font, 10) * 2)// + parseInt(caption.style.padding.replace('px', '')) * ratio * pixelRatio
 
-      //console.log(caption.style.backgroundColor)
+        var positions = calculatePositionsCaption(caption, rh, rheight, rw, rwidth)
 
-      var width = ctx.measureText(caption.innerText).width / pixelRatio + padding;
-      var height = ctx.measureText(caption.innerText).actualBoundingBoxAscent + ctx.measureText(caption.innerText).actualBoundingBoxDescent; 
-      
-      //var force = recalculatePositions2(cut, caption, ctx, ratio, width, height)
+        var x = positions.x
+        var y = positions.y
 
-      var force = recalculatePositions3(cut, caption, y0, py, pixelRatio)
+        // draw rectangle
+        ctx.fillRect(x, y, rwidth, rheight);
 
-      var x = force.x ? force.x * pixelRatio : px + x0 * pixelRatio
-      var y = force.y ? force.y * pixelRatio : py + y0 * pixelRatio
-
-      //console.log(height, padding)
-      /*var x = px + x0 * pixelRatio
-      var y = py + y0 * pixelRatio*/
-      /*var x = px + x0 * pixelRatio
-      var y = 750*/
-
-      ctx.fillRect(x, y, width * pixelRatio, parseInt(font, 10) * 2);
-
-      ctx.shadowColor="black";
-      ctx.shadowBlur=1;
-      ctx.lineWidth=2;
-      ctx.strokeText(caption.innerText, x + padding * ( pixelRatio / 2), y + parseInt(font, 10) / 2)
-      ctx.fillStyle = caption.style.color;
-      ctx.fillText(caption.innerText, x + padding * ( pixelRatio / 2), y + parseInt(font, 10) / 2);
-
-      //console.log(x, y)
+        // stroke text
+        ctx.shadowColor="black";
+        ctx.shadowBlur=1;
+        ctx.lineWidth=2;
+        ctx.strokeText(caption.innerText, x + padding * ( pixelRatio / 2), y + parseInt(font, 10) / 2)
+        // text
+        ctx.fillStyle = caption.style.color;
+        ctx.fillText(caption.innerText, x + padding * ( pixelRatio / 2), y + parseInt(font, 10) / 2);
 
     }
 
@@ -151,142 +149,6 @@ export default {
       return siblings
 
     }
-
-    const handleClick = () => {
-      //console.log("take picture!!");
-
-      var canvas = document.querySelector("#stage #viewport canvas");
-      var labels = getSiblings(canvas).after
-
-      var viewport = document.querySelector("#stage #viewport");
-      var captions = getSiblings(viewport).after
-
-      let count = 0;
-
-      var intervalID = setInterval(() => {
-        count++;
-
-        
-
-        // ******************
-        const resolution = 'hd'
-        // ******************
-        
-        console.log(canvas.width, canvas.height)
-        const cratio = canvas.width / canvas.height
-        const resratio = resolutions[resolution].w / resolutions[resolution].h
-
-        // si canvas ratio >= resolution ratio [resolutions[resolution].w / resolutions[resolution].h], cap problema
-        // sinó, haurem de fer a lo ample i tallar per dalt i baix
-
-        let hratio, wratio, inMemCanvas, inMemCtx, posx, posy, drawRatio, cut
-        if(cratio >= resratio) {
-
-          //console.log("cut left - right")
-
-          cut = 'h'
-
-          // horizontal proportion
-          hratio = resolutions[resolution].h / canvas.height
-
-          // canvas width after applying ratio
-          const newWidth = canvas.width*hratio
-
-          // create canvas item in memory
-          inMemCanvas = document.createElement("canvas");
-          inMemCtx = inMemCanvas.getContext("2d");
-          // scale canvas to desired resolution
-          inMemCanvas.width = resolutions[resolution].w;
-          inMemCanvas.height = resolutions[resolution].h;
-          // scale memory canvas at the hratio calculated from original and desired weights
-          // it scales the image in the canvas, so if not done in retina, it loses quality
-          inMemCtx.scale(hratio, hratio)
-
-          // calculate position in new canvas
-          posx = ((resolutions[resolution].w - newWidth) / 2) * (1/hratio)
-          posy = 0
-
-          drawRatio = hratio
-
-        } else {
-
-          //console.log("cut top - bottom")
-
-          cut = 'v'
-
-          // vertical proportion
-          wratio = resolutions[resolution].w / canvas.width
-
-          // canvas width after applying ratio
-          const newHeight = canvas.height*wratio
-
-          // create canvas item in memory
-          inMemCanvas = document.createElement("canvas");
-          inMemCtx = inMemCanvas.getContext("2d");
-          // scale canvas to desired resolution
-          inMemCanvas.width = resolutions[resolution].w;
-          inMemCanvas.height = resolutions[resolution].h;
-          // scale memory canvas at the wratio calculated from original and desired weights
-          // it scales the image in the canvas, so if not done in retina, it loses quality
-          inMemCtx.scale(wratio, wratio)
-
-          // calculate position in new canvas
-          posx = 0
-          posy = ((resolutions[resolution].h - newHeight) / 2) * (1/wratio)
-
-          drawRatio = wratio
-
-        }
-
-        // draw canvas to canvas memory
-        inMemCtx.drawImage(canvas, posx, posy);
-
-        // ******************************
-        // ******************************
-        // FOR DEVELOPMENT PURPOSES!!!!
-        /*inMemCtx.lineWidth = 1;
-        inMemCtx.strokeStyle="#FF0000";
-        inMemCtx.strokeRect(posx, posy, canvas.width, canvas.height);*/
-        // ******************************
-        // ******************************
-
-        // if labels, draw them
-        if(labels.length > 0) {
-          labels.forEach((label) => {
-            drawLabel(inMemCtx, label, label.offsetLeft, label.offsetTop, posx, posy, drawRatio);
-          });
-        }
-
-        // if captions, draw them
-        if(captions.length > 0) {
-          captions.forEach((caption) => {
-            //console.log(caption.offsetLeft, caption.offsetTop)
-            drawCaption(inMemCtx, caption, caption.offsetLeft, caption.offsetTop, posx, posy, drawRatio, cut);
-          });
-        }
-
-        // convert new canvas to blob and save it to FS
-        inMemCanvas.toBlob(function (blob) {
-          // set name
-          var fileName = `new-image-${count}.png`;
-          // create FileReader
-          let reader = new FileReader();
-          reader.onload = function () {
-            if (reader.readyState == 2) {
-              // send to background
-              var buffer = Buffer.from(reader.result);
-              ipcRenderer.send("image-save", { path: fileName, buffer: buffer });
-              /*console.log(
-                `Saving ${JSON.stringify({ fileName, size: blob.size })}`
-              );*/
-            }
-          };
-          reader.readAsArrayBuffer(blob);
-        });
-
-        if (count == 1) clearInterval(intervalID);
-      }, 1000);
-    };
 
     const handleClick2 = async () => {
         
@@ -307,6 +169,9 @@ export default {
         // canvas ratio
         const cratio = canvas.width / canvas.height
 
+        // height ratio (the one that will change)
+        const hratio = resolutions[resolution].h / canvas.height
+
         //console.log(Math.floor(canvas.width / pixelRatio), Math.floor(canvas.height / pixelRatio))
 
         //var canvasHeight = Math.floor(canvas.height / pixelRatio)
@@ -321,6 +186,9 @@ export default {
         else if(resolutions[resolution].h > canvas.height*3 && resolutions[resolution].h <= canvas.height*4) factor = 4
 
         console.log(`zoom factor: ${factor}, final screenshot resolution: ${canvas.width*factor}x${canvas.height*factor}`)
+
+        // screenshot in retina does a sort of aliasing
+        //factor = pixelRatio > 1 ? factor + pixelRatio : factor
 
         // make NGL screenshot
         var blob = await stage.makeImage( {
@@ -361,23 +229,26 @@ export default {
 
         }
 
+        var posx = px
+        var posy = 0
+
         // draw bitmap
-        inMemCtx.drawImage(imageBitmap, px, 0)
+        inMemCtx.drawImage(imageBitmap, posx, posy)
 
         // if labels, draw them
         if(labels.length > 0) {
           labels.forEach((label) => {
-            drawLabel(inMemCtx, label, label.offsetLeft, label.offsetTop, px, 0, cratio);
+            drawLabel(inMemCtx, label, posx, posy, hratio);
           });
         }
 
         // if captions, draw them
-        /*if(captions.length > 0) {
+        if(captions.length > 0) {
           captions.forEach((caption) => {
             //console.log(caption.offsetLeft, caption.offsetTop)
-            drawCaption(inMemCtx, caption, caption.offsetLeft, caption.offsetTop, px, 0, cratio, cut);
+            drawCaption(inMemCtx, caption, resolutions[resolution].w, resolutions[resolution].h, hratio);
           });
-        }*/
+        }
 
         // convert canvas to blob and send to background as a png
         inMemCanvas.toBlob(function (blob) {
@@ -399,7 +270,7 @@ export default {
 
     const ttp = "Take a picture of the representation with NGL";
 
-    return { ttp, handleClick, handleClick2 };
+    return { ttp, /*handleClick,*/ handleClick2 };
   },
 };
 </script>
