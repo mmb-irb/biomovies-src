@@ -204,20 +204,23 @@ export default {
         inMemCanvas.height = resolutions[resolution].h
 
         // create imageBitmap resized according to desired scale
-        var imageBitmap = await createImageBitmap(blob, 0, 0, Math.floor(canvas.width*factor/pixelRatio), Math.floor(canvas.height*factor/pixelRatio), { resizeWidth: resolutions[resolution].h*cratio, resizeHeight: resolutions[resolution].h })
+        //var imageBitmap = await createImageBitmap(blob, 0, 0, Math.floor(canvas.width*factor/pixelRatio), Math.floor(canvas.height*factor/pixelRatio), { resizeWidth: resolutions[resolution].h*cratio, resizeHeight: resolutions[resolution].h })
+
+        var imageBitmap = await createImageBitmap(blob, 0, 0, Math.floor(canvas.width*factor/pixelRatio), Math.floor(canvas.height*factor/pixelRatio)/*, { resizeWidth: resolutions[resolution].h, resizeHeight: resolutions[resolution].h*cratio }*/)
         
         // create canvas context
         var inMemCtx = inMemCanvas.getContext("2d");
 
         // image too "squared", add blank to left - right
-        let px
+        let px, py
         if(imageBitmap.width < resolutions[resolution].w) { 
 
-            console.log('add blank to left - right')
+            console.log('cut top - bottom')
 
             // calculate padding for new X position
             var padding = Math.floor((resolutions[resolution].w - imageBitmap.width) / 2)
             px = padding
+            py = 0
 
         // image too "rectangular", cut left - right
         } else {
@@ -226,11 +229,12 @@ export default {
             // calculate padding for new X position
             var cut = Math.floor((imageBitmap.width - resolutions[resolution].w) / 2)
             px = -cut
+            py = 0
 
         }
 
         var posx = px
-        var posy = 0
+        var posy = py
 
         // draw bitmap
         inMemCtx.drawImage(imageBitmap, posx, posy)

@@ -414,7 +414,7 @@ export default {
 
       timeline.setTime(frame * globals.timeline.step)
 
-      saveRawFrame(w, h, frame)
+      await saveRawFrame(w, h, frame)
       
     })
 

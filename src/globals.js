@@ -221,7 +221,8 @@ module.exports = {
     hd: {
       hd: { w: 1280, h: 720 },
       fullhd: { w: 1920, h: 1080 },
-      qhd: { w: 2560, h: 1440 }
+      qhd: { w: 2560, h: 1440 },
+      //'4k': { w: 3860, h: 2160 }
     }
   },
   framerate: {

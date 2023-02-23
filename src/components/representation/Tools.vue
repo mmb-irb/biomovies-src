@@ -7,8 +7,8 @@
         <Label />
         <Camera />
         <Tooltips />
-        <!--<Picture />-->
-        <PictureNGL />
+        <Picture />
+        <!--<PictureNGL />-->
         <!--<Notification />
         <Notification2 />-->
         </div>
