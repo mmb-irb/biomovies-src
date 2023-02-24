@@ -243,8 +243,8 @@ module.exports = {
     }
   },
   videoHeader: {
-    low: 'Fast Video',
+    low: 'New Movie',
     gif: 'Animated GIF',
-    hd: 'HD Video',
+    hd: 'New HD Movie',
   }
 }

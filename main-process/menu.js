@@ -31,10 +31,6 @@ const template = [
         submenu: [
             { role: 'about' },
             { type: 'separator' },
-            { label: "Cut", accelerator: "CmdOrCtrl+X", selector: "cut:" },
-            { label: "Copy", accelerator: "CmdOrCtrl+C", selector: "copy:" },
-            { label: "Paste", accelerator: "CmdOrCtrl+V", selector: "paste:" },
-            { type: 'separator' },
             { role: 'hide' },
             { role: 'hideOthers' },
             { role: 'unhide' },
@@ -45,9 +41,6 @@ const template = [
         label: name,
         submenu: [
             //{ role: 'about' },
-            { label: "Cut", accelerator: "CmdOrCtrl+X", selector: "cut:" },
-            { label: "Copy", accelerator: "CmdOrCtrl+C", selector: "copy:" },
-            { label: "Paste", accelerator: "CmdOrCtrl+V", selector: "paste:" },
             {
                 role: 'about',
                 label: 'About',
@@ -57,6 +50,32 @@ const template = [
             { role: 'quit' }
         ]
     }]),
+
+    {
+        id: 'editMenu',
+        label: 'Edit',
+        submenu: [ 
+            {
+                label: 'Undo',
+                accelerator: 'CommandOrControl+Z',
+                click() {
+                    console.log('Undo!!')
+                }
+            },
+            {
+                label: 'Redo',
+                accelerator: 'CommandOrControl+Shift+Z',
+                click() {
+                    console.log('Redo!!')
+                }
+            },
+            { type: 'separator' },
+            { label: "Cut", accelerator: "CmdOrCtrl+X", selector: "cut:" },
+            { label: "Copy", accelerator: "CmdOrCtrl+C", selector: "copy:" },
+            { label: "Paste", accelerator: "CmdOrCtrl+V", selector: "paste:" },
+        ]
+
+    },
 
     // { role: 'fileMenu' }
     {
@@ -347,42 +366,8 @@ const template = [
         label: 'Video',
         submenu: [
             {
-                label: 'Create HD Video',
-                accelerator: 'Shift+V',
-                click: async () => {
-                    // ONLY IF PROJECT STARTED
-                    if(shared.projectStarted) {
-                        // if videowin exists and is different that this one, show dialog
-                        if(shared.videowin && shared.typeVideoWin !== 'HD Video') {
-                            console.log("warning, video window already open")
-                            dialog.showMessageBox({
-                                title: 'Warning',
-                                buttons: ['Ok'],
-                                type: 'warning',
-                                message: `Please, close the ${shared.typeVideoWin} modal window and try again.`,
-                            });
-                            return;
-                        }
-                        // if videowin exists and is this one, do nothing
-                        if(shared.videowin && shared.typeVideoWin === 'HD Video') return;
-                        // if videowin doesn't exist, open it
-                        const win = BrowserWindow.getFocusedWindow()
-                        shared.videowin = await openHDVideo(win)
-                        shared.typeVideoWin = 'HD Video'
-                    } else {
-                        console.log("warning, no project started")
-                        dialog.showMessageBox({
-                            title: 'Warning',
-                            buttons: ['Ok'],
-                            type: 'warning',
-                            message: 'For creating a video you must open an existing project or create a new one.',
-                        });
-                    }
-                }
-            },
-            {
-                label: 'Create Fast Video',
-                accelerator: 'CommandOrControl+Shift+V',
+                label: 'Create Movie',
+                accelerator: 'CommandOrControl+M',
                 click: async ()  => {
                     // ONLY IF PROJECT STARTED
                     if(shared.projectStarted) {
@@ -415,8 +400,42 @@ const template = [
                 }
             },
             {
+                label: 'Create HD Movie',
+                accelerator: 'CommandOrControl+Shift+M',
+                click: async () => {
+                    // ONLY IF PROJECT STARTED
+                    if(shared.projectStarted) {
+                        // if videowin exists and is different that this one, show dialog
+                        if(shared.videowin && shared.typeVideoWin !== 'HD Video') {
+                            console.log("warning, video window already open")
+                            dialog.showMessageBox({
+                                title: 'Warning',
+                                buttons: ['Ok'],
+                                type: 'warning',
+                                message: `Please, close the ${shared.typeVideoWin} modal window and try again.`,
+                            });
+                            return;
+                        }
+                        // if videowin exists and is this one, do nothing
+                        if(shared.videowin && shared.typeVideoWin === 'HD Video') return;
+                        // if videowin doesn't exist, open it
+                        const win = BrowserWindow.getFocusedWindow()
+                        shared.videowin = await openHDVideo(win)
+                        shared.typeVideoWin = 'HD Video'
+                    } else {
+                        console.log("warning, no project started")
+                        dialog.showMessageBox({
+                            title: 'Warning',
+                            buttons: ['Ok'],
+                            type: 'warning',
+                            message: 'For creating a video you must open an existing project or create a new one.',
+                        });
+                    }
+                }
+            },
+            {
                 label: 'Create Animated GIF',
-                accelerator: 'Shift+G',
+                accelerator: 'CommandOrControl+G',
                 click: async () => {
                     // ONLY IF PROJECT STARTED
                     if(shared.projectStarted) {
@@ -468,7 +487,7 @@ const template = [
         submenu: [
             {
                 label: 'Documentation',
-                accelerator: 'Shift+D',
+                accelerator: 'CommandOrControl+D',
                 click() {
                     // link to read the docs
                     shell.openExternal('https://www.electronjs.org/docs/latest/api/menu#class-menu')

@@ -29,24 +29,20 @@
               <div class="col" style="text-align:left"><span class="keyboard">⇧</span> <span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">O</span></div>
           </div>
           <div class="grid">
-              <div class="col" style="text-align:right">Open recent</div>
-              <div class="col" style="text-align:left"><span class="keyboard">⇧</span> <span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">R</span></div>
+              <div class="col" style="text-align:right">Create Movie</div>
+              <div class="col" style="text-align:left"><span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">M</span></div>
           </div>
           <div class="grid">
-              <div class="col" style="text-align:right">Create HD Video</div>
-              <div class="col" style="text-align:left"><span class="keyboard">⇧</span> <span class="keyboard">V</span></div>
-          </div>
-          <div class="grid">
-              <div class="col" style="text-align:right">Create Fast Video</div>
-              <div class="col" style="text-align:left"><span class="keyboard">⇧</span> <span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">V</span></div>
+              <div class="col" style="text-align:right">Create HD Movie</div>
+              <div class="col" style="text-align:left"><span class="keyboard">⇧</span> <span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">M</span></div>
           </div>
           <div class="grid">
               <div class="col" style="text-align:right">Create animated GIF</div>
-              <div class="col" style="text-align:left"><span class="keyboard">⇧</span> <span class="keyboard">G</span></div>
+              <div class="col" style="text-align:left"><span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">G</span></div>
           </div>
           <div class="grid">
               <div class="col" style="text-align:right">Documentation</div>
-              <div class="col" style="text-align:left"><span class="keyboard">⇧</span> <span class="keyboard">D</span></div>
+              <div class="col" style="text-align:left"><span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">D</span></div>
           </div>
           <div class="grid">
               <div class="col" style="text-align:right">Quit</div>
