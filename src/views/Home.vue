@@ -144,6 +144,7 @@ export default {
           json.representations, 
           json.storedRepresentations, 
           json.representationNames, 
+          json.transitionNames, 
           json.mappedKeyframes, 
           json.mappedFrames, 
           json.captions,
@@ -182,6 +183,7 @@ export default {
           representations: JSON.parse(JSON.stringify(storage.representations)), // convert storage object into plain old JS object (to avoid error sending through ipc)
           storedRepresentations: JSON.parse(JSON.stringify(storage.storedRepresentations)),
           representationNames: JSON.parse(JSON.stringify(storage.representationNames)),
+          transitionNames: JSON.parse(JSON.stringify(storage.transitionNames)),
           mappedKeyframes: JSON.parse(JSON.stringify(storage.mappedKeyframes)),
           mappedFrames: JSON.parse(JSON.stringify(storage.mappedFrames)),
           captions: JSON.parse(JSON.stringify(storage.captions)),

@@ -185,19 +185,13 @@ export default function useTimeline() {
     // click on a frame of the timeline
     const onSelected = (obj, timeline, stage, moment, timer) => {
 
-        // IVESTIGAR A PARTIR D'AQUÍ!!
-        // AIXÒ FORÇA LA SELECCIÓ DELS DOS KFS, 
-        // LÒGICAMENT NO S'HA DE PSOAR AQUÍ. REVISAR I ANAR PROVANT I COMBINANT 
-        // AMB setClip() I EL QUE CALGUI
-        //timeline.select(kfs_selected)
-
         if(clicking.value) {
             // avoid calling twice this function
             clicking.value = false
 
             //unsetCaption()
 
-            if(obj.selected.length === 0 && !clipSelected) {
+            if(obj.selected.length === 0) {
                 captionSelected = false
                 clipSelected = false
                 unsetCaption()
@@ -274,12 +268,9 @@ export default function useTimeline() {
                 //console.log(obj)
                 
                 if(obj.selected.length === 0) {
-                    // ***********************
-                    // aquí només entrem, com si diguéssim, en 'onMouseUp' (entre cometes)
                     clipSelected = false
                     unsetClip()
-                    console.log('Enter here only after clicking on clip')
-                    // ***********************
+                    //console.log('No keyframe selected!')
                 } else if (obj.selected.length === 1) {
                     // leaving this empty disables the option of selecting more than one keyframe via ctrl + click
 
@@ -319,15 +310,8 @@ export default function useTimeline() {
                     if(obj.selected.length === 2) {
                         //console.log(obj)
 
-                        // ***********************
-                        // desactivant aquest em carrego la funcionalitat per defecte que dona pel sac,
-                        // però llavors es desactiva l'onDrag!!!!
                         clipSelected = true
-                        // ***********************
                         setCurrentClip(obj.selected[0].clip)
-
-                        //console.log(obj.selected[0].clip, obj.selected[0].id)
-                        setClip(obj.selected[0].clip, obj.selected[0].id)
 
                         //console.log(`Selecting ${obj.selected[0].id} and ${obj.selected[1].id}`)
                         //console.log(obj.selected[0].id.match(globals.timeline.kf_regex)[1])
@@ -371,13 +355,9 @@ export default function useTimeline() {
 
     }
 
-    let kfs_selected
-
     const onMouseDown = (obj, timeline, stage, moment, timer) => {
 
         clicking.value = true
-        //console.log('mouse down')
-        //clipSelected = false
 
         if(obj.target && obj.target.row && obj.target.row.id !== globals.timeline.captions) {
 
@@ -386,41 +366,17 @@ export default function useTimeline() {
                 // TODO (WHEN POSSIBLE): CHANGE GROUP COLOR ON SELECTED
                 //console.log(`Selecting ${obj.target.group.group} clip`)
                 // call to obj.preventDefault() only first time 
-                console.log(`clip mousedown: ${clipSelected}`)
-                //console.log(obj)
-                if(!clipSelected) {
-                    
-                    obj.preventDefault()
-                    //clipSelected = true
-
-                    kfs_selected = obj.target.keyframes
-
-                    timeline.select(kfs_selected)
-                    //setClip(obj.target.group.group, obj.target.group.keyframes[0].model.id)
-                    setClip(obj.target.keyframes[0].clip, obj.target.keyframes[0].id)
-                    //var rep = getRepresentationByName(obj.target.group.group)
-                    var rep = getRepresentationByName(obj.target.keyframes[0].clip)
-                    //console.log(rep, obj.target.group.group)
-                    //setCurrentRepresentation(rep, obj.target.group.group)
-                    setCurrentRepresentation(rep, obj.target.keyframes[0].clip)
-
-                    return
-                } 
-
-                //console.log('executing onmousedown')
-                // **********************
-                //clipSelected = true
-                // **********************
+                if(!clipSelected) obj.preventDefault()
+                clipSelected = true
                 //console.log(obj.target.keyframes)
-                
-                /*timeline.select(obj.target.keyframes)
+                timeline.select(obj.target.keyframes)
                 //setClip(obj.target.group.group, obj.target.group.keyframes[0].model.id)
                 setClip(obj.target.keyframes[0].clip, obj.target.keyframes[0].id)
                 //var rep = getRepresentationByName(obj.target.group.group)
                 var rep = getRepresentationByName(obj.target.keyframes[0].clip)
                 //console.log(rep, obj.target.group.group)
                 //setCurrentRepresentation(rep, obj.target.group.group)
-                setCurrentRepresentation(rep, obj.target.keyframes[0].clip)*/
+                setCurrentRepresentation(rep, obj.target.keyframes[0].clip)
 
                 //setKeyframeC(null)
 
@@ -430,7 +386,6 @@ export default function useTimeline() {
 
                 //console.log(timeline)
             } else if(obj.target && obj.target.type === 'keyframe') {
-                console.log('mouse down 1 kf')
                 clipSelected = false
                 unsetClip()
                 // nothing at this moment?
@@ -440,16 +395,13 @@ export default function useTimeline() {
         } else {
 
             if(obj.target && obj.target.type === 'group') {
-                if(!captionSelected) {
-                    obj.preventDefault()
-                    captionSelected = true
-                    console.log('mouse down Captions group')
-                    console.log(obj.target.keyframes[0])
-                    timeline.select(obj.target.keyframes)
-                    //console.log(obj.target.keyframes)
-                    setCaption(obj.target.keyframes[0].caption, obj.target.keyframes[0].id)
-                    return
-                }
+                if(!captionSelected) obj.preventDefault()
+                captionSelected = true
+                console.log('mouse down Captions group')
+                console.log(obj.target.keyframes[0])
+                timeline.select(obj.target.keyframes)
+                //console.log(obj.target.keyframes)
+                setCaption(obj.target.keyframes[0].caption, obj.target.keyframes[0].id)
             } else if(obj.target && obj.target.type === 'keyframe') {
                 captionSelected = false
                 unsetCaption()
@@ -465,12 +417,11 @@ export default function useTimeline() {
     // drag either group or keyframe
     const onDrag = (obj, stage, moment, momentC, timer, currKF, currRepr) => {
         //console.log(obj)
-        //console.log('dragging something in timeline')
 
         if(obj.target && obj.target.row && obj.target.row.id !== globals.timeline.captions) {
 
             if(!obj.target.group) {
-                //console.log(obj.elements[0].val)
+                console.log(obj.elements[0].val)
                 //console.log(`dragging keyframe ${currKF.value}`)
                 // change current keyframe 
                 setKeyframeValue(currKF.value, obj.elements[0].val)

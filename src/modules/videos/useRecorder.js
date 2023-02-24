@@ -35,7 +35,7 @@ export default function useRecorder() {
 
     const ffmpeg = createFFmpeg({ 
       // ************
-      log: true,
+      // log: true,
       // ************
       corePath: "ffmpeg_core_dist/ffmpeg-core.js"
     })

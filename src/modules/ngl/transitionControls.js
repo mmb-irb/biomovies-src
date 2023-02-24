@@ -16,6 +16,9 @@ export default function transitionControls() {
         const re = new RegExp(`${trans_id}.*`, 'gm')
         for(const item of stage.getRepresentationsByName(re).list) {
 
+            console.log(item.name)
+            console.log(trans_types)
+
             var type = trans_types.filter(o => o.id === item.name)[0].initial ? 'init' : 'end'
             var repr_opacity = trans_types.filter(o => o.id === item.name)[0].opacity
 

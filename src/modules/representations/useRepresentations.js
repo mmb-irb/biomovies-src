@@ -336,6 +336,7 @@ export default function useRepresentations() {
             ts = cleanClipStorage(clip, trans.in)
             // remove representations in transition
             const ret1 = new RegExp(`\\b${ts.transitions.join('\\b|\\b')}\\b`, 'gm')
+            console.log(ret1)
             for(const item of stage.getRepresentationsByName(ret1).list) {
                 currComp.removeRepresentation(item)
             }
@@ -378,9 +379,8 @@ export default function useRepresentations() {
         // remove clip representations
         const re = new RegExp(`.*\\b${clip}\\b.*`, 'gm')
         console.log(re)
-        console.log(currComp)
         for(const item of stage.getRepresentationsByName(re).list) {
-            console.log(item)
+            //console.log(item)
             currComp.removeRepresentation(item)
         }
         // remove labels

@@ -11,7 +11,7 @@
         v-for="(item, index) in representationsList"
         :key="index"
         :item="item"
-        :parentName="currentRepresentationName"
+        :parentName="parentName"
         />
 
         <div class="controls-repr">
@@ -86,6 +86,8 @@ export default {
     const isTransition = computed(() => getKeyframe().includes('trans'))
     const currCompName = computed(() => currentComponentName.value)
     const currCaption = computed(() => getProperty('currentCaption'))
+
+    const parentName = computed(() => currentRepresentationName.value ? currentRepresentationName.value : 'repr_1')
 
     const allVisible = computed(() => {
       /*console.log(representations)
@@ -162,7 +164,7 @@ export default {
       isKeyFrame, isKeyFrameCaption, isTransition, currCaption,
       allVisible, allShown,
       createNewRepresentation, toggleVisibility, toggleCollapsed,
-      currentRepresentationName,
+      currentRepresentationName, parentName
     }
 
   }

@@ -1475,6 +1475,8 @@ export default function structureStorage() {
 
         // modifiy with new_clip data
         clp.id = new_clip
+        clp.trans_in = null
+        clp.trans_out = null
         clp.list.forEach(item => {
             item.id = item.id.replace(old_clip, new_clip)
             item.name = item.name.replace(old_clip, new_clip)
@@ -1758,10 +1760,10 @@ export default function structureStorage() {
         var index1 = arrayTimes.indexOf(kf1.val)
         var index2 = arrayTimes.indexOf(kf2.val)
 
-        if(index2 === index1 + 1) {
+        if((index2 === index1 + 1) || (index2 === index1 - 1)) {
             var diff = arrayTimes[index2] - arrayTimes[index1]
 
-            if(diff > timelineStep.value * 4) return { consecutive: true, gap: true }
+            if(Math.abs(diff) > timelineStep.value * 4) return { consecutive: true, gap: true }
             else return { consecutive: true, gap: false }
         } else {
             return { consecutive: false, gap: false }
@@ -1780,6 +1782,8 @@ export default function structureStorage() {
         } else {
             max_trans = 0
         }
+
+        console.log(transitionNames)
 
         return max_trans
     }
@@ -1834,6 +1838,7 @@ export default function structureStorage() {
             representations: representations.value,
             storedRepresentations: storedRepresentations, 
             representationNames: representationNames,
+            transitionNames: transitionNames,
             mappedKeyframes: mappedKeyframes,
             mappedFrames: mappedFrames,
             captions: captions.value,
@@ -1849,6 +1854,7 @@ export default function structureStorage() {
         _representations, 
         _storedRepresentations, 
         _representationNames, 
+        _transitionNames,
         _mappedKeyframes,
         _mappedFrames, 
         _captions,
@@ -1863,6 +1869,8 @@ export default function structureStorage() {
         _storedRepresentations.forEach(item => storedRepresentations.push(item));
 
         for (const [key, value] of Object.entries(_representationNames)) representationNames[key] = value
+
+        for (const [key, value] of Object.entries(_transitionNames)) transitionNames[key] = value
 
         for (const [key, value] of Object.entries(_mappedKeyframes)) mappedKeyframes[key] = value
 
