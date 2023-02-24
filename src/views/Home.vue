@@ -253,8 +253,8 @@ export default {
 .superbutton span.p-button-icon/*, .superbutton50 span.p-button-icon*/ { font-size: 80px!important; }
 .superbutton span.p-button-label/*, .superbutton50 span.p-button-label*/ { text-align: left; padding-left: 1rem; }
 .corner-bg { 
-  background-image: url('../assets/logo_opacity.png');
-  background-size: 35%;
+  background-image: url('../assets/logo_white.png');
+  background-size: 25%;
   background-repeat: no-repeat;
   background-position: right bottom; 
   opacity: 1;
