@@ -11,6 +11,7 @@
 
       <Button icon="fa-solid fa-rotate-right" class="p-button-rounded p-button-text toolbar-button" @click="resetTimeline" />
       <Button :icon="panning ? 'fa-solid fa-hand-back-fist' : 'fa-solid fa-hand'" class="p-button-rounded p-button-text toolbar-button" @click="panTimeline" />
+      <Button :icon="'fa-solid fa-magnifying-glass'" :class="`p-button-rounded p-button-text toolbar-button ${zooming ? 'zoom-selected' : ''}`" @click="zoomTimeline" />
       <!--<Button :icon="picking ? 'fa-regular fa-hand-pointer' : 'fa-solid fa-hand-pointer'" class="p-button-rounded p-button-text toolbar-button" @click="selectKeyframes" />-->
 
       <i class="toolbar-separator"></i>
@@ -105,6 +106,7 @@ export default {
     let timer = ref(0)
     let playing = ref(false)
     let panning = ref(false)
+    let zooming = ref(false)
     let picking = ref(false)
     let frameRate = ref(globals.frameOptions.filter(item => item.value === getProperty('timelineStep'))[0])
 
@@ -215,6 +217,7 @@ export default {
       }
       panning.value = false
       picking.value = false
+      zooming.value = false
       //timeline.setScrollLeft(0)
       timeline.scrollLeft = 0
       timeline.setTime(timer.value)
@@ -230,6 +233,14 @@ export default {
         //const int_mode = panning.value ? null : 'nonInteractivePan'
         const int_mode = panning.value ? null : 'pan'
         panning.value = !panning.value
+        timeline.setInteractionMode(int_mode);
+      }
+    }
+
+    const zoomTimeline = () => {
+      if (timeline) {
+        const int_mode = zooming.value ? null : 'zoom'
+        zooming.value = !zooming.value
         timeline.setInteractionMode(int_mode);
       }
     }
@@ -429,7 +440,7 @@ export default {
     return {
       deleteClip, remClip, remEnabled,
       resetTimeline,
-      panTimeline, panning,
+      panTimeline, panning, zoomTimeline, zooming,
       selectKeyframes, picking,
       playTimeline, playing, toolbarTimer,
       stepTimeline,
@@ -485,6 +496,7 @@ export default {
   .toolbar-button { color:#fff!important; }
   .toolbar-button:hover { color:#6b9080!important; background: transparent; }
   #btn-remove.toolbar-button:hover { color:#b90404!important; }
+  .zoom-selected { color:#999!important; }
 
   .toolbar-separator { background:#aaa!important; width:1px; height: 60%; margin:.5rem; }
 
