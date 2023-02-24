@@ -136,14 +136,6 @@ export default {
       }
     }
 
-    // ***************
-    // ***************
-    // ***************
-    // TO APPLY PictureNGL CHANGES!!!!
-    // ***************
-    // ***************
-    // ***************
-
     const recalculatePositions3 = (cut, caption, y0, py, pixelRatio) => {
 
       let forceX = null

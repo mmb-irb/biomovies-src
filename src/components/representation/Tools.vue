@@ -16,7 +16,6 @@
 </template>
 
 <script>
-//import useStage from '@/modules/ngl/useStage'
 import Center from '@/components/representation/tools/Center'
 import Background from '@/components/representation/tools/Background'
 import Measurements from '@/components/representation/tools/Measurements'
@@ -34,21 +33,10 @@ export default {
 
         const ipcRenderer = window.ipcRenderer
 
-        /*const { getStage } = useStage()
-
-        const stage = getStage()*/
-
-        /* FOR TESTING PICTURE!!!!! */
-        // *************
-        // *************
-        /*ipcRenderer.on("full-screen", async (state) => {
+        ipcRenderer.on("full-screen", async (state) => {
             if(state) document.querySelector("#tools").style.display = 'none';
             else document.querySelector("#tools").style.display = 'block';
-        });*/
-        // *************
-        // *************
-
-        //return { stage }
+        });
     }
 }
 </script>

@@ -390,7 +390,7 @@ export default function useRecorder() {
 
     }
 
-    const saveRawFrame = (w, h, frame) => {
+    const saveRawFrame = async (w, h, frame) => {
 
       //console.log(w, h, frame)
 
