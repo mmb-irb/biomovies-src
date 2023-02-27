@@ -151,6 +151,14 @@ export default function structureSettings() {
         return settings.currentKeyframeC
     }
 
+    const isReprKeyframe = () => {
+        return settings.currentKeyframe !== null ? settings.currentKeyframe.includes('repr_') : null
+    }
+
+    /*const keyPairSelected = () => {
+        return 
+    }*/
+
     const setProperty = (prop, val) => {
         settings[prop] = val
     }
@@ -222,6 +230,7 @@ export default function structureSettings() {
         getFirstKeyframe,
         getKeyframe,
         getKeyframeC,
+        isReprKeyframe,
         setProperty,
         getProperty,
         getTimeline,

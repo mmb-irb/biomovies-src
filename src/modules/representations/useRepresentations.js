@@ -223,7 +223,10 @@ export default function useRepresentations() {
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
 
         // get new clip (cloned from old one)
-        const new_clip = cloneRepresentationFromClip(prev_clip_name, new_clip_name)
+        const clonedRepr = cloneRepresentationFromClip(prev_clip_name, new_clip_name)
+        const new_clip = clonedRepr.clip
+        // get array of equivalences between original label id and cloned label id
+        const labelsOldNew = clonedRepr.labels
 
         // clone all representations of the old_clip to stage
         new_clip.list.forEach(o => {
@@ -258,7 +261,8 @@ export default function useRepresentations() {
         if(lbls.length) {
             lbls.forEach(o => {
                 var nil = o.name.match(globals.timeline.m_regex)[3]
-                cloneLabel(currComp, prev_clip_name, new_clip_name, nil)
+                // pass new label id (previously cerated in representations)
+                cloneLabel(currComp, prev_clip_name, new_clip_name, nil, labelsOldNew.filter(item => item.old === nil)[0].new)
             })
         }
 

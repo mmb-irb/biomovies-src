@@ -88,6 +88,7 @@ export default {
     const currCaption = computed(() => getProperty('currentCaption'))
 
     const parentName = computed(() => currentRepresentationName.value ? currentRepresentationName.value : 'repr_1')
+    //const parentName = currentRepresentationName.value
 
     const allVisible = computed(() => {
       /*console.log(representations)

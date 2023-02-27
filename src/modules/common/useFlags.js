@@ -5,6 +5,11 @@ const flags = reactive({
     stageLoaded: false,
     timelineLoaded: false,
     legendEnabled: false, 
+    // *****************
+    // *****************
+    letterboxingEnabled: true,
+    // *****************
+    // *****************
     /*sidebarEnabled: false,
     legendEnabled: false, 
     zoomWindowEnabled: false, 

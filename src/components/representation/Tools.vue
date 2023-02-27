@@ -7,6 +7,8 @@
         <Label />
         <Camera />
         <Tooltips />
+        <Rotations />
+        <Letterboxing />
         <Picture />
         <!--<PictureNGL />-->
         <!--<Notification />
@@ -23,12 +25,28 @@ import Label from '@/components/representation/tools/Label'
 import NavigationMode from '@/components/representation/tools/NavigationMode'
 import Camera from '@/components/representation/tools/Camera'
 import Tooltips from '@/components/representation/tools/Tooltips'
+import Rotations from '@/components/representation/tools/Rotations'
+import Letterboxing from '@/components/representation/tools/Letterboxing'
 import Picture from '@/components/representation/tools/Picture'
-import PictureNGL from '@/components/representation/tools/PictureNGL'
+/*import PictureNGL from '@/components/representation/tools/PictureNGL'
 import Notification from '@/components/representation/tools/Notification'
-import Notification2 from '@/components/representation/tools/Notification2'
+import Notification2 from '@/components/representation/tools/Notification2'*/
 export default {
-    components: { Center, Background, Measurements, Label, NavigationMode, Camera, Tooltips, Picture, PictureNGL, Notification, Notification2 },
+    components: { 
+        Center, 
+        Background, 
+        Measurements, 
+        Label, 
+        NavigationMode, 
+        Camera, 
+        Tooltips, 
+        Rotations,
+        Letterboxing,
+        Picture, 
+        /*PictureNGL, 
+        Notification, 
+        Notification2 */
+    },
     setup() {
 
         const ipcRenderer = window.ipcRenderer

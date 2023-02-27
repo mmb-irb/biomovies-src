@@ -954,6 +954,10 @@ export default function structureStorage() {
     }
 
     const updateStorageLabel = (clip, repr, prop, val) => {
+
+        console.log(clip, repr, prop, val)
+        console.log(representations.value)
+
         representations.value.filter(item => item.id === clip)[0].labels
             .filter(item => item.id === repr)[0]
             .properties[prop] = val
@@ -1492,14 +1496,28 @@ export default function structureStorage() {
             var type = (item.id.indexOf('dist') !== -1) ? 'distances' : 'angles'
             cloneMeasurement(type, new_clip, id, uuid, 'clip')
         })
+        var lbls = []
+        clp.labels.forEach(item => {
+            var id = item.id.match(globals.timeline.m_regex)[3]
+            const uuid = Math.random().toString(36).slice(-6)
+
+            item.id = item.id.replace(old_clip, new_clip).replace(id, uuid)
+            item.name = item.name.replace(old_clip, new_clip).replace(id, uuid)
+
+            lbls.push({
+                old: id,
+                new: uuid
+            })
+
+        })
 
         // add to representations object
         representations.value.push(clp)
 
-        //console.log(representations)
+        //console.log(representations.value)
 
         // returns new clip
-        return clp
+        return { clip: clp, labels: lbls }
 
     }
 
@@ -1763,8 +1781,12 @@ export default function structureStorage() {
         if((index2 === index1 + 1) || (index2 === index1 - 1)) {
             var diff = arrayTimes[index2] - arrayTimes[index1]
 
-            if(Math.abs(diff) > timelineStep.value * 4) return { consecutive: true, gap: true }
-            else return { consecutive: true, gap: false }
+            // reorder kf's depending on indexes
+            // related to issue clip id lower than previous one: https://trello.com/c/uu9LxlL8
+            var kfs = index2 === index1 + 1 ? [kf1, kf2] : [kf2, kf1]
+
+            if(Math.abs(diff) > timelineStep.value * 4) return { consecutive: true, gap: true, kfs: kfs }
+            else return { consecutive: true, gap: false, kfs: kfs }
         } else {
             return { consecutive: false, gap: false }
         }

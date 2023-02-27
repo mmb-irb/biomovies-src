@@ -332,12 +332,13 @@ export default function useTimeline() {
                             const suitable = checkIfSuitableForTransition(obj.selected[0], obj.selected[1])
 
                             if(suitable.consecutive && suitable.gap) {
-                                // console.log(`${obj.selected[0].id} and ${obj.selected[1].id} are suitable`)
-                                setProperty('kfPair', { kfs: [obj.selected[0], obj.selected[1]], gap: true })
+                                //console.log(`${obj.selected[0].id} and ${obj.selected[1].id} are suitable`)
+                                setProperty('kfPair', { kfs: suitable.kfs, gap: true })
                             }
 
                             if(suitable.consecutive && !suitable.gap) {
-                                setProperty('kfPair', { kfs: [obj.selected[0], obj.selected[1]], gap: false })
+                                //console.log(`${obj.selected[0].id} and ${obj.selected[1].id} are not suitable`)
+                                setProperty('kfPair', { kfs: suitable.kfs, gap: false })
                             }
 
                             /*if(suitable.consecutive && !suitable.gap)

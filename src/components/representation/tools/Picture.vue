@@ -1,5 +1,5 @@
 <template>
-  <Button icon="fas fa-camera-retro" class="p-shadow-2" @click="handleClick" />
+  <Button icon="fas fa-camera-retro" class="p-shadow-2 p-button-help" @click="handleClick" />
 </template>
 
 <script>

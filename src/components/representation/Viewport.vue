@@ -1,5 +1,6 @@
 <template>
   <div id="stage">
+    <LetterboxingMattes v-if="loadLetterBoxing" />
     <div id="viewport"></div>
     <Legend  />
   </div>
@@ -19,8 +20,9 @@ import useRecorder from '@/modules/videos/useRecorder'
 import mouseObserver from '@/modules/ngl/mouseObserver'
 import mouseControls from '@/modules/ngl/mouseControls'
 import Legend from '@/components/representation/Legend'
+import LetterboxingMattes from '@/components/representation/LetterboxingMattes'
 export default {
-  components: { Legend },
+  components: { Legend, LetterboxingMattes },
   props: [/*"file", */"path", "isProject"],
   setup(props) {
 
@@ -40,6 +42,7 @@ export default {
     const settingsRepr = globals.representations
     const pdb_path = ref(props.path)
     const isProject = ref(props.isProject)
+    let loadLetterBoxing = ref(false)
 
     let blob
     let mediaRecorder
@@ -92,6 +95,8 @@ export default {
         stage.mouseControls.add('clickPick+right-ctrl', (stage, pickingProxy) => getAngle(stage, pickingProxy))
         // add label to an atom
         stage.mouseControls.add('clickPick+left-alt', (stage, pickingProxy) => addNewLabel(stage, pickingProxy))
+
+        loadLetterBoxing.value = true
 
       })
 
@@ -152,6 +157,8 @@ export default {
       generateHDVideo(arrayOfImages, w, h, getProperty('bgColor'))
 
     });
+
+    return { loadLetterBoxing }
 
   },
 };

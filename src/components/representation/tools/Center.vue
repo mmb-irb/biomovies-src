@@ -12,11 +12,11 @@ export default {
 
     const { saveOrientation } = mouseObserver()
     const { getStage } = useStage()
-    const { getKeyframe } = structureSettings()
+    const { isReprKeyframe, getProperty } = structureSettings()
 
     const ttp = "Center representation"
     const stage = getStage()
-    const isKeyFrame = computed(() => getKeyframe() !== null)
+    const isKeyFrame = computed(() => isReprKeyframe() && getProperty('currentClip') === null)
 
     const handleClick = () => {
         stage.autoView(500)
