@@ -4,7 +4,7 @@
             <div class="col-12"> <label class="label-repr">Caption text</label></div>
             <div class="col-12">
                 <div class="p-inputgroup">
-                    <InputText type="text" v-model="modelText" placeholder="Caption text" class="text-selection p-inputtext-sm" />
+                    <Textarea v-model="modelText" rows="3" cols="30" placeholder="Caption text" class="text-selection p-inputtext-sm ta-caption" />
                 </div>
             </div>
             
@@ -176,4 +176,5 @@ export default {
     .p-inputswitch.p-inputswitch-checked .p-inputswitch-slider {
         background: #738f83!important;
     }
+    .ta-caption { resize: none; }
 </style>

@@ -5,6 +5,7 @@ import PrimeVue from 'primevue/config'
 import OrderList from 'primevue/orderlist'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
+import Textarea from 'primevue/textarea'
 import Inplace from 'primevue/inplace'
 import SpeedDial from 'primevue/speeddial'
 import Dropdown from 'primevue/dropdown'
@@ -54,6 +55,7 @@ app.use(ToastService)
 app.component('OrderList', OrderList)
 app.component('Button', Button)
 app.component('InputText', InputText)
+app.component('Textarea', Textarea)
 app.component('Inplace', Inplace)
 app.component('SpeedDial', SpeedDial)
 app.component('Dropdown', Dropdown)
