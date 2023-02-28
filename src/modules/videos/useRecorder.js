@@ -35,7 +35,7 @@ export default function useRecorder() {
 
     const ffmpeg = createFFmpeg({ 
       // ************
-      // log: true,
+      log: true,
       // ************
       corePath: "ffmpeg_core_dist/ffmpeg-core.js"
     })
@@ -114,14 +114,16 @@ export default function useRecorder() {
         // write watermark to memory
         ffmpeg.FS('writeFile', `tmp.wm.png`, await fetchFile(watermark));
 
+        var pixelRatio = window.devicePixelRatio
+
         // convert memory mp4 to output mp4
         // old recipe, no watermark
-        // await ffmpeg.run('-i', 'screen.mp4', '-vf', `scale=${resolution.value}:-2`, '-c:v', 'libx264', '-r', `${framerate.value}`, 'output.mp4');
+        //await ffmpeg.run('-i', 'screen.mp4', '-vf', `scale=${resolution.value}:-2`, '-c:v', 'libx264', '-r', `${framerate.value}`, 'output.mp4');
         await ffmpeg.run(
           '-i', 'screen.mp4', 
           '-i', `tmp.wm.png`,  
           '-filter_complex', 
-          `[0:v]scale=${resolution.value}:-1[video1];
+          `[0:v]scale=${resolution.value}:-${pixelRatio}[video1];
           [1:v]format=rgba,colorchannelmixer=aa=0.2[logo1];
           [logo1][video1]scale2ref=oh*mdar:ih*0.15[logo2][video2];
           [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10`, 
@@ -149,7 +151,7 @@ export default function useRecorder() {
           '-i', 'screen.mp4', 
           '-i', `tmp.wm.png`,  
           '-filter_complex', 
-          `[0:v]scale=${resolution.value}:-1[video1];
+          `[0:v]scale=${resolution.value}:-${pixelRatio}[video1];
           [1:v]format=rgba,colorchannelmixer=aa=0.2[logo1];
           [logo1][video1]scale2ref=oh*mdar:ih*0.2[logo2][video2];
           [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10`, 
@@ -249,7 +251,7 @@ export default function useRecorder() {
   
     }*/
 
-    const recalculatePositions = (cut, caption, y0, py, pixelRatio) => {
+    /*const recalculatePositions = (cut, caption, y0, py, pixelRatio) => {
 
       let forceX = null
       let forceY = null
@@ -270,7 +272,7 @@ export default function useRecorder() {
         x: forceX,
         y: forceY
       }
-    }
+    }*/
 
     /*const calculatePositionsCaption = (caption, rh, rheight, rw, rwidth) => {
 
@@ -296,7 +298,32 @@ export default function useRecorder() {
 
     }*/
 
-    const drawCaption = (ctx, caption, x0, y0, px, py, ratio, cut) => {
+    const calculatePositionsCaption = (caption, rh, rheight, rw, rwidth) => {
+
+      let pX = null
+      let pY = null
+
+      if(caption.classList.contains('caption-bl')) { pX = 10; pY = rh - rheight - 10 }
+      if(caption.classList.contains('caption-br')) { pX = rw - rwidth - 10; pY = rh - rheight - 10 }
+      if(caption.classList.contains('caption-bc')) { pX = rw / 2 - rwidth / 2; pY = rh - rheight - 10 }
+
+      if(caption.classList.contains('caption-ml')) { pX = 10; pY = rh / 2 - rheight / 2 }
+      if(caption.classList.contains('caption-mr')) { pX = rw - rwidth - 10; pY = rh / 2 - rheight / 2 }
+      if(caption.classList.contains('caption-mc')) { pX = rw / 2 - rwidth / 2; pY = rh / 2 - rheight / 2 }
+      
+      if(caption.classList.contains('caption-tl')) { pX = 10; pY = 10 }
+      if(caption.classList.contains('caption-tr')) { pX = rw - rwidth - 10; pY = 10 }
+      if(caption.classList.contains('caption-tc')) { pX = rw / 2 - rwidth / 2; pY = 10 }
+
+      return {
+          x: pX,
+          y: pY
+      }
+
+    }
+
+    //const drawCaption = (ctx, caption, x0, y0, px, py, ratio, cut) => {
+    const drawCaption = (ctx, caption, rw, rh, ratio) => {
 
       // if caption not present in this frame, pass
       if(caption.style.visibility === 'hidden') return;
@@ -314,14 +341,20 @@ export default function useRecorder() {
 
       //console.log(caption.style.backgroundColor)
 
-      var width = ctx.measureText(caption.innerText).width / pixelRatio + padding;     
+      var width = ctx.measureText(caption.innerText).width / pixelRatio + padding;
+      var rwidth = width * pixelRatio  
       //var height = ctx.measureText(caption.innerText).actualBoundingBoxAscent + ctx.measureText(caption.innerText).actualBoundingBoxDescent; 
+      var rheight = (parseInt(font, 10) * 2)
       
       //var force = recalculatePositions(cut, caption, ctx, ratio, width, height)
-      var force = recalculatePositions(cut, caption, y0, py, pixelRatio)
+      /*var force = recalculatePositions(cut, caption, y0, py, pixelRatio)
       
       var x = force.x ? force.x * pixelRatio : px + x0 * pixelRatio
-      var y = force.y ? force.y * pixelRatio : py + y0 * pixelRatio
+      var y = force.y ? force.y * pixelRatio : py + y0 * pixelRatio*/
+      
+      var positions = calculatePositionsCaption(caption, rh, rheight*ratio, rw, rwidth*ratio)
+      var x = positions.x/ratio
+      var y = positions.y/ratio
 
       ctx.fillRect(x, y, width * pixelRatio, parseInt(font, 10) * 2);
 
@@ -475,7 +508,8 @@ export default function useRecorder() {
       // if captions, draw them
       if(captions.length > 0) {
         captions.forEach((caption) => {
-          drawCaption(inMemCtx, caption, caption.offsetLeft, caption.offsetTop, posx, posy, drawRatio, cut);
+          //drawCaption(inMemCtx, caption, caption.offsetLeft, caption.offsetTop, posx, posy, drawRatio, cut);
+          drawCaption(inMemCtx, caption, w, h, drawRatio);
         });
       }
 
