@@ -44,7 +44,7 @@ export default {
       console.log(padding, ratio)
 
       const xPadding = pixelRatio === 1 ? 0 : padding
-      const yPadding = pixelRatio === 1 ? -1 * ratio : -padding/2
+      const yPadding = pixelRatio === 1 ? -2 : -padding/2
 
       ctx.shadowColor="black";
       ctx.shadowBlur=1;

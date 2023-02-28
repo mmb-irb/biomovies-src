@@ -35,7 +35,7 @@ export default function useRecorder() {
 
     const ffmpeg = createFFmpeg({ 
       // ************
-      log: true,
+      //log: true,
       // ************
       corePath: "ffmpeg_core_dist/ffmpeg-core.js"
     })
@@ -108,13 +108,12 @@ export default function useRecorder() {
 
       await ffmpeg.run('-i', 'blob.mp4', '-c', 'copy', 'screen.mp4');
 
+      var pixelRatio = window.devicePixelRatio
       let data
       if(type.value === 'low') {
 
         // write watermark to memory
         ffmpeg.FS('writeFile', `tmp.wm.png`, await fetchFile(watermark));
-
-        var pixelRatio = window.devicePixelRatio
 
         // convert memory mp4 to output mp4
         // old recipe, no watermark
@@ -205,7 +204,7 @@ export default function useRecorder() {
       ctx.fillRect(x, y, rwidth, rheight);
 
       const xPadding = pixelRatio === 1 ? 0 : padding
-      const yPadding = pixelRatio === 1 ? -1 * ratio : -padding/2
+      const yPadding = pixelRatio === 1 ? -2 : -padding/2
 
       ctx.shadowColor="black";
       ctx.shadowBlur=1;
