@@ -25,7 +25,7 @@ export default function matrixUtils() {
         var rotation = new Quaternion()
         var scale = new Vector3()
         
-        // try / catch, becasue when I call this function from a saved file, the orientation is not a Matrix4 but an object,
+        // try / catch, because when I call this function from a saved file, the orientation is not a Matrix4 but an object,
         // so it must be transformed into Matrix4
         try {
             matrix.decompose(translation, rotation, scale);
@@ -63,11 +63,50 @@ export default function matrixUtils() {
 
     }
 
+    const rotateTest = (matrix) => {
+
+        var translation = new Vector3()
+        var rotation = new Quaternion()
+        var scale = new Vector3()
+        
+        // decompose matrix
+        // try / catch, because when I call this function from a saved file, the orientation is not a Matrix4 but an object,
+        // so it must be transformed into Matrix4
+        try {
+            matrix.decompose(translation, rotation, scale);
+        } catch {
+            // ENABLE IF NECESSARY
+            /*const m = new Matrix4();
+            const a = arrayToMatrix(matrix.elements)
+            m.set(...a)
+            m.decompose(translation, rotation, scale);*/
+        }
+
+        console.log(rotation)
+        var old_r = rotation
+
+        // it should be something like currentAngle +  Math.PI / 2!!!!!!!
+
+        // apply rotation
+        rotation.setFromAxisAngle( new Vector3( 0, 1, 0 ), Math.PI / 2 );
+
+        console.log(rotation.angleTo(old_r))
+
+        // recompose matrix
+        const mx = new Matrix4();
+        mx.compose(translation, rotation, scale);
+
+        //console.log(rotation)
+
+        return mx
+    }
+
     return {
         decomposeMatrix4,
         getVector3Position,
         getQuaternionPosition,
-        composeMatrix4
+        composeMatrix4,
+        rotateTest
     }
 
 }

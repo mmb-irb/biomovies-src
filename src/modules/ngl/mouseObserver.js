@@ -35,6 +35,7 @@ export default function mouseObserver() {
 
         if(kf) {
             //console.log(orientation)
+            console.log(`saving orientation for ${kf}`)
             setKeyframeOrientation(kf, orientation)
         }
 
