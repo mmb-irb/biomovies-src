@@ -28,13 +28,13 @@ export default {
 
     const ipcRenderer = window.ipcRenderer
 
-    const { setFlagStatus } = useFlags()
+    const { flags, setFlagStatus } = useFlags()
     const { setCurrentRepresentation } = useRepresentations()
     const { drawCaptions } = useCaptions()
     const { setLoading, getProperty } = structureSettings()
     const { getAllCaptions, getFirstClip, getFirstRepresentation, getLastKeyframe } = structureStorage()
     const { getStream, initFFmpeg, generateHDVideo } = useRecorder()
-    const { checkMouseSignals, getDistance, getAngle, addNewLabel } = mouseObserver()
+    const { checkMouseSignals, getDistance, getAngle, addNewLabel, selectAtom } = mouseObserver()
     const { disableClickPick/*, redefineClickPick*/ } = mouseControls()
     const { createStage } = useStage();
     const { loadFileToStage } = useComponents();
@@ -90,7 +90,10 @@ export default {
         // distances
         disableClickPick(stage)
         // get distance between two atoms
-        stage.mouseControls.add('clickPick+left', (stage, pickingProxy) => getDistance(stage, pickingProxy))
+        stage.mouseControls.add('clickPick+left', (stage, pickingProxy) => {
+          if(flags.selectingAtom) selectAtom(stage, pickingProxy)
+          else getDistance(stage, pickingProxy)
+        })
         // get angle between three atoms
         stage.mouseControls.add('clickPick+right-ctrl', (stage, pickingProxy) => getAngle(stage, pickingProxy))
         // add label to an atom

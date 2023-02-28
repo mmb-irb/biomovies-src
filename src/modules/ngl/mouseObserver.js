@@ -12,7 +12,7 @@ import useRepresentations from '@/modules/representations/useRepresentations'
 
 export default function mouseObserver() {
 
-    const { flags } = useFlags()
+    const { flags, setFlagStatus } = useFlags()
     const { updateLegend } = useLegend()
     const { getKeyframe } = structureSettings()
     const { setKeyframeOrientation, addNewDistance, checkTransAndInsertDist, addStorageLabel, checkTransAndInsertLbl } = structureStorage()
@@ -313,12 +313,32 @@ export default function mouseObserver() {
         }
     }
 
+    const selectAtom = (stage, pickingProxy) => {
+        if (pickingProxy && pickingProxy.atom && flags.selectingAtom) {
+
+            const model = pickingProxy.atom.modelIndex
+            const chain = chainImpostor(pickingProxy.atom.chainname)
+            const resnum = pickingProxy.atom.resno
+
+            var component = stage.getComponentsByName(currCompName.value).list[0]
+
+            component.autoView(resnum + ':' + (chain === '@' ? '' : chain) + '/' + model, 500)
+
+            setTimeout(() => {
+                saveOrientation(stage.viewerControls.getOrientation())
+                setFlagStatus('selectingAtom', false)
+            }, 500)
+
+        }
+    }
+
     return {
         checkMouseSignals,
         saveOrientation,
         getDistance,
         getAngle,
-        addNewLabel
+        addNewLabel,
+        selectAtom
     }
 
 }

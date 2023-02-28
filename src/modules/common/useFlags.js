@@ -5,6 +5,7 @@ const flags = reactive({
     timelineLoaded: false,
     legendEnabled: false, 
     letterboxingEnabled: false,
+    selectingAtom: false
 })
 
 export default function useFlags() {
