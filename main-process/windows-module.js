@@ -110,7 +110,7 @@ module.exports.openLowResVideo = async (parent) => {
   // when lowres window open, main window to fullscreen
   parent.setFullScreen(true)  
   // viewport to 100% (TODO) in order to record only it
-  parent.webContents.send('full-screen', true);
+  parent.webContents.send('full-screen', true, 'low');
 
   // this hangs the app in windows
   // TODO: test in a real windows (maybe it's a matter of memory in the UTM windows)
@@ -122,7 +122,7 @@ module.exports.openLowResVideo = async (parent) => {
       shared.videowin = null
       shared.typeVideoWin = null
       parent.setFullScreen(false)
-      parent.webContents.send('full-screen', false);
+      parent.webContents.send('full-screen', false, 'low');
   });
 
   return lowreswin
@@ -164,7 +164,7 @@ module.exports.openGIFVideo = async (parent) => {
   // when GIF window open, main window to fullscreen
   parent.setFullScreen(true)  
   // viewport to 100% (TODO) in order to record only it
-  parent.webContents.send('full-screen', true);
+  parent.webContents.send('full-screen', true, 'gif');
 
   // when GIF window closed, main window to normal state
   gifwin.on('closed', function () {
@@ -172,7 +172,7 @@ module.exports.openGIFVideo = async (parent) => {
       shared.videowin = null
       shared.typeVideoWin = null
       parent.setFullScreen(false)
-      parent.webContents.send('full-screen', false);
+      parent.webContents.send('full-screen', false, 'gif');
   });
 
   return gifwin
@@ -214,7 +214,7 @@ module.exports.openHDVideo = async (parent) => {
   // when HD window open, main window to fullscreen
   parent.setFullScreen(true)  
   // viewport to 100% (TODO) in order to record only it
-  parent.webContents.send('full-screen', true);
+  parent.webContents.send('full-screen', true, 'hd');
 
   // when HD window closed, main window to normal state
   hdwin.on('closed', function () {
@@ -222,7 +222,7 @@ module.exports.openHDVideo = async (parent) => {
       shared.videowin = null
       shared.typeVideoWin = null
       parent.setFullScreen(false)
-      parent.webContents.send('full-screen', false);
+      parent.webContents.send('full-screen', false, 'hd');
 
       // reset HD vars
       shared.hd.w = null

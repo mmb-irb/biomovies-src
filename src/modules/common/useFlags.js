@@ -1,24 +1,10 @@
 import { reactive } from 'vue'
 
 const flags = reactive({
-    //menuEnabled: true,
     stageLoaded: false,
     timelineLoaded: false,
     legendEnabled: false, 
-    // *****************
-    // *****************
-    letterboxingEnabled: true,
-    // *****************
-    // *****************
-    /*sidebarEnabled: false,
-    legendEnabled: false, 
-    zoomWindowEnabled: false, 
-    customEnabled: false,
-    isShared: false,
-    responsive600: false,
-    responsive768: false,
-    navigationMode: false,
-    labelPositionMode: false*/
+    letterboxingEnabled: false,
 })
 
 export default function useFlags() {

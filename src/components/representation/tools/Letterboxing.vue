@@ -17,15 +17,7 @@ export default {
         letterboxing.value = !letterboxing.value
 
         setFlagStatus('letterboxingEnabled', letterboxing.value)
-
-        // CALCULATE SIZES / POSITIONS IN useLetterbox
-
-        /*stage.autoView(500)
-        setTimeout(() => saveOrientation(stage.viewerControls.getOrientation()), 600)*/
     }
-
-    // TODO DISABLE WITH DIFFERENT ICON
-    /* fa-solid fa-arrows-left-right-to-line fa-rotate-90 */
 
     return { 
       ttp, letterboxing,
