@@ -90,7 +90,8 @@ export default function matrixUtils() {
         // apply rotation
         rotation.setFromAxisAngle( new Vector3( 0, 1, 0 ), Math.PI / 2 );
 
-        console.log(rotation.angleTo(old_r))
+        console.log(rotation)
+        console.log(Math.PI / 2)
 
         // recompose matrix
         const mx = new Matrix4();
@@ -101,12 +102,70 @@ export default function matrixUtils() {
         return mx
     }
 
+    const rotateTest2 = (matrix, degrees) => {
+
+        var translation = new Vector3()
+        var rotation = new Quaternion()
+        var scale = new Vector3()
+        
+        // decompose matrix
+        // try / catch, because when I call this function from a saved file, the orientation is not a Matrix4 but an object,
+        // so it must be transformed into Matrix4
+        try {
+            matrix.decompose(translation, rotation, scale);
+        } catch {
+            // ENABLE IF NECESSARY
+            /*const m = new Matrix4();
+            const a = arrayToMatrix(matrix.elements)
+            m.set(...a)
+            m.decompose(translation, rotation, scale);*/
+        }
+
+        rotation = rotation.setFromAxisAngle( new Vector3( 0, 1, 0 ), degrees * (Math.PI / 180) );
+
+        // recompose matrix
+        const mx = new Matrix4();
+        mx.compose(translation, rotation, scale);
+
+        return {
+            rotation: rotation,
+            matrix: mx
+        }
+
+    }
+
+    const getNewOrientation = (matrix, r) => {
+
+        var translation = new Vector3()
+        var rotation = new Quaternion()
+        var scale = new Vector3()
+
+        // decompose matrix
+        // try / catch, because when I call this function from a saved file, the orientation is not a Matrix4 but an object,
+        // so it must be transformed into Matrix4
+        if(matrix instanceof Matrix4) {
+            matrix.decompose(translation, rotation, scale);
+        } else {
+            // ENABLE IF NECESSARY
+            const m = new Matrix4();
+            const a = arrayToMatrix(matrix.elements)
+            m.set(...a)
+            m.decompose(translation, rotation, scale);
+        }
+
+        const mx = new Matrix4();
+        mx.compose(translation, r, scale);
+
+        return mx
+
+    }
+
     return {
         decomposeMatrix4,
         getVector3Position,
         getQuaternionPosition,
         composeMatrix4,
-        rotateTest
+        rotateTest, rotateTest2, getNewOrientation
     }
 
 }

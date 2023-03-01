@@ -255,7 +255,7 @@ module.exports.saveProject = (win, extensions) => {
 
         if(shared.currPath === null) console.log(`current path is null?? what about ${settings.tmpPath}??`)
 
-        win.webContents.send('get-project-data', 'save', shared.currPath)
+        if(path !== undefined) win.webContents.send('get-project-data', 'save', shared.currPath)
 
     } else {
         // else, open dialog
@@ -270,8 +270,8 @@ module.exports.saveProject = (win, extensions) => {
         }
     
         const path = dialog.showSaveDialogSync(win, option)
-        
-        win.webContents.send('get-project-data', 'save', path)
+
+        if(path !== undefined) win.webContents.send('get-project-data', 'save', path)
 
     }
 
@@ -291,7 +291,7 @@ module.exports.saveProjectAs = (win, extensions) => {
 
     const path = dialog.showSaveDialogSync(win, option)
     
-    win.webContents.send('get-project-data', 'save-as', path)
+    if(path !== undefined) win.webContents.send('get-project-data', 'save-as', path)
 
 }
 
