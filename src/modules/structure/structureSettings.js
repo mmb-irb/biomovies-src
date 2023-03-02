@@ -8,6 +8,7 @@ let settings = reactive({
     currentKeyframe: null,
     currentKeyframeC: null,
     currentClip: null,
+    multipleKFs: [],
     firstCaption: false,
     currentCaption: 'caption_1',
     bgColor: 'f1f1f1',

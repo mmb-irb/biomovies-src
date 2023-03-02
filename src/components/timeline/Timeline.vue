@@ -16,8 +16,8 @@
 
       <i class="toolbar-separator"></i>
 
-      <Button icon="fa-solid fa-copy fa-rotate-by" style="--fa-rotate-angle: -135deg;" class="p-button-rounded p-button-text toolbar-button" @click="sameClipReorientation(1)" />
-      <Button icon="fa-solid fa-copy fa-rotate-by" style="--fa-rotate-angle: 45deg;" class="p-button-rounded p-button-text toolbar-button" @click="sameClipReorientation(2)" />
+      <Button icon="fa-solid fa-copy fa-rotate-by" :disabled="multKfs.length < 2" style="--fa-rotate-angle: -135deg;" class="p-button-rounded p-button-text toolbar-button" @click="sameClipReorientation(1)" />
+      <Button icon="fa-solid fa-copy fa-rotate-by" :disabled="multKfs.length < 2" style="--fa-rotate-angle: 45deg;" class="p-button-rounded p-button-text toolbar-button" @click="sameClipReorientation(2)" />
       <!-- Not available until able to select kf's from different clips  -->
       <!--<Button icon="fa-solid fa-clone fa-rotate-by" style="--fa-rotate-angle: -135deg;" class="p-button-rounded p-button-text toolbar-button" @click="diffClipReorientation(1)" />
       <Button icon="fa-solid fa-clone fa-rotate-by" style="--fa-rotate-angle: 45deg;" class="p-button-rounded p-button-text toolbar-button" @click="diffClipReorientation(2)" />-->
@@ -80,7 +80,7 @@ export default {
     const { setStageOrientation } = animationControls()
     const { getStage } = useStage()
     const { setFlagStatus } = useFlags()
-    const { currentRepresentationName, removeClip, reorientClip/*, getRepresentationByName, setCurrentRepresentation*/ } = useRepresentations()
+    const { currentRepresentationName, removeClip, reorientFrames /*reorientClip, getRepresentationByName, setCurrentRepresentation*/ } = useRepresentations()
     const { removeTransition } = useTransitions()
     const { removeCaption } = useCaptions()
     //const { setComponentVisibility } = useComponents()
@@ -93,6 +93,7 @@ export default {
     //const remClip = computed(() => removeRepresentation)
     const remClip = computed(() => getProperty('removeClip'))
     const remEnabled = computed(() => getProperty('removeClipEnabled'))
+    const multKfs = computed(() => getProperty('multipleKFs'))
 
     const isProject = ref(props.isProject)
 
@@ -374,7 +375,8 @@ export default {
     }
 
     const sameClipReorientation = (type) => {
-      reorientClip(currRepr.value, type)
+      //reorientClip(currRepr.value, type)
+      reorientFrames(type)
     }
 
     const diffClipReorientation = (type) => {
@@ -438,7 +440,7 @@ export default {
     })
 
     return {
-      deleteClip, remClip, remEnabled,
+      deleteClip, remClip, remEnabled, multKfs,
       resetTimeline,
       panTimeline, panning, zoomTimeline, zooming,
       selectKeyframes, picking,

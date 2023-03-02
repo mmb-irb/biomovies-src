@@ -410,7 +410,7 @@ export default function useRepresentations() {
         //console.log(currComp)
     }
 
-    const reorientClip = (clip, type) => {
+    /*const reorientClip = (clip, type) => {
 
         if(!currClip.value) {
             toast.add({ 
@@ -442,6 +442,49 @@ export default function useRepresentations() {
         const init_kf = kfs.filter(item => item.id === `kf_${clip}_${type}`)[0]
         // set KF orientation for the other kf of the clip
         setKeyframeOrientation(`kf_${clip}_${to_change}`, init_kf.orientation) 
+
+    }*/
+
+    const reorientFrames = (type) => {
+
+        const multKfs = getProperty('multipleKFs')
+
+        if(multKfs.length < 2) {
+            var submsg1 = (type === 1) ? 'first one to the last one' : 'last one to the first one'
+            toast.add({ 
+                severity:'warn', 
+                summary: 'Not enough keyframes selected', 
+                detail: `Please <strong>select at least two keyframes</strong> for applying the orientation of the ${submsg1}.`,
+                group: 'bc',
+                life: 10000
+            });
+            return false;
+        }
+
+        if(type === 1) multKfs.sort((a,b) => a.val - b.val)
+        else multKfs.sort((a,b) => b.val - a.val)
+
+        console.log(multKfs)
+
+        // get source and destination KF
+        const kf_src = multKfs[0]
+        const kf_dst = multKfs[multKfs.length - 1]
+        // set KF orientation for the other kf of the clip
+        setKeyframeOrientation(kf_dst.id, kf_src.orientation)
+
+        // dirty trick for "resetting" the timeline and show new representation when current kf is the one that must change
+        var ct = timeline.getTime()
+        timeline.setTime(ct + 1)
+        setTimeout(() => timeline.setTime(ct), 1 )
+
+        var submsg2 = (type === 2) ? ['first', 'last'] : ['last', 'first']
+        toast.add({ 
+            severity:'info', 
+            summary: 'Keyframes reoriented', 
+            detail: `The <strong>${submsg2[0]} keyframe</strong> of the selection has been aligned with the <strong>${submsg2[1]} one</strong>.`,
+            group: 'bc',
+            life: 15000
+        });
 
     }
 
@@ -565,7 +608,8 @@ export default function useRepresentations() {
         createNewClip,
         cloneClip,
         removeClip,
-        reorientClip,
+        //reorientClip,
+        reorientFrames,
         setRepresentationsVisibility,
         setLabelsVisibility,
         getRepresentationByName,

@@ -185,6 +185,13 @@ export default function useTimeline() {
     // click on a frame of the timeline
     const onSelected = (obj, timeline, stage, moment, timer) => {
 
+        const multKFs = obj.selected.map((item) => ({ 
+            id: item.id,
+            val: item.val,
+            orientation: item.orientation
+        }))
+        setProperty('multipleKFs', multKFs)
+
         if(clicking.value) {
             // avoid calling twice this function
             clicking.value = false
