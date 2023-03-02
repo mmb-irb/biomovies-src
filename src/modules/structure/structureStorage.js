@@ -1949,6 +1949,16 @@ export default function structureStorage() {
         return representations.value[0].list[0].id
     }
 
+    const getTransitionInitEnd = (trans) => {
+        const t = representations.value.filter(item => item.id === trans)[0]
+
+        return {
+            id: t.id,
+            init: t.init,
+            end: t.end
+        }
+    }
+
     watch(representations, (repr, prevRepr) => {
         setSaved(false)
     })
@@ -2035,7 +2045,8 @@ export default function structureStorage() {
         getNumberOfClips,
         getNumberOfOnlyClips,
         getFirstClip,
-        getFirstRepresentation
+        getFirstRepresentation,
+        getTransitionInitEnd
     }
 
 }

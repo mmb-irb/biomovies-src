@@ -32,7 +32,8 @@ export default function useRepresentations() {
         setKeyframeOrientation,
         cleanClipStorage,
         checkRepresentationVisibility,
-        getNumberOfOnlyClips
+        getNumberOfOnlyClips,
+        getTransitionInitEnd
     } = structureStorage()
     const { settings, timeline, timelineModel, setKeyframe, getProperty, setProperty, setCurrentClip } = structureSettings()
     const { enableControls } = mouseControls()
@@ -322,6 +323,27 @@ export default function useRepresentations() {
 
     }
 
+    const checkOrphanTransition = (trans) => {
+        console.log(trans)
+
+        let isOrphan = false
+        let t
+        if(trans.in) {
+            // get from representations if trans.in has init === null && end === null
+            t = getTransitionInitEnd(trans.in)
+            if(t.init === null & t.end === null ) isOrphan = true
+        }
+
+        if(trans.out) {
+            // get from representations if trans.out has init === null && end === null
+            t = getTransitionInitEnd(trans.out)
+            if(t.init === null & t.end === null ) isOrphan = true
+        }
+
+        return isOrphan
+
+    }
+
     const removeClip = (clip) => {
         console.log(`removing clip ${clip}`)
 
@@ -393,9 +415,17 @@ export default function useRepresentations() {
             })
         }
 
-        // for avoiding orphan transitions:
-        // check if trans.in / trans.out have other clips associated (init / end) if one is clip and other is null, remove!!!
-        // but how to remove? clone removeTransition() here because from here no function of useTransitions can be called
+        // warn about orphan transitions
+        const orphan = checkOrphanTransition(trans)
+        if(orphan) {
+            toast.add({ 
+                severity:'warn', 
+                summary: 'Orphan transition', 
+                detail: `There is a <strong>transition with no clips associated</strong>. It's recommended to remove it from the timeline.`,
+                group: 'bc',
+                life: 10000
+            });
+        }
 
         // remove clip representations
         const re = new RegExp(`.*\\b${clip}\\b.*`, 'gm')
