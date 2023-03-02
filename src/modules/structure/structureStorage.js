@@ -391,6 +391,79 @@ export default function structureStorage() {
 
     }
 
+    const storeNewFade = (name, kf, type) => {
+        
+        const time = type === 'in'?
+        [
+            // NOT OK!!!!!! IT MUST BE PREV KF (OTHER CLIP) OR 0 IF FIRST KF, 0
+            kf.val - timelineStep.value - globals.representations.t_gap,
+            kf.val - timelineStep.value,
+            
+        ] :
+        [
+            kf.val + timelineStep.value,
+            kf.val + timelineStep.value + globals.representations.t_gap,
+            
+        ]
+
+        timelineGroups[name] = createNewTransGroup()
+
+        //console.log(timelineGroups[kfPair.kfs[0].clip])
+
+        const new_trans = {
+            id: name,
+            keyframes: [
+                {
+                    val: time[0],
+                    // THAT SELECTS BY DEFAULT FIRST KF!!! IS IT A GOOD IDEA?
+                    selected: true,
+                    clip: name,
+                    group: timelineGroups[name].group,
+                    //shape: 'rect',
+                    //max: time[1],
+                    min: time[0],
+                    id: `kf_${name}_1`,
+                    orientation: kf.orientation,
+                    style: {
+                        height: type === 'in' ? 10: 30,
+                        width: 10,
+                        // TO CHANGE FOR FADES????
+                        shape: type === 'in' ? 'circle' : 'rect',
+                        fillColor: timelineGroups[kf.clip].color,
+                    }
+                },
+                {
+                    val: time[1],
+                    clip: name,
+                    group: timelineGroups[name].group,
+                    //shape: 'circle',
+                    selected: false,
+                    max: time[1],
+                    //min: time[0],
+                    id: `kf_${name}_2`,
+                    orientation: kf.orientation,
+                    style: {
+                        height: type === 'out' ? 10: 30,
+                        width: 10,
+                        // TO CHANGE FOR FADES????
+                        shape: type === 'out' ? 'circle' : 'rect',
+                        fillColor: timelineGroups[kf.clip].color
+                      }
+                }
+            ],
+            //representation: repr
+        }
+
+        storedRepresentations.push(new_trans)
+        console.log(storedRepresentations)
+        //const repr_id = name.match(/repr_(\d)/)[1]
+        const trans_id = name.match(globals.timeline.t_regex)[1]
+        transitionNames[trans_id] = [`${name}.1`]
+        addMapKeyframes([ { [time[0]]: `kf_${name}_1` }, { [time[1]]: `kf_${name}_2` }])
+        mapFrames([ { [time[0]]: `kf_${name}_1` }, { [time[1]]: `kf_${name}_2` }], name)
+
+    }
+
     const getClipGroupStyle = (clip) => {
         return timelineGroups[clip]
     }
@@ -587,8 +660,8 @@ export default function structureStorage() {
             // get difference between original kf2 and next keyframe
             var diff = arrayTimes[idx + 1] - arrayTimes[idx]
 
-            // if diff > timelineStep.value * 4, put new clip in the gap, if not, put new clip next to the last KF
-            if(diff > timelineStep.value * 4) {
+            // if diff > globals.representations.t_gap, put new clip in the gap, if not, put new clip next to the last KF
+            if(diff > globals.representations.t_gap) {
                 var gap = diff <= globals.representations.kf_gap + timelineStep.value ? diff - timelineStep.value : globals.representations.kf_gap + timelineStep.value
                 new_keyframes = [arrayTimes[idx] + timelineStep.value, arrayTimes[idx] + gap]
                 limits.limit_new = arrayTimes[idx + 1] - timelineStep.value
@@ -626,8 +699,8 @@ export default function structureStorage() {
             // get difference between original kf2 and next keyframe
             var diff = arrayTimes[idx + 1] - arrayTimes[idx]
 
-            // if diff > timelineStep.value * 4, put new clip in the gap, if not, put new clip next to the last KF
-            if(diff > timelineStep.value * 4) {
+            // if diff > globals.representations.t_gap, put new clip in the gap, if not, put new clip next to the last KF
+            if(diff > globals.representations.t_gap) {
                 var gap = diff <= globals.representations.kf_gap + timelineStep.value ? diff - timelineStep.value : globals.representations.kf_gap + timelineStep.value
                 new_keyframes = [arrayTimes[idx] + timelineStep.value, arrayTimes[idx] + gap]
                 limits.limit_new = arrayTimes[idx + 1] - timelineStep.value
@@ -638,6 +711,51 @@ export default function structureStorage() {
             }
 
         }
+
+        return { new_keyframes, limits }
+    }
+
+    // calculates if prev blank gap from the provided keyframe (kf)
+    // TODO!!!!!!!
+    // RETURN PREVIOUS / NEXT KF OF OTHER CLIP OR 0 (IF in & FIRST KF) OR null (IF out & LAST KF) --> CREATE NEW getNextTimelineGapSingle
+    const getPrevTimelineGapSingle = (kf) => {
+
+        let new_keyframes = []
+        let limits = {}
+
+        // get max mappeKeyframes value
+        var arrayTimes = Object.keys(mappedKeyframes)
+        arrayTimes = arrayTimes.map((item) => parseInt(item))
+        var min_kf = Math.min(...arrayTimes)
+
+        console.log(kf)
+        var clip = kf.match(globals.timeline.kf_regex)[1]
+        representations.value.filter(item => item.id === clip)[0]
+
+        // if original kf2 > mappedKeyframes maximum, then put new clip next to the last KF
+        /*if(kfs[1].val >= max_kf) {
+            new_keyframes = [kfs[1].val + timelineStep.value, kfs[1].val + timelineStep.value + globals.representations.kf_gap]
+        } else {
+            // else, check if there enough room between keyframes, if not, put new clip next to the last KF
+            // find original kf2 in arrayTimes
+            // NOT SURE IF THIS WORKS ALWAYS
+            var idx = arrayTimes.findIndex(element => element === kfs[1].val)
+
+            // get difference between original kf2 and next keyframe
+            var diff = arrayTimes[idx + 1] - arrayTimes[idx]
+
+            // if diff > globals.representations.t_gap, put new clip in the gap, if not, put new clip next to the last KF
+            if(diff > globals.representations.t_gap) {
+                var gap = diff <= globals.representations.kf_gap + timelineStep.value ? diff - timelineStep.value : globals.representations.kf_gap + timelineStep.value
+                new_keyframes = [arrayTimes[idx] + timelineStep.value, arrayTimes[idx] + gap]
+                limits.limit_new = arrayTimes[idx + 1] - timelineStep.value
+                limits.limit_next = arrayTimes[idx] + gap + timelineStep.value
+                limits.next_clip = mappedKeyframes[arrayTimes[idx + 1]]
+            } else {
+                new_keyframes = [max_kf + timelineStep.value, max_kf + timelineStep.value + globals.representations.kf_gap]
+            }
+
+        }*/
 
         return { new_keyframes, limits }
     }
@@ -1472,6 +1590,74 @@ export default function structureStorage() {
         
     }
 
+    const insertFadeToRepresentations = (new_trans_name, clip, type) => {
+
+        //console.log(new_trans_name, kfPair)
+
+        // get clip from kf (see cloneRepresentationFromClip)
+        var clp = JSON.parse(JSON.stringify(representations.value.filter(item => item.id === clip)[0]));
+        //var clp2 = JSON.parse(JSON.stringify(representations.value.filter(item => item.id === kfPair.kfs[1].clip)[0]));
+
+        var new_list = [...clp.list]
+        var new_others = [...clp.others]
+        var new_labels = [...clp.labels]
+
+        let c = 1
+        new_list.forEach(item => {
+            item.initial = type === 'out'
+            item.copy_of = item.id
+            item.id = `${new_trans_name}.${c}`
+            item.name = `${new_trans_name}.${c}`
+            c ++
+        })
+        new_others.forEach(item => {
+            item.initial = type === 'out'
+            var id = item.id.match(globals.timeline.m_regex)[3]
+            const uuid = Math.random().toString(36).slice(-6)
+            item.copy_of = item.id
+
+            var suffix = (item.id.indexOf('dist') !== -1) ? 'dist' : 'angle'
+            item.id = `${new_trans_name}.${suffix}.${uuid}`
+            item.name = `${new_trans_name}.${suffix}.${uuid}`
+            item.properties.name = `${new_trans_name}.${suffix}.${uuid}`
+
+            var type = (item.id.indexOf('dist') !== -1) ? 'distances' : 'angles'
+            cloneMeasurement(type, new_trans_name, id, uuid, 'trans')
+        })
+        new_labels.forEach(item => {
+            item.initial = type === 'out'
+            const uuid = Math.random().toString(36).slice(-6)
+            item.copy_of = item.id
+
+            item.id = `${new_trans_name}.label.${uuid}`
+            item.name = `${new_trans_name}.label.${uuid}`
+        })
+
+        // get list and others from both clips, merge and update count
+        const trans = {
+            id: new_trans_name,
+            type: 'trans',
+            init: type === 'out' ? clip : null,
+            end: type === 'in' ? clip : null,
+            list: new_list,
+            others: new_others,
+            labels: new_labels,
+            count: new_list.length
+        }
+
+        // add new transition to representations object
+        representations.value.push(trans)
+
+        // update prev and next clip
+        representations.value.filter(item => item.id === clip)[0][`trans_${type}`] = new_trans_name
+        //representations.value.filter(item => item.id === kfPair.kfs[1].clip)[0].trans_in = new_trans_name
+
+        console.log(representations.value)
+
+        return trans
+        
+    }
+
     const cloneRepresentationFromClip = (old_clip, new_clip) => {
 
         // create a non-mutable copy of the old_clip representations
@@ -1785,7 +1971,7 @@ export default function structureStorage() {
             // related to issue clip id lower than previous one: https://trello.com/c/uu9LxlL8
             var kfs = index2 === index1 + 1 ? [kf1, kf2] : [kf2, kf1]
 
-            if(Math.abs(diff) > timelineStep.value * 4) return { consecutive: true, gap: true, kfs: kfs }
+            if(Math.abs(diff) > globals.representations.t_gap) return { consecutive: true, gap: true, kfs: kfs }
             else return { consecutive: true, gap: false, kfs: kfs }
         } else {
             return { consecutive: false, gap: false }
@@ -1820,6 +2006,13 @@ export default function structureStorage() {
     const transitionExists = (kfPair) => {
         var t = representations.value.filter(item => item.type === 'trans')
                              .filter(item => (item.init === kfPair.kfs[0].clip && item.end === kfPair.kfs[1].clip))
+
+        return !(t.length === 0)
+    }
+
+    const transitionExistsSingle = (clip, type) => {
+        var t = representations.value.filter(item => item.type === 'trans')
+                             .filter(item => (item[type] === clip))
 
         return !(t.length === 0)
     }
@@ -1977,6 +2170,7 @@ export default function structureStorage() {
         setCaptionBounds,
         getClipGroupStyle,
         storeNewTransition,
+        storeNewFade,
         storeNewRepresentation,
         storeNewCaption,
         //loadProjectRepresentations,
@@ -1989,6 +2183,7 @@ export default function structureStorage() {
         getKeyframeOrientation,
         getNextTimelineGap,
         getNextTimelineGapC,
+        getPrevTimelineGapSingle,
         getFrameOrientation,
         getFrameOpacity,
         checkTransitionSector,
@@ -2017,6 +2212,7 @@ export default function structureStorage() {
         updateRepresentationProp,
         updateRepresentationList,
         insertTransitionToRepresentations,
+        insertFadeToRepresentations,
         cloneRepresentationFromClip,
         cloneRepresentationFromList,
         updateRepresentationListProp,
@@ -2034,6 +2230,7 @@ export default function structureStorage() {
         getMaxtransitionNames,
         getLastTransitionNames,
         transitionExists,
+        transitionExistsSingle,
         getTransitionTypes,
         getTransitionProperties,
         addStorageLabel,

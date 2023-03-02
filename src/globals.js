@@ -71,6 +71,7 @@ module.exports = {
   representations: {
     kf_min: 0,
     kf_gap: 1000,
+    t_gap: 400,
     first_name: 'repr_1',
     initRepresentation: {
       style: 'licorice',

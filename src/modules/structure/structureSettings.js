@@ -5,6 +5,7 @@ import globals from '@/globals'
 const loading = ref(false)
 
 let settings = reactive({
+    selectedKeyframe: null,
     currentKeyframe: null,
     currentKeyframeC: null,
     currentClip: null,

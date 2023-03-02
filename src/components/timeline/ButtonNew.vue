@@ -11,7 +11,7 @@ export default {
     setup() {
 
         const { createNewClip, cloneClip } = useRepresentations()
-        const { createTransition } = useTransitions()
+        const { createTransition, createFadeIn, createFadeOut } = useTransitions()
         const { createNewCaption } = useCaptions()
 
         const items = ref([
@@ -31,9 +31,23 @@ export default {
             },
             {
                 label: 'Transition',
-                icon: 'fa-solid fa-hourglass fa-rotate-90',
+                icon: 'fa-regular fa-hourglass fa-rotate-90',
                 command: () => {
                     createTransition()
+                }
+            },
+            {
+                label: 'Fade In',
+                icon: 'fa-solid fa-signal',
+                command: () => {
+                    createFadeIn()
+                }
+            },
+            {
+                label: 'Fade Out',
+                icon: 'fa-solid fa-signal fa-flip-horizontal',
+                command: () => {
+                    createFadeOut()
                 }
             },
             {
