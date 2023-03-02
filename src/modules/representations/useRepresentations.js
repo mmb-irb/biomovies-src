@@ -464,8 +464,6 @@ export default function useRepresentations() {
         if(type === 1) multKfs.sort((a,b) => a.val - b.val)
         else multKfs.sort((a,b) => b.val - a.val)
 
-        console.log(multKfs)
-
         // get source and destination KF
         const kf_src = multKfs[0]
         const kf_dst = multKfs[multKfs.length - 1]
@@ -483,7 +481,7 @@ export default function useRepresentations() {
             summary: 'Keyframes reoriented', 
             detail: `The <strong>${submsg2[0]} keyframe</strong> of the selection has been aligned with the <strong>${submsg2[1]} one</strong>.`,
             group: 'bc',
-            life: 15000
+            life: 10000
         });
 
     }

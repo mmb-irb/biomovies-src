@@ -189,7 +189,10 @@ export default function useTimeline() {
             id: item.id,
             val: item.val,
             orientation: item.orientation
-        }))
+        })).filter(item => !item.id.includes('trans'))
+
+        console.log(multKFs)
+
         setProperty('multipleKFs', multKFs)
 
         if(clicking.value) {
