@@ -1936,6 +1936,11 @@ export default function structureStorage() {
         return representations.value.length
     }
 
+    const getNumberOfOnlyClips = () => {
+        const nc = representations.value.filter(item => !item.id.includes('trans'))
+        return nc.length
+    }
+
     const getFirstClip = () => {
         return representations.value[0].id
     }
@@ -2028,6 +2033,7 @@ export default function structureStorage() {
         setStructureStorage,
         checkRepresentationVisibility,
         getNumberOfClips,
+        getNumberOfOnlyClips,
         getFirstClip,
         getFirstRepresentation
     }

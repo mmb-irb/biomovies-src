@@ -31,7 +31,8 @@ export default function useRepresentations() {
         getLastRepresentationNames,
         setKeyframeOrientation,
         cleanClipStorage,
-        checkRepresentationVisibility
+        checkRepresentationVisibility,
+        getNumberOfOnlyClips
     } = structureStorage()
     const { settings, timeline, timelineModel, setKeyframe, getProperty, setProperty, setCurrentClip } = structureSettings()
     const { enableControls } = mouseControls()
@@ -324,6 +325,18 @@ export default function useRepresentations() {
     const removeClip = (clip) => {
         console.log(`removing clip ${clip}`)
 
+        // check if it's the only clip (it can happend when there is only a clip AND a transition)
+        if(getNumberOfOnlyClips() < 2) {
+            toast.add({ 
+                severity:'warn', 
+                summary: 'Unable to remove clip', 
+                detail: `The last clip of the timeline can't be removed.`,
+                group: 'bc',
+                life: 10000
+            });
+            return false;
+        }
+
         // get current component
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
 
@@ -379,6 +392,10 @@ export default function useRepresentations() {
                 })
             })
         }
+
+        // for avoiding orphan transitions:
+        // check if trans.in / trans.out have other clips associated (init / end) if one is clip and other is null, remove!!!
+        // but how to remove? clone removeTransition() here because from here no function of useTransitions can be called
 
         // remove clip representations
         const re = new RegExp(`.*\\b${clip}\\b.*`, 'gm')
