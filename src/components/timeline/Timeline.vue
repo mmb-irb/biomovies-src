@@ -5,30 +5,30 @@
       <div id="timer">{{ toolbarTimer }}</div>
 
       <ButtonNew />
-      <Button icon="fa-solid fa-trash-can" :disabled="!remClip.status || !remEnabled" class="p-button-rounded p-button-text toolbar-button" id="btn-remove" v-on:dblclick="deleteClip" />
+      <Button icon="fa-solid fa-trash-can" :disabled="!remClip.status || !remEnabled" class="p-button-rounded p-button-text toolbar-button" id="btn-remove" v-tooltip.top="remove" v-on:dblclick="deleteClip" />
 
       <i class="toolbar-separator"></i>
 
-      <Button icon="fa-solid fa-rotate-right" class="p-button-rounded p-button-text toolbar-button" @click="resetTimeline" />
-      <Button :icon="panning ? 'fa-solid fa-hand-back-fist' : 'fa-solid fa-hand'" class="p-button-rounded p-button-text toolbar-button" @click="panTimeline" />
-      <Button :icon="'fa-solid fa-magnifying-glass'" :class="`p-button-rounded p-button-text toolbar-button ${zooming ? 'zoom-selected' : ''}`" @click="zoomTimeline" />
+      <Button icon="fa-solid fa-rotate-right" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="reset" @click="resetTimeline" />
+      <Button :icon="panning ? 'fa-solid fa-hand-back-fist' : 'fa-solid fa-hand'" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="panning ? pan[1]: pan[0]" @click="panTimeline" />
+      <Button :icon="'fa-solid fa-magnifying-glass'" :class="`p-button-rounded p-button-text toolbar-button ${zooming ? 'zoom-selected' : ''}`" v-tooltip.top="zooming ? zoom[1]: zoom[0]" @click="zoomTimeline" />
       <!--<Button :icon="picking ? 'fa-regular fa-hand-pointer' : 'fa-solid fa-hand-pointer'" class="p-button-rounded p-button-text toolbar-button" @click="selectKeyframes" />-->
 
       <i class="toolbar-separator"></i>
 
-      <Button icon="fa-solid fa-copy fa-rotate-by" :disabled="multKfs.length < 2" style="--fa-rotate-angle: -135deg;" class="p-button-rounded p-button-text toolbar-button" @click="sameClipReorientation(1)" />
-      <Button icon="fa-solid fa-copy fa-rotate-by" :disabled="multKfs.length < 2" style="--fa-rotate-angle: 45deg;" class="p-button-rounded p-button-text toolbar-button" @click="sameClipReorientation(2)" />
+      <Button icon="fa-solid fa-copy fa-rotate-by" :disabled="multKfs.length < 2" style="--fa-rotate-angle: -135deg;" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="orient[0]" @click="sameClipReorientation(1)" />
+      <Button icon="fa-solid fa-copy fa-rotate-by" :disabled="multKfs.length < 2" style="--fa-rotate-angle: 45deg;" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="orient[1]" @click="sameClipReorientation(2)" />
       <!-- Not available until able to select kf's from different clips  -->
       <!--<Button icon="fa-solid fa-clone fa-rotate-by" style="--fa-rotate-angle: -135deg;" class="p-button-rounded p-button-text toolbar-button" @click="diffClipReorientation(1)" />
       <Button icon="fa-solid fa-clone fa-rotate-by" style="--fa-rotate-angle: 45deg;" class="p-button-rounded p-button-text toolbar-button" @click="diffClipReorientation(2)" />-->
 
       <i class="toolbar-separator"></i>
 
-      <Button icon="fa-solid fa-backward-fast" class="p-button-rounded p-button-text toolbar-button" @click="fastTimeline(-1)" />
-      <Button icon="fa-solid fa-backward-step" class="p-button-rounded p-button-text toolbar-button" @click="stepTimeline(-1)" />
-      <Button :icon="playing ? 'fa-solid fa-pause' : 'fa-solid fa-play'" class="p-button-rounded p-button-text toolbar-button" @click="playTimeline" />
-      <Button icon="fa-solid fa-forward-step" class="p-button-rounded p-button-text toolbar-button" @click="stepTimeline(1)" />
-      <Button icon="fa-solid fa-forward-fast" class="p-button-rounded p-button-text toolbar-button" @click="fastTimeline(1)" />
+      <Button icon="fa-solid fa-backward-fast" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="first" @click="fastTimeline(-1)" />
+      <Button icon="fa-solid fa-backward-step" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="previous" @click="stepTimeline(-1)" />
+      <Button :icon="playing ? 'fa-solid fa-pause' : 'fa-solid fa-play'" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="playing ? play[1] : play[0]" @click="playTimeline" />
+      <Button icon="fa-solid fa-forward-step" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="next" @click="stepTimeline(1)" />
+      <Button icon="fa-solid fa-forward-fast" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="last" @click="fastTimeline(1)" />
 
       <!--<div id="frame-btn">
         <SelectButton v-model="frameRate" :options="frameOptions"  optionLabel="name" @change="changeFrameRate" />
@@ -48,7 +48,7 @@
 </template>
 
 <script>
-import { ref, computed, onMounted/*, onUnmounted, reactive*/ } from 'vue'
+import { ref, computed, onMounted, reactive, toRefs } from 'vue'
 import globals from '@/globals'
 //import { Timeline } from 'animation-timeline-js'
 import commonUtils from '@/modules/utils/common'
@@ -85,6 +85,19 @@ export default {
     const { removeCaption } = useCaptions()
     //const { setComponentVisibility } = useComponents()
     const { saveRawFrame } = useRecorder()
+
+    const tooltips = reactive({
+      remove: 'Click twice to remove selected clip or transition',
+      reset: 'Reset timeline',
+      pan: ['Enable pan mode', 'Disable pan mode'],
+      zoom: ['Enable zoom', 'Disable zoom'],
+      orient: ['Align last frame of the selection with the first one', 'Align first frame of the selection with the last one'],
+      first: 'Go to the first frame',
+      previous: 'Go to the previous frame',
+      play: ['Play timeline', 'Pause timeline'],
+      next: 'Go to the next frame',
+      last: 'Go to the last frame'
+    })
 
     const stage = getStage()
 
@@ -440,6 +453,7 @@ export default {
     })
 
     return {
+      ...toRefs(tooltips),
       deleteClip, remClip, remEnabled, multKfs,
       resetTimeline,
       panTimeline, panning, zoomTimeline, zooming,
