@@ -35,7 +35,8 @@ export default function useTransitions() {
         setClipBounds,
         removeTransitionStorage,
         getTransitionProperties,
-        getPrevTimelineGapSingle
+        getPrevTimelineGapSingle,
+        getNextTimelineGapSingle
     } = structureStorage()
     const { settings, timeline, timelineModel, setKeyframe, getProperty, setProperty, setCurrentClip } = structureSettings()
     //const { enableControls } = mouseControls()
@@ -237,7 +238,7 @@ export default function useTransitions() {
             toast.add({ 
                 severity:'warn', 
                 summary: 'No keyframe selected', 
-                detail: `Please select <strong>a keyframe</strong> with a minimum gap of ${globals.representations.t_gap + globals.timeline.step}ms before it to insert the fade in transition.`,
+                detail: `Please select <strong>a keyframe</strong> with a minimum gap of ${globals.representations.t_gap + globals.timeline.step}ms before it to insert the Fade In transition.`,
                 group: 'bc',
                 life: 15000
             });
@@ -268,25 +269,24 @@ export default function useTransitions() {
             return false;
         }
 
-        const prev_tml = getPrevTimelineGapSingle(cKF)
-        // prev_tml is an object with gap: true / false & previous kf id & val
-        if(!prev_tml.hasGap) {
-            toast.add({ 
-                severity:'warn', 
-                summary: 'Insufficient gap', 
-                detail: `Please leave a <strong>minimum gap of ${globals.representations.t_gap + globals.timeline.step}ms</strong> between the selected keyframe and the previous one.`,
-                group: 'bc',
-                life: 15000
-            });
-            return false;
-        }
-
         // check if there is a transition associated to this KF
         if(transitionExistsSingle(cKF.clip, 'end')) {
             toast.add({ 
                 severity:'warn', 
                 summary: 'Transition already exists', 
                 detail: `A transition associated to this keyframe already exists.`,
+                group: 'bc',
+                life: 15000
+            });
+            return false;
+        }
+
+        const prev_tml = getPrevTimelineGapSingle(cKF)
+        if(!prev_tml.hasGap) {
+            toast.add({ 
+                severity:'warn', 
+                summary: 'Insufficient gap', 
+                detail: `Please leave a <strong>minimum gap of ${globals.representations.t_gap + globals.timeline.step}ms</strong> between the selected keyframe and the previous one.`,
                 group: 'bc',
                 life: 15000
             });
@@ -374,7 +374,146 @@ export default function useTransitions() {
     }
 
     const createFadeOut = () => {
+        
+        const cKF = getProperty('selectedKeyframe')
+        if(!cKF) {
+            toast.add({ 
+                severity:'warn', 
+                summary: 'No keyframe selected', 
+                detail: `Please select <strong>a keyframe</strong> with a minimum gap of ${globals.representations.t_gap + globals.timeline.step}ms after it to insert the Fade Out transition.`,
+                group: 'bc',
+                life: 15000
+            });
+            return false;
+        }
+
+        const multKfs = getProperty('multipleKFs')
+        if(multKfs.length > 1) {
+            toast.add({ 
+                severity:'warn', 
+                summary: 'More than one keyframe', 
+                detail: `Fade Out transition only works with a single keyframe selected.`,
+                group: 'bc',
+                life: 10000
+            });
+            return false;
+        }
+
+        const type = cKF.id.match(globals.timeline.kf_type_regex)[1]
+        if(type !== '2') {
+            toast.add({ 
+                severity:'warn', 
+                summary: 'No final keyframe selected', 
+                detail: `For a Fade Out transition, the final keyframe of the clip must be selected.`,
+                group: 'bc',
+                life: 15000
+            });
+            return false;
+        }
+
+        const next_tml = getNextTimelineGapSingle(cKF)
+        if(!next_tml.hasGap) {
+            toast.add({ 
+                severity:'warn', 
+                summary: 'Insufficient gap', 
+                detail: `Please leave a <strong>minimum gap of ${globals.representations.t_gap + globals.timeline.step}ms</strong> between the selected keyframe and the next one.`,
+                group: 'bc',
+                life: 15000
+            });
+            return false;
+        }
+
+        // check if there is a transition associated to this KF
+        if(transitionExistsSingle(cKF.clip, 'init')) {
+            toast.add({ 
+                severity:'warn', 
+                summary: 'Transition already exists', 
+                detail: `A transition associated to this keyframe already exists.`,
+                group: 'bc',
+                life: 15000
+            });
+            return false;
+        }
+
         console.log('fade out')
+
+        var max_trans = getMaxtransitionNames()
+
+        // new transition name
+        const new_trans_name = `trans_${max_trans + 1}`
+        
+        // get current component
+        const currComp = stage.getComponentsByName(currCompName.value).list[0]
+
+        const new_trans = insertFadeToRepresentations(new_trans_name, cKF.clip, 'out')
+
+        console.log(new_trans)
+
+        // clone all representations of the new_trans to stage
+        new_trans.list.forEach(o => {
+            var newProps = {
+                sele: (o.properties.selection.id === 'custom') ? o.properties.selectionText : o.properties.selection.id,
+                radius: o.properties.radius / 10,
+                opacity: o.properties.opacity,
+                visible: o.visible,
+                color: (o.properties.colorScheme.id === 'uniform') ? o.properties.color : o.properties.colorScheme.id,
+            }
+            cloneRepresentation(stage, o.name, o.properties.style.id, newProps)
+        })
+        // clone all measurements of the old_clip to stage
+        new_trans.others.forEach(o => {
+            if(o.id.indexOf('dist') !== -1) {
+                // console.log("It's a distance")
+                var nid = o.id.match(globals.timeline.mt_regex)[3]
+                var ap = getMeasurements('distances').filter(item => item.id === nid)[0]
+                const nd = createDistance(ap, currComp, new_trans_name)
+            } else {
+                // console.log("It's an angle")
+                var nia = o.id.match(globals.timeline.mt_regex)[3]
+                var at = getMeasurements('angles').filter(item => item.id === nia)[0]
+                const nd = createAngle(at, currComp, new_trans_name)
+            }
+        })
+
+        // labels
+        // check if there are labels for the clip
+        var lbls1 = getLabelsByClip(cKF.clip)
+        // generate new labels if they exist in the two original clips
+        if(lbls1.length) {
+            lbls1.forEach(o => {
+                var nil = o.name.match(globals.timeline.m_regex)[3]
+                var trs = new_trans.labels.filter(item => item.copy_of === o.name)[0]
+                var old_id1 = trs.id.match(globals.timeline.mt_regex)[3]
+                cloneLabel(currComp, cKF.clip, new_trans_name, nil, old_id1, true)
+            })
+        }
+
+        storeNewFade(new_trans_name, cKF, 'out', null, next_tml.next_val)
+
+        // get keyframes from new clip
+        const newKeyframes = getRowKeyframes(new_trans_name)
+        // update timeline model
+        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes.push(...newKeyframes)
+
+        // sets next clip maximum value
+        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
+                        .keyframes.filter(item => item.id === cKF.id)[0].max = cKF.val
+
+        // if setTime is set to the current time, the timeline does not refreshes, so this little trick compares
+        // the current time with the first frame of the transition and if the crash, moves the ticker to the last frame of the transition
+        const new_time = timeline.getTime() === newKeyframes[0].val ? newKeyframes[1].val : newKeyframes[0].val
+        // same of new_time =)
+        const new_kf = timeline.getTime() === newKeyframes[0].val ? newKeyframes[1].id : newKeyframes[0].id
+        // set time timeline to first frame of the new transition
+        timeline.setTime(new_time)
+        // set keyframe to first frame of the new transition
+        setKeyframe(new_kf)
+
+        // set current representation
+        setCurrentRepresentation(null, new_trans_name)
+
+        setProperty('removeClipEnabled', true)
+
     }
 
     return {

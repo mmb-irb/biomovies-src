@@ -410,6 +410,9 @@ export default function structureStorage() {
         // add step to min for avoiding overlapping
         var minStep = min === 0 ? min : min + globals.timeline.step
 
+        // add step to max for avoiding overlapping
+        var maxStep = max - globals.timeline.step
+
         const new_trans = {
             id: name,
             keyframes: [
@@ -438,7 +441,7 @@ export default function structureStorage() {
                     group: timelineGroups[name].group,
                     //shape: 'circle',
                     selected: false,
-                    max: type === 'out' ? max : time[1],
+                    max: type === 'out' ? maxStep : time[1],
                     //min: time[0],
                     id: `kf_${name}_2`,
                     orientation: kf.orientation,
@@ -716,8 +719,6 @@ export default function structureStorage() {
     }
 
     // calculates if prev blank gap from the provided keyframe (kf)
-    // TODO!!!!!!!
-    // RETURN PREVIOUS / NEXT KF OF OTHER CLIP OR 0 (IF in & FIRST KF) OR null (IF out & LAST KF) --> CREATE NEW getNextTimelineGapSingle
     const getPrevTimelineGapSingle = (kf) => {
 
         let hasGap = true
@@ -751,6 +752,42 @@ export default function structureStorage() {
         }
 
         return { hasGap, prev_kf, prev_val }
+    }
+
+    // calculates if next blank gap from the provided keyframe (kf)
+    const getNextTimelineGapSingle = (kf) => {
+
+        let hasGap = true
+        let next_kf = null
+        let next_val = 0
+
+        // get max mappedKeyframes value
+        var arrayTimes = Object.keys(mappedKeyframes)
+        arrayTimes = arrayTimes.map((item) => parseInt(item))
+        var max_kf = Math.max(...arrayTimes)
+
+        // this is the last kf
+        if(kf.val === max_kf) {
+
+            // do nothing, infinite gap
+
+        } else {
+
+            var idx = arrayTimes.findIndex(element => element === kf.val)
+
+            // get difference between original kf and prev keyframe
+            var diff = arrayTimes[idx + 1] - arrayTimes[idx]
+
+            if(diff <= globals.representations.t_gap + globals.timeline.step) hasGap = false
+            else {
+                next_kf = mappedKeyframes[arrayTimes[idx + 1]]
+                next_val = arrayTimes[idx + 1]
+            }
+
+        }
+
+        return { hasGap, next_kf, next_val }
+
     }
 
     const setKeyframeOrientation = (kf, orientation) => {
@@ -2177,6 +2214,7 @@ export default function structureStorage() {
         getNextTimelineGap,
         getNextTimelineGapC,
         getPrevTimelineGapSingle,
+        getNextTimelineGapSingle,
         getFrameOrientation,
         getFrameOpacity,
         checkTransitionSector,
