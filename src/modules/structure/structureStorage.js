@@ -458,7 +458,6 @@ export default function structureStorage() {
         }
 
         storedRepresentations.push(new_trans)
-        console.log(storedRepresentations)
         //const repr_id = name.match(/repr_(\d)/)[1]
         const trans_id = name.match(globals.timeline.t_regex)[1]
         transitionNames[trans_id] = [`${name}.1`]
@@ -743,7 +742,7 @@ export default function structureStorage() {
             // get difference between original kf and prev keyframe
             var diff = arrayTimes[idx] - arrayTimes[idx - 1]
 
-            if(diff < globals.representations.t_gap + globals.timeline.step) hasGap = false
+            if(diff <= globals.representations.t_gap + globals.timeline.step) hasGap = false
             else {
                 prev_kf = mappedKeyframes[arrayTimes[idx - 1]]
                 prev_val = arrayTimes[idx - 1]
@@ -1624,6 +1623,8 @@ export default function structureStorage() {
 
         //console.log(new_trans_name, kfPair)
 
+        const initial = type === 'out'
+
         // get clip from kf (see cloneRepresentationFromClip)
         var clp = JSON.parse(JSON.stringify(representations.value.filter(item => item.id === clip)[0]));
         //var clp2 = JSON.parse(JSON.stringify(representations.value.filter(item => item.id === kfPair.kfs[1].clip)[0]));
@@ -1634,14 +1635,14 @@ export default function structureStorage() {
 
         let c = 1
         new_list.forEach(item => {
-            item.initial = type === 'out'
+            item.initial = initial
             item.copy_of = item.id
             item.id = `${new_trans_name}.${c}`
             item.name = `${new_trans_name}.${c}`
             c ++
         })
         new_others.forEach(item => {
-            item.initial = type === 'out'
+            item.initial = initial
             var id = item.id.match(globals.timeline.m_regex)[3]
             const uuid = Math.random().toString(36).slice(-6)
             item.copy_of = item.id
@@ -1655,7 +1656,7 @@ export default function structureStorage() {
             cloneMeasurement(type, new_trans_name, id, uuid, 'trans')
         })
         new_labels.forEach(item => {
-            item.initial = type === 'out'
+            item.initial = initial
             const uuid = Math.random().toString(36).slice(-6)
             item.copy_of = item.id
 

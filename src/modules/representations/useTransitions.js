@@ -62,6 +62,17 @@ export default function useTransitions() {
             return false;
         }
 
+        if(kfPair.value.kfs[0].id.includes('trans') || kfPair.value.kfs[0].id.includes('trans')) {
+            toast.add({ 
+                severity:'warn', 
+                summary: 'Bad keyframes', 
+                detail: `One or both selected keyframes belong to a Transition or to a Fade, please <strong>select two consecutive keyframes</strong>.`,
+                group: 'bc',
+                life: 15000
+            });
+            return false;
+        }
+
         if(!kfPair.value.gap) {
             toast.add({ 
                 severity:'warn', 
@@ -238,7 +249,18 @@ export default function useTransitions() {
             toast.add({ 
                 severity:'warn', 
                 summary: 'No keyframe selected', 
-                detail: `Please select <strong>a keyframe</strong> with a minimum gap of ${globals.representations.t_gap + globals.timeline.step}ms before it to insert the Fade In transition.`,
+                detail: `Please select <strong>a keyframe</strong> with a minimum gap of ${globals.representations.t_gap + globals.timeline.step*2}ms before it to insert the Fade In transition.`,
+                group: 'bc',
+                life: 15000
+            });
+            return false;
+        }
+
+        if(cKF.id.includes('trans')) {
+            toast.add({ 
+                severity:'warn', 
+                summary: 'Bad keyframe', 
+                detail: `The selected keyframe belongs to a Transition or to a Fade, please <strong>select a clip keyframe</strong>.`,
                 group: 'bc',
                 life: 15000
             });
@@ -286,7 +308,7 @@ export default function useTransitions() {
             toast.add({ 
                 severity:'warn', 
                 summary: 'Insufficient gap', 
-                detail: `Please leave a <strong>minimum gap of ${globals.representations.t_gap + globals.timeline.step}ms</strong> between the selected keyframe and the previous one.`,
+                detail: `Please leave a <strong>minimum gap of ${globals.representations.t_gap + globals.timeline.step*2}ms</strong> between the selected keyframe and the previous one.`,
                 group: 'bc',
                 life: 15000
             });
@@ -342,7 +364,7 @@ export default function useTransitions() {
                 var nil = o.name.match(globals.timeline.m_regex)[3]
                 var trs = new_trans.labels.filter(item => item.copy_of === o.name)[0]
                 var old_id1 = trs.id.match(globals.timeline.mt_regex)[3]
-                cloneLabel(currComp, cKF.clip, new_trans_name, nil, old_id1, true)
+                cloneLabel(currComp, cKF.clip, new_trans_name, nil, old_id1, false)
             })
         }
 
@@ -380,7 +402,18 @@ export default function useTransitions() {
             toast.add({ 
                 severity:'warn', 
                 summary: 'No keyframe selected', 
-                detail: `Please select <strong>a keyframe</strong> with a minimum gap of ${globals.representations.t_gap + globals.timeline.step}ms after it to insert the Fade Out transition.`,
+                detail: `Please select <strong>a keyframe</strong> with a minimum gap of ${globals.representations.t_gap + globals.timeline.step*2}ms after it to insert the Fade Out transition.`,
+                group: 'bc',
+                life: 15000
+            });
+            return false;
+        }
+
+        if(cKF.id.includes('trans')) {
+            toast.add({ 
+                severity:'warn', 
+                summary: 'Bad keyframe', 
+                detail: `The selected keyframe belongs to a Transition or to a Fade, please <strong>select a clip keyframe</strong>.`,
                 group: 'bc',
                 life: 15000
             });
@@ -416,7 +449,7 @@ export default function useTransitions() {
             toast.add({ 
                 severity:'warn', 
                 summary: 'Insufficient gap', 
-                detail: `Please leave a <strong>minimum gap of ${globals.representations.t_gap + globals.timeline.step}ms</strong> between the selected keyframe and the next one.`,
+                detail: `Please leave a <strong>minimum gap of ${globals.representations.t_gap + globals.timeline.step*2}ms</strong> between the selected keyframe and the next one.`,
                 group: 'bc',
                 life: 15000
             });

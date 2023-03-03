@@ -33,6 +33,8 @@ export default function useMeasurements() {
         if(k === 'distances') newM.dist = oldm.dist
         else newM.angle = oldm.angle
         
+        console.log(newM)
+
         measurements[k].push(newM)
     }
 
