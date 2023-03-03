@@ -391,11 +391,10 @@ export default function structureStorage() {
 
     }
 
-    const storeNewFade = (name, kf, type) => {
+    const storeNewFade = (name, kf, type, min = null, max = null) => {
         
         const time = type === 'in'?
         [
-            // NOT OK!!!!!! IT MUST BE PREV KF (OTHER CLIP) OR 0 IF FIRST KF, 0
             kf.val - timelineStep.value - globals.representations.t_gap,
             kf.val - timelineStep.value,
             
@@ -408,7 +407,8 @@ export default function structureStorage() {
 
         timelineGroups[name] = createNewTransGroup()
 
-        //console.log(timelineGroups[kfPair.kfs[0].clip])
+        // add step to min for avoiding overlapping
+        var minStep = min === 0 ? min : min + globals.timeline.step
 
         const new_trans = {
             id: name,
@@ -421,11 +421,11 @@ export default function structureStorage() {
                     group: timelineGroups[name].group,
                     //shape: 'rect',
                     //max: time[1],
-                    min: time[0],
+                    min: type === 'in' ? minStep : time[0],
                     id: `kf_${name}_1`,
                     orientation: kf.orientation,
                     style: {
-                        height: type === 'in' ? 10: 30,
+                        height: type === 'in' ? 8 : 30,
                         width: 10,
                         // TO CHANGE FOR FADES????
                         shape: type === 'in' ? 'circle' : 'rect',
@@ -438,12 +438,12 @@ export default function structureStorage() {
                     group: timelineGroups[name].group,
                     //shape: 'circle',
                     selected: false,
-                    max: time[1],
+                    max: type === 'out' ? max : time[1],
                     //min: time[0],
                     id: `kf_${name}_2`,
                     orientation: kf.orientation,
                     style: {
-                        height: type === 'out' ? 10: 30,
+                        height: type === 'out' ? 8 : 30,
                         width: 10,
                         // TO CHANGE FOR FADES????
                         shape: type === 'out' ? 'circle' : 'rect',
@@ -720,44 +720,37 @@ export default function structureStorage() {
     // RETURN PREVIOUS / NEXT KF OF OTHER CLIP OR 0 (IF in & FIRST KF) OR null (IF out & LAST KF) --> CREATE NEW getNextTimelineGapSingle
     const getPrevTimelineGapSingle = (kf) => {
 
-        let new_keyframes = []
-        let limits = {}
+        let hasGap = true
+        let prev_kf = null
+        let prev_val = 0
 
-        // get max mappeKeyframes value
+        // get min mappedKeyframes value
         var arrayTimes = Object.keys(mappedKeyframes)
         arrayTimes = arrayTimes.map((item) => parseInt(item))
         var min_kf = Math.min(...arrayTimes)
 
-        console.log(kf)
-        var clip = kf.match(globals.timeline.kf_regex)[1]
-        representations.value.filter(item => item.id === clip)[0]
+        // this is the 1st kf
+        if(kf.val === min_kf) {
 
-        // if original kf2 > mappedKeyframes maximum, then put new clip next to the last KF
-        /*if(kfs[1].val >= max_kf) {
-            new_keyframes = [kfs[1].val + timelineStep.value, kfs[1].val + timelineStep.value + globals.representations.kf_gap]
+            // check if enough gap between 0 and current KF
+            if(kf.val - globals.representations.t_gap - globals.timeline.step < 0) hasGap = false
+
         } else {
-            // else, check if there enough room between keyframes, if not, put new clip next to the last KF
-            // find original kf2 in arrayTimes
-            // NOT SURE IF THIS WORKS ALWAYS
-            var idx = arrayTimes.findIndex(element => element === kfs[1].val)
 
-            // get difference between original kf2 and next keyframe
-            var diff = arrayTimes[idx + 1] - arrayTimes[idx]
+            var idx = arrayTimes.findIndex(element => element === kf.val)
 
-            // if diff > globals.representations.t_gap, put new clip in the gap, if not, put new clip next to the last KF
-            if(diff > globals.representations.t_gap) {
-                var gap = diff <= globals.representations.kf_gap + timelineStep.value ? diff - timelineStep.value : globals.representations.kf_gap + timelineStep.value
-                new_keyframes = [arrayTimes[idx] + timelineStep.value, arrayTimes[idx] + gap]
-                limits.limit_new = arrayTimes[idx + 1] - timelineStep.value
-                limits.limit_next = arrayTimes[idx] + gap + timelineStep.value
-                limits.next_clip = mappedKeyframes[arrayTimes[idx + 1]]
-            } else {
-                new_keyframes = [max_kf + timelineStep.value, max_kf + timelineStep.value + globals.representations.kf_gap]
+            // get difference between original kf and prev keyframe
+            var diff = arrayTimes[idx] - arrayTimes[idx - 1]
+
+            if(diff < globals.representations.t_gap + globals.timeline.step) hasGap = false
+            else {
+                prev_kf = mappedKeyframes[arrayTimes[idx - 1]]
+                prev_val = arrayTimes[idx - 1]
             }
 
-        }*/
+        }
 
-        return { new_keyframes, limits }
+        return { hasGap, prev_kf, prev_val }
     }
 
     const setKeyframeOrientation = (kf, orientation) => {

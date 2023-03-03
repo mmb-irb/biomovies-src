@@ -435,8 +435,9 @@ export default function useTimeline() {
         if(obj.target && obj.target.row && obj.target.row.id !== globals.timeline.captions) {
 
             if(!obj.target.group) {
-                console.log(obj.elements[0].val)
+                //console.log(obj.elements[0])
                 //console.log(`dragging keyframe ${currKF.value}`)
+                setProperty('selectedKeyframe', { id: obj.elements[0].keyframe.id, clip: obj.elements[0].keyframe.clip, val: obj.elements[0].keyframe.val, orientation: obj.elements[0].keyframe.orientation })
                 // change current keyframe 
                 setKeyframeValue(currKF.value, obj.elements[0].val)
                 // recalculate max / min after moving keyframe

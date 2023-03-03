@@ -237,7 +237,7 @@ export default function useTransitions() {
             toast.add({ 
                 severity:'warn', 
                 summary: 'No keyframe selected', 
-                detail: `Please select <strong>a keyframe</strong> with a minimum gap of ${globals.representations.t_gap}ms before it to insert the fade in transition.`,
+                detail: `Please select <strong>a keyframe</strong> with a minimum gap of ${globals.representations.t_gap + globals.timeline.step}ms before it to insert the fade in transition.`,
                 group: 'bc',
                 life: 15000
             });
@@ -268,14 +268,18 @@ export default function useTransitions() {
             return false;
         }
 
-        // ***************
-        // TODO
-        // check prev kf and calculate gap (getPrevTimelineGapSingleKF?)
-        // if first KF, check that val > t_gap
-        // ***************
-
         const prev_tml = getPrevTimelineGapSingle(cKF)
         // prev_tml is an object with gap: true / false & previous kf id & val
+        if(!prev_tml.hasGap) {
+            toast.add({ 
+                severity:'warn', 
+                summary: 'Insufficient gap', 
+                detail: `Please leave a <strong>minimum gap of ${globals.representations.t_gap + globals.timeline.step}ms</strong> between the selected keyframe and the previous one.`,
+                group: 'bc',
+                life: 15000
+            });
+            return false;
+        }
 
         // check if there is a transition associated to this KF
         if(transitionExistsSingle(cKF.clip, 'end')) {
@@ -305,7 +309,6 @@ export default function useTransitions() {
 
         // clone all representations of the new_trans to stage
         new_trans.list.forEach(o => {
-            //console.log(rpr)
             var newProps = {
                 sele: (o.properties.selection.id === 'custom') ? o.properties.selectionText : o.properties.selection.id,
                 radius: o.properties.radius / 10,
@@ -342,13 +345,8 @@ export default function useTransitions() {
                 cloneLabel(currComp, cKF.clip, new_trans_name, nil, old_id1, true)
             })
         }
-        
-        // ***************
-        // TODO
-        // PASS RESULTS OF getPrevTimelineGapSingle FOR KNOWING MINIMUM VALUE OF cKF (0 or PREVIOUS KF OF OTHER CLIP)
-        // ***************
 
-        storeNewFade(new_trans_name, cKF, 'in')
+        storeNewFade(new_trans_name, cKF, 'in', prev_tml.prev_val)
 
         // get keyframes from new clip
         const newKeyframes = getRowKeyframes(new_trans_name)
