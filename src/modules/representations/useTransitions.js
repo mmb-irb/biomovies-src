@@ -170,7 +170,7 @@ export default function useTransitions() {
         timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes.push(...newKeyframes)
 
         // START FORM HERE
-        console.log(kfPair.value.kfs[0].val, kfPair.value.kfs[1].val)
+        //console.log(kfPair.value.kfs[0].val, kfPair.value.kfs[1].val)
 
         // sets previous clip maximum value
         timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]

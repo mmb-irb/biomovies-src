@@ -247,25 +247,35 @@ export default {
         // list of all possible selections
         const listSelection = globals.selection
         // custom selection string
-        const selection = computed({
+        /*const selection = computed({
             get: () => {
+                console.log(settings.value.properties.selection.id )
                 if(settings.value.properties.selection.id === 'custom'){
                     return settings.value.properties.selectionText
                 } else return ''
             },
             set: val => {
+                console.log(val)
                 updateRepresentationListProp(props.parentName, settings.value.id, 'selectionText', val)
                 // check if associated transition
                 const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'selectionText', val)
                 if(trans.in) setSelectionRepresentation(stage, trans.in, val)
                 if(trans.out) setSelectionRepresentation(stage, trans.out, val)
             }
+        })*/
+        const selection = computed(() => {
+            if(settings.value.properties.selection.id === 'custom'){
+                return settings.value.properties.selectionText
+            } else return ''
         })
         // not working yet, make it computed!!
         let lastSel = settings.value.properties.selection.id
 
         const selectSelection = (e) => {
             if(e.value.id === 'custom') {
+                console.log(settings.value.properties)
+                if(modelCustomSelection.value !== '')
+                    setSelectionRepresentation(stage, settings.value.id, modelCustomSelection.value)
                 //customSelection.value = true
             } else {
                 lastSel = e.value.id
@@ -277,16 +287,34 @@ export default {
         }
 
         const switchSelection = () => {
+            lastSel = lastSel === 'custom' ? '*' : lastSel
             //customSelection.value = false
             // back to last selection before custom
             modelSelection.value = globals.selection.filter(item => item.id === lastSel)[0]
+            settings.value.properties.selection.id === lastSel
+
+            console.log(modelSelection.value, modelSelection.value.id)
+
+            setSelectionRepresentation(stage, settings.value.id, modelSelection.value.id)
+            updateRepresentationListProp(props.parentName, settings.value.id, 'selection', modelSelection.value)
+            // check if associated transition
+            const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'selection', modelSelection.value)
+            if(trans.in) setSelectionRepresentation(stage, trans.in, modelSelection.value.id)
+            if(trans.out) setSelectionRepresentation(stage, trans.out, modelSelection.value.id)
+
         }
 
         const modelCustomSelection = computed({
             get: () => selection.value,
             set: val => {
+                //console.log('typing custom!!', globals.selection.filter(item => item.id === 'custom')[0])
                 updateRepresentationListProp(props.parentName, settings.value.id, 'selectionText', val)
                 setSelectionRepresentation(stage, settings.value.id, val)
+
+                // check if associated transition
+                const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'selectionText', val)
+                if(trans.in) setSelectionRepresentation(stage, trans.in, val)
+                if(trans.out) setSelectionRepresentation(stage, trans.out, val)
             }
         })
 
