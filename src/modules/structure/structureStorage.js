@@ -411,7 +411,7 @@ export default function structureStorage() {
         var minStep = min === 0 ? min : min + globals.timeline.step
 
         // add step to max for avoiding overlapping
-        var maxStep = max - globals.timeline.step
+        var maxStep = max === 0 ? null : max - globals.timeline.step
 
         const new_trans = {
             id: name,

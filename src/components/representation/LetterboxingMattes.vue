@@ -67,7 +67,7 @@ export default {
                     toast.add({ 
                         severity:'info', 
                         summary: 'No letterboxing', 
-                        detail: `Letterboxing won't be shown because the current aspect ratio fints into HD resolution.`,
+                        detail: `Letterboxing won't be shown because the current aspect ratio fits into HD resolution.`,
                         group: 'bc',
                         life: 15000
                     });
@@ -95,7 +95,7 @@ export default {
                     toast.add({ 
                         severity:'info', 
                         summary: 'No letterboxing', 
-                        detail: `Letterboxing won't be shown because the current aspect ratio fints into HD resolution.`,
+                        detail: `Letterboxing won't be shown because the current aspect ratio fits into HD resolution.`,
                         group: 'bc',
                         life: 15000
                     });

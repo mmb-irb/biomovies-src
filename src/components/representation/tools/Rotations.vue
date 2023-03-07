@@ -5,38 +5,34 @@
 <script>
 import { computed } from 'vue'
 import structureSettings from '@/modules/structure/structureSettings'
-import structureStorage from '@/modules/structure/structureStorage'
+//import structureStorage from '@/modules/structure/structureStorage'
 import mouseObserver from '@/modules/ngl/mouseObserver'
 import useStage from '@/modules/ngl/useStage'
-import matrixUtils from '@/modules/utils/matrix'
-import useComponents from '@/modules/ngl/useComponents'
-
-import { Vector3 } from 'three'
+//import useComponents from '@/modules/ngl/useComponents'
 
 export default {
   setup() {
 
-    const { isReprKeyframe, getProperty, getKeyframe } = structureSettings()
-    const { getKeyframeOrientation } = structureStorage()
+    const { isReprKeyframe, getProperty/*, getKeyframe*/ } = structureSettings()
+    //const { getKeyframeOrientation } = structureStorage()
     const { saveOrientation } = mouseObserver()
     const { getStage } = useStage()
-    const { rotateTest, rotateTest2, getNewOrientation } = matrixUtils()
-    const { currentComponentName } = useComponents()
+    //const { currentComponentName } = useComponents()
 
     const ttp = "Open keyframe editor"
     const isKeyFrame = computed(() => isReprKeyframe() && getProperty('currentClip') === null)
 
     const stage = getStage()
-    const currCompName = computed(() => currentComponentName.value)
+    //const currCompName = computed(() => currentComponentName.value)
 
-    let degrees = 1
+    //let degrees = 1
 
     const handleClick = () => {
       console.log('KEyframe editor!!!!')
 
       //
-      var currFK = getKeyframe()
-      var orientation = getKeyframeOrientation(currFK)
+      //var currFK = getKeyframe()
+      
 
       //console.log(orientation)
       // get KF orientation and pass to function:
@@ -69,17 +65,38 @@ export default {
 
       //saveOrientation(stage.viewerControls.getOrientation())
 
-      var comp = stage.getComponentsByName(currCompName.value).list[0]
+      /*var comp = stage.getComponentsByName(currCompName.value).list[0]
       //comp.setRotation( [degrees * (Math.PI / 180), 0, 0 ] );
-      comp.setRotation( [1, 0, 0 ] );
+      comp.setRotation( [degrees * (Math.PI / 180), 0, 0 ] );
 
       degrees ++
 
+      const dec_rot = getNewRotation(stage.compList[0].matrix)
+      
+
       //console.log(orientation)
       //console.log(comp.quaternion)
-      const new_or = getNewOrientation(orientation, comp.quaternion)
-      //console.log(new_or)
-      saveOrientation(new_or)
+      const new_or = getNewOrientation(orientation, dec_rot)
+      console.log(new_or)
+      saveOrientation(new_or)*/
+
+      //var comp = stage.getComponentsByName(currCompName.value).list[0]
+      //stage.animationControls.spinComponent(comp, [1,0,0], Math.PI / 180, 0)
+      stage.viewerControls.spin([1,0,0], Math.PI / 180)
+
+      //var orientation = getKeyframeOrientation(currFK)
+
+      //console.log(stage.viewerControls.getOrientation())
+      saveOrientation(stage.viewerControls.getOrientation())
+
+
+      /*stage.loadFile("rcsb://4cup", { defaultRepresentation: true }).then(function () {
+        var n = 0
+        setInterval(() =>  {
+          stage.compList[0].setRotation( [n++, 0, 0 ])
+          console.log(stage.compList[0].matrix)
+        }, 1000)
+      })*/
 
       //setTimeout(() => saveOrientation(stage.viewerControls.getOrientation()), 600)
       //stage.animationControls.orient(stage.viewerControls.getOrientation(), 0);
