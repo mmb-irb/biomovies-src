@@ -33,6 +33,12 @@ export default {
                 if(state && (type === 'gif' || type === 'low')) {
                     document.querySelector("#letterboxing").style.display = 'none'
                     disableByFS.value = true
+                    changeCSSStyle('.caption-bc', 'bottom', `10px`);
+                    changeCSSStyle('.caption-bl', 'bottom', `10px`);
+                    changeCSSStyle('.caption-br', 'bottom', `10px`);
+                    changeCSSStyle('.caption-tc', 'top', `10px`);
+                    changeCSSStyle('.caption-tl', 'top', `10px`);
+                    changeCSSStyle('.caption-tr', 'top', `10px`);
                 }
 
                 if(!state && (type === 'gif' || type === 'low')) {
@@ -43,64 +49,82 @@ export default {
             }
         })
 
+        const ssMain = document.styleSheets.length - 1;
+        const cssRules = (document.all) ? 'rules': 'cssRules';
+
+        const changeCSSStyle = (selector, cssProp, cssVal) => {
+            for (let i=0; i < document.styleSheets[ssMain][cssRules].length; i++) {
+                if (document.styleSheets[ssMain][cssRules][i].selectorText === selector) {
+                    document.styleSheets[ssMain][cssRules][i].style[cssProp] = cssVal;
+                return;
+                }
+            }
+        }
+
+        const createMattes = () => {
+            var sizes = mattesSizes(document.querySelector("#viewport div canvas").offsetWidth, document.querySelector("#viewport div canvas").offsetHeight)
+            width.value = document.querySelector("#viewport div canvas").offsetWidth
+            height.value = sizes.height
+            top.value = sizes.top
+
+            if(height.value > 0) {
+                document.querySelector("#letterboxing #letterboxing-top").style.width = `${width.value}px`
+                document.querySelector("#letterboxing #letterboxing-top").style.height = `${height.value}px`
+                document.querySelector("#letterboxing #letterboxing-top").style.top = `0px`
+                document.querySelector("#letterboxing #letterboxing-bottom").style.width = `${width.value}px`
+                document.querySelector("#letterboxing #letterboxing-bottom").style.height = `${height.value}px`
+                document.querySelector("#letterboxing #letterboxing-bottom").style.top = `${top.value}px`
+                document.querySelector("#letterboxing").style.display = 'block'
+
+                changeCSSStyle('.caption-bc', 'bottom', `${height.value + 10}px`);
+                changeCSSStyle('.caption-bl', 'bottom', `${height.value + 10}px`);
+                changeCSSStyle('.caption-br', 'bottom', `${height.value + 10}px`);
+                changeCSSStyle('.caption-tc', 'top', `${height.value + 10}px`);
+                changeCSSStyle('.caption-tl', 'top', `${height.value + 10}px`);
+                changeCSSStyle('.caption-tr', 'top', `${height.value + 10}px`);
+
+            } else {
+                toast.add({ 
+                    severity:'info', 
+                    summary: 'No letterboxing', 
+                    detail: `Letterboxing won't be shown because the current aspect ratio fits into HD resolution.`,
+                    group: 'bc',
+                    life: 15000
+                });
+                document.querySelector("#letterboxing").style.display = 'none'
+            }
+
+            
+        }
+
+        const updateCaptions = () => {
+            changeCSSStyle('.caption-bc', 'bottom', `10px`);
+            changeCSSStyle('.caption-bl', 'bottom', `10px`);
+            changeCSSStyle('.caption-br', 'bottom', `10px`);
+            changeCSSStyle('.caption-tc', 'top', `10px`);
+            changeCSSStyle('.caption-tl', 'top', `10px`);
+            changeCSSStyle('.caption-tr', 'top', `10px`);
+        }
+
         let width = ref()
         let height = ref()
         let top = ref()
 
         onUpdated(() => {
             if(letterboxingEnabled.value && !disableByFS.value) {
-
-                var sizes = mattesSizes(document.querySelector("#viewport div canvas").offsetWidth, document.querySelector("#viewport div canvas").offsetHeight)
-                width.value = document.querySelector("#viewport div canvas").offsetWidth
-                height.value = sizes.height
-                top.value = sizes.top
-
-                if(height.value > 0) {
-                    document.querySelector("#letterboxing #letterboxing-top").style.width = `${width.value}px`
-                    document.querySelector("#letterboxing #letterboxing-top").style.height = `${height.value}px`
-                    document.querySelector("#letterboxing #letterboxing-top").style.top = `0px`
-                    document.querySelector("#letterboxing #letterboxing-bottom").style.width = `${width.value}px`
-                    document.querySelector("#letterboxing #letterboxing-bottom").style.height = `${height.value}px`
-                    document.querySelector("#letterboxing #letterboxing-bottom").style.top = `${top.value}px`
-                    document.querySelector("#letterboxing").style.display = 'block'
-                } else {
-                    toast.add({ 
-                        severity:'info', 
-                        summary: 'No letterboxing', 
-                        detail: `Letterboxing won't be shown because the current aspect ratio fits into HD resolution.`,
-                        group: 'bc',
-                        life: 15000
-                    });
-                    document.querySelector("#letterboxing").style.display = 'none'
-                }
+                createMattes()
+            }
+            if(!letterboxingEnabled.value ) {
+                updateCaptions()
             }
         })
 
         window.addEventListener( "resize", () => {
             if(letterboxingEnabled.value && !disableByFS.value) {
-                var sizes = mattesSizes(document.querySelector("#viewport div canvas").offsetWidth, document.querySelector("#viewport div canvas").offsetHeight)
-
-                width.value = document.querySelector("#viewport div canvas").offsetWidth
-                height.value = sizes.height
-                top.value = sizes.top
-
-                if(height.value > 0) {
-                    document.querySelector("#letterboxing #letterboxing-top").style.width = `${width.value}px`
-                    document.querySelector("#letterboxing #letterboxing-top").style.height = `${height.value}px`
-                    document.querySelector("#letterboxing #letterboxing-bottom").style.width = `${width.value}px`
-                    document.querySelector("#letterboxing #letterboxing-bottom").style.height = `${height.value}px`
-                    document.querySelector("#letterboxing #letterboxing-bottom").style.top = `${top.value}px`
-                    document.querySelector("#letterboxing").style.display = 'block'
-                } else {
-                    toast.add({ 
-                        severity:'info', 
-                        summary: 'No letterboxing', 
-                        detail: `Letterboxing won't be shown because the current aspect ratio fits into HD resolution.`,
-                        group: 'bc',
-                        life: 15000
-                    });
-                    document.querySelector("#letterboxing").style.display = 'none'
-                }
+                createMattes()
+            }
+            if(!letterboxingEnabled.value ) {
+                updateCaptions()
             }
         })
         
