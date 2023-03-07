@@ -60,7 +60,8 @@ export default function useLabels() {
         elm.setAttribute('id',`${name}`)
         elm.innerText = props.text
         elm.style.color = props.color
-        elm.style.backgroundColor = hex2rgba(props.background, .5)
+        var opacity = has_props.opaque ? 0.5 : 0
+        elm.style.backgroundColor = hex2rgba(props.background, opacity)
         elm.style.padding = "15px"
         elm.style.fontSize = `${props.size}px`
         elm.style.fontFamily = "Arial"
