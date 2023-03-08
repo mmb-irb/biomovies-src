@@ -154,7 +154,7 @@ export default function structureSettings() {
     }
 
     const isReprKeyframe = () => {
-        return settings.currentKeyframe !== null ? settings.currentKeyframe.includes('repr_') : null
+        return (settings.currentKeyframe !== null && settings.currentKeyframe !== undefined) ? settings.currentKeyframe.includes('repr_') : null
     }
 
     /*const keyPairSelected = () => {

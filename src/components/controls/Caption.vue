@@ -1,7 +1,7 @@
 <template>
     <div class="grid block-repr mt-2">
         <div class="grid mt-1">
-            <div class="col-12"> <label class="label-repr">Caption text</label></div>
+            <div class="col-12"> <label class="label-repr">Description text</label></div>
             <div class="col-12">
                 <div class="p-inputgroup">
                     <Textarea v-model="modelText" rows="3" cols="30" placeholder="Caption text" class="text-selection p-inputtext-sm ta-caption" />

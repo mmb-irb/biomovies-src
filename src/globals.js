@@ -20,7 +20,7 @@ module.exports = {
           keyframes: [],
         },
         {
-          id: 'Captions',
+          id: 'Descriptions',
           selected: false,
           hidden: false,
           height: 35,
@@ -66,7 +66,7 @@ module.exports = {
           }
       }
     },
-    captions: 'Captions'
+    captions: 'Descriptions'
   },
   representations: {
     kf_min: 0,
