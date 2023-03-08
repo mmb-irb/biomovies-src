@@ -345,6 +345,7 @@ export default function structureStorage() {
                     //shape: 'rect',
                     //max: time[1],
                     min: time[0],
+                    max:  time[1] - globals.timeline.step * 2,
                     id: `kf_${name}_1`,
                     orientation: kfPair.kfs[0].orientation,
                     /*height: 15,
@@ -365,6 +366,7 @@ export default function structureStorage() {
                     //shape: 'circle',
                     selected: false,
                     max: time[1],
+                    min:  time[0] + globals.timeline.step * 2,
                     //min: time[0],
                     id: `kf_${name}_2`,
                     orientation: kfPair.kfs[1].orientation,
@@ -413,6 +415,9 @@ export default function structureStorage() {
         // add step to max for avoiding overlapping
         var maxStep = max === 0 ? null : max - globals.timeline.step
 
+        //console.log(type === 'in' ? minStep : time[0], (type === 'in' ? maxStep : time[1]) - globals.timeline.step * 2)
+        //console.log((type === 'out' ? minStep : time[0]) + globals.timeline.step * 2, type === 'out' ? maxStep : time[1])
+
         const new_trans = {
             id: name,
             keyframes: [
@@ -425,6 +430,8 @@ export default function structureStorage() {
                     //shape: 'rect',
                     //max: time[1],
                     min: type === 'in' ? minStep : time[0],
+                    //max: (type === 'in' ? maxStep : time[1]) - globals.timeline.step * 2,
+                    max: time[1] - globals.timeline.step * 2,
                     id: `kf_${name}_1`,
                     orientation: kf.orientation,
                     style: {
@@ -442,6 +449,8 @@ export default function structureStorage() {
                     //shape: 'circle',
                     selected: false,
                     max: type === 'out' ? maxStep : time[1],
+                    //min: (type === 'out' ? minStep : time[0]) + globals.timeline.step * 2,
+                    min: time[0] + globals.timeline.step * 2,
                     //min: time[0],
                     id: `kf_${name}_2`,
                     orientation: kf.orientation,
@@ -497,6 +506,7 @@ export default function structureStorage() {
                     selected: true,
                     clip: name,
                     group: timelineGroups[name].group,
+                    max:  time[1] - globals.timeline.step * 2,
                     // ************
                     /*max: time[1],
                     min: time[0],*/
@@ -513,6 +523,7 @@ export default function structureStorage() {
                     clip: name,
                     group: timelineGroups[name].group,
                     selected: false,
+                    min:  time[0] + globals.timeline.step * 2,
                     // ************
                     /*max: time[1],
                     min: time[0],*/
@@ -557,6 +568,7 @@ export default function structureStorage() {
             id: name,
             keyframes: [{
                 val: time[0],
+                max:  time[1] - globals.timeline.step * 2,
                 selected: true,
                 caption: name,
                 group: grp,
@@ -567,6 +579,7 @@ export default function structureStorage() {
             },
             {
                 val: time[1],
+                min:  time[0] + globals.timeline.step * 2,
                 caption: name,
                 group: grp,
                 selected: false,
@@ -846,19 +859,24 @@ export default function structureStorage() {
         // get keyframe type
         var type = kf.match(globals.timeline.kf_type_regex)[1]
 
-        var curr_idx
+        var curr_idx, prev_time, next_time
+        curr_idx = arrayTimes.findIndex(element => element === time)
+        prev_time = arrayTimes[curr_idx - 1]
+        next_time = arrayTimes[curr_idx + 1]
         // if type == 1, it's an init KF, if type == 2, it's an end KF
         if(type == 1) {
             // check if there is previous frame or it's the first one
             var min_kf = Math.min(...arrayTimes)
             //console.log('min:', min_kf)
+            // set max for current keyframe
+            timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
+                    .keyframes.filter(item => item.id === kf)[0].max = next_time - globals.timeline.step * 2
+
             if(time <= min_kf) { 
                 //it's first KF of the timeline, do nothing
                 console.log("first KF")
             } else {
                 //console.log("modify previous max value!!!")
-                curr_idx = arrayTimes.findIndex(element => element === time)
-                var prev_time = arrayTimes[curr_idx - 1]
                 // set new max value for previous keyframe
                 timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
                     .keyframes.filter(item => item.id === mappedKeyframes[prev_time])[0].max = time - timelineStep.value
@@ -868,14 +886,16 @@ export default function structureStorage() {
             // check if there is next frame or it's the last one
             var max_kf = Math.max(...arrayTimes)
             //console.log('max:', max_kf)
+            // set min for current keyframe
+            timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
+                    .keyframes.filter(item => item.id === kf)[0].min = prev_time + globals.timeline.step * 2
+
             if(time >= max_kf) { 
                 //it's last KF of the timeline, do nothing
                 console.log("last KF")
             } else {
                 //console.log("modify next min value!!!")
-                curr_idx = arrayTimes.findIndex(element => element === time)
-                var next_time = arrayTimes[curr_idx + 1]
-                // set new max value for previous keyframe
+                // set new min value for next keyframe
                 timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
                     .keyframes.filter(item => item.id === mappedKeyframes[next_time])[0].min = time + timelineStep.value
             }
@@ -896,19 +916,24 @@ export default function structureStorage() {
         // get keyframe type
         var type = kf.match(globals.timeline.kf_type_regex)[1]
 
-        var curr_idx
+        var curr_idx, prev_time, next_time
+        curr_idx = arrayTimes.findIndex(element => element === time)
+        prev_time = arrayTimes[curr_idx - 1]
+        next_time = arrayTimes[curr_idx + 1]
         // if type == 1, it's an init KF, if type == 2, it's an end KF
         if(type == 1) {
             // check if there is previous frame or it's the first one
             var min_kf = Math.min(...arrayTimes)
             //console.log('min:', min_kf)
+            // set max for current keyframe
+            timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0]
+                    .keyframes.filter(item => item.id === kf)[0].max = next_time - globals.timeline.step * 2
+
             if(time <= min_kf) { 
                 //it's first KF of the timeline, do nothing
                 console.log("first KF")
             } else {
                 //console.log("modify previous max value!!!")
-                curr_idx = arrayTimes.findIndex(element => element === time)
-                var prev_time = arrayTimes[curr_idx - 1]
                 // set new max value for previous keyframe
                 timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0]
                     .keyframes.filter(item => item.id === mappedKeyframesC[prev_time])[0].max = time - timelineStep.value
@@ -918,13 +943,15 @@ export default function structureStorage() {
             // check if there is next frame or it's the last one
             var max_kf = Math.max(...arrayTimes)
             //console.log('max:', max_kf)
+            // set min for current keyframe
+            timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0]
+                    .keyframes.filter(item => item.id === kf)[0].min = prev_time + globals.timeline.step * 2
+
             if(time >= max_kf) { 
                 //it's last KF of the timeline, do nothing
                 console.log("last KF")
             } else {
                 //console.log("modify next min value!!!")
-                curr_idx = arrayTimes.findIndex(element => element === time)
-                var next_time = arrayTimes[curr_idx + 1]
                 // set new max value for previous keyframe
                 timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0]
                     .keyframes.filter(item => item.id === mappedKeyframesC[next_time])[0].min = time + timelineStep.value
