@@ -8,14 +8,14 @@
         </div>
     </div>
     <div class="col-6 repr-menu">
-        <Button :icon="visible ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash'" class="p-button-rounded p-button-outlined repr-button" @click="toggleVisibility" />
-        <Button icon="fa-solid fa-clone" class="p-button-rounded p-button-outlined repr-button" :disabled="!visible" @click="cloneCurrentRepresentation" />
-        <Button icon="fa-solid fa-trash-can" class="p-button-rounded p-button-outlined repr-button danger" @click="removeRepresentation" :disabled="!canRemove" />
-        <Button :icon="show ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" class="p-button-rounded p-button-outlined collapse-button" @click="show = !show" :disabled="!visible" />
+        <Button :icon="visible ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash'" class="p-button-rounded p-button-outlined repr-button" @click="toggleVisibility" v-tooltip.bottom="visible ? visibility[0] : visibility[1]" />
+        <Button icon="fa-solid fa-clone" class="p-button-rounded p-button-outlined repr-button" :disabled="!visible" @click="cloneCurrentRepresentation" v-tooltip.bottom="tclone" />
+        <Button icon="fa-solid fa-trash-can" class="p-button-rounded p-button-outlined repr-button danger" @click="removeRepresentation" :disabled="!canRemove" v-tooltip.bottom="tremove" />
+        <Button :icon="show ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" class="p-button-rounded p-button-outlined collapse-button" @click="show = !show" :disabled="!visible" v-tooltip.bottom="tshow ? tshow[0] : show[1]" />
     </div>
     <div class="grid mt-1" v-if="show">
         <div class="col-12">
-            <label class="label-repr">Selection</label>
+            <label class="label-repr">Selection&nbsp;<a v-if="customSelection" href="https://nglviewer.org/ngl/api/manual/usage/selection-language.html" target="_blank" style="color:#fff" v-tooltip.bottom="tselection"><i class="fa-regular fa-circle-question"></i></a></label>
             <Dropdown 
             v-if="!customSelection"
             v-model="modelSelection" 
@@ -81,7 +81,7 @@
 </template>
 
 <script>
-import { computed, watch, onUpdated, onMounted } from 'vue'
+import { reactive, computed, watch, onUpdated, onMounted, toRefs } from 'vue'
 import globals from '@/globals'
 import useComponents from '@/modules/ngl/useComponents'
 import structureStorage from '@/modules/structure/structureStorage'
@@ -128,6 +128,14 @@ export default {
         const { hex2rgba } = commonUtils()
 
         const stage = getStage()
+
+        const tooltips = reactive({
+            visibility: ['Hide', 'Show'],
+            tshow: ['Collapse', 'Expand'],
+            tclone: 'Clone representation',
+            tremove: 'Remove representation',
+            tselection: 'NGL selection language help'
+        })
 
         // settings of this representation 
         let settings = computed(() => props.item)
@@ -447,6 +455,7 @@ export default {
         const max_radius = computed(() => hasRadius.value ? globals.style.filter(item => item.id === settings.value.properties.style.id)[0].radius.max : null)
 
         return {
+            ...toRefs(tooltips),
             show, settings, canRemove,
             toggleVisibility, visible, removeRepresentation, cloneCurrentRepresentation,
             modelName, //changeName,

@@ -3,8 +3,8 @@
     <div v-if="isKeyFrame && !isTransition && !isKeyFrameCaption">
 
         <div class="controls-repr">
-          <Button :icon="allVisible ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash'" class="p-button-rounded mr-2" @click="toggleVisibility" />
-          <Button :icon="allShown ? 'fa-solid fa-angles-up' : 'fa-solid fa-angles-down'" class="p-button-rounded" @click="toggleCollapsed" :disabled="!allVisible" />
+          <Button :icon="allVisible ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash'" class="p-button-rounded mr-2" @click="toggleVisibility" v-tooltip.bottom="allVisible ? visibility[0] : visibility[1]" />
+          <Button :icon="allShown ? 'fa-solid fa-angles-up' : 'fa-solid fa-angles-down'" class="p-button-rounded" @click="toggleCollapsed" :disabled="!allVisible" v-tooltip.bottom="allShown ? show[0] : show[1]" />
         </div>
 
         <DynamicRepresentation
@@ -15,7 +15,7 @@
         />
 
         <div class="controls-repr">
-          <Button icon="fa-solid fa-plus" class="p-button-rounded" @click="createNewRepresentation" />
+          <Button icon="fa-solid fa-plus" class="p-button-rounded" @click="createNewRepresentation" v-tooltip.bottom="newr" />
         </div>
     </div>
     <!--<div class="mt-3" v-else>Please, select a keyframe in the timeline to edit representations</div>-->
@@ -31,7 +31,7 @@
 </template>
 
 <script>
-import { computed, ref/*, onMounted*/ } from 'vue'
+import { computed, reactive, toRefs /*, onMounted*/ } from 'vue'
 import useStage from '@/modules/ngl/useStage'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import useComponents from '@/modules/ngl/useComponents'
@@ -43,7 +43,7 @@ import DynamicRepresentation from '@/components/controls/DynamicRepresentation'
 import Caption from '@/components/controls/Caption'
 export default {
   components: { DynamicRepresentation, Caption },
-  setup(props) {
+  setup() {
 
     //const { ipcRenderer } = window.require("electron");
 
@@ -55,6 +55,12 @@ export default {
     const { drawNewRepresentation, drawTransitionRepresentations } = drawRepresentation()
 
     console.log("controls loaded")
+
+    const tooltips = reactive({
+      visibility: ['Hide all', 'Show all'],
+      show: ['Collapse all', 'Expand all'],
+      newr: 'Create new'
+    })
 
     /*ipcRenderer.on("full-screen", async (event, state) => {
         if(state) document.querySelector("#controls").style.display = 'none';
@@ -161,6 +167,7 @@ export default {
     });*/
 
     return {
+      ...toRefs(tooltips),
       representationsList,
       isKeyFrame, isKeyFrameCaption, isTransition, currCaption,
       allVisible, allShown,
