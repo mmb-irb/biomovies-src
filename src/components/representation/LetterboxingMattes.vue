@@ -46,6 +46,20 @@ export default {
                     disableByFS.value = false
                 }
 
+            } else {
+                if(state && type === 'hd') {
+                    var sizes = mattesSizes(document.querySelector("#viewport div canvas").offsetWidth, document.querySelector("#viewport div canvas").offsetHeight)
+                    if(sizes.height > 0) {
+                        toast.add({ 
+                            severity:'info', 
+                            summary: 'Tip: activate letterboxing', 
+                            detail: `Your screen aspect ratio is lower than 16:9. As some parts of your scene can be lost in the process of HD rendering, it's recommended
+                            to <strong>activate letterboxing</strong> in the tools menu.`,
+                            group: 'tc',
+                            life: 15000
+                        });
+                    }
+                }
             }
         })
 

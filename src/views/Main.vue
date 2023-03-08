@@ -10,6 +10,7 @@
     <ModalLabels v-if="stageLoaded" />
 
     <CustomToast position="top-left" group="tl" />
+    <CustomToast position="top-center" group="tc" />
     <CustomToast position="top-right" group="tr" />
     <CustomToast position="bottom-left" group="bl" />
     <CustomToast position="bottom-center" group="bc" />
