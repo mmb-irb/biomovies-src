@@ -2210,6 +2210,12 @@ export default function structureStorage() {
         }
     }
 
+    const checkIfTimerInClip = (clip, time) => {
+        var t1 = Object.keys(mappedKeyframes).find(key => mappedKeyframes[key] === `kf_${clip}_1`)
+        var t2 = Object.keys(mappedKeyframes).find(key => mappedKeyframes[key] === `kf_${clip}_2`)
+        return (time >= t1 && time <= t2)
+    }
+
     watch(representations, (repr, prevRepr) => {
         setSaved(false)
     })
@@ -2302,7 +2308,8 @@ export default function structureStorage() {
         getNumberOfOnlyClips,
         getFirstClip,
         getFirstRepresentation,
-        getTransitionInitEnd
+        getTransitionInitEnd,
+        checkIfTimerInClip
     }
 
 }

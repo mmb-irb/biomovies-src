@@ -603,7 +603,7 @@ export default function useRepresentations() {
 
     }
 
-    const setMolecularRepresentation = (stage, repname, mol_repr, props) => {
+    const setMolecularRepresentation = (stage, repname, mol_repr, props, visibility = true) => {
         // get current component
         var comp = stage.getComponentsByName(currCompName.value).list[0]
         // get current representation(s)
@@ -613,7 +613,7 @@ export default function useRepresentations() {
             comp.removeRepresentation(item)
         }
         // create new representation
-        drawNewRepresentation(comp, mol_repr, repname, props)
+        drawNewRepresentation(comp, mol_repr, repname, props, visibility)
 
         // dirty trick for "resetting" the timeline and avoid to load all the captions at the same time
         /*var ct = timeline.getTime()

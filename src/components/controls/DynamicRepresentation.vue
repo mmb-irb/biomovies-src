@@ -85,6 +85,7 @@ import { reactive, computed, watch, onUpdated, onMounted, toRefs } from 'vue'
 import globals from '@/globals'
 import useComponents from '@/modules/ngl/useComponents'
 import structureStorage from '@/modules/structure/structureStorage'
+import structureSettings from '@/modules/structure/structureSettings'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import drawRepresentation from '@/modules/ngl/drawRepresentation'
 import useStage from '@/modules/ngl/useStage'
@@ -106,8 +107,11 @@ export default {
             checkTransAndDelFromRepr,
             checkTransAndModifyRepr,
             checkTransAndModifyReprProp,
-            getClipGroupStyle
+            getClipGroupStyle,
+            checkIfTimerInClip
         } = structureStorage()
+
+        const { timeline, getProperty } = structureSettings()
 
         const { 
             currentRepresentationName,
@@ -349,18 +353,22 @@ export default {
                     visible: visible.value,
                     color: (modelColor.value.id === 'uniform') ? color.value : modelColor.value.id,
                 }
-                setMolecularRepresentation(stage, settings.value.id, val.id, propsCurrRepr)
+
+                // check if current clip and timer fit
+                const newReprVisibility = checkIfTimerInClip(getProperty('currentClip'), timeline.getTime())
+
+                setMolecularRepresentation(stage, settings.value.id, val.id, propsCurrRepr, newReprVisibility)
                 // update radius with default for new molecular representation
                 updateRepresentationListProp(props.parentName, settings.value.id, 'radius', newR)
 
                 // check if associated transition
                 const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'style', val)
                 if(trans.in) {
-                    setMolecularRepresentation(stage, trans.in, val.id, propsCurrRepr)
+                    setMolecularRepresentation(stage, trans.in, val.id, propsCurrRepr, newReprVisibility)
                     updateRepresentationListProp(props.parentName, settings.value.id, 'radius', newR)
                 }
                 if(trans.out) {
-                    setMolecularRepresentation(stage, trans.out, val.id, propsCurrRepr)
+                    setMolecularRepresentation(stage, trans.out, val.id, propsCurrRepr, newReprVisibility)
                     updateRepresentationListProp(props.parentName, settings.value.id, 'radius', newR)
                 }
             }

@@ -1,15 +1,16 @@
-import processStructure from '@/modules/ngl/processStructure'
+//import processStructure from '@/modules/ngl/processStructure'
 
 export default function drawRepresentation() {
 
-  const { getType } = processStructure()
+  //const { getType } = processStructure()
 
-  const drawNewRepresentation = (component, mol_repr, repname, props) => {
+  const drawNewRepresentation = (component, mol_repr, repname, props, visibility = true) => {
       console.log(`drawing ${repname} ${mol_repr}`)
+      let new_repr
       switch (mol_repr) {
           // in case of cartoon, add base (just in case is nucleic)
           case 'cartoon':
-              component.addRepresentation( 'cartoon', { 
+              new_repr = component.addRepresentation( 'cartoon', { 
                   name: repname, 
                   sele: props.sele, 
                   color: props.color,
@@ -32,7 +33,7 @@ export default function drawRepresentation() {
               }*/
             break
           case 'base':
-              component.addRepresentation( 'base', { 
+            new_repr = component.addRepresentation( 'base', { 
                 name: repname, 
                 sele: props.sele, 
                 color: props.color,
@@ -43,7 +44,7 @@ export default function drawRepresentation() {
               } )
             break
           case 'licorice':
-              component.addRepresentation( 'licorice', { 
+            new_repr = component.addRepresentation( 'licorice', { 
                   name: repname, 
                   sele: props.sele, 
                   color: props.color,
@@ -53,7 +54,7 @@ export default function drawRepresentation() {
               } )
             break
           case 'hyperball':
-              component.addRepresentation( 'hyperball', { 
+            new_repr = component.addRepresentation( 'hyperball', { 
                   name: repname, 
                   sele: props.sele, 
                   color: props.color,
@@ -62,7 +63,7 @@ export default function drawRepresentation() {
               } )
             break
           case 'ball+stick':
-              component.addRepresentation( 'ball+stick', { 
+            new_repr = component.addRepresentation( 'ball+stick', { 
                   name: repname, 
                   sele: props.sele, 
                   color: props.color,
@@ -82,7 +83,7 @@ export default function drawRepresentation() {
               } )
             break
           case 'line':
-              component.addRepresentation( 'line', { 
+            new_repr = component.addRepresentation( 'line', { 
                   name: repname, 
                   sele: props.sele, 
                   color: props.color,
@@ -91,7 +92,7 @@ export default function drawRepresentation() {
               } )
             break
           case 'spacefill':
-              component.addRepresentation( 'spacefill', { 
+            new_repr = component.addRepresentation( 'spacefill', { 
                   name: repname, 
                   sele: props.sele, 
                   color: props.color,
@@ -101,7 +102,7 @@ export default function drawRepresentation() {
               } )
             break
           case 'surface':
-              component.addRepresentation( 'surface', { 
+            new_repr = component.addRepresentation( 'surface', { 
                   name: repname, 
                   sele: props.sele, 
                   color: props.color,
@@ -112,7 +113,7 @@ export default function drawRepresentation() {
               } )
             break
           case 'ribbon':
-              component.addRepresentation( 'ribbon', { 
+            new_repr = component.addRepresentation( 'ribbon', { 
                   name: repname, 
                   sele: props.sele, 
                   color: props.color,
@@ -121,7 +122,7 @@ export default function drawRepresentation() {
               } )
             break
           case 'rope':
-              component.addRepresentation( 'rope', { 
+            new_repr = component.addRepresentation( 'rope', { 
                   name: repname, 
                   sele: props.sele, 
                   color: props.color,
@@ -130,7 +131,7 @@ export default function drawRepresentation() {
               } )
             break
           case 'trace':
-              component.addRepresentation( 'trace', { 
+            new_repr = component.addRepresentation( 'trace', { 
                   name: repname, 
                   sele: props.sele, 
                   color: props.color,
@@ -139,7 +140,7 @@ export default function drawRepresentation() {
               } )
             break
           case 'tube':
-              component.addRepresentation( 'tube', { 
+            new_repr = component.addRepresentation( 'tube', { 
                   name: repname, 
                   sele: props.sele, 
                   color: props.color,
@@ -153,6 +154,7 @@ export default function drawRepresentation() {
       }
 
       //console.log(component)
+      new_repr.setVisibility(visibility)
 
     }
 
