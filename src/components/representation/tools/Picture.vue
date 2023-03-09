@@ -199,12 +199,29 @@ export default {
 
     }
 
-    const drawCaption = (ctx, caption, /*x0, y0, px, py,*/ rw, rh, ratio/*, cut*/) => {
+    const fittingString = (c, str, maxWidth) => {
+      var width = c.measureText(str).width;
+      var ellipsis = '…';
+      var ellipsisWidth = c.measureText(ellipsis).width;
+      /*if (width<=maxWidth || width<=ellipsisWidth) {
+        return str;
+      } else {*/
+        var len = str.length;
+        console.log(width, maxWidth-ellipsisWidth, len)
+        while (width>=maxWidth-ellipsisWidth && len-->0) {
+          str = str.substring(0, len);
+          width = c.measureText(str).width;
+        }
+        return str+ellipsis;
+      //}
+    }
+
+    const drawCaption = (ctx, caption, canvas, /*x0, y0, px, py,*/ rw, rh, ratio/*, cut*/) => {
 
       // if caption not present in this frame, pass
       if(caption.style.visibility === 'hidden') return;
 
-      //console.log(x0, y0, px, py, ratio, cut)
+      //var lines = caption.innerText.split("\n");
 
       var pixelRatio = window.devicePixelRatio
 
@@ -214,6 +231,7 @@ export default {
 
       ctx.font = font;
       ctx.textBaseline = "top";
+      //ctx.textAlign = "center";
       // per un problema de no sé què dels píxels, a cada iteració augmenta la opacitat, mirar si hi ha ganes:
       // https://stackoverflow.com/questions/7895306/rgba-fillstyle-with-alpha-does-not-get-fully-opaque-if-applied-multiple-times
       ctx.fillStyle = caption.style.backgroundColor;
@@ -222,42 +240,36 @@ export default {
 
       var width = ctx.measureText(caption.innerText).width / pixelRatio + padding;
       var rwidth = width * pixelRatio
-      //var height = ctx.measureText(caption.innerText).actualBoundingBoxAscent + ctx.measureText(caption.innerText).actualBoundingBoxDescent; 
       var rheight = (parseInt(font, 10) * 2)
-
-      //var force = recalculatePositions2(cut, caption, ctx, ratio, width, height)
-
-      //var force = recalculatePositions3(cut, caption, y0, py, pixelRatio)
+      //var rheight = ctx.measureText('M').width + padding*2
 
       var positions = calculatePositionsCaption(caption, rh, rheight*ratio, rw, rwidth*ratio)
-      //console.log(positions)
-
-      // TODO A calculate positions always!!!
-
-      /*var x = force.x ? force.x * pixelRatio : px + x0 * pixelRatio
-      var y = force.y ? force.y * pixelRatio : py + y0 * pixelRatio*/
 
       var x = positions.x/ratio
       var y = positions.y/ratio
 
-      //console.log(px, x0)
+      // work with paddings when more than one line!!!!
+      //ctx.fillRect(x, y - rheight*(lines.length - 1), rwidth, rheight * lines.length);
 
-      //console.log(height, padding)
-      /*var x = px + x0 * pixelRatio
-      var y = py + y0 * pixelRatio*/
-      /*var x = px + x0 * pixelRatio
-      var y = 750*/
+      //console.log(ctx.measureText('M').width, rheight)
 
-      ctx.fillRect(x, y, width * pixelRatio, parseInt(font, 10) * 2);
+      let stringText = caption.innerText
+      //console.log(ctx.measureText(caption.innerText).width > canvas.width/pixelRatio)
+      /*if(ctx.measureText(caption.innerText).width > canvas.width/pixelRatio) {
+        stringText = fittingString(ctx, caption.innerText, rw)
+        console.log(stringText)
+        x = 0
+      }*/
 
+      if(ctx.measureText(caption.innerText).width > canvas.width/pixelRatio) x = 0
+
+      ctx.fillRect(x, y, rwidth, rheight);
       ctx.shadowColor="black";
       ctx.shadowBlur=1;
       ctx.lineWidth=2;
-      ctx.strokeText(caption.innerText, x + padding * ( pixelRatio / 2), y + parseInt(font, 10) / 2)
+      ctx.strokeText(stringText, x + padding * ( pixelRatio / 2), y + parseInt(font, 10) / 2)
       ctx.fillStyle = caption.style.color;
-      ctx.fillText(caption.innerText, x + padding * ( pixelRatio / 2), y + parseInt(font, 10) / 2);
-
-      //console.log(x, y)
+      ctx.fillText(stringText, x + padding * ( pixelRatio / 2), y + parseInt(font, 10) / 2);
 
     }
 
@@ -389,7 +401,7 @@ export default {
         if(captions.length > 0) {
           captions.forEach((caption) => {
             //console.log(caption.offsetLeft, caption.offsetTop)
-            drawCaption(inMemCtx, caption, /*caption.offsetLeft, caption.offsetTop, posx, posy,*/ resolutions[resolution].w, resolutions[resolution].h, drawRatio/*, cut*/);
+            drawCaption(inMemCtx, caption, canvas,/*caption.offsetLeft, caption.offsetTop, posx, posy,*/ resolutions[resolution].w, resolutions[resolution].h, drawRatio/*, cut*/);
           });
         }
 

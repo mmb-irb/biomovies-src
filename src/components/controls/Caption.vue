@@ -4,7 +4,8 @@
             <div class="col-12"> <label class="label-repr">Description text</label></div>
             <div class="col-12">
                 <div class="p-inputgroup">
-                    <Textarea v-model="modelText" rows="3" cols="30" placeholder="Caption text" class="text-selection p-inputtext-sm ta-caption" />
+                    <!--<Textarea v-model="modelText" rows="3" cols="30" placeholder="Caption text" class="text-selection p-inputtext-sm ta-caption" />-->
+                    <InputText type="text" v-model="modelText" placeholder="Description" class="text-selection p-inputtext-sm" />
                 </div>
             </div>
             
@@ -40,7 +41,7 @@
             </div>
 
             <div class="col-6 mt-1"><label class="label-repr">Background color</label></div>
-            <div class="col-6 mt-1"> <label class="label-repr">background visibility</label></div>
+            <div class="col-6 mt-1"> <label class="label-repr">Background visibility</label></div>
             <div class="col-6">
                 <div style="text-align:left"><ColorPicker v-model="modelBGColor" /></div>
             </div>

@@ -166,6 +166,7 @@ export default {
         text-align: center;
         position: absolute;
         left:0;
+        user-select: none;
     }
     #letterboxing-top span { bottom: .5rem; }
     #letterboxing-bottom span { top: .5rem; }

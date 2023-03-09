@@ -332,7 +332,7 @@ export default function useRecorder() {
     }
 
     //const drawCaption = (ctx, caption, x0, y0, px, py, ratio, cut) => {
-    const drawCaption = (ctx, caption, rw, rh, ratio) => {
+    const drawCaption = (ctx, caption, canvas, rw, rh, ratio) => {
 
       // if caption not present in this frame, pass
       if(caption.style.visibility === 'hidden') return;
@@ -353,7 +353,7 @@ export default function useRecorder() {
       var width = ctx.measureText(caption.innerText).width / pixelRatio + padding;
       var rwidth = width * pixelRatio  
       //var height = ctx.measureText(caption.innerText).actualBoundingBoxAscent + ctx.measureText(caption.innerText).actualBoundingBoxDescent; 
-      var rheight = (parseInt(font, 10) * 2)
+      var rheight = parseInt(font, 10) * 2
       
       //var force = recalculatePositions(cut, caption, ctx, ratio, width, height)
       /*var force = recalculatePositions(cut, caption, y0, py, pixelRatio)
@@ -365,14 +365,18 @@ export default function useRecorder() {
       var x = positions.x/ratio
       var y = positions.y/ratio
 
-      ctx.fillRect(x, y, width * pixelRatio, parseInt(font, 10) * 2);
+      let stringText = caption.innerText
+
+      if(ctx.measureText(caption.innerText).width > canvas.width/pixelRatio) x = 0
+
+      ctx.fillRect(x, y, rwidth, rheight);
 
       ctx.shadowColor="black";
       ctx.shadowBlur=1;
       ctx.lineWidth=2;
-      ctx.strokeText(caption.innerText, x + padding * ( pixelRatio / 2), y + parseInt(font, 10) / 2)
+      ctx.strokeText(stringText, x + padding * ( pixelRatio / 2), y + parseInt(font, 10) / 2)
       ctx.fillStyle = caption.style.color;
-      ctx.fillText(caption.innerText, x + padding * ( pixelRatio / 2), y + parseInt(font, 10) / 2);
+      ctx.fillText(stringText, x + padding * ( pixelRatio / 2), y + parseInt(font, 10) / 2);
 
     }
 
@@ -518,7 +522,7 @@ export default function useRecorder() {
       if(captions.length > 0) {
         captions.forEach((caption) => {
           //drawCaption(inMemCtx, caption, caption.offsetLeft, caption.offsetTop, posx, posy, drawRatio, cut);
-          drawCaption(inMemCtx, caption, w, h, drawRatio);
+          drawCaption(inMemCtx, caption, canvas, w, h, drawRatio);
         });
       }
 
