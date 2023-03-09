@@ -88,10 +88,12 @@ module.exports = {
   },
   captions: {
     fonts : [
+      { name: 'Anton', id: 'anton' },
       { name: 'Arial', id: 'arial' },
       { name: 'Avenir', id: 'avenir' },
-      { name: 'Open Sans', id: 'opensans' },
-      { name: 'Roboto Mono', id: 'roboto' }
+      { name: 'Caveat', id: 'caveat' },
+      { name: 'Merriweather', id: 'merriweather' },
+      { name: 'Quicksand', id: 'quicksand' }
     ],
     positions : [
       // TO ADD ICONS

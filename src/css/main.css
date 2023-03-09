@@ -54,6 +54,27 @@
     font-weight: 600;
 }
 
+@font-face {
+    font-family: "Anton";
+    src: local("Anton"), url(../fonts/Anton-Regular.ttf) format("truetype");
+}
+
+@font-face {
+    font-family: "Quicksand";
+    src: local("Quicksand"), url(../fonts/Quicksand-VariableFont_wght.ttf) format("truetype");
+    font-weight: 600;
+}
+
+@font-face {
+    font-family: "Merriweather";
+    src: local("Merriweather"), url(../fonts/Merriweather-Regular.ttf) format("truetype");
+}
+
+@font-face {
+    font-family: "Caveat";
+    src: local("Caveat"), url(../fonts/Caveat-VariableFont_wght.ttf) format("truetype");
+}
+
 /* GENERIC STYLES */
 body, html { margin:0; height:100%; overflow: hidden; scroll-behavior: smooth; }
 a { color:#6b9080; font-weight: 600; }
@@ -223,8 +244,10 @@ body, html { scrollbar-color: #858f98 #f1f1f1; scrollbar-width: thin; }
 
 .caption-arial { font-family: 'Arial'; }
 .caption-avenir { font-family: 'Avenir'; }
-.caption-opensans { font-family: 'Open Sans'; }
-.caption-roboto { font-family: 'Roboto Mono'; }
+.caption-merriweather { font-family: 'Merriweather'; }
+.caption-anton { font-family: 'Anton'; }
+.caption-quicksand { font-family: 'Quicksand'; }
+.caption-caveat { font-family: 'Caveat'; }
 
 .caption-bc { bottom: 10px; left: 0; right: 0; margin-left: auto; margin-right: auto; }
 .caption-bl { bottom: 10px; left: 10px;  }
