@@ -4,6 +4,7 @@ const flags = reactive({
     stageLoaded: false,
     timelineLoaded: false,
     legendEnabled: false, 
+    rotationsEnabled: false, 
     letterboxingEnabled: false,
     selectingAtom: false
 })

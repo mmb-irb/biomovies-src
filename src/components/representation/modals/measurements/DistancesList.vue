@@ -23,7 +23,7 @@
                 {{ item.dist }} Å
             </div>
             <div class="col-2">
-                <InputNumber v-model="item.size" @input="changeSize(item.id, $event)" showButtons :step="1" :min="0" :max="10" inputStyle="width:100%" />
+                <InputNumber inputId="distance-size" v-model="item.size" @input="changeSize(item.id, $event)" showButtons :step="1" :min="0" :max="10" inputStyle="width:100%" />
             </div>
             <div class="col-1" style="padding-top:.8rem">
                 <ColorPicker v-model="item.color" class="custom-panel" @click="clickPicker(item.id)" />
@@ -62,30 +62,34 @@ export default {
         /* LABEL SIZE */
 
         const changeSize = (id, e) => {
+            //check min / max
+            let val = e.value
+            /*if(val < 0) val = 0
+            if(val > 10) val = 10*/
             // update distances
             const dsts = getMeasurements('distances')
-            dsts.filter(item => item.id === id)[0].size = e.value
+            dsts.filter(item => item.id === id)[0].size = val
             // get atom pair (NGL trick)
             const ap = dsts.filter(item => item.id === id)[0].sele
             // update size
-            updatePropsMeasurement(stage, `${currReprName.value}.dist.${id}`, { atomPair: [ [ap[0], ap[1]] ], labelSize: e.value } )
+            updatePropsMeasurement(stage, `${currReprName.value}.dist.${id}`, { atomPair: [ [ap[0], ap[1]] ], labelSize: val } )
             updateMeasurements('distances', dsts)
-            updateDistance(currReprName.value, `${currReprName.value}.dist.${id}`, 'labelSize', e.value)
+            updateDistance(currReprName.value, `${currReprName.value}.dist.${id}`, 'labelSize', val)
             // check if associated transition
-            const trans = checkTransAndModifyDist(currReprName.value, `${currReprName.value}.dist.${id}`, 'labelSize', e.value)
+            const trans = checkTransAndModifyDist(currReprName.value, `${currReprName.value}.dist.${id}`, 'labelSize', val)
             if(trans.in) {
                 var id_in = trans.in.match(globals.timeline.mt_regex)[3]
                 let dsts_in = getMeasurements('distances')
-                dsts_in.filter(item => item.id === id_in)[0].size = e.value
+                dsts_in.filter(item => item.id === id_in)[0].size = val
                 updateMeasurements('distances', dsts_in)
-                updatePropsMeasurement(stage, trans.in, { atomPair: [ [ap[0], ap[1]] ], labelSize: e.value } )
+                updatePropsMeasurement(stage, trans.in, { atomPair: [ [ap[0], ap[1]] ], labelSize: val } )
             }
             if(trans.out) {
                 var id_out = trans.out.match(globals.timeline.mt_regex)[3]
                 let dsts_out = getMeasurements('distances')
-                dsts_out.filter(item => item.id === id_out)[0].size = e.value
+                dsts_out.filter(item => item.id === id_out)[0].size = val
                 updateMeasurements('distances', dsts_out)
-                updatePropsMeasurement(stage, trans.out, { atomPair: [ [ap[0], ap[1]] ], labelSize: e.value } )
+                updatePropsMeasurement(stage, trans.out, { atomPair: [ [ap[0], ap[1]] ], labelSize: val } )
             }
         }
 
@@ -193,4 +197,5 @@ export default {
         bottom: 32px!important; 
         right: 0px!important; 
     }
+    #distance-size.p-inputtext.p-component.p-inputnumber-input { pointer-events: none; }
 </style>

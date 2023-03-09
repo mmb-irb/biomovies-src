@@ -13,6 +13,9 @@ import useLegend from '@/modules/viewport/useLegend'
 import { computed } from 'vue'
 export default {
     setup() {
+
+        const ipcRenderer = window.ipcRenderer
+
         const { flags } = useFlags()
         const { legend } = useLegend()
 
@@ -20,6 +23,13 @@ export default {
         const legendContent = computed(() => legend.value )
         const messageInit = computed(() => Object.keys(legendContent.value).length === 0 )
         
+        ipcRenderer.on("full-screen", async (state) => {
+            if(legendEnabled.value) {
+                if(state) document.querySelector("#legend").style.display = 'none';
+                else document.querySelector("#legend").style.display = 'block';
+            }
+        });
+
         return { legendEnabled, legendContent, messageInit}
     }
 }

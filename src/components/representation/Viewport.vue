@@ -2,12 +2,13 @@
   <div id="stage">
     <LetterboxingMattes v-if="loadLetterBoxing" />
     <div id="viewport"></div>
-    <Legend  />
+    <Legend />
+    <AxisRotations v-if="stageLoaded" />
   </div>
 </template>
 
 <script>
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import globals from '@/globals'
 import useFlags from '@/modules/common/useFlags'
 import useStage from '@/modules/ngl/useStage'
@@ -20,9 +21,10 @@ import useRecorder from '@/modules/videos/useRecorder'
 import mouseObserver from '@/modules/ngl/mouseObserver'
 import mouseControls from '@/modules/ngl/mouseControls'
 import Legend from '@/components/representation/Legend'
+import AxisRotations from '@/components/representation/AxisRotations'
 import LetterboxingMattes from '@/components/representation/LetterboxingMattes'
 export default {
-  components: { Legend, LetterboxingMattes },
+  components: { Legend, AxisRotations, LetterboxingMattes },
   props: [/*"file", */"path", "isProject"],
   setup(props) {
 
@@ -38,6 +40,8 @@ export default {
     const { disableClickPick/*, redefineClickPick*/ } = mouseControls()
     const { createStage } = useStage();
     const { loadFileToStage } = useComponents();
+
+    const stageLoaded = computed(() => flags.stageLoaded)
 
     const settingsRepr = globals.representations
     const pdb_path = ref(props.path)
@@ -161,7 +165,7 @@ export default {
 
     });
 
-    return { loadLetterBoxing }
+    return { stageLoaded, loadLetterBoxing }
 
   },
 };

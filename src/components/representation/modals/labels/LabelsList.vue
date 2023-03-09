@@ -27,7 +27,7 @@
                 </div>
             </div>
             <div class="col-2">
-                <InputNumber v-model="item.props.size" @input="changeSize(item.name, $event)" showButtons :step="1" :min="10" :max="40" inputStyle="width:100%" />
+                <InputNumber inputId="label-size" v-model="item.props.size" @input="changeSize(item.name, $event)" showButtons :step="1" :min="10" :max="40" inputStyle="width:100%" />
             </div>
             <div class="col-1 bg-color" style="padding-top:.8rem">
                 <ColorPicker v-model="item.props.color" class="custom-panel" @click="clickPicker(item.name)" />
@@ -108,21 +108,25 @@ export default {
         /* LABEL SIZE */
 
         const changeSize = (id, e) => {
+            //check min / max
+            let val = e.value
+            /*if(val < 10) val = 10
+            if(val > 40) val = 40*/
             // update labels
-            labels.filter(item => item.name === id)[0].props.size = e.value
+            labels.filter(item => item.name === id)[0].props.size = val
             updateLabelProperty(stage, labels.filter(item => item.name === id)[0])
             updateLabels(labels)
-            updateStorageLabel(currReprName.value, id, 'size', e.value)
+            updateStorageLabel(currReprName.value, id, 'size', val)
 
             // check if associated transition
-            const trans = checkTransAndModifyLbl(currReprName.value, id, 'size', e.value)
+            const trans = checkTransAndModifyLbl(currReprName.value, id, 'size', val)
             if(trans.in) {
-                labels.filter(item => item.name === trans.in)[0].props.size = e.value
+                labels.filter(item => item.name === trans.in)[0].props.size = val
                 updateLabelProperty(stage, labels.filter(item => item.name === trans.in)[0])
                 updateLabels(labels)
             }
             if(trans.out) {
-                labels.filter(item => item.name === trans.out)[0].props.size = e.value
+                labels.filter(item => item.name === trans.out)[0].props.size = val
                 updateLabelProperty(stage, labels.filter(item => item.name === trans.out)[0])
                 updateLabels(labels)
             }
@@ -294,4 +298,6 @@ export default {
     .bg-color .p-inputswitch .p-inputswitch-slider:before { background:#ced4da; border: 3px solid #fff;width:1rem; height:1rem; margin-top:-.7rem; }
     .bg-color .p-inputswitch.p-inputswitch-checked .p-inputswitch-slider { background:#ffffff!important;}
     .bg-color .p-inputswitch.p-inputswitch-checked .p-inputswitch-slider:before { background:#6b9080; border-color:#6b9080; }
+
+    #label-size.p-inputtext.p-component.p-inputnumber-input { pointer-events: none; }
 </style>
