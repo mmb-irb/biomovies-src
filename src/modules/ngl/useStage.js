@@ -82,11 +82,11 @@ export default function useStage() {
 
     const arrayToVector3 = function (array) {
         return new NGL.Vector3(array[0], array[1], array[2])
-    }
+    }*/
 
-    const distanceBasedSelection = function (o, sele, distance) {
+    const distanceBasedSelection = function (o, sele, distance, wholeRes) {
         var selection = new NGL.Selection( sele )
-        var radius = distance.radius
+        var radius = parseInt(distance)
         // get original selection
         var atomSetOrig = o.structure.getAtomSet( selection )
         // get distance-based selection
@@ -94,10 +94,10 @@ export default function useStage() {
         // substract original selection from distance-based selection leaving only the pocket
         var outputAS = atomSet.difference(atomSetOrig)
         // expand selection to complete groups
-        if(distance.groups) outputAS = o.structure.getAtomSetWithinGroup( outputAS )
+        if(wholeRes) outputAS = o.structure.getAtomSetWithinGroup( outputAS )
         // return atom set
         return outputAS
-    }*/
+    }
   
     return { 
         stage, 
@@ -105,6 +105,9 @@ export default function useStage() {
         createStage, 
         getStage, 
         createSelection, 
+        distanceBasedSelection
+
+
         /*createTrajectoryPlayer, 
         createSuperposition, 
         calculateDistance, 

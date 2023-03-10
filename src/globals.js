@@ -83,7 +83,10 @@ module.exports = {
       radius: 2,
       colorScheme: { name: 'Secondary structure', id: 'sstruc', color:'#9600fa' },
       color: '#f1f1f1',
-      opacity: 1
+      opacity: 1,
+      distBased: false,
+      distance: 10,
+      wholeRes: false
     }
   },
   captions: {

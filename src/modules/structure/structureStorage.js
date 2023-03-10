@@ -55,7 +55,11 @@ let representations = reactive({
                         radius: globals.representations.initSettings.radius,
                         colorScheme: globals.representations.initSettings.colorScheme,
                         color: globals.representations.initSettings.color,
-                        opacity: globals.representations.initSettings.opacity
+                        opacity: globals.representations.initSettings.opacity,
+                        distBased: globals.representations.initSettings.distBased,
+                        distance: globals.representations.initSettings.distance,
+                        distSelection: '',
+                        wholeRes: globals.representations.initSettings.wholeRes
                     }
                 }
             ],
@@ -1066,7 +1070,11 @@ export default function structureStorage() {
                         radius: globals.representations.initSettings.radius,
                         colorScheme: globals.representations.initSettings.colorScheme,
                         color: globals.representations.initSettings.color,
-                        opacity: globals.representations.initSettings.opacity
+                        opacity: globals.representations.initSettings.opacity,
+                        distBased: globals.representations.initSettings.distBased,
+                        distance: globals.representations.initSettings.distance,
+                        distSelection: '',
+                        wholeRes: globals.representations.initSettings.wholeRes
                       }
                 }
             ],
@@ -1157,7 +1165,11 @@ export default function structureStorage() {
             radius: globals.representations.initSettings.radius,
             colorScheme: globals.representations.initSettings.colorScheme,
             color: globals.representations.initSettings.color,
-            opacity: globals.representations.initSettings.opacity
+            opacity: globals.representations.initSettings.opacity,
+            distBased: globals.representations.initSettings.distBased,
+            distance: globals.representations.initSettings.distance,
+            distSelection: '',
+            wholeRes: globals.representations.initSettings.wholeRes
         }
         console.log(`create new representation ${name}`)
         representations.value.filter(item => item.id === repr)[0].list
@@ -1779,7 +1791,11 @@ export default function structureStorage() {
             radius: r.properties.radius,
             colorScheme: r.properties.colorScheme,
             color: r.properties.color,
-            opacity: r.properties.opacity
+            opacity: r.properties.opacity,
+            distBased: r.properties.distBased,
+            distance: r.properties.distance,
+            distSelection: r.properties.distSelection,
+            wholeRes: r.properties.wholeRes
         }
         console.log(`cloning new representation ${name} from ${r.id}`)
         representations.value.filter(item => item.id === clip)[0].list
@@ -2210,7 +2226,8 @@ export default function structureStorage() {
         }
     }
 
-    const checkIfTimerInClip = (clip, time) => {
+    const checkIfTimerInClip = (kf, time) => {
+        var clip = kf.match(globals.timeline.kf_regex)[1]
         var t1 = Object.keys(mappedKeyframes).find(key => mappedKeyframes[key] === `kf_${clip}_1`)
         var t2 = Object.keys(mappedKeyframes).find(key => mappedKeyframes[key] === `kf_${clip}_2`)
         return (time >= t1 && time <= t2)

@@ -10,7 +10,7 @@
         <Tooltips />
         <Rotations />
         <Letterboxing />
-        <Picture />
+        <!--<Picture />-->
         <!--<PictureNGL />-->
         <!--<Notification />
         <Notification2 />-->

@@ -73,7 +73,7 @@ export default function drawRepresentation() {
               } )
             break
           case 'backbone':
-              component.addRepresentation( 'backbone', { 
+            new_repr = component.addRepresentation( 'backbone', { 
                   name: repname, 
                   sele: props.sele, 
                   color: props.color,

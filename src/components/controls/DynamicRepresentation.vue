@@ -33,13 +33,25 @@
             </Dropdown>
             <div v-else class="cust-sel">
                 <div class="p-inputgroup">
-                    <Button icon="fa-regular fa-rectangle-list" class="switch-sel p-button-secondary" @click="switchSelection" />
-                    <!--<InputText type="text" v-model="selection" placeholder="Custom selection" class="text-selection p-inputtext-sm" />
-                    <Button icon="fa-solid fa-check" class="p-button-sm switch-sel" @click="setCustomSelection"/>-->
+                    <Button icon="fa-regular fa-rectangle-list" class="switch-sel p-button-secondary" @click="switchSelection" v-tooltip.bottom="ssel" />
                     <InputText type="text" v-model="modelCustomSelection" placeholder="Custom selection" class="text-selection p-inputtext-sm" />
+                    <Button disabled :icon="distBased ? 'fa-solid fa-circle' : 'fa-regular fa-circle-dot'" :class="`p-button-sm switch-sel ${distBased ? 'sm-bullet' : 'big-bullet'}`" @click="toggleDistSelection" v-tooltip.left="distBased ? dsel[1] : dsel[0]"/>
                 </div>
             </div>
         </div>
+
+        <!-- only for distance-based selection -->
+        <div class="col-4" v-if="distBased"><label class="label-repr">Whole residues</label></div>
+        <div class="col-4" v-if="distBased"><label class="label-repr">Distance</label></div>
+        <div class="col-4 slider-value" v-if="distBased">{{ distance }}Å</div>
+        <div class="col-4" v-if="distBased" style="text-align:left">
+            <InputSwitch v-model="modelResidues" style="margin-top: -0.8rem;" />
+        </div>
+        <div class="col-8" v-if="distBased">
+            <Slider v-model="distance" class="opacity-slider" :min="0" :max="50" :step="1" />
+        </div>
+        <!-- only for distance-based selection -->
+
         <div class="col-6"><label class="label-repr">Opacity</label></div>
         <div class="col-6 slider-value">{{ opacity }}</div>
         <div class="col-12">
@@ -125,7 +137,7 @@ export default {
             deleteRepresentation
         } = useRepresentations()
 
-        const { getStage } = useStage()
+        const { getStage, distanceBasedSelection } = useStage()
 
         const { drawTransitionRepresentations } = drawRepresentation()
 
@@ -138,7 +150,9 @@ export default {
             tshow: ['Collapse', 'Expand'],
             tclone: 'Clone representation',
             tremove: 'Remove representation',
-            tselection: 'NGL selection language help'
+            tselection: 'NGL selection language help',
+            ssel: 'Go back to standard selection',
+            dsel: ['Distance-based selection', 'Common selection']
         })
 
         // settings of this representation 
@@ -316,27 +330,115 @@ export default {
 
         }
 
+        const getDistBasedSel = () => {
+            var comp = stage.getComponentsByName(currCompName.value).list[0]
+            const dAtomSet = distanceBasedSelection(comp, modelCustomSelection.value, distance.value, modelResidues.value)
+            const dsele = dAtomSet.toSeleString()
+            return dsele
+        }
+
         const modelCustomSelection = computed({
             get: () => selection.value,
             set: val => {
+
                 //console.log('typing custom!!', globals.selection.filter(item => item.id === 'custom')[0])
                 updateRepresentationListProp(props.parentName, settings.value.id, 'selectionText', val)
-                setSelectionRepresentation(stage, settings.value.id, val)
+
+                let sele = val
+                if(distBased.value) {
+                    // TO CHECK ALL THE TRANSITIONS PERCAL
+                    // CHECK WHEN SAVING FILE...
+
+                    // IT DOESN'T WORK PROPERLY, ADD TIMEOUT??
+                    const dsele = getDistBasedSel()
+                    sele = dsele
+
+                    updateRepresentationListProp(props.parentName, settings.value.id, 'distSelection', sele)
+
+                }
+
+                setSelectionRepresentation(stage, settings.value.id, sele)
 
                 // check if associated transition
+                // TODO TRANSITIONS DELS COLLONS
+                // distSelection????? OR selectionText??? BOTH????
                 const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'selectionText', val)
-                if(trans.in) setSelectionRepresentation(stage, trans.in, val)
-                if(trans.out) setSelectionRepresentation(stage, trans.out, val)
+                if(trans.in) setSelectionRepresentation(stage, trans.in, sele)
+                if(trans.out) setSelectionRepresentation(stage, trans.out, sele)
             }
         })
 
-        /*const setCustomSelection = () => {
-            //console.log(selection.value)
-            updateRepresentationListProp(props.parentName, settings.value.id, 'selectionText', selection.value)
+        const distBased = computed(() => settings.value.properties.distBased )
+        const toggleDistSelection = () => {
 
-            // update representation selection
-            setSelectionRepresentation(stage, settings.value.id, selection.value)
-        }*/
+            updateRepresentationListProp(props.parentName, settings.value.id, 'distBased', !distBased.value)
+
+            if(modelCustomSelection.value !== '' && distBased.value) {
+                const sele = getDistBasedSel()
+
+                updateRepresentationListProp(props.parentName, settings.value.id, 'distSelection', sele)
+                setSelectionRepresentation(stage, settings.value.id, sele)
+
+                // check if associated transition
+                // TODO TRANSITIONS DELS COLLONS
+                /*const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'selectionText', sele)
+                if(trans.in) setSelectionRepresentation(stage, trans.in, sele)
+                if(trans.out) setSelectionRepresentation(stage, trans.out, sele)*/
+            }
+
+            if(modelCustomSelection.value !== '' && !distBased.value) {
+                updateRepresentationListProp(props.parentName, settings.value.id, 'selectionText', modelCustomSelection.value)
+                setSelectionRepresentation(stage, settings.value.id, modelCustomSelection.value)
+
+                // check if associated transition
+                // TODO TRANSITIONS DELS COLLONS
+                // distSelection????? OR selectionText??? BOTH????
+                const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'selectionText', modelCustomSelection.value)
+                if(trans.in) setSelectionRepresentation(stage, trans.in, modelCustomSelection.value)
+                if(trans.out) setSelectionRepresentation(stage, trans.out, modelCustomSelection.value)
+            }
+            
+        }
+
+        const distance = computed({
+            get: () => settings.value.properties.distance,
+            set: val => {
+
+                updateRepresentationListProp(props.parentName, settings.value.id, 'distance', val)
+
+                if(modelCustomSelection.value !== '') {
+                    const sele = getDistBasedSel()
+                    setSelectionRepresentation(stage, settings.value.id, sele)
+
+                    // check if associated transition
+                    // TODO TRANSITIONS DELS COLLONS
+                    /*const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'selectionText', sele)
+                    if(trans.in) setSelectionRepresentation(stage, trans.in, sele)
+                    if(trans.out) setSelectionRepresentation(stage, trans.out, sele)*/
+                }
+
+            }
+        })
+
+        const modelResidues = computed({
+            get: () => settings.value.properties.wholeRes,
+            set: val => {
+
+                updateRepresentationListProp(props.parentName, settings.value.id, 'wholeRes', val)
+
+                if(modelCustomSelection.value !== '') {
+                    const sele = getDistBasedSel()
+                    setSelectionRepresentation(stage, settings.value.id, sele)
+
+                    // check if associated transition
+                    // TODO TRANSITIONS DELS COLLONS
+                    /*const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'selectionText', sele)
+                    if(trans.in) setSelectionRepresentation(stage, trans.in, sele)
+                    if(trans.out) setSelectionRepresentation(stage, trans.out, sele)*/
+                }
+
+            }
+        })
 
         /* STYLE */
 
@@ -355,7 +457,8 @@ export default {
                 }
 
                 // check if current clip and timer fit
-                const newReprVisibility = checkIfTimerInClip(getProperty('currentClip'), timeline.getTime())
+                const newReprVisibility = checkIfTimerInClip(getProperty('currentKeyframe'), timeline.getTime())
+                console.log(newReprVisibility)
 
                 setMolecularRepresentation(stage, settings.value.id, val.id, propsCurrRepr, newReprVisibility)
                 // update radius with default for new molecular representation
@@ -434,7 +537,7 @@ export default {
                 if(trans.in) setOpacityRepresentation(stage, trans.in, val)
                 if(trans.out) setOpacityRepresentation(stage, trans.out, val)
             }
-        })        
+        })
 
         /* RADIUS */
 
@@ -467,7 +570,7 @@ export default {
             show, settings, canRemove,
             toggleVisibility, visible, removeRepresentation, cloneCurrentRepresentation,
             modelName, //changeName,
-            selection, customSelection, modelSelection, listSelection, selectSelection, switchSelection, modelCustomSelection, //setCustomSelection,
+            selection, customSelection, modelSelection, listSelection, selectSelection, switchSelection, modelCustomSelection, distBased, toggleDistSelection, distance, modelResidues,
             modelStyle, listStyle, selectStyle,
             modelColor, listColor, selectColor, colorUniform, color, 
             opacity,
@@ -503,8 +606,11 @@ export default {
         border-color: #555!important;
     }
     .label-repr { display: flex; user-select: none; }
+    .label-res { position:relative; top:-.55rem; left: .5rem; user-select: none; }
     .text-selection { width: 100%; border:none; }
     .switch-sel { height: 2.2rem; }
+    .sm-bullet span { font-size:.5rem!important; }
+    .big-bullet span { font-size:1.2rem!important; }
     .cust-sel { display: flex; }
     .custom-dropdown { color: #84ab9a; }
     /* slider */
