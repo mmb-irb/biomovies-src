@@ -93,6 +93,7 @@ export default {
             }
 
             stage.viewerControls.spin(axis, diff*(Math.PI / 180))
+            //stage.viewerControls.translate([1, 0 ,0])
             saveOrientation(stage.viewerControls.getOrientation())
 
             old_vals[id] = e.value

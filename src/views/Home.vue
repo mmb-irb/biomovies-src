@@ -179,7 +179,7 @@ export default {
         // TODO: TRAJECTORIES????
         const storage = getStorage()
         var jsonData = {
-          structure: str_path.replace(/^.*[\\/]/, ''), // only filename
+          structure: str_path ? str_path.replace(/^.*[\\/]/, '') : 'Structure', // only filename
           representations: JSON.parse(JSON.stringify(storage.representations)), // convert storage object into plain old JS object (to avoid error sending through ipc)
           storedRepresentations: JSON.parse(JSON.stringify(storage.storedRepresentations)),
           representationNames: JSON.parse(JSON.stringify(storage.representationNames)),

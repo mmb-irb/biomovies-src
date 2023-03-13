@@ -233,8 +233,17 @@ export default function useRepresentations() {
         // clone all representations of the old_clip to stage
         new_clip.list.forEach(o => {
             //console.log(rpr)
+
+            let sele = ''
+            if(o.properties.selection.id === 'custom') {
+                sele = (o.properties.distBased) ? o.properties.distSelection : o.props.selectionText
+            } else {
+                sele = o.properties.selection.id
+            }
+
             var newProps = {
-                sele: (o.properties.selection.id === 'custom') ? o.properties.selectionText : o.properties.selection.id,
+                //sele: (o.properties.selection.id === 'custom') ? o.properties.selectionText : o.properties.selection.id,
+                sele: sele,
                 radius: o.properties.radius / 10,
                 opacity: o.properties.opacity,
                 visible: o.visible,

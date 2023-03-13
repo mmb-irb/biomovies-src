@@ -50,9 +50,16 @@ export default function useComponents() {
                     project_representations.forEach(clp => {
 
                         // for each representation
+                        let sele = ''
                         clp.list.forEach(rpr => {
+                            if(rpr.properties.selection.id === 'custom') {
+                                sele = (rpr.properties.distBased) ? rpr.properties.distSelection : rpr.properties.selectionText
+                            } else {
+                                sele = rpr.properties.selection.id
+                            }
                             var newProps = {
-                                sele: (rpr.properties.selection.id === 'custom') ? rpr.properties.selectionText : rpr.properties.selection.id,
+                                //sele: (rpr.properties.selection.id === 'custom') ? rpr.properties.selectionText : rpr.properties.selection.id,
+                                sele: sele,
                                 radius: rpr.properties.radius / 10,
                                 opacity: rpr.properties.opacity,
                                 visible: rpr.visible,

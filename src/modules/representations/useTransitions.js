@@ -109,9 +109,16 @@ export default function useTransitions() {
 
         // clone all representations of the new_trans to stage
         new_trans.list.forEach(o => {
+            var sele = ''
+            if(o.properties.selection.id === 'custom') {
+                sele = (o.properties.distBased) ? o.properties.distSelection : o.props.selectionText
+            } else {
+                sele = o.properties.selection.id
+            }
             //console.log(rpr)
             var newProps = {
-                sele: (o.properties.selection.id === 'custom') ? o.properties.selectionText : o.properties.selection.id,
+                //sele: (o.properties.selection.id === 'custom') ? o.properties.selectionText : o.properties.selection.id,
+                sele: sele,
                 radius: o.properties.radius / 10,
                 opacity: o.properties.opacity,
                 visible: o.visible,
@@ -331,6 +338,12 @@ export default function useTransitions() {
 
         // clone all representations of the new_trans to stage
         new_trans.list.forEach(o => {
+            var sele = ''
+            if(o.properties.selection.id === 'custom') {
+                sele = (o.properties.distBased) ? o.properties.distSelection : o.props.selectionText
+            } else {
+                sele = o.properties.selection.id
+            }
             var newProps = {
                 sele: (o.properties.selection.id === 'custom') ? o.properties.selectionText : o.properties.selection.id,
                 radius: o.properties.radius / 10,
@@ -484,6 +497,12 @@ export default function useTransitions() {
 
         // clone all representations of the new_trans to stage
         new_trans.list.forEach(o => {
+            var sele = ''
+            if(o.properties.selection.id === 'custom') {
+                sele = (o.properties.distBased) ? o.properties.distSelection : o.props.selectionText
+            } else {
+                sele = o.properties.selection.id
+            }
             var newProps = {
                 sele: (o.properties.selection.id === 'custom') ? o.properties.selectionText : o.properties.selection.id,
                 radius: o.properties.radius / 10,
