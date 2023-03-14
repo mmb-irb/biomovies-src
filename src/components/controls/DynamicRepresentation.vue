@@ -96,6 +96,7 @@
 <script>
 import { reactive, computed, watch, onUpdated, onMounted, toRefs } from 'vue'
 import globals from '@/globals'
+import mouseObserver from '@/modules/ngl/mouseObserver'
 import useComponents from '@/modules/ngl/useComponents'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
@@ -106,6 +107,8 @@ import commonUtils from '@/modules/utils/common'
 export default {
     props: ["item", "parentName"],
     setup(props) {
+
+        const { saveOrientation } = mouseObserver()
 
         const { currentComponentName/*, currentComponent*/ } = useComponents()
 
@@ -243,7 +246,21 @@ export default {
         }
 
         const centerInRepresentation = () => {
-            console.log('center')
+            let sele
+            if(modelSelection.value.id !== 'custom') sele = modelSelection.value.id
+            else {
+                if(modelCustomSelection.value !== '') {
+                    if(distBased.value) sele = getDistBasedSel()
+                    else sele = modelCustomSelection.value
+                } else {
+                    sele = '*'
+                }
+            }
+
+            var comp = stage.getComponentsByName(currCompName.value).list[0]
+            comp.autoView(sele, 500)
+
+            setTimeout(() => saveOrientation(stage.viewerControls.getOrientation()), 600)
         }
 
         const removeRepresentation = () => {
