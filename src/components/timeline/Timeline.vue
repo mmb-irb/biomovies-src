@@ -86,17 +86,22 @@ export default {
     //const { setComponentVisibility } = useComponents()
     const { saveRawFrame } = useRecorder()
 
+    // check platform
+    var isMac = ipcRenderer.invoke('platform')
+    const alt_cmd = ref(isMac ? '⌥' : 'Alt ')
+    const ctrl_cmd = ref(isMac ? '⌘' : 'Ctrl ')
+
     const tooltips = reactive({
       remove: 'Click twice to remove selected clip or transition',
-      reset: 'Reset timeline',
-      pan: ['Enable pan mode', 'Disable pan mode'],
-      zoom: ['Enable zoom', 'Disable zoom'],
-      orient: ['Align last frame of the selection with the first one', 'Align first frame of the selection with the last one'],
-      first: 'Go to the first frame',
-      previous: 'Go to the previous frame',
-      play: ['Play timeline', 'Pause timeline'],
-      next: 'Go to the next frame',
-      last: 'Go to the last frame'
+      reset: `Reset timeline (${alt_cmd.value}${ctrl_cmd.value}R)`,
+      pan: [`Enable pan mode (${alt_cmd.value}${ctrl_cmd.value}A)`, `Disable pan mode (${alt_cmd.value}${ctrl_cmd.value}A)`],
+      zoom: [`Enable zoom (${alt_cmd.value}${ctrl_cmd.value}Z)`, `Disable zoom (${alt_cmd.value}${ctrl_cmd.value}Z)`],
+      orient: [`Align last frame of the selection with the first one (${alt_cmd.value}${ctrl_cmd.value}⇧◄)`, `Align first frame of the selection with the last one (${alt_cmd.value}${ctrl_cmd.value}⇧►)`],
+      first: `Go to the first frame (${alt_cmd.value}${ctrl_cmd.value}▲)`,
+      previous: `Go to the previous frame\n(${alt_cmd.value}${ctrl_cmd.value}◄)`,
+      play: [`Play timeline (${alt_cmd.value}${ctrl_cmd.value}P)`, `Pause timeline (${alt_cmd.value}${ctrl_cmd.value}P)`],
+      next: `Go to the next frame (${alt_cmd.value}${ctrl_cmd.value}►)`,
+      last: `Go to the last frame (${alt_cmd.value}${ctrl_cmd.value}▼)`
     })
 
     const stage = getStage()
@@ -144,6 +149,41 @@ export default {
         if(state) document.querySelector("#timeline").style.display = 'none';
         else document.querySelector("#timeline").style.display = 'block';
     });*/
+
+    ipcRenderer.on("shortcut", async (type) => {
+      switch(type) {
+        case 'reset': 
+          resetTimeline()
+          break;
+        case 'pan': 
+          panTimeline()
+          break;
+        case 'zoom': 
+          zoomTimeline()
+          break;
+        case 'align-kfs-left': 
+          sameClipReorientation(1)
+          break;
+        case 'align-kfs-right': 
+          sameClipReorientation(2)
+          break;
+        case 'first': 
+          fastTimeline(-1)
+          break;
+        case 'previous': 
+          stepTimeline(-1)
+          break;
+        case 'play': 
+          playTimeline()
+          break;
+        case 'next': 
+          stepTimeline(1)
+          break;
+        case 'last': 
+          fastTimeline(1)
+          break;
+      }
+    })
 
     onMounted(() => {
       

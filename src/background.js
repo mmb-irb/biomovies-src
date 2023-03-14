@@ -130,7 +130,7 @@ app.on('activate', async () => {
 // Some APIs can only be used after this event occurs.
 app.on('ready', async () => {
 
-  // defining global shorcuts (out of menu)
+  // defining global shorcuts (out of menu) for new clip, transition, etc
   globalShortcut.register('CommandOrControl+Shift+C', () => {
     if(shared.projectStarted) win.webContents.send('shortcut', 'new-clip')
   })
@@ -148,6 +148,37 @@ app.on('ready', async () => {
   })
   globalShortcut.register('Shift+CommandOrControl+D', () => {
     if(shared.projectStarted) win.webContents.send('shortcut', 'new-description')
+  })
+  // defining global shorcuts (out of menu) for timeline menu
+  globalShortcut.register('Alt+CommandOrControl+R', () => {
+    if(shared.projectStarted) win.webContents.send('shortcut', 'reset')
+  })
+  globalShortcut.register('Alt+CommandOrControl+A', () => {
+    if(shared.projectStarted) win.webContents.send('shortcut', 'pan')
+  })
+  globalShortcut.register('Alt+CommandOrControl+Z', () => {
+    if(shared.projectStarted) win.webContents.send('shortcut', 'zoom')
+  })
+  globalShortcut.register('Alt+CommandOrControl+Shift+Left', () => {
+    if(shared.projectStarted) win.webContents.send('shortcut', 'align-kfs-left')
+  })
+  globalShortcut.register('Alt+CommandOrControl+Shift+Right', () => {
+    if(shared.projectStarted) win.webContents.send('shortcut', 'align-kfs-right')
+  })
+  globalShortcut.register('Alt+CommandOrControl+Up', () => {
+    if(shared.projectStarted) win.webContents.send('shortcut', 'first')
+  })
+  globalShortcut.register('Alt+CommandOrControl+Left', () => {
+    if(shared.projectStarted) win.webContents.send('shortcut', 'previous')
+  })
+  globalShortcut.register('Alt+CommandOrControl+P', () => {
+    if(shared.projectStarted) win.webContents.send('shortcut', 'play')
+  })
+  globalShortcut.register('Alt+CommandOrControl+Right', () => {
+    if(shared.projectStarted) win.webContents.send('shortcut', 'next')
+  })
+  globalShortcut.register('Alt+CommandOrControl+Down', () => {
+    if(shared.projectStarted) win.webContents.send('shortcut', 'last')
   })
 
   // set menu here or the open recent is disabled

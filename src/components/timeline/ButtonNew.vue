@@ -3,7 +3,7 @@
 </template>
 
 <script>
-import { ref, onMounted } from 'vue'
+import { ref } from 'vue'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import useTransitions from '@/modules/representations/useTransitions'
 import useCaptions from '@/modules/captions/useCaptions'
@@ -17,7 +17,6 @@ export default {
         const { createNewCaption } = useCaptions()
 
         ipcRenderer.on("shortcut", async (type) => {
-
             switch(type) {
                 case 'new-clip': 
                     createNewClip()
@@ -39,52 +38,51 @@ export default {
                     break;
 
             }
-
         })
 
         // check platform
-        var isMac = ipcRenderer.invoke('platform')
-        const alt_cmd = ref(isMac ? '⌥' : 'Alt')
-        const ctrl_cmd = ref(isMac ? '⌘' : 'Ctrl')
+        var isMac = false
+        const alt_cmd = ref(isMac ? '⌥' : 'Alt ')
+        const ctrl_cmd = ref(isMac ? '⌘' : 'Ctrl ')
 
         const items = ref([
             {
-                label: `Clip (${ctrl_cmd.value}+⇧+C)`,
+                label: `Clip (${ctrl_cmd.value}⇧C)`,
                 icon: 'fa-solid fa-film',
                 command: () => {
                     createNewClip()
                 }
             },
             {
-                label: `Cloned Clip (${alt_cmd.value}+⇧+C)`,
+                label: `Cloned Clip (${alt_cmd.value}⇧C)`,
                 icon: 'fa-solid fa-photo-film',
                 command: () => {
                     cloneClip()
                 }
             },
             {
-                label: `Transition (${alt_cmd.value}+⇧+T)`,
+                label: `Transition (${alt_cmd.value}⇧T)`,
                 icon: 'fa-regular fa-hourglass fa-rotate-90',
                 command: () => {
                     createTransition()
                 }
             },
             {
-                label: `Fade In (${alt_cmd.value}+⇧+I)`,
+                label: `Fade In (${alt_cmd.value}⇧I)`,
                 icon: 'fa-solid fa-signal',
                 command: () => {
                     createFadeIn()
                 }
             },
             {
-                label: `Fade Out (${alt_cmd.value}+⇧+O)`,
+                label: `Fade Out (${alt_cmd.value}⇧O)`,
                 icon: 'fa-solid fa-signal fa-flip-horizontal',
                 command: () => {
                     createFadeOut()
                 }
             },
             {
-                label: `Description (${ctrl_cmd.value}+⇧+D)`,
+                label: `Description (${ctrl_cmd.value}⇧D)`,
                 icon: 'fa-solid fa-message',
                 command: () => {
                     createNewCaption()
@@ -116,7 +114,7 @@ export default {
     .btn-new:hover .p-button { background: #a4c3b2;  border-color: #a4c3b2; color:#fff; }
     .btn-new .p-button:hover,  .btn-new .p-button:hover ~ .p-button { color:#6b9080; background: #fff; border-color: #fff; }
 
-    .p-tieredmenu { width:220px!important; }
+    .p-tieredmenu { /*width:220px!important;*/ }
     .p-tieredmenu.p-component { font-size: 14px; margin-top:.3rem; }
     .btn-new > .p-button:not(.p-button-icon-only):enabled:hover {
         background: #fff;
