@@ -1,4 +1,4 @@
-import { app, protocol, BrowserWindow, ipcMain, Menu, Notification, dialog } from 'electron'
+import { app, protocol, BrowserWindow, ipcMain, Menu, Notification, dialog, globalShortcut } from 'electron'
 //import { createProtocol } from 'vue-cli-plugin-electron-builder/lib'
 import installExtension, { VUEJS3_DEVTOOLS } from 'electron-devtools-installer'
 const isDevelopment = process.env.NODE_ENV !== 'production'
@@ -129,6 +129,26 @@ app.on('activate', async () => {
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
 app.on('ready', async () => {
+
+  // defining global shorcuts (out of menu)
+  globalShortcut.register('CommandOrControl+Shift+C', () => {
+    if(shared.projectStarted) win.webContents.send('shortcut', 'new-clip')
+  })
+  globalShortcut.register('Alt+CommandOrControl+C', () => {
+    if(shared.projectStarted) win.webContents.send('shortcut', 'new-cloned-clip')
+  })
+  globalShortcut.register('Alt+CommandOrControl+T', () => {
+    if(shared.projectStarted) win.webContents.send('shortcut', 'new-transition')
+  })
+  globalShortcut.register('Alt+CommandOrControl+I', () => {
+    if(shared.projectStarted) win.webContents.send('shortcut', 'new-fade-in')
+  })
+  globalShortcut.register('Alt+CommandOrControl+O', () => {
+    if(shared.projectStarted) win.webContents.send('shortcut', 'new-fade-out')
+  })
+  globalShortcut.register('Shift+CommandOrControl+D', () => {
+    if(shared.projectStarted) win.webContents.send('shortcut', 'new-description')
+  })
 
   // set menu here or the open recent is disabled
   Menu.setApplicationMenu(menu)

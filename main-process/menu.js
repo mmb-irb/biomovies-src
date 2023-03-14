@@ -142,28 +142,31 @@ const template = [
                         const win = BrowserWindow.getFocusedWindow()
                         const status = openProject(win, settings.project_extensions)
 
-                        if(status.error) {
-                            console.log(`Error: ${status.msg}`)
-                            dialog.showErrorBox('Error',`Error: ${status.msg}` )
+                        if(status !== undefined) {
 
-                        } else {
+                            if(status.error) {
+                                console.log(`Error: ${status.msg}`)
+                                dialog.showErrorBox('Error',`Error: ${status.msg}` )
 
-                            console.log(`open project from ${status.tmp_path}`)
+                            } else {
 
-                            // send structure file path and json object
-                            win.webContents.send('file-open', status.files.structure, status.files.json)
-                            // send file name for putting it into window's title
-                            win.webContents.send('file-path', path.basename(status.path))
+                                console.log(`open project from ${status.tmp_path}`)
 
-                            shared.projectStarted = true
-                            shared.projectCreated = true
+                                // send structure file path and json object
+                                win.webContents.send('file-open', status.files.structure, status.files.json)
+                                // send file name for putting it into window's title
+                                win.webContents.send('file-path', path.basename(status.path))
 
-                            app.addRecentDocument(status.path)
+                                shared.projectStarted = true
+                                shared.projectCreated = true
 
-                            //Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
+                                app.addRecentDocument(status.path)
 
-                            resizeWindow(win, 1)
+                                //Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
 
+                                resizeWindow(win, 1)
+
+                            }
                         }
                     } else {
                         dialog.showMessageBox({
