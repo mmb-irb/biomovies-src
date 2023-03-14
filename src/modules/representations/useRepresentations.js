@@ -544,7 +544,8 @@ export default function useRepresentations() {
 
     const setRepresentationsVisibility = (clip, status) => {
         // set all representations in the group 'clip' to true
-        const re = new RegExp(`${clip}.*`, 'gm')
+        //const re = new RegExp(`${clip}.*`, 'gm')
+        const re = new RegExp(`.*\\b${clip}\\b.*`, 'gm')
         for(const item of stage.getRepresentationsByName(re).list){
             //console.log(item.parameters.name)
             //console.log(item.parameters.name, item.parameters.visible)
@@ -552,7 +553,9 @@ export default function useRepresentations() {
                 item.setVisibility( status )
         }
         // set all representations that are not in the group 'clip' to false
-        const re2 = new RegExp(`^((?!(${clip})).)*$`, 'gm')
+        //const re2 = new RegExp(`^((?!(${clip})).)*$`, 'gm')
+        const re2 = new RegExp(`^((?!(${clip}\\..*)).)*$`, 'gm')
+        console.log(stage.getRepresentationsByName(re2).list)
         for(const item of stage.getRepresentationsByName(re2).list){
             //console.log(item.parameters.name)
             item.setVisibility( !status )
@@ -617,6 +620,8 @@ export default function useRepresentations() {
         var comp = stage.getComponentsByName(currCompName.value).list[0]
         // get current representation(s)
         const re = new RegExp(`.*\\b${repname}\\b.*`, 'gm')
+        console.log(repname, re)
+        console.log(stage.getRepresentationsByName(re).list)
         // remove current representation(s)
         for(const item of stage.getRepresentationsByName(re).list) {
             comp.removeRepresentation(item)
