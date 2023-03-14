@@ -3,7 +3,7 @@
     <LetterboxingMattes v-if="loadLetterBoxing" />
     <div id="viewport"></div>
     <Legend />
-    <AxisRotations v-if="stageLoaded" />
+    <KFActions v-if="stageLoaded" />
   </div>
 </template>
 
@@ -21,10 +21,10 @@ import useRecorder from '@/modules/videos/useRecorder'
 import mouseObserver from '@/modules/ngl/mouseObserver'
 import mouseControls from '@/modules/ngl/mouseControls'
 import Legend from '@/components/representation/Legend'
-import AxisRotations from '@/components/representation/AxisRotations'
+import KFActions from '@/components/representation/KFActions'
 import LetterboxingMattes from '@/components/representation/LetterboxingMattes'
 export default {
-  components: { Legend, AxisRotations, LetterboxingMattes },
+  components: { Legend, KFActions, LetterboxingMattes },
   props: [/*"file", */"path", "isProject"],
   setup(props) {
 

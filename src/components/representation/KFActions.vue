@@ -19,15 +19,40 @@
         <div class="grid">
             <div class="col-4">
                 <InputNumber v-model="xaxis" inputId="x-rotation" class="axis-rotation" showButtons buttonLayout="horizontal" :step="1" :min="-180" :max="180"
-        incrementButtonIcon="pi pi-plus" decrementButtonIcon="pi pi-minus" suffix="º" @input="changeSize('x', $event)" />
+        incrementButtonIcon="pi pi-plus" decrementButtonIcon="pi pi-minus" suffix="º" @input="rotate('x', $event)" />
             </div>
             <div class="col-4">
                 <InputNumber v-model="yaxis" inputId="x-rotation" class="axis-rotation" showButtons buttonLayout="horizontal" :step="1" :min="-180" :max="180"
-        incrementButtonIcon="pi pi-plus" decrementButtonIcon="pi pi-minus" suffix="º" @input="changeSize('y', $event)" />
+        incrementButtonIcon="pi pi-plus" decrementButtonIcon="pi pi-minus" suffix="º" @input="rotate('y', $event)" />
             </div>
             <div class="col-4">
                 <InputNumber v-model="zaxis" inputId="x-rotation" class="axis-rotation" showButtons buttonLayout="horizontal" :step="1" :min="-180" :max="180"
-        incrementButtonIcon="pi pi-plus" decrementButtonIcon="pi pi-minus" suffix="º" @input="changeSize('z', $event)" />
+        incrementButtonIcon="pi pi-plus" decrementButtonIcon="pi pi-minus" suffix="º" @input="rotate('z', $event)" />
+            </div>
+        </div>
+        <div class="grid">
+            <div class="col-4 label-rot">
+                <label>X axis translation</label>
+            </div>
+            <div class="col-4 label-rot">
+                <label>Y axis translation</label>
+            </div>
+            <div class="col-4 label-rot">
+                <label>Z axis translation</label>
+            </div>
+        </div>
+        <div class="grid">
+            <div class="col-4">
+                <InputNumber v-model="xpos" inputId="x-translation" class="axis-rotation" showButtons buttonLayout="horizontal" :step=".1" 
+        incrementButtonIcon="pi pi-plus" decrementButtonIcon="pi pi-minus" suffix="Å" @input="translate('x', $event)" />
+            </div>
+            <div class="col-4">
+                <InputNumber v-model="ypos" inputId="x-translation" class="axis-rotation" showButtons buttonLayout="horizontal" :step=".1" 
+        incrementButtonIcon="pi pi-plus" decrementButtonIcon="pi pi-minus" suffix="Å" @input="translate('y', $event)" />
+            </div>
+            <div class="col-4">
+                <InputNumber v-model="zpos" inputId="x-translation" class="axis-rotation" showButtons buttonLayout="horizontal" :step=".1" 
+        incrementButtonIcon="pi pi-plus" decrementButtonIcon="pi pi-minus" suffix="Å" @input="translate('z', $event)" />
             </div>
         </div>
     </div>
@@ -54,8 +79,12 @@ export default {
         const xaxis = ref(0)
         const yaxis = ref(0)
         const zaxis = ref(0)
+        const xpos = ref(0)
+        const ypos = ref(0)
+        const zpos = ref(0)
 
-        let old_vals = { x: 0, y: 0, z: 0 }
+        let old_vals_r = { x: 0, y: 0, z: 0 }
+        let old_vals_t = { x: 0, y: 0, z: 0 }
 
         const rotationsEnabled = computed(() => flags.rotationsEnabled && getProperty('selectedKeyframe') && getKeyframe())
         const selKF = computed(() => getProperty('selectedKeyframe'))   
@@ -76,11 +105,11 @@ export default {
             }
         });
 
-        const changeSize = (id, e) => {
+        const rotate = (id, e) => {
         
             currentAxis.value = id
 
-            var diff = old_vals[id] > e.value ? -1 : 1
+            var diff = old_vals_r[id] > e.value ? -1 : 1
 
             let axis
             switch(id){
@@ -93,10 +122,32 @@ export default {
             }
 
             stage.viewerControls.spin(axis, diff*(Math.PI / 180))
-            //stage.viewerControls.translate([1, 0 ,0])
             saveOrientation(stage.viewerControls.getOrientation())
 
-            old_vals[id] = e.value
+            old_vals_r[id] = e.value
+
+        }
+
+        const translate = (id, e) => {
+        
+            currentAxis.value = id
+
+            var diff = old_vals_t[id] > e.value ? -.1 : .1
+
+            let position
+            switch(id){
+                case 'x': position = [-diff,0,0];
+                          break;
+                case 'y': position = [0,diff,0];
+                          break;
+                case 'z': position = [0,0,diff];
+                          break;
+            }
+
+            stage.viewerControls.translate(position)
+            saveOrientation(stage.viewerControls.getOrientation())
+
+            old_vals_t[id] = e.value
 
         }
 
@@ -106,8 +157,12 @@ export default {
                 xaxis.value = 0
                 yaxis.value = 0
                 zaxis.value = 0
+                xpos.value = 0
+                ypos.value = 0
+                zpos.value = 0
                 currentAxis.value = 'n'
-                old_vals = { x: 0, y: 0, z: 0 }
+                old_vals_r = { x: 0, y: 0, z: 0 }
+                old_vals_t = { x: 0, y: 0, z: 0 }
             }
         })
 
@@ -118,8 +173,12 @@ export default {
                     xaxis.value = 0
                     yaxis.value = 0
                     zaxis.value = 0
+                    xpos.value = 0
+                    ypos.value = 0
+                    zpos.value = 0
                     currentAxis.value = 'n'
-                    old_vals = { x: 0, y: 0, z: 0 }
+                    old_vals_r = { x: 0, y: 0, z: 0 }
+                    old_vals_t = { x: 0, y: 0, z: 0 }
                 }
             }
         })
@@ -131,8 +190,12 @@ export default {
                     xaxis.value = 0
                     yaxis.value = 0
                     zaxis.value = 0
+                    xpos.value = 0
+                    ypos.value = 0
+                    zpos.value = 0
                     currentAxis.value = 'n'
-                    old_vals = { x: 0, y: 0, z: 0 }
+                    old_vals_r = { x: 0, y: 0, z: 0 }
+                    old_vals_t = { x: 0, y: 0, z: 0 }
                 }
             }
         })
@@ -140,8 +203,9 @@ export default {
         return { 
             rotationsEnabled,
             xaxis, yaxis, zaxis,
+            xpos, ypos, zpos,
             img_axis, currentAxis,
-            changeSize
+            rotate, translate
         }      
         
     }
@@ -153,7 +217,7 @@ export default {
         position: absolute;
         z-index: 2;
         left: 1%;
-        bottom: calc(1.5% + 85px);
+        bottom: calc(1.5% + 150px);
     }
     #rotations {
         position: absolute;
@@ -168,5 +232,5 @@ export default {
     }
     .label-rot { text-align: left; padding-bottom: 0!important;}
 
-    .axis-rotation input { pointer-events: none; width: 45px; }
+    .axis-rotation input { pointer-events: none; width: 45px; font-size: 13px; padding:0 .2rem; }
 </style>
