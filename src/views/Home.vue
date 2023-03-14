@@ -179,7 +179,7 @@ export default {
         // TODO: TRAJECTORIES????
         const storage = getStorage()
         var jsonData = {
-          structure: str_path ? str_path.replace(/^.*[\\/]/, '') : 'Structure', // only filename
+          structure: str_path.replace(/^.*[\\/]/, ''), // only filename
           representations: JSON.parse(JSON.stringify(storage.representations)), // convert storage object into plain old JS object (to avoid error sending through ipc)
           storedRepresentations: JSON.parse(JSON.stringify(storage.storedRepresentations)),
           representationNames: JSON.parse(JSON.stringify(storage.representationNames)),
@@ -199,7 +199,7 @@ export default {
         console.log(prj_path, str_path, jsonData, type)
         ipcRenderer.send("save-project", { prj_path: prj_path, str_path: str_path, jsonData: jsonData, type: type })
 
-        setProperty('projecTitle', `${pckg.name} - ${prj_path.replace(/^.*[\\/]/, '')}`)
+        setProperty('projecTitle', `${pckg.name} - ${prj_path ? prj_path.replace(/^.*[\\/]/, '') : str_path.replace(/^.*[\\/]/, '')}`)
         setSaved(true)
       
       }

@@ -255,7 +255,25 @@ module.exports.saveProject = (win, extensions) => {
 
         if(shared.currPath === null) console.log(`current path is null?? what about ${settings.tmpPath}??`)
 
-        if(path !== undefined) win.webContents.send('get-project-data', 'save', shared.currPath)
+        if(shared.currPath !== undefined && shared.currPath !== null) win.webContents.send('get-project-data', 'save', shared.currPath)
+        else {
+            // something weird happened??? open dialog
+            const option = {
+                title: 'Save file',
+                filters: [
+                    {
+                        name: 'file',
+                        extensions: extensions
+                    }
+                ]
+            }
+        
+            const path = dialog.showSaveDialogSync(win, option)
+
+            if(path !== undefined) win.webContents.send('get-project-data', 'save', path)
+
+        }
+
 
     } else {
         // else, open dialog
