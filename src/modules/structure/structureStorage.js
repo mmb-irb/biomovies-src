@@ -192,6 +192,38 @@ export default function structureStorage() {
         }
     }
 
+    const checkTimer = (t) => {
+        if(mappedKeyframes[t]) {
+            // CURRENT REPRESENTATION VISIBLE AND ABILITY TO INTERACT WITH THE STAGE
+            //console.log(`time: ${t} / keyframe / repr: ${mappedKeyframes[t].match(globals.timeline.kf_regex)[1]}`)
+            return { type: 'kf', frame: mappedKeyframes[t], representation: mappedKeyframes[t].match(globals.timeline.kf_regex)[1] }
+        } else if(mappedFrames[t]) {
+            // CURRENT REPRESENTATION VISIBLE, BUT NOT ABLE TO INTERACT WITH THE STAGE
+            //console.log(`time: ${t} / frame / repr: ${mappedFrames[t].match(globals.timeline.f_regex)[1]}`)
+            return { type: 'fr', representation: mappedFrames[t].match(globals.timeline.f_regex)[1] }
+        } else { 
+            // ALL REPRESENTATIONS .setVisible(false)
+            //console.log(`time: ${t} / blank`)
+            return { type: 'bk' }
+        }
+    }
+
+    const checkTimerC = (t) => {
+        if(mappedKeyframesC[t]) {
+            // CURRENT CAPTION VISIBLE AND ABILITY TO INTERACT WITH THE STAGE
+            //console.log(`time: ${t} / keyframe / repr: ${mappedKeyframes[t].match(globals.timeline.kf_regex)[1]}`)
+            return { type: 'kf', frame: mappedKeyframesC[t], caption: mappedKeyframesC[t].match(globals.timeline.kf_regex)[1] }
+        } else if(mappedFramesC[t]) {
+            // CURRENT CAPTION VISIBLE, BUT NOT ABLE TO INTERACT WITH THE STAGE
+            //console.log(`time: ${t} / frame / repr: ${mappedFrames[t].match(globals.timeline.f_regex)[1]}`)
+            return { type: 'fr', caption: mappedFramesC[t].match(globals.timeline.f_regex)[1] }
+        } else { 
+            // ALL CAPTIONS .setVisible(false)
+            //console.log(`time: ${t} / blank`)
+            return { type: 'bk' }
+        }
+    }
+
     const setClipBounds = (clip) => {
         const kfs_to_remove = storedRepresentations.filter(item => item.id === clip)[0].keyframes
         const kf1 = kfs_to_remove[0].val
@@ -2233,6 +2265,29 @@ export default function structureStorage() {
         return (time >= t1 && time <= t2)
     }
 
+    // update keyframe time value with direction
+    const setKFTime = (kf_id, dir, type) => {
+        const row = type === 'kfs' ? getProperty('currentFile') : globals.timeline.captions
+        var time_val = timelineModel.rows.filter(item => item.id === row)[0]
+                                        .keyframes.filter(item => item.id === kf_id)[0].val + timelineStep.value * dir
+        timelineModel.rows.filter(item => item.id === row)[0]
+                    .keyframes.filter(item => item.id === kf_id)[0].val = time_val
+
+        return time_val
+    }
+
+    const getKFMin = (kf_id, type) => {
+        const row = type === 'kfs' ? getProperty('currentFile') : globals.timeline.captions
+        return timelineModel.rows.filter(item => item.id === row)[0]
+                    .keyframes.filter(item => item.id === kf_id)[0].min
+    }
+
+    const getKFMax = (kf_id, type) => {
+        const row = type === 'kfs' ? getProperty('currentFile') : globals.timeline.captions
+        return timelineModel.rows.filter(item => item.id === row)[0]
+                    .keyframes.filter(item => item.id === kf_id)[0].max
+    }
+
     watch(representations, (repr, prevRepr) => {
         setSaved(false)
     })
@@ -2247,6 +2302,8 @@ export default function structureStorage() {
         representations,
         mapFrames,
         mapFramesC,
+        checkTimer,
+        checkTimerC,
         setClipBounds,
         setCaptionBounds,
         getClipGroupStyle,
@@ -2326,7 +2383,10 @@ export default function structureStorage() {
         getFirstClip,
         getFirstRepresentation,
         getTransitionInitEnd,
-        checkIfTimerInClip
+        checkIfTimerInClip,
+        setKFTime,
+        getKFMin,
+        getKFMax
     }
 
 }

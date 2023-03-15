@@ -41,7 +41,7 @@ export default {
         })
 
         // check platform
-        var isMac = false
+        var isMac = ipcRenderer.invoke('platform')
         const alt_cmd = ref(isMac ? '⌥' : 'Alt ')
         const ctrl_cmd = ref(isMac ? '⌘' : 'Ctrl ')
 
@@ -114,7 +114,7 @@ export default {
     .btn-new:hover .p-button { background: #a4c3b2;  border-color: #a4c3b2; color:#fff; }
     .btn-new .p-button:hover,  .btn-new .p-button:hover ~ .p-button { color:#6b9080; background: #fff; border-color: #fff; }
 
-    .p-tieredmenu { /*width:220px!important;*/ }
+    /*.p-tieredmenu { width:220px!important; }*/
     .p-tieredmenu.p-component { font-size: 14px; margin-top:.3rem; }
     .btn-new > .p-button:not(.p-button-icon-only):enabled:hover {
         background: #fff;

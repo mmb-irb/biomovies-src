@@ -12,22 +12,20 @@
       <Button icon="fa-solid fa-rotate-right" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="reset" @click="resetTimeline" />
       <Button :icon="panning ? 'fa-solid fa-hand-back-fist' : 'fa-solid fa-hand'" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="panning ? pan[1]: pan[0]" @click="panTimeline" />
       <Button :icon="'fa-solid fa-magnifying-glass'" :class="`p-button-rounded p-button-text toolbar-button ${zooming ? 'zoom-selected' : ''}`" v-tooltip.top="zooming ? zoom[1]: zoom[0]" @click="zoomTimeline" />
-      <!--<Button :icon="picking ? 'fa-regular fa-hand-pointer' : 'fa-solid fa-hand-pointer'" class="p-button-rounded p-button-text toolbar-button" @click="selectKeyframes" />-->
 
       <i class="toolbar-separator"></i>
 
       <Button icon="fa-solid fa-copy fa-rotate-by" :disabled="multKfs.length < 2" style="--fa-rotate-angle: -135deg;" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="orient[0]" @click="sameClipReorientation(1)" />
       <Button icon="fa-solid fa-copy fa-rotate-by" :disabled="multKfs.length < 2" style="--fa-rotate-angle: 45deg;" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="orient[1]" @click="sameClipReorientation(2)" />
-      <!-- Not available until able to select kf's from different clips  -->
-      <!--<Button icon="fa-solid fa-clone fa-rotate-by" style="--fa-rotate-angle: -135deg;" class="p-button-rounded p-button-text toolbar-button" @click="diffClipReorientation(1)" />
-      <Button icon="fa-solid fa-clone fa-rotate-by" style="--fa-rotate-angle: 45deg;" class="p-button-rounded p-button-text toolbar-button" @click="diffClipReorientation(2)" />-->
+      <Button icon="fa-solid fa-square-arrow-up-right fa-rotate-by" :disabled="multKfsPush.length < 1 && multKfsPushC.length < 1" style="--fa-rotate-angle: -135deg;" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="push[0]" @click="pushFrames(-1)" @mousedown="initPushFrames(-1)" @mouseup="endPushFrames" />      
+      <Button icon="fa-solid fa-square-arrow-up-right fa-rotate-by" :disabled="multKfsPush.length < 1 && multKfsPushC.length < 1" style="--fa-rotate-angle: 45deg;" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="push[1]" @click="pushFrames(1)" @mousedown="initPushFrames(1)" @mouseup="endPushFrames" />
 
       <i class="toolbar-separator"></i>
 
       <Button icon="fa-solid fa-backward-fast" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="first" @click="fastTimeline(-1)" />
-      <Button icon="fa-solid fa-backward-step" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="previous" @click="stepTimeline(-1)" />
+      <Button icon="fa-solid fa-backward-step" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="previous" @click="stepTimeline(-1)" @mousedown="initStepTimeline(-1)" @mouseup="endStepTimeline" />
       <Button :icon="playing ? 'fa-solid fa-pause' : 'fa-solid fa-play'" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="playing ? play[1] : play[0]" @click="playTimeline" />
-      <Button icon="fa-solid fa-forward-step" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="next" @click="stepTimeline(1)" />
+      <Button icon="fa-solid fa-forward-step" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="next" @click="stepTimeline(1)" @mousedown="initStepTimeline(1)" @mouseup="endStepTimeline" />
       <Button icon="fa-solid fa-forward-fast" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="last" @click="fastTimeline(1)" />
 
       <!--<div id="frame-btn">
@@ -73,9 +71,9 @@ export default {
     const ipcRenderer = window.ipcRenderer
 
     const { convertMsToMinutesSecondsMs } = commonUtils()
-    const { storedRepresentations, getRowKeyframes, getLastKeyframe, mapFrames/*getKeyframeOrientation, getFrameOrientation, setKeyframeValue*, getStoredRepresentationsList*/ } = structureStorage()
+    const { storedRepresentations, getRowKeyframes, getLastKeyframe, mapFrames, checkTimer, checkTimerC } = structureStorage()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty } = structureSettings()
-    const { /*removeRepresentation,*/ playerStatus, checkTimer, checkTimerC, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds } = useTimeline()
+    const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds, moveFrames/*, moveFramesC*/ } = useTimeline()
     //const { enableControls, disableControls } = mouseControls()
     const { setStageOrientation } = animationControls()
     const { getStage } = useStage()
@@ -97,6 +95,7 @@ export default {
       pan: [`Enable pan mode (${alt_cmd.value}${ctrl_cmd.value}A)`, `Disable pan mode (${alt_cmd.value}${ctrl_cmd.value}A)`],
       zoom: [`Enable zoom (${alt_cmd.value}${ctrl_cmd.value}Z)`, `Disable zoom (${alt_cmd.value}${ctrl_cmd.value}Z)`],
       orient: [`Align last frame of the selection with the first one (${alt_cmd.value}${ctrl_cmd.value}⇧◄)`, `Align first frame of the selection with the last one (${alt_cmd.value}${ctrl_cmd.value}⇧►)`],
+      push: [`Move selected keyframes\nto left (${ctrl_cmd.value}⇧◄)`, `Move selected keyframes\nto right (${ctrl_cmd.value}⇧►)`],
       first: `Go to the first frame (${alt_cmd.value}${ctrl_cmd.value}▲)`,
       previous: `Go to the previous frame\n(${alt_cmd.value}${ctrl_cmd.value}◄)`,
       play: [`Play timeline (${alt_cmd.value}${ctrl_cmd.value}P)`, `Pause timeline (${alt_cmd.value}${ctrl_cmd.value}P)`],
@@ -112,6 +111,8 @@ export default {
     const remClip = computed(() => getProperty('removeClip'))
     const remEnabled = computed(() => getProperty('removeClipEnabled'))
     const multKfs = computed(() => getProperty('multipleKFs'))
+    const multKfsPush = computed(() => getProperty('multipleKFsPush'))
+    const multKfsPushC = computed(() => getProperty('multipleKFsPushC'))
 
     const isProject = ref(props.isProject)
 
@@ -357,6 +358,18 @@ export default {
       }
     }
 
+    let intervalStepTimeline
+    const initStepTimeline = (direction) => {
+      intervalStepTimeline = setInterval(() => {
+        stepTimeline(direction)
+      }, 100
+      )
+    }
+
+    const endStepTimeline = () => {
+      clearInterval(intervalStepTimeline)
+    }
+
     // move one step 
     const stepTimeline = (dir) => {
       if (timeline && timer.value >= 0) {
@@ -432,13 +445,21 @@ export default {
       reorientFrames(type)
     }
 
-    const diffClipReorientation = (type) => {
-      console.log('reorient kfs from different clips')
+    let intervalPushFrames
+    const initPushFrames = (direction) => {
+      intervalPushFrames = setInterval(() => {
+        pushFrames(direction)
+      }, 100
+      )
+    }
 
-      // check if 2 frames selected
-      // check if they don't belong to the same clip
-      // get which one is the first and which one the last in the mappedKeyframes structure
-      // change orientation ;)
+    const endPushFrames = () => {
+      clearInterval(intervalPushFrames)
+    }
+
+    const pushFrames = (direction) => {
+      if(multKfsPush.value.length >= 2) moveFrames(direction, stage, 'kfs')
+      if(multKfsPushC.value.length >= 2) moveFrames(direction, stage, 'captions')
     }
 
     let interval_auto
@@ -494,14 +515,14 @@ export default {
 
     return {
       ...toRefs(tooltips),
-      deleteClip, remClip, remEnabled, multKfs,
+      deleteClip, remClip, remEnabled, multKfs, multKfsPush, multKfsPushC,
       resetTimeline,
       panTimeline, panning, zoomTimeline, zooming,
       selectKeyframes, picking,
       playTimeline, playing, toolbarTimer,
-      stepTimeline,
+      stepTimeline, initStepTimeline, endStepTimeline,
       fastTimeline,
-      sameClipReorientation, diffClipReorientation,
+      sameClipReorientation, initPushFrames, endPushFrames, pushFrames,
       changeFrameRate, frameRate, frameOptions
     }
 
@@ -547,7 +568,7 @@ export default {
     background-color: #373837;
   }
 
-  #timer { width:13%; min-width: 150px; color:#fff; font-family: monospace; font-size:20px; padding-top: .4rem; margin-right: .5rem; user-select: none; }
+  #timer { width:13%; min-width: 150px; color:#fff; font-family: 'Roboto Mono'; font-size:20px; padding-top: .25rem; margin-right: .5rem; user-select: none; }
 
   .toolbar-button { color:#fff!important; }
   .toolbar-button:hover { color:#6b9080!important; background: transparent; }

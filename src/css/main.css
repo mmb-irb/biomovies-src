@@ -1,7 +1,4 @@
 /* GOOGLE FONTS */
-/*@import url('https://fonts.googleapis.com/css?family=Open+Sans:400,300,600,700&subset=all');
-@import url('https://fonts.googleapis.com/css?family=Roboto+Mono:400&subset=all');*/
-
 @font-face {
     font-family: "Open Sans";
     src: local("Open Sans"), url(../fonts/open-sans-v34-latin-300.ttf) format("truetype");
@@ -184,7 +181,7 @@ body, html { scrollbar-color: #858f98 #f1f1f1; scrollbar-width: thin; }
 .p-badge.p-badge-success { background-color: #699883; }
 
 /* toast */
-.p-toast { z-index:20; }
+.p-toast { z-index:20; user-select: none; }
 .p-toast-top-right { right:26%;  top:1.5%; }
 .p-toast-top-left { left:calc(2% + 38px);  top:1.5%; }
 .p-toast-bottom-left { left:1%;  bottom:20%; }

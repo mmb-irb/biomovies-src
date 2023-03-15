@@ -1,4 +1,4 @@
-import { reactive, ref } from 'vue'
+import { reactive, ref/*, computed*/ } from 'vue'
 import globals from '@/globals'
 import structureStorage from '@/modules/structure/structureStorage'
 import animationControls from '@/modules/ngl/animationControls'
@@ -21,10 +21,12 @@ const playerStatus = reactive({
 export default function useTimeline() {
 
     const { 
-        mappedKeyframes, 
+        /*mappedKeyframes, 
         mappedFrames, 
         mappedKeyframesC, 
-        mappedFramesC, 
+        mappedFramesC, */
+        mappedKeyframes,
+        mappedKeyframesC,
         getLastKeyframe,
         getKeyframeOrientation, 
         getFrameOrientation, 
@@ -36,19 +38,25 @@ export default function useTimeline() {
         recalculateMaxMinKFC,
         checkIfSuitableForTransition,
         getTransitionTypes,
-        getNumberOfClips
+        getNumberOfClips,
+        setKFTime,
+        checkTimer,
+        checkTimerC,
+        getKFMin,
+        getKFMax
     } = structureStorage()
     const { setStageOrientation } = animationControls()
     const { setRepresentationsOpacity } = transitionControls()
     const { setComponentVisibility } = useComponents()
     const { setRepresentationsVisibility, setLabelsVisibility, getRepresentationByName, setCurrentRepresentation } = useRepresentations()
-    const { setKeyframe, setKeyframeC, setClip, setCaption, setCurrentClip, setCurrentCaption, unsetClip, unsetCaption, deselectAllKeyFrames, deselectAllKeyFramesC, setProperty } = structureSettings()
+    const { /*settings,*/ timeline, setKeyframe, setKeyframeC, setClip, setCaption, setCurrentClip, setCurrentCaption, unsetClip, unsetCaption, deselectAllKeyFrames, deselectAllKeyFramesC, setProperty, getProperty } = structureSettings()
     const { enableControls, disableControls } = mouseControls()
     const { setCaptionsVisibility } = useCaptions()
 
     const clicking = ref(false)
+    //const timelineStep = computed(() => settings.timelineStep)
 
-    const checkTimer = (t) => {
+    /*const checkTimer = (t) => {
         if(mappedKeyframes[t]) {
             // CURRENT REPRESENTATION VISIBLE AND ABILITY TO INTERACT WITH THE STAGE
             //console.log(`time: ${t} / keyframe / repr: ${mappedKeyframes[t].match(globals.timeline.kf_regex)[1]}`)
@@ -78,7 +86,7 @@ export default function useTimeline() {
             //console.log(`time: ${t} / blank`)
             return { type: 'bk' }
         }
-    }
+    }*/
 
     const setFrameActions = (moment, stage, timer, currRepr) => {
         let orientation
@@ -194,6 +202,28 @@ export default function useTimeline() {
                             .filter(item => !item.id.includes('trans') && !item.id.includes('caption'))
 
         setProperty('multipleKFs', multKFs)
+
+        const multKFsPush = obj.selected
+                            .map((item) => ({ 
+                                id: item.id,
+                                val: item.val,
+                                orientation: item.orientation
+                            }))
+                            .filter(item => !item.id.includes('caption'))
+
+        if(obj.selected && obj.selected.length > 1) setProperty('multipleKFsPush', multKFsPush)
+        else setProperty('multipleKFsPush', [])
+
+        const multKFsPushC = obj.selected
+                            .map((item) => ({ 
+                                id: item.id,
+                                val: item.val,
+                                orientation: item.orientation
+                            }))
+                            .filter(item => item.id.includes('caption'))
+
+        if(obj.selected && obj.selected.length > 1) setProperty('multipleKFsPushC', multKFsPushC)
+        else setProperty('multipleKFsPushC', [])
 
         if(clicking.value) {
             // avoid calling twice this function
@@ -510,20 +540,149 @@ export default function useTimeline() {
             timeline.scrollLeft = positionInPixels;
           }
         }
-      }
+    }
+
+    const moveFrames = (dir, stage, type) => {
+
+        const prop = type === 'kfs' ? 'multipleKFsPush' : 'multipleKFsPushC'
+        const mpKFs = type === 'kfs' ? mappedKeyframes : mappedKeyframesC
+
+        // get keyframes to move
+        const multKfs = getProperty(prop)
+        // sort them by time
+        multKfs.sort((a,b) => a.val - b.val)
+
+        // get times of mpKFs as an array 
+        var arrayTimes = Object.keys(mpKFs)
+        arrayTimes = arrayTimes.map((item) => parseInt(item))
+
+        // CONTROL IF I CAN GO LEFT
+        // get updated time of first frame (multKfs[0].id)
+        var tf = parseInt(Object.keys(mpKFs).find(key => mpKFs[key] === multKfs[0].id))
+        // check if multKfs[0].id is the first of mpKFs
+        if(tf === arrayTimes[0]) {
+            // if it's the first, put 0 as a stop when direction is left
+            if(tf === 0 && dir === -1) return false
+        } else { 
+            // if not, check with multKfs[0].id minimum
+            var min = getKFMin(multKfs[0].id, type)
+            if(tf === min && dir === -1) return false
+        }
+
+        // CONTROL IF I CAN GO RIGHT
+        // get updated time of last frame (multKfs[multKfs.length - 1].id)
+        var tl = parseInt(Object.keys(mpKFs).find(key => mpKFs[key] === multKfs[multKfs.length - 1].id))
+        // check if multKfs[multKfs.length - 1].id is the last of mpKFs
+        if(tl === arrayTimes[arrayTimes.length - 1]) {
+            // if it's the last, to the infinite and beyond!
+        } else { 
+            // if not, check with multKfs[multKfs.length - 1].id maximum
+            var max = getKFMax(multKfs[multKfs.length - 1].id, type)
+            if(tl === max && dir === 1) return false
+        }
+
+        // foreach selected keyframe
+        Object.keys(multKfs).forEach(key => {
+            // get kf id
+            var kf_id = multKfs[key].id
+            // get new kf time value
+            var time_val = setKFTime(kf_id, dir, type)
+            
+            if(type === 'kfs') {
+                // update mpKFs & mappedFrames
+                setKeyframeValue(kf_id, time_val)
+                // recalculate max / min after moving keyframe
+                recalculateMaxMinKF(kf_id, time_val)
+                // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
+                var moment = checkTimer(timeline.getTime())
+                setFrameActions(moment, stage, timeline.getTime(), null)
+            } else {
+                // update mpKFs & mappedFrames
+                setKeyframeValueC(kf_id, time_val)
+                // recalculate max / min after moving keyframe
+                recalculateMaxMinKFC(kf_id, time_val)
+                // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
+                var momentC = checkTimerC(timeline.getTime())
+                setFrameActionsC(momentC, timeline.getTime())
+            }
+
+            timeline.redraw()
+        });
+
+    }
+
+    /*const moveFramesC = (dir, stage) => {
+
+        // get keyframes to move
+        const multKfs = getProperty('multipleKFsPushC')
+        // sort them by time
+        multKfs.sort((a,b) => a.val - b.val)
+
+        //console.log(mappedKeyframesC)
+
+        // get times of mappedKeyframes as an array 
+        var arrayTimes = Object.keys(mappedKeyframesC)
+        arrayTimes = arrayTimes.map((item) => parseInt(item))
+
+        // CONTROL IF I CAN GO LEFT
+        // get updated time of first frame (multKfs[0].id)
+        var tf = parseInt(Object.keys(mappedKeyframesC).find(key => mappedKeyframesC[key] === multKfs[0].id))
+        // check if multKfs[0].id is the first of mappedKeyframesC
+        if(tf === arrayTimes[0]) {
+            // if it's the first, put 0 as a stop when direction is left
+            if(tf === 0 && dir === -1) return false
+        } else { 
+            // if not, check with multKfs[0].id minimum
+            var min = getKFMin(multKfs[0].id)
+            if(tf === min && dir === -1) return false
+        }
+
+        // CONTROL IF I CAN GO RIGHT
+        // get updated time of last frame (multKfs[multKfs.length - 1].id)
+        var tl = parseInt(Object.keys(mappedKeyframesC).find(key => mappedKeyframesC[key] === multKfs[multKfs.length - 1].id))
+        // check if multKfs[multKfs.length - 1].id is the last of mappedKeyframesC
+        if(tl === arrayTimes[arrayTimes.length - 1]) {
+            // if it's the last, to the infinite and beyond!
+        } else { 
+            // if not, check with multKfs[multKfs.length - 1].id maximum
+            var max = getKFMax(multKfs[multKfs.length - 1].id)
+            if(tl === max && dir === 1) return false
+        }
+
+        // foreach selected keyframe
+        Object.keys(multKfs).forEach(key => {
+            // get kf id
+            var kf_id = multKfs[key].id
+            // get new kf time value
+            var time_val = setKFTime(kf_id, dir)
+            // update mappedKeyframes & mappedFrames
+            setKeyframeValue(kf_id, time_val)
+            // recalculate max / min after moving keyframe
+            recalculateMaxMinKF(kf_id, time_val)
+
+            var moment = checkTimer(timeline.getTime())
+            // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
+            setFrameActions(moment, stage, timeline.getTime(), null)
+
+            timeline.redraw()
+        });
+
+    }*/
 
     return { 
         //removeRepresentation,
         playerStatus,
-        checkTimer,
-        checkTimerC,
+        /*checkTimer,
+        checkTimerC,*/
         setFrameActions,
         onTimeChanged,
         onSelected,
         onMouseDown,
         onDrag,
         createRows,
-        moveTimelineIntoTheBounds
+        moveTimelineIntoTheBounds,
+        moveFrames,
+       // moveFramesC
     }
 
 }
