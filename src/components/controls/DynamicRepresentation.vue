@@ -64,7 +64,6 @@
             v-model="modelStyle" 
             :options="listStyle" 
             optionLabel="name"
-            @change="selectStyle"
             inputClass="p-inputtext-sm"
             />
         </div>
@@ -362,7 +361,7 @@ export default {
             modelSelection.value = globals.selection.filter(item => item.id === lastSel)[0]
             settings.value.properties.selection.id === lastSel
 
-            console.log(modelSelection.value, modelSelection.value.id)
+            //console.log(modelSelection.value, modelSelection.value.id)
 
             setSelectionRepresentation(stage, settings.value.id, modelSelection.value.id)
             updateRepresentationListProp(props.parentName, settings.value.id, 'selection', modelSelection.value)
@@ -495,8 +494,15 @@ export default {
                 updateRepresentationListProp(props.parentName, settings.value.id, 'style', val)
                 // get defalt radius for the current molecular representation
                 var newR = globals.style.filter(item => item.id === val.id)[0].radius ? globals.style.filter(item => item.id === val.id)[0].radius.def : null
+                let sele
+                if(modelSelection.value.id === 'custom') {
+                    sele = (distBased.value) ? getDistBasedSel() : selection.value
+                } else {
+                    sele = modelSelection.value.id
+                }
                 const propsCurrRepr = {
-                    sele: (modelSelection.value.id === 'custom') ? selection.value : modelSelection.value.id,
+                    //sele: (modelSelection.value.id === 'custom') ? selection.value : modelSelection.value.id,
+                    sele: sele,
                     radius: newR / 10,
                     opacity: opacity.value / 100,
                     visible: visible.value,
@@ -505,7 +511,7 @@ export default {
 
                 // check if current clip and timer fit
                 const newReprVisibility = checkIfTimerInClip(getProperty('currentKeyframe'), timeline.getTime())
-                console.log(newReprVisibility)
+                //console.log(newReprVisibility)
 
                 setMolecularRepresentation(stage, settings.value.id, val.id, propsCurrRepr, newReprVisibility)
                 // update radius with default for new molecular representation
@@ -526,10 +532,10 @@ export default {
         const listStyle = globals.style
 
         // DOING NOTHING
-        const selectStyle = (e) => {
+        /*const selectStyle = (e) => {
             //console.log(props.parentName, settings.value.id, 'style', e.value.id)
             //updateRepresentationListProp(props.parentName, settings.value.id, 'style', e.value)
-        }
+        }*/
 
         /* COLOR */
 
@@ -618,7 +624,7 @@ export default {
             toggleVisibility, visible, removeRepresentation, cloneCurrentRepresentation, centerInRepresentation,
             modelName, //changeName,
             selection, customSelection, modelSelection, listSelection, selectSelection, switchSelection, modelCustomSelection, distBased, toggleDistSelection, distance, modelResidues,
-            modelStyle, listStyle, selectStyle,
+            modelStyle, listStyle, //selectStyle,
             modelColor, listColor, selectColor, colorUniform, color, 
             opacity,
             hasRadius, radius, min_radius, max_radius
