@@ -8,7 +8,7 @@ const AdmZip = require('adm-zip');
 
 //const path = require('path')
 const settings = require('../main-process/settings')
-const menu = require('../main-process/menu')
+const { menu_init } = require('../main-process/menu')
 const shared = require('../main-process/shared-vars')
 const { getVideoSources } = require('../main-process/render')
 const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, openFolder,
@@ -131,7 +131,7 @@ app.on('activate', async () => {
 app.on('ready', async () => {
 
   // defining global shorcuts (out of menu) for new clip, transition, etc
-  globalShortcut.register('CommandOrControl+Shift+C', () => {
+  /*globalShortcut.register('CommandOrControl+Shift+C', () => {
     if(shared.projectStarted) win.webContents.send('shortcut', 'new-clip')
   })
   globalShortcut.register('Alt+CommandOrControl+C', () => {
@@ -148,9 +148,9 @@ app.on('ready', async () => {
   })
   globalShortcut.register('Shift+CommandOrControl+D', () => {
     if(shared.projectStarted) win.webContents.send('shortcut', 'new-description')
-  })
+  })*/
   // defining global shorcuts (out of menu) for timeline menu
-  globalShortcut.register('Alt+CommandOrControl+R', () => {
+  /*globalShortcut.register('Alt+CommandOrControl+R', () => {
     if(shared.projectStarted) win.webContents.send('shortcut', 'reset')
   })
   globalShortcut.register('Alt+CommandOrControl+A', () => {
@@ -179,10 +179,10 @@ app.on('ready', async () => {
   })
   globalShortcut.register('Alt+CommandOrControl+Down', () => {
     if(shared.projectStarted) win.webContents.send('shortcut', 'last')
-  })
+  })*/
 
   // set menu here or the open recent is disabled
-  Menu.setApplicationMenu(menu)
+  Menu.setApplicationMenu(menu_init)
 
   //Menu.getApplicationMenu().getMenuItemById('close-project').enabled = false;
 

@@ -84,23 +84,18 @@ export default {
     //const { setComponentVisibility } = useComponents()
     const { saveRawFrame } = useRecorder()
 
-    // check platform
-    var isMac = ipcRenderer.invoke('platform')
-    const alt_cmd = ref(isMac ? '⌥' : 'Alt ')
-    const ctrl_cmd = ref(isMac ? '⌘' : 'Ctrl ')
-
     const tooltips = reactive({
       remove: 'Click twice to remove selected clip or transition',
-      reset: `Reset timeline (${alt_cmd.value}${ctrl_cmd.value}R)`,
-      pan: [`Enable pan mode (${alt_cmd.value}${ctrl_cmd.value}A)`, `Disable pan mode (${alt_cmd.value}${ctrl_cmd.value}A)`],
-      zoom: [`Enable zoom (${alt_cmd.value}${ctrl_cmd.value}Z)`, `Disable zoom (${alt_cmd.value}${ctrl_cmd.value}Z)`],
-      orient: [`Align last frame of the selection with the first one (${alt_cmd.value}${ctrl_cmd.value}⇧◄)`, `Align first frame of the selection with the last one (${alt_cmd.value}${ctrl_cmd.value}⇧►)`],
-      push: [`Move selected keyframes\nto left (${ctrl_cmd.value}⇧◄)`, `Move selected keyframes\nto right (${ctrl_cmd.value}⇧►)`],
-      first: `Go to the first frame (${alt_cmd.value}${ctrl_cmd.value}▲)`,
-      previous: `Go to the previous frame\n(${alt_cmd.value}${ctrl_cmd.value}◄)`,
-      play: [`Play timeline (${alt_cmd.value}${ctrl_cmd.value}P)`, `Pause timeline (${alt_cmd.value}${ctrl_cmd.value}P)`],
-      next: `Go to the next frame (${alt_cmd.value}${ctrl_cmd.value}►)`,
-      last: `Go to the last frame (${alt_cmd.value}${ctrl_cmd.value}▼)`
+      reset: `Reset timeline`,
+      pan: [`Enable pan mode`, `Disable pan mode`],
+      zoom: [`Enable zoom`, `Disable zoom`],
+      orient: [`Align last frame of the selection with the first one`, `Align first frame of the selection with the last one`],
+      push: [`Move selected\nkeyframes to left`, `Move selected\nkeyframes to right`],
+      first: `Go to the first frame`,
+      previous: `Go to the previous frame`,
+      play: [`Play timeline`, `Pause timeline`],
+      next: `Go to the next frame`,
+      last: `Go to the last frame`
     })
 
     const stage = getStage()
@@ -111,8 +106,8 @@ export default {
     const remClip = computed(() => getProperty('removeClip'))
     const remEnabled = computed(() => getProperty('removeClipEnabled'))
     const multKfs = computed(() => getProperty('multipleKFs'))
-    const multKfsPush = computed(() => getProperty('multipleKFsPush'))
-    const multKfsPushC = computed(() => getProperty('multipleKFsPushC'))
+    const multKfsPush = computed(() => getProperty('multipleKFsPush') ? getProperty('multipleKFsPush') : [])
+    const multKfsPushC = computed(() => getProperty('multipleKFsPushC') ? getProperty('multipleKFsPushC') : [])
 
     const isProject = ref(props.isProject)
 
@@ -167,6 +162,12 @@ export default {
           break;
         case 'align-kfs-right': 
           sameClipReorientation(2)
+          break;
+        case 'move-left': 
+          pushFrames(-1)
+          break;
+        case 'move-right': 
+          pushFrames(1)
           break;
         case 'first': 
           fastTimeline(-1)

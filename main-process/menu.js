@@ -2,7 +2,7 @@ const { ipcMain, Menu, shell, BrowserWindow, dialog, app } = require('electron')
 const { openSingleFile, openTrajectoryFiles, openProject, saveProject, saveProjectAs } = require('./fs-module');
 const { openMainWindow, resizeWindow, openLowResVideo, openGIFVideo, openHDVideo, onWindowClose, onNewWindow } = require('./windows-module');
 const shared = require('./shared-vars');
-const settings = require('./settings');
+const settings = require('../main-process/settings');
 const { loadRoute } = require('../main-process/routing')
 const { name } = require('../package.json');
 const isMac = process.platform === 'darwin';
@@ -76,123 +76,10 @@ const template = [
         ]
 
     },
-
-    // { role: 'fileMenu' }
     {
         id: 'projectMenu',
         label: 'Project',
         submenu: [
-            {
-                label: 'New Project',
-                accelerator: 'CommandOrControl+Shift+N',
-                click() {
-                    if(!shared.projectStarted) {
-                        console.log("create new project")
-                        const win = BrowserWindow.getFocusedWindow()
-                        const path = openSingleFile(win, settings.structure_extensions)
-                        //Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
-                        if(path !== undefined) resizeWindow(win, 1)
-                    } else {
-                        dialog.showMessageBox({
-                            title: 'Warning',
-                            buttons: ['Ok'],
-                            type: 'warning',
-                            message: 'Before creating a new project, please save and close the current one.',
-                        });
-                    }
-                }
-            },
-            {
-                label: 'New Project with Trajectory',
-                accelerator: 'CommandOrControl+Shift+T',
-                click() {
-                    if(!shared.projectStarted) {
-                        console.log("create new project with trajectory")
-                        const win = BrowserWindow.getFocusedWindow()
-                        const path = openTrajectoryFiles(win, settings.trajectory_extensions)
-                        //Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
-                        /* if not pdb + ONE trajectory, show warning!!!!
-                        dialog.showMessageBox({
-                                title: 'Warning',
-                                buttons: ['Ok'],
-                                type: 'warning',
-                                message: 'For creating a video you must open an existing project or create a new one.',
-                            });*/
-                        /*if(path !== undefined) {
-                            resizeWindow(win)
-                        }*/
-                    } else {
-                        dialog.showMessageBox({
-                            title: 'Warning',
-                            buttons: ['Ok'],
-                            type: 'warning',
-                            message: 'Before creating a new project, please save and close the current one.',
-                        });
-                    }
-                }
-            },
-            {
-                type: 'separator'
-            },
-            {
-                label: 'Open Project',
-                accelerator: 'CommandOrControl+Shift+O',
-                click() {
-                    if(!shared.projectStarted) {
-                        const win = BrowserWindow.getFocusedWindow()
-                        const status = openProject(win, settings.project_extensions)
-
-                        if(status !== undefined) {
-
-                            if(status.error) {
-                                console.log(`Error: ${status.msg}`)
-                                dialog.showErrorBox('Error',`Error: ${status.msg}` )
-
-                            } else {
-
-                                console.log(`open project from ${status.tmp_path}`)
-
-                                // send structure file path and json object
-                                win.webContents.send('file-open', status.files.structure, status.files.json)
-                                // send file name for putting it into window's title
-                                win.webContents.send('file-path', path.basename(status.path))
-
-                                shared.projectStarted = true
-                                shared.projectCreated = true
-
-                                app.addRecentDocument(status.path)
-
-                                //Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
-
-                                resizeWindow(win, 1)
-
-                            }
-                        }
-                    } else {
-                        dialog.showMessageBox({
-                            title: 'Warning',
-                            buttons: ['Ok'],
-                            type: 'warning',
-                            message: 'Before opening a new project, please save and close the current one.',
-                        });
-                    }
-                    
-                }
-            },
-            {
-                label: 'Open Recent',
-                accelerator: 'CommandOrControl+Shift+R',
-                role: 'recentdocuments',
-                submenu: [
-                  {
-                    label: 'Clear Recent',
-                    role: 'clearrecentdocuments'
-                  }
-                ]
-            },
-            {
-                type: 'separator'
-            },
             {
                 label: 'Save Project',
                 accelerator: 'CommandOrControl+S',
@@ -274,7 +161,6 @@ const template = [
                                             //console.log(error)
                                         }
                                         
-                                    
                                         // add here win on close actions
                                         win = await createWindow()
                                         settings.newWin = win
@@ -288,6 +174,9 @@ const template = [
                                         win.on('close', async (e) => { 
                                             await onWindowClose(e, win)
                                         })
+
+                                        var mi = Menu.buildFromTemplate(template2)
+                                        Menu.setApplicationMenu(mi)
                                     }
 
                                     if(response === 1) {
@@ -319,6 +208,8 @@ const template = [
                                         })
 
                                         //app.quit()
+                                        var mi = Menu.buildFromTemplate(template2)
+                                        Menu.setApplicationMenu(mi)
                                     }
 
                                     if(response === 2) {
@@ -355,12 +246,189 @@ const template = [
                                 win.on('close', async (e) => { 
                                     await onWindowClose(e, win)
                                 })
+
+                                var mi = Menu.buildFromTemplate(template2)
+                                Menu.setApplicationMenu(mi)
+
                             }
 
                         });
 
                     }
                 }
+            }
+        ]
+    },
+    {
+        id: 'timelineMenu',
+        label: 'Timeline',
+        submenu: [
+            {
+                label: 'New Item',
+                submenu: [
+                    {
+                        label: 'Create New Clip',
+                        accelerator: 'Shift+CommandOrControl+C',
+                        click: ()  => {
+                            const win = BrowserWindow.getFocusedWindow()
+                            win.webContents.send('shortcut', 'new-clip')
+                        }
+                    },
+                    {
+                        label: 'Create New Cloned Clip',
+                        accelerator: 'Alt+CommandOrControl+C',
+                        click: ()  => {
+                            const win = BrowserWindow.getFocusedWindow()
+                            win.webContents.send('shortcut', 'new-cloned-clip')
+                        }
+                    },
+                    {
+                        label: 'Create New Transition',
+                        accelerator: 'Shift+CommandOrControl+T',
+                        click: ()  => {
+                            const win = BrowserWindow.getFocusedWindow()
+                            win.webContents.send('shortcut', 'new-transition')
+                        }
+                    },
+                    {
+                        label: 'Create New Fade In Transition',
+                        accelerator: 'Shift+CommandOrControl+I',
+                        click: ()  => {
+                            const win = BrowserWindow.getFocusedWindow()
+                            win.webContents.send('shortcut', 'new-fade-in')
+                        }
+                    },
+                    {
+                        label: 'Create New Fade Out Transition',
+                        accelerator: 'Shift+CommandOrControl+O',
+                        click: ()  => {
+                            const win = BrowserWindow.getFocusedWindow()
+                            win.webContents.send('shortcut', 'new-fade-out')
+                        }
+                    },
+                    {
+                        label: 'Create New Description',
+                        accelerator: 'Shift+CommandOrControl+D',
+                        click: ()  => {
+                            const win = BrowserWindow.getFocusedWindow()
+                            win.webContents.send('shortcut', 'new-description')
+                        }
+                    }
+                ]
+            },
+            { type: 'separator' },
+            {
+                label: 'Controls',
+                submenu: [
+                    {
+                        label: 'Reset Timeline',
+                        accelerator: 'Alt+CommandOrControl+R',
+                        click: ()  => {
+                            const win = BrowserWindow.getFocusedWindow()
+                            win.webContents.send('shortcut', 'reset')
+                        }
+                    },
+                    {
+                        label: 'Pan Mode',
+                        accelerator: 'Alt+CommandOrControl+A',
+                        click: ()  => {
+                            const win = BrowserWindow.getFocusedWindow()
+                            win.webContents.send('shortcut', 'pan')
+                        }
+                    },
+                    {
+                        label: 'Zoom Mode',
+                        accelerator: 'Alt+CommandOrControl+Z',
+                        click: ()  => {
+                            const win = BrowserWindow.getFocusedWindow()
+                            win.webContents.send('shortcut', 'zoom')
+                        }
+                    }
+                ]
+            },
+            { type: 'separator' },
+            {
+                label: 'Keyframes Actions',
+                submenu: [
+                    {
+                        label: 'Align to First',
+                        accelerator: 'Alt+CommandOrControl+Shift+Left',
+                        click: ()  => {
+                            const win = BrowserWindow.getFocusedWindow()
+                            win.webContents.send('shortcut', 'align-kfs-left')
+                        }
+                    },
+                    {
+                        label: 'Align to Last',
+                        accelerator: 'Alt+CommandOrControl+Shift+Right',
+                        click: ()  => {
+                            const win = BrowserWindow.getFocusedWindow()
+                            win.webContents.send('shortcut', 'align-kfs-right')
+                        }
+                    },
+                    {
+                        label: 'Move to Left',
+                        accelerator: 'CommandOrControl+Shift+Left',
+                        click: ()  => {
+                            const win = BrowserWindow.getFocusedWindow()
+                            win.webContents.send('shortcut', 'move-left')
+                        }
+                    },
+                    {
+                        label: 'Move to Right',
+                        accelerator: 'CommandOrControl+Shift+Right',
+                        click: ()  => {
+                            const win = BrowserWindow.getFocusedWindow()
+                            win.webContents.send('shortcut', 'move-right')
+                        }
+                    }
+                ]
+            },
+            { type: 'separator' },
+            {
+                label: 'Player',
+                submenu: [
+                    {
+                        label: 'Go to First Frame',
+                        accelerator: 'Alt+CommandOrControl+Up',
+                        click: ()  => {
+                            const win = BrowserWindow.getFocusedWindow()
+                            win.webContents.send('shortcut', 'first')
+                        }
+                    },
+                    {
+                        label: 'Go to Previous Frame',
+                        accelerator: 'Alt+CommandOrControl+Left',
+                        click: ()  => {
+                            const win = BrowserWindow.getFocusedWindow()
+                            win.webContents.send('shortcut', 'previous')
+                        }
+                    },
+                    {
+                        label: 'Play / Pause',
+                        accelerator: 'Alt+CommandOrControl+P',
+                        click: ()  => {
+                            const win = BrowserWindow.getFocusedWindow()
+                            win.webContents.send('shortcut', 'play')
+                        }
+                    },
+                    {
+                        label: 'Go to Next Frame',
+                        accelerator: 'Alt+CommandOrControl+Right',
+                        click: ()  => {
+                            const win = BrowserWindow.getFocusedWindow()
+                            win.webContents.send('shortcut', 'next')
+                        }
+                    },
+                    {
+                        label: 'Go to Last Frame',
+                        accelerator: 'Alt+CommandOrControl+Down',
+                        click: ()  => {
+                            const win = BrowserWindow.getFocusedWindow()
+                            win.webContents.send('shortcut', 'last')
+                        }
+                    }
+                ]
             }
         ]
     },
@@ -473,16 +541,6 @@ const template = [
         ]
     },
     {
-        id: 'windowMenu',
-        label: 'Window',
-        submenu: [
-            { role: 'minimize' },
-            { role: 'zoom' },
-            { type: 'separator' },
-            { role: 'close' }
-        ]
-      },
-    {
         id: 'helpMenu',
         role: 'help',
         // for disabling the search box
@@ -493,24 +551,31 @@ const template = [
                 accelerator: 'CommandOrControl+D',
                 click() {
                     // link to read the docs
-                    shell.openExternal('https://www.electronjs.org/docs/latest/api/menu#class-menu')
+                    shell.openExternal(settings.readthedocs)
                 }
             },
             {
                 label: 'Release Notes',
                 click() {
                     // link to read the docs release notes
-                    shell.openExternal('https://www.electronjs.org/docs/latest/api/menu#class-menu')
+                    shell.openExternal(settings.readthedocs)
                 }
             },
             {
                 type: 'separator'
             },
             {
+                label: 'Gallery',
+                click() {
+                    // link to web gallery
+                    shell.openExternal(`${settings.web}#gallery`)
+                }
+            },
+            {
                 label: 'Tutorials',
                 click() {
-                    // link to read the docs tutorials????
-                    shell.openExternal('https://www.electronjs.org/docs/latest/api/menu#class-menu')
+                    // link to web tutorials
+                    shell.openExternal(`${settings.web}#tutorials`)
                 }
             },
             {
@@ -519,15 +584,19 @@ const template = [
             {
                 label: 'Source Code',
                 click() {
-                    // As open source, should it have a link to the repo?
-                    shell.openExternal('https://www.electronjs.org/docs/latest/api/menu#class-menu')
+                    shell.openExternal(settings.repo)
+                }
+            },
+            {
+                label: 'Report Issue',
+                click() {
+                    shell.openExternal(`${settings.repo}issues/new`)
                 }
             },
             {
                 label: 'License',
                 click() {
-                    // link to license (read the docs?? github???)
-                    shell.openExternal('https://www.electronjs.org/docs/latest/api/menu#class-menu')
+                    shell.openExternal(`${settings.repo}blob/master/LICENSE`)
                 }
             }
         ]
@@ -576,6 +645,240 @@ const template = [
     )
 }*/
 
-const menu = Menu.buildFromTemplate(template)
+/*const menu = Menu.buildFromTemplate(template)
+module.exports = menu*/
 
-module.exports = menu
+module.exports.menu = Menu.buildFromTemplate(template)
+
+
+const template2 = [
+    // { role: 'appMenu' }
+    ...(isMac ? [{
+        label: name,
+        submenu: [
+            { role: 'about' },
+            { type: 'separator' },
+            { role: 'hide' },
+            { role: 'hideOthers' },
+            { role: 'unhide' },
+            { type: 'separator' },
+            { role: 'quit' }
+        ]
+    }] : [{
+        label: name,
+        submenu: [
+            //{ role: 'about' },
+            {
+                role: 'about',
+                label: 'About',
+                click: () => app.showAboutPanel(),
+            },
+            { type: 'separator' },
+            { role: 'quit' }
+        ]
+    }]),
+    {
+        id: 'projectMenu',
+        label: 'Project',
+        submenu: [
+            {
+                label: 'New Project',
+                accelerator: 'CommandOrControl+Shift+N',
+                click() {
+                    if(!shared.projectStarted) {
+                        console.log("create new project")
+                        const win = BrowserWindow.getFocusedWindow()
+                        const path = openSingleFile(win, settings.structure_extensions)
+                        //Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
+                        if(path !== undefined) resizeWindow(win, 1)
+                    } else {
+                        dialog.showMessageBox({
+                            title: 'Warning',
+                            buttons: ['Ok'],
+                            type: 'warning',
+                            message: 'Before creating a new project, please save and close the current one.',
+                        });
+                    }
+                }
+            },
+            {
+                label: 'New Project with Trajectory',
+                accelerator: 'CommandOrControl+Shift+T',
+                click() {
+                    if(!shared.projectStarted) {
+                        console.log("create new project with trajectory")
+                        const win = BrowserWindow.getFocusedWindow()
+                        const path = openTrajectoryFiles(win, settings.trajectory_extensions)
+                        //Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
+                        /* if not pdb + ONE trajectory, show warning!!!!
+                        dialog.showMessageBox({
+                                title: 'Warning',
+                                buttons: ['Ok'],
+                                type: 'warning',
+                                message: 'For creating a video you must open an existing project or create a new one.',
+                            });*/
+                        /*if(path !== undefined) {
+                            resizeWindow(win)
+                        }*/
+                    } else {
+                        dialog.showMessageBox({
+                            title: 'Warning',
+                            buttons: ['Ok'],
+                            type: 'warning',
+                            message: 'Before creating a new project, please save and close the current one.',
+                        });
+                    }
+                }
+            },
+            {
+                type: 'separator'
+            },
+            {
+                label: 'Open Project',
+                accelerator: 'CommandOrControl+Shift+O',
+                click() {
+                    if(!shared.projectStarted) {
+                        const win = BrowserWindow.getFocusedWindow()
+                        const status = openProject(win, settings.project_extensions)
+
+                        if(status !== undefined) {
+
+                            if(status.error) {
+                                console.log(`Error: ${status.msg}`)
+                                dialog.showErrorBox('Error',`Error: ${status.msg}` )
+
+                            } else {
+
+                                console.log(`open project from ${status.tmp_path}`)
+
+                                // send structure file path and json object
+                                win.webContents.send('file-open', status.files.structure, status.files.json)
+                                // send file name for putting it into window's title
+                                win.webContents.send('file-path', path.basename(status.path))
+
+                                shared.projectStarted = true
+                                shared.projectCreated = true
+
+                                app.addRecentDocument(status.path)
+
+                                //Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
+
+                                resizeWindow(win, 1)
+
+                            }
+                        }
+                    } else {
+                        dialog.showMessageBox({
+                            title: 'Warning',
+                            buttons: ['Ok'],
+                            type: 'warning',
+                            message: 'Before opening a new project, please save and close the current one.',
+                        });
+                    }
+                    
+                }
+            },
+            {
+                label: 'Open Recent',
+                accelerator: 'CommandOrControl+Shift+R',
+                role: 'recentdocuments',
+                submenu: [
+                  {
+                    label: 'Clear Recent',
+                    role: 'clearrecentdocuments'
+                  }
+                ]
+            }
+        ]
+    },
+    {
+        id: 'helpMenu',
+        role: 'help',
+        // for disabling the search box
+        //label: 'help',
+        submenu: [
+            {
+                label: 'Documentation',
+                accelerator: 'CommandOrControl+D',
+                click() {
+                    // link to read the docs
+                    shell.openExternal(settings.readthedocs)
+                }
+            },
+            {
+                label: 'Release Notes',
+                click() {
+                    // link to read the docs release notes
+                    shell.openExternal(settings.readthedocs)
+                }
+            },
+            {
+                type: 'separator'
+            },
+            {
+                label: 'Gallery',
+                click() {
+                    // link to web gallery
+                    shell.openExternal(`${settings.web}#gallery`)
+                }
+            },
+            {
+                label: 'Tutorials',
+                click() {
+                    // link to web tutorials
+                    shell.openExternal(`${settings.web}#tutorials`)
+                }
+            },
+            {
+                type: 'separator'
+            },
+            {
+                label: 'Source Code',
+                click() {
+                    shell.openExternal(settings.repo)
+                }
+            },
+            {
+                label: 'Report Issue',
+                click() {
+                    shell.openExternal(`${settings.repo}issues/new`)
+                }
+            },
+            {
+                label: 'License',
+                click() {
+                    shell.openExternal(`${settings.repo}blob/master/LICENSE`)
+                }
+            }
+        ]
+    }
+]
+
+// this menu only in debug mode
+// ***************
+// ***************
+// ***************
+// TO REMOVE WHEN FINISHING TESTS!!!!
+// ***************
+// ***************
+// ***************
+if (process.env.DEBUG) {
+    template2.push(
+        {
+            label: 'Debugging',
+            submenu: [
+                {
+                    role: 'toggledevtools'
+                }/*,
+                {
+                    role: 'reload'
+                }*/
+            ]
+        }
+    )
+}
+
+/*const menu_init = Menu.buildFromTemplate(template2)
+module.exports = menu_init*/
+
+module.exports.menu_init = Menu.buildFromTemplate(template2)

@@ -40,49 +40,44 @@ export default {
             }
         })
 
-        // check platform
-        var isMac = ipcRenderer.invoke('platform')
-        const alt_cmd = ref(isMac ? '⌥' : 'Alt ')
-        const ctrl_cmd = ref(isMac ? '⌘' : 'Ctrl ')
-
         const items = ref([
             {
-                label: `Clip (${ctrl_cmd.value}⇧C)`,
+                label: `Clip`,
                 icon: 'fa-solid fa-film',
                 command: () => {
                     createNewClip()
                 }
             },
             {
-                label: `Cloned Clip (${alt_cmd.value}⇧C)`,
+                label: `Cloned Clip`,
                 icon: 'fa-solid fa-photo-film',
                 command: () => {
                     cloneClip()
                 }
             },
             {
-                label: `Transition (${alt_cmd.value}⇧T)`,
+                label: `Transition`,
                 icon: 'fa-regular fa-hourglass fa-rotate-90',
                 command: () => {
                     createTransition()
                 }
             },
             {
-                label: `Fade In (${alt_cmd.value}⇧I)`,
+                label: `Fade In`,
                 icon: 'fa-solid fa-signal',
                 command: () => {
                     createFadeIn()
                 }
             },
             {
-                label: `Fade Out (${alt_cmd.value}⇧O)`,
+                label: `Fade Out`,
                 icon: 'fa-solid fa-signal fa-flip-horizontal',
                 command: () => {
                     createFadeOut()
                 }
             },
             {
-                label: `Description (${ctrl_cmd.value}⇧D)`,
+                label: `Description`,
                 icon: 'fa-solid fa-message',
                 command: () => {
                     createNewCaption()

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, screen, ipcMain, dialog, shell } = require('electron')
+const { app, BrowserWindow, screen, ipcMain, dialog, shell, Menu, MenuItem } = require('electron')
 const { saveProject, removeFolder } = require('./fs-module')
 const settings = require('./settings')
 const shared = require('./shared-vars')
@@ -28,13 +28,17 @@ module.exports.openMainWindow = () => {
 }
 
 module.exports.resizeWindow = (win, type) => {
-    // incrase window size
+  const { menu, menu_init } = require('./menu')
+    // increase window size
     if(type === 1) {
         // this timeout avoids overlap between home and main screens
         setTimeout(() => {
             const primaryDisplay = screen.getPrimaryDisplay()
             win.setBounds({ x: settings.main_window.x, y: settings.main_window.y, width: primaryDisplay.size.width, height: primaryDisplay.size.height }, true)
         }, 100)
+
+        Menu.setApplicationMenu(menu)
+
     // reduce window size
     } else {
         const primaryDisplay = screen.getPrimaryDisplay()
@@ -44,6 +48,9 @@ module.exports.resizeWindow = (win, type) => {
         setTimeout(() => {
             win.setBounds({ x: Math.round(win_x), y: Math.round(win_y), width: settings.main_window.width, height: settings.main_window.height }, true)
         }, 100)
+
+        Menu.setApplicationMenu(menu_init)
+
     }
 }
 
