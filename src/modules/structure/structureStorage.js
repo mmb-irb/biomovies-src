@@ -910,7 +910,7 @@ export default function structureStorage() {
 
             if(time <= min_kf) { 
                 //it's first KF of the timeline, do nothing
-                console.log("first KF")
+                //console.log("first KF")
             } else {
                 //console.log("modify previous max value!!!")
                 // set new max value for previous keyframe
@@ -928,7 +928,7 @@ export default function structureStorage() {
 
             if(time >= max_kf) { 
                 //it's last KF of the timeline, do nothing
-                console.log("last KF")
+                //console.log("last KF")
             } else {
                 //console.log("modify next min value!!!")
                 // set new min value for next keyframe
@@ -967,7 +967,7 @@ export default function structureStorage() {
 
             if(time <= min_kf) { 
                 //it's first KF of the timeline, do nothing
-                console.log("first KF")
+                //console.log("first KF")
             } else {
                 //console.log("modify previous max value!!!")
                 // set new max value for previous keyframe
@@ -985,7 +985,7 @@ export default function structureStorage() {
 
             if(time >= max_kf) { 
                 //it's last KF of the timeline, do nothing
-                console.log("last KF")
+                //console.log("last KF")
             } else {
                 //console.log("modify next min value!!!")
                 // set new max value for previous keyframe
@@ -2185,28 +2185,40 @@ export default function structureStorage() {
         _mappedFramesC,
         _timelineGroups) => {
         
+        representations.value = null
         representations.value = _representations
 
+        storedRepresentations = []
         _storedRepresentations.forEach(item => storedRepresentations.push(item));
 
+        representationNames = {}
         for (const [key, value] of Object.entries(_representationNames)) representationNames[key] = value
 
+        transitionNames = {}
         for (const [key, value] of Object.entries(_transitionNames)) transitionNames[key] = value
 
+        mappedKeyframes = {}
         for (const [key, value] of Object.entries(_mappedKeyframes)) mappedKeyframes[key] = value
 
+        mappedFrames = {}
         for (const [key, value] of Object.entries(_mappedFrames)) mappedFrames[key] = value
 
+        captions.value = null
         captions.value = _captions
 
+        storedCaptions = []
         _storedCaptions.forEach(item => storedCaptions.push(item));
 
+        captionNames = {}
         for (const [key, value] of Object.entries(_captionNames)) captionNames[key] = value
 
+        mappedKeyframesC = {}
         for (const [key, value] of Object.entries(_mappedKeyframesC)) mappedKeyframesC[key] = value
 
+        mappedFramesC = {}
         for (const [key, value] of Object.entries(_mappedFramesC)) mappedFramesC[key] = value
 
+        timelineGroups = {}
         for (const [key, value] of Object.entries(_timelineGroups)) timelineGroups[key] = value
 
         /*console.log(representations.value)
@@ -2288,9 +2300,9 @@ export default function structureStorage() {
                     .keyframes.filter(item => item.id === kf_id)[0].max
     }
 
-    watch(representations, (repr, prevRepr) => {
+    /*watch(representations, (repr, prevRepr) => {
         setSaved(false)
-    })
+    })*/
 
     return { 
         storedRepresentations,

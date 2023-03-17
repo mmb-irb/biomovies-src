@@ -1,6 +1,7 @@
 import { reactive, ref/*, computed*/ } from 'vue'
 import globals from '@/globals'
 import structureStorage from '@/modules/structure/structureStorage'
+import structureHistory from '@/modules/structure/structureHistory'
 import animationControls from '@/modules/ngl/animationControls'
 import transitionControls from '@/modules/ngl/transitionControls'
 import useComponents from '@/modules/ngl/useComponents'
@@ -45,11 +46,12 @@ export default function useTimeline() {
         getKFMin,
         getKFMax
     } = structureStorage()
+    const { pushToHistory } = structureHistory()
     const { setStageOrientation } = animationControls()
     const { setRepresentationsOpacity } = transitionControls()
     const { setComponentVisibility } = useComponents()
     const { setRepresentationsVisibility, setLabelsVisibility, getRepresentationByName, setCurrentRepresentation } = useRepresentations()
-    const { /*settings,*/ timeline, setKeyframe, setKeyframeC, setClip, setCaption, setCurrentClip, setCurrentCaption, unsetClip, unsetCaption, deselectAllKeyFrames, deselectAllKeyFramesC, setProperty, getProperty } = structureSettings()
+    const { /*settings,*/ setSaved, timeline, setKeyframe, setKeyframeC, setClip, setCaption, setCurrentClip, setCurrentCaption, unsetClip, unsetCaption, deselectAllKeyFrames, deselectAllKeyFramesC, setProperty, getProperty } = structureSettings()
     const { enableControls, disableControls } = mouseControls()
     const { setCaptionsVisibility } = useCaptions()
 
@@ -161,6 +163,15 @@ export default function useTimeline() {
             
         }
     }
+
+    /*const getTimelineKF = (kf) => {
+        const model = timeline.getModel()
+
+        const obj = JSON.parse(JSON.stringify(model.rows.filter(item => item.id === getProperty('currentFile'))[0]
+                        .keyframes.filter(item => item.id === kf)[0]))
+
+        return obj
+    }*/
 
     // ********************
     // TIMELINE EVENTS
@@ -460,10 +471,18 @@ export default function useTimeline() {
     }
 
     // drag either group or keyframe
+    let timeOutDrag
     const onDrag = (obj, stage, moment, momentC, timer, currKF, currRepr) => {
         //console.log(obj)
 
         if(obj.target && obj.target.row && obj.target.row.id !== globals.timeline.captions) {
+
+            // set saved to false & update history
+            clearTimeout(timeOutDrag)
+            timeOutDrag = setTimeout(() => {
+                setSaved(false)
+                pushToHistory('timeline', 'add')
+            }, globals.timeOutHistory)
 
             if(!obj.target.group) {
                 //console.log(obj.elements[0])

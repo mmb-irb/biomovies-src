@@ -92,6 +92,8 @@ import { inject, ref, computed, onMounted } from 'vue'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import LoaderProject from '@/components/common/LoaderProject'
+import commonUtils from '@/modules/utils/common'
+
 export default {
   components: { LoaderProject },
   props: ["closing"],
@@ -99,6 +101,7 @@ export default {
 
     const { setProperty, getProperty, loading, setLoading, getTimeline, getSettings, setStructureSettings, setSaved } = structureSettings()
     const { getStorage, setStructureStorage } = structureStorage()
+    const { generateStructure } = commonUtils()
 
     const $router = inject('$router')
     const pckg = inject('$package')
@@ -159,7 +162,7 @@ export default {
         setTimeout(() => {
           setSaved(true)
         }, 100)
-      }
+      } 
 
       $router.push({ name: 'Main', params: { /*file: file,*/ path: path_structure, isProject: isProject } }) 
     });
@@ -177,24 +180,8 @@ export default {
       if(!getProperty('saved')) {
 
         // TODO: TRAJECTORIES????
-        const storage = getStorage()
-        var jsonData = {
-          structure: str_path.replace(/^.*[\\/]/, ''), // only filename
-          representations: JSON.parse(JSON.stringify(storage.representations)), // convert storage object into plain old JS object (to avoid error sending through ipc)
-          storedRepresentations: JSON.parse(JSON.stringify(storage.storedRepresentations)),
-          representationNames: JSON.parse(JSON.stringify(storage.representationNames)),
-          transitionNames: JSON.parse(JSON.stringify(storage.transitionNames)),
-          mappedKeyframes: JSON.parse(JSON.stringify(storage.mappedKeyframes)),
-          mappedFrames: JSON.parse(JSON.stringify(storage.mappedFrames)),
-          captions: JSON.parse(JSON.stringify(storage.captions)),
-          storedCaptions: JSON.parse(JSON.stringify(storage.storedCaptions)),
-          captionNames: JSON.parse(JSON.stringify(storage.captionNames)),
-          mappedKeyframesC: JSON.parse(JSON.stringify(storage.mappedKeyframesC)),
-          mappedFramesC: JSON.parse(JSON.stringify(storage.mappedFramesC)),
-          timelineGroups: JSON.parse(JSON.stringify(storage.timelineGroups)),
-          timeline: JSON.parse(JSON.stringify(getTimeline())), // convert timeline object into plain old JS object (to avoid error sending through ipc)
-          settings: JSON.parse(JSON.stringify(getSettings())) // convert settings object into plain old JS object (to avoid error sending through ipc)
-        }
+        const jsonData = generateStructure(getStorage(), getTimeline(), getSettings())
+        jsonData.structure = str_path.replace(/^.*[\\/]/, ''), // only filename
 
         console.log(prj_path, str_path, jsonData, type)
         ipcRenderer.send("save-project", { prj_path: prj_path, str_path: str_path, jsonData: jsonData, type: type })

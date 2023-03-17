@@ -45,10 +45,32 @@ export default function commonUtils() {
         return color;
     }
 
+    const generateStructure = (storage, timeline, settings) => {
+
+        return {
+            representations: JSON.parse(JSON.stringify(storage.representations)), // convert storage object into plain old JS object (to avoid error sending through ipc)
+            storedRepresentations: JSON.parse(JSON.stringify(storage.storedRepresentations)),
+            representationNames: JSON.parse(JSON.stringify(storage.representationNames)),
+            transitionNames: JSON.parse(JSON.stringify(storage.transitionNames)),
+            mappedKeyframes: JSON.parse(JSON.stringify(storage.mappedKeyframes)),
+            mappedFrames: JSON.parse(JSON.stringify(storage.mappedFrames)),
+            captions: JSON.parse(JSON.stringify(storage.captions)),
+            storedCaptions: JSON.parse(JSON.stringify(storage.storedCaptions)),
+            captionNames: JSON.parse(JSON.stringify(storage.captionNames)),
+            mappedKeyframesC: JSON.parse(JSON.stringify(storage.mappedKeyframesC)),
+            mappedFramesC: JSON.parse(JSON.stringify(storage.mappedFramesC)),
+            timelineGroups: JSON.parse(JSON.stringify(storage.timelineGroups)),
+            timeline: JSON.parse(JSON.stringify(timeline)), // convert timeline object into plain old JS object (to avoid error sending through ipc)
+            settings: JSON.parse(JSON.stringify(settings))
+        }
+
+    }
+
     return {
         convertMsToMinutesSecondsMs,
         hex2rgba,
-        createRandomColor, createRandomLightColor, createRandomDarkColor
+        createRandomColor, createRandomLightColor, createRandomDarkColor,
+        generateStructure
     }
 
 }

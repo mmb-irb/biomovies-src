@@ -37,10 +37,12 @@ import useRepresentations from '@/modules/representations/useRepresentations'
 import useComponents from '@/modules/ngl/useComponents'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
+import useStructureHistory from '@/modules/structure/useStructureHistory'
 import drawRepresentation from '@/modules/ngl/drawRepresentation'
 import globals from '@/globals'
 import DynamicRepresentation from '@/components/controls/DynamicRepresentation'
 import Caption from '@/components/controls/Caption'
+import commonUtils from '@/modules/utils/common'
 export default {
   components: { DynamicRepresentation, Caption },
   setup() {
@@ -49,12 +51,17 @@ export default {
 
     const { getStage } = useStage()
     const { currentRepresentationName, setVisibilityClip } = useRepresentations()
-    const { timeline, getKeyframe, getKeyframeC, setLoading, getProperty } = structureSettings()
-    const { /*representations,*/ addNewRepresentation, getClipRepresentations, checkTransAndInsertToRepr } = structureStorage()
+    const { timeline, getKeyframe, getKeyframeC, setLoading, getProperty, getTimeline, getSettings } = structureSettings()
+    const { /*representations,*/ addNewRepresentation, getClipRepresentations, checkTransAndInsertToRepr, getStorage } = structureStorage()
+    const { initHistory } = useStructureHistory()
     const { currentComponentName } = useComponents()
     const { drawNewRepresentation, drawTransitionRepresentations } = drawRepresentation()
+    const { generateStructure } = commonUtils()
 
     console.log("controls loaded")
+
+    const allStructure = generateStructure(getStorage(), getTimeline(), getSettings())
+    initHistory(allStructure)
 
     const tooltips = reactive({
       visibility: ['Hide all', 'Show all'],

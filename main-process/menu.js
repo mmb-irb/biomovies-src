@@ -59,14 +59,16 @@ const template = [
                 label: 'Undo',
                 accelerator: 'CommandOrControl+Z',
                 click() {
-                    console.log('Undo!!')
+                    const win = BrowserWindow.getFocusedWindow()
+                    win.webContents.send('undo')
                 }
             },
             {
                 label: 'Redo',
                 accelerator: 'CommandOrControl+Shift+Z',
                 click() {
-                    console.log('Redo!!')
+                    const win = BrowserWindow.getFocusedWindow()
+                    win.webContents.send('redo')
                 }
             },
             { type: 'separator' },

@@ -17,6 +17,7 @@ import useRepresentations from '@/modules/representations/useRepresentations'
 import useCaptions from '@/modules/captions/useCaptions'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
+import useStructureHistory from '@/modules/structure/useStructureHistory'
 import useRecorder from '@/modules/videos/useRecorder'
 import mouseObserver from '@/modules/ngl/mouseObserver'
 import mouseControls from '@/modules/ngl/mouseControls'
@@ -34,7 +35,8 @@ export default {
     const { setCurrentRepresentation } = useRepresentations()
     const { drawCaptions } = useCaptions()
     const { setLoading, getProperty } = structureSettings()
-    const { getAllCaptions, getFirstClip, getFirstRepresentation, getLastKeyframe } = structureStorage()
+    const { getAllCaptions, getFirstClip, getFirstRepresentation, getLastKeyframe, checkTimer } = structureStorage()
+    const { undo, redo } = useStructureHistory()
     const { getStream, initFFmpeg, generateHDVideo } = useRecorder()
     const { checkMouseSignals, getDistance, getAngle, addNewLabel, selectAtom } = mouseObserver()
     const { disableClickPick/*, redefineClickPick*/ } = mouseControls()
@@ -164,6 +166,10 @@ export default {
       generateHDVideo(arrayOfImages, w, h, getProperty('bgColor'))
 
     });
+
+    ipcRenderer.on("undo", () => undo());
+
+    ipcRenderer.on("redo", () => redo());
 
     return { stageLoaded, loadLetterBoxing }
 

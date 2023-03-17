@@ -176,9 +176,9 @@ export default function structureSettings() {
         document.title = `${getProperty('projecTitle')}${(val) ? '' : ' ●'}`
     }
 
-    watch(timelineModel, (tml, prevTml) => {
+    /*watch(timelineModel, (tml, prevTml) => {
         setSaved(false)
-    })
+    })*/
 
     const getTimeline = () => {
         console.log(timelineModel)
@@ -211,6 +211,7 @@ export default function structureSettings() {
         });
 
         // update timelineModel
+        timelineModel.rows = null
         timelineModel.rows = _timelineModel.rows
        
     }
