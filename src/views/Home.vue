@@ -162,7 +162,10 @@ export default {
         setTimeout(() => {
           setSaved(true)
         }, 100)
-      } 
+      } else {
+        // set to false when new project
+        setSaved(false)
+      }
 
       $router.push({ name: 'Main', params: { /*file: file,*/ path: path_structure, isProject: isProject } }) 
     });

@@ -3,6 +3,7 @@ import { useToast } from 'primevue/usetoast'
 import useStage from '@/modules/ngl/useStage'
 import useComponents from '@/modules/ngl/useComponents'
 import structureStorage from '@/modules/structure/structureStorage'
+import structureHistory from '@/modules/structure/structureHistory'
 import structureSettings from '@/modules/structure/structureSettings'
 import mouseControls from '@/modules/ngl/mouseControls'
 import drawRepresentation from '@/modules/ngl/drawRepresentation'
@@ -35,7 +36,8 @@ export default function useRepresentations() {
         getNumberOfOnlyClips,
         getTransitionInitEnd
     } = structureStorage()
-    const { settings, timeline, timelineModel, setKeyframe, getProperty, setProperty, setCurrentClip } = structureSettings()
+    const { pushToHistory } = structureHistory()
+    const { settings, timeline, timelineModel, setKeyframe, getProperty, setProperty, setCurrentClip, setSaved } = structureSettings()
     const { enableControls } = mouseControls()
     const { drawNewRepresentation } = drawRepresentation()
     const { createDistance, createAngle, getMeasurements, deleteMeasurement } = useMeasurements()
@@ -180,6 +182,10 @@ export default function useRepresentations() {
         */
 
         setProperty('removeClipEnabled', true)
+
+        // set saved to false & update history
+        setSaved(false)
+        pushToHistory('timeline', 'add')
     }
 
     const cloneClip = () => {

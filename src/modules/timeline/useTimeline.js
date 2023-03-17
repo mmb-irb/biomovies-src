@@ -508,6 +508,13 @@ export default function useTimeline() {
 
         } else {
 
+            // set saved to false & update history
+            clearTimeout(timeOutDrag)
+            timeOutDrag = setTimeout(() => {
+                setSaved(false)
+                pushToHistory('timeline', 'add')
+            }, globals.timeOutHistory)
+
             if(!obj.target.group) {
                 // change current keyframe 
                 // aquí no entenc per què se li ha de passar currKF.value, provo amb l'id de KF

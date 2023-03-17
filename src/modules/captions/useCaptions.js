@@ -2,13 +2,14 @@ import { computed } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import globals from '@/globals'
 import structureSettings from '@/modules/structure/structureSettings'
+import structureHistory from '@/modules/structure/structureHistory'
 import structureStorage from '@/modules/structure/structureStorage'
 import commonUtils from '@/modules/utils/common'
 
 export default function useCaptions() {
 
     const toast = useToast()
-    const { settings, timeline, timelineModel, setKeyframeC, setProperty, getProperty, setCurrentCaption } = structureSettings()
+    const { settings, timeline, timelineModel, setKeyframeC, setProperty, getProperty, setCurrentCaption, setSaved } = structureSettings()
     const { 
         storeNewCaption, 
         getNextTimelineGapC, 
@@ -18,6 +19,7 @@ export default function useCaptions() {
         removeCaptionStorage,
         setCaptionBounds
     } = structureStorage()
+    const { pushToHistory } = structureHistory()
     const { hex2rgba } = commonUtils()
 
     const currCaption = computed(() => settings.currentCaption)
@@ -122,6 +124,10 @@ export default function useCaptions() {
         setCurrentCaption(new_capt_name)
 
         setProperty('removeClipEnabled', true)
+
+        // set saved to false & update history
+        setSaved(false)
+        pushToHistory('timeline', 'add')
 
     }
 
