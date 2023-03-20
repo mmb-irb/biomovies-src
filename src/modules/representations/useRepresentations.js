@@ -43,7 +43,7 @@ export default function useRepresentations() {
     const { drawNewRepresentation } = drawRepresentation()
     const { createDistance, createAngle, getMeasurements, deleteMeasurement } = useMeasurements()
     const { getLabelsByClip, cloneLabel, deleteClipLabels } = useLabels()
-    const { cloneListOfRepresentations, removeClipRepresentations } = commonRepresentations()
+    const { cloneListOfRepresentations, cloneListOfMeasurements, removeClipRepresentations } = commonRepresentations()
 
     const stage = getStage()
     const currCompName = computed(() => currentComponentName.value)
@@ -242,19 +242,7 @@ export default function useRepresentations() {
         cloneListOfRepresentations(new_clip, stage)
 
         // clone all measurements of the old_clip to stage
-        new_clip.others.forEach(o => {
-            if(o.id.indexOf('dist') !== -1) {
-                // console.log("It's a distance")
-                var nid = o.id.match(globals.timeline.m_regex)[3]
-                var ap = getMeasurements('distances', 'clip').filter(item => item.id === nid)[0]
-                const nd = createDistance(ap, currComp, new_clip_name)
-            } else {
-                // console.log("It's an angle")
-                var nia = o.id.match(globals.timeline.m_regex)[3]
-                var at = getMeasurements('angles', 'clip').filter(item => item.id === nia)[0]
-                const nd = createAngle(at, currComp, new_clip_name)
-            }
-        })
+        cloneListOfMeasurements(new_clip, stage, new_clip_name)
 
         // labels
         // check if there are labels for the original clip

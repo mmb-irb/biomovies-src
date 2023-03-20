@@ -9,7 +9,7 @@ import commonUtils from '@/modules/utils/common'
 const { history, getIndex, setIndex, incIndex, decIndex, addItemToHistory } = structureHistory()
 const { timeline, getTimeline, getSettings, setStructureSettings } = structureSettings()
 const { getStorage, setStructureStorage, checkTimer } = structureStorage()
-const { cloneListOfRepresentations, removeClipRepresentations } = commonRepresentations()
+const { cloneListOfRepresentations, removeClipRepresentations, cloneListOfMeasurements } = commonRepresentations()
 const { hex2rgba } = commonUtils()
 
 
@@ -125,16 +125,20 @@ export default function useStructureHistory() {
                 console.log('undo timeline!!')
 
                 // if undoing remove clip / transition, redraw representations
+                
+                // TODO: LABELS
                 if((itemC.properties.item_type === 'clip' || itemC.properties.item_type === 'transition') && itemC.properties.action === 'remove') {
                     const prevClip = str.representations.filter(item => item.id === itemC.properties.item_name)[0]
                     cloneListOfRepresentations(prevClip, stage)
-                    // TODO: LABELS && DISTANCES!!!!!
+                    // TODO: TRANSITION ASSOCIATED!!!!
+                    cloneListOfMeasurements(prevClip, stage, itemC.properties.item_name)
                 }
 
                 // if undoing add clip / transition, remove representations
+                // TODO: TRANSITION ASSOCIATED!!!! NOT SURE?? ORDER IS ALWAYS UNDO TRANS & UNDO CLIP...
+                // TODO: LABELS
                 if((itemC.properties.item_type === 'clip' || itemC.properties.item_type === 'transition') && itemC.properties.action === 'add') {
                     removeClipRepresentations(itemC.properties.item_name, stage)
-                    // TODO: LABELS && DISTANCES!!!!!
                 }
 
                 // undoing remove caption, redraw html element
@@ -161,6 +165,8 @@ export default function useStructureHistory() {
                     const node =  document.querySelector(`#${itemC.properties.item_name}`)
                     node.parentNode.removeChild(node)
                 }
+
+                // TODO: LABELS && DISTANCES!!!!! APART!!! 
 
                 // redraw timeline just in case
                 timeline.redraw()

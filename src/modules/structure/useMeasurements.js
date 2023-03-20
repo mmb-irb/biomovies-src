@@ -73,6 +73,11 @@ export default function useMeasurements() {
 
         //console.log(component)
 
+        // set saved to false & update history
+        /* TODOOOOOO */
+        /*setSaved(false)
+        pushToHistory('timeline', { item_type: 'distance', action: 'add', item_name: name })*/
+
         return { name, props }
     }
 
