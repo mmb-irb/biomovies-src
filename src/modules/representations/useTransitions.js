@@ -4,18 +4,12 @@ import { useToast } from 'primevue/usetoast'
 import useStage from '@/modules/ngl/useStage'
 import useComponents from '@/modules/ngl/useComponents'
 import structureStorage from '@/modules/structure/structureStorage'
+import structureHistory from '@/modules/structure/structureHistory'
 import structureSettings from '@/modules/structure/structureSettings'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import useMeasurements from '@/modules/structure/useMeasurements'
 import useLabels from '@/modules/structure/useLabels'
-//import mouseControls from '@/modules/ngl/mouseControls'
-/*import drawRepresentation from '@/modules/ngl/drawRepresentation'
-
-
-*/
-
-/*let currentRepresentation = ref(null)
-let currentRepresentationName = ref(null)*/
+import commonRepresentations from '@/modules/representations/commonRepresentations'
 
 export default function useTransitions() {
 
@@ -38,11 +32,13 @@ export default function useTransitions() {
         getPrevTimelineGapSingle,
         getNextTimelineGapSingle
     } = structureStorage()
-    const { settings, timeline, timelineModel, setKeyframe, getProperty, setProperty, setCurrentClip } = structureSettings()
+    const { pushToHistory } = structureHistory()
+    const { settings, timeline, timelineModel, setKeyframe, getProperty, setProperty, setCurrentClip, setSaved } = structureSettings()
     //const { enableControls } = mouseControls()
-    const { cloneRepresentation, setCurrentRepresentation } = useRepresentations()
+    const { /*cloneRepresentation,*/ setCurrentRepresentation } = useRepresentations()
     const { createDistance, createAngle, getMeasurements } = useMeasurements()
     const { getLabelsByClip, cloneLabel, deleteClipLabels } = useLabels()
+    const { cloneListOfRepresentations } = commonRepresentations()
 
     const stage = getStage()
     const currCompName = computed(() => currentComponentName.value)
@@ -108,24 +104,8 @@ export default function useTransitions() {
         const new_trans = insertTransitionToRepresentations(new_trans_name, kfPair.value)
 
         // clone all representations of the new_trans to stage
-        new_trans.list.forEach(o => {
-            var sele = ''
-            if(o.properties.selection.id === 'custom') {
-                sele = (o.properties.distBased) ? o.properties.distSelection : o.props.selectionText
-            } else {
-                sele = o.properties.selection.id
-            }
-            //console.log(rpr)
-            var newProps = {
-                //sele: (o.properties.selection.id === 'custom') ? o.properties.selectionText : o.properties.selection.id,
-                sele: sele,
-                radius: o.properties.radius / 10,
-                opacity: o.properties.opacity,
-                visible: o.visible,
-                color: (o.properties.colorScheme.id === 'uniform') ? o.properties.color : o.properties.colorScheme.id,
-            }
-            cloneRepresentation(stage, o.name, o.properties.style.id, newProps)
-        })
+        cloneListOfRepresentations(new_trans, stage)
+
         // clone all measurements of the old_clip to stage
         new_trans.others.forEach(o => {
             if(o.id.indexOf('dist') !== -1) {
@@ -209,6 +189,10 @@ export default function useTransitions() {
 
         setProperty('removeClipEnabled', true)
 
+        // set saved to false & update history
+        setSaved(false)
+        pushToHistory('timeline', { item_type: 'transition', action: 'add', item_name: new_trans_name })
+
     }
 
     const removeTransition = (trans) => {
@@ -246,6 +230,10 @@ export default function useTransitions() {
         setProperty('removeClip', { status: false, name: null })
 
         setCurrentClip(null)
+
+        // set saved to false & update history
+        setSaved(false)
+        pushToHistory('timeline', { item_type: 'transition', action: 'remove', item_name: trans })
 
     }
 
@@ -337,22 +325,8 @@ export default function useTransitions() {
         console.log(new_trans)
 
         // clone all representations of the new_trans to stage
-        new_trans.list.forEach(o => {
-            var sele = ''
-            if(o.properties.selection.id === 'custom') {
-                sele = (o.properties.distBased) ? o.properties.distSelection : o.props.selectionText
-            } else {
-                sele = o.properties.selection.id
-            }
-            var newProps = {
-                sele: (o.properties.selection.id === 'custom') ? o.properties.selectionText : o.properties.selection.id,
-                radius: o.properties.radius / 10,
-                opacity: o.properties.opacity,
-                visible: o.visible,
-                color: (o.properties.colorScheme.id === 'uniform') ? o.properties.color : o.properties.colorScheme.id,
-            }
-            cloneRepresentation(stage, o.name, o.properties.style.id, newProps)
-        })
+        cloneListOfRepresentations(new_trans, stage)
+
         // clone all measurements of the old_clip to stage
         new_trans.others.forEach(o => {
             if(o.id.indexOf('dist') !== -1) {
@@ -406,6 +380,10 @@ export default function useTransitions() {
         setCurrentRepresentation(null, new_trans_name)
 
         setProperty('removeClipEnabled', true)
+
+        // set saved to false & update history
+        setSaved(false)
+        pushToHistory('timeline', { item_type: 'transition', action: 'add', item_name: new_trans_name })
     }
 
     const createFadeOut = () => {
@@ -496,22 +474,8 @@ export default function useTransitions() {
         console.log(new_trans)
 
         // clone all representations of the new_trans to stage
-        new_trans.list.forEach(o => {
-            var sele = ''
-            if(o.properties.selection.id === 'custom') {
-                sele = (o.properties.distBased) ? o.properties.distSelection : o.props.selectionText
-            } else {
-                sele = o.properties.selection.id
-            }
-            var newProps = {
-                sele: (o.properties.selection.id === 'custom') ? o.properties.selectionText : o.properties.selection.id,
-                radius: o.properties.radius / 10,
-                opacity: o.properties.opacity,
-                visible: o.visible,
-                color: (o.properties.colorScheme.id === 'uniform') ? o.properties.color : o.properties.colorScheme.id,
-            }
-            cloneRepresentation(stage, o.name, o.properties.style.id, newProps)
-        })
+        cloneListOfRepresentations(new_trans, stage)
+
         // clone all measurements of the old_clip to stage
         new_trans.others.forEach(o => {
             if(o.id.indexOf('dist') !== -1) {
@@ -565,6 +529,10 @@ export default function useTransitions() {
         setCurrentRepresentation(null, new_trans_name)
 
         setProperty('removeClipEnabled', true)
+
+        // set saved to false & update history
+        setSaved(false)
+        pushToHistory('timeline', { item_type: 'transition', action: 'add', item_name: new_trans_name })
 
     }
 

@@ -9,6 +9,7 @@ import mouseControls from '@/modules/ngl/mouseControls'
 import drawRepresentation from '@/modules/ngl/drawRepresentation'
 import useMeasurements from '@/modules/structure/useMeasurements'
 import useLabels from '@/modules/structure/useLabels'
+import commonRepresentations from '@/modules/representations/commonRepresentations'
 import globals from '@/globals'
 
 let currentRepresentation = ref(null)
@@ -42,6 +43,7 @@ export default function useRepresentations() {
     const { drawNewRepresentation } = drawRepresentation()
     const { createDistance, createAngle, getMeasurements, deleteMeasurement } = useMeasurements()
     const { getLabelsByClip, cloneLabel, deleteClipLabels } = useLabels()
+    const { cloneListOfRepresentations, removeClipRepresentations } = commonRepresentations()
 
     const stage = getStage()
     const currCompName = computed(() => currentComponentName.value)
@@ -185,7 +187,7 @@ export default function useRepresentations() {
 
         // set saved to false & update history
         setSaved(false)
-        pushToHistory('timeline', 'add')
+        pushToHistory('timeline', { item_type: 'clip', action: 'add', item_name: new_repr_name })
     }
 
     const cloneClip = () => {
@@ -237,26 +239,8 @@ export default function useRepresentations() {
         const labelsOldNew = clonedRepr.labels
 
         // clone all representations of the old_clip to stage
-        new_clip.list.forEach(o => {
-            //console.log(rpr)
+        cloneListOfRepresentations(new_clip, stage)
 
-            let sele = ''
-            if(o.properties.selection.id === 'custom') {
-                sele = (o.properties.distBased) ? o.properties.distSelection : o.props.selectionText
-            } else {
-                sele = o.properties.selection.id
-            }
-
-            var newProps = {
-                //sele: (o.properties.selection.id === 'custom') ? o.properties.selectionText : o.properties.selection.id,
-                sele: sele,
-                radius: o.properties.radius / 10,
-                opacity: o.properties.opacity,
-                visible: o.visible,
-                color: (o.properties.colorScheme.id === 'uniform') ? o.properties.color : o.properties.colorScheme.id,
-            }
-            cloneRepresentation(stage, o.name, o.properties.style.id, newProps)
-        })
         // clone all measurements of the old_clip to stage
         new_clip.others.forEach(o => {
             if(o.id.indexOf('dist') !== -1) {
@@ -335,6 +319,10 @@ export default function useRepresentations() {
         // ????????????????
 
         setProperty('removeClipEnabled', true)
+
+        // set saved to false & update history
+        setSaved(false)
+        pushToHistory('timeline', { item_type: 'clip', action: 'add', item_name: new_clip_name })
 
     }
 
@@ -443,12 +431,14 @@ export default function useRepresentations() {
         }
 
         // remove clip representations
-        const re = new RegExp(`.*\\b${clip}\\b.*`, 'gm')
+        removeClipRepresentations(clip, stage)
+
+        /*const re = new RegExp(`.*\\b${clip}\\b.*`, 'gm')
         console.log(re)
         for(const item of stage.getRepresentationsByName(re).list) {
             //console.log(item)
             currComp.removeRepresentation(item)
-        }
+        }*/
         // remove labels
         deleteClipLabels(stage, clip)
 
@@ -470,6 +460,10 @@ export default function useRepresentations() {
         setCurrentClip(null)
 
         //console.log(currComp)
+
+        // set saved to false & update history
+        setSaved(false)
+        pushToHistory('timeline', { item_type: 'clip', action: 'remove', item_name: clip })
     }
 
     /*const reorientClip = (clip, type) => {
@@ -546,6 +540,10 @@ export default function useRepresentations() {
             life: 10000
         });
 
+        // set saved to false & update history
+        setSaved(false)
+        pushToHistory('timeline', { item_type: 'keyframe', action: 'modify', item_name: kf_dst.id })
+
     }
 
     const setRepresentationsVisibility = (clip, status) => {
@@ -610,7 +608,7 @@ export default function useRepresentations() {
         }
     }
 
-    const cloneRepresentation = (stage, repname, style, props) => {
+    /*const cloneRepresentation = (stage, repname, style, props) => {
 
         //console.log(currentRepresentationName.value)
 
@@ -619,7 +617,7 @@ export default function useRepresentations() {
         // create new representation
         drawNewRepresentation(comp, style, repname, props)
 
-    }
+    }*/
 
     const setMolecularRepresentation = (stage, repname, mol_repr, props, visibility = true) => {
         // get current component
@@ -682,7 +680,7 @@ export default function useRepresentations() {
         setOpacityRepresentation,
         setRadiusRepresentation,
         setColorRepresentation,
-        cloneRepresentation,
+        //cloneRepresentation,
         setMolecularRepresentation,
         setVisibilityRepresentation,
         setVisibilityClip,

@@ -127,7 +127,7 @@ export default function useCaptions() {
 
         // set saved to false & update history
         setSaved(false)
-        pushToHistory('timeline', 'add')
+        pushToHistory('timeline', { item_type: 'caption', action: 'add', item_name: new_capt_name })
 
     }
 
@@ -190,6 +190,10 @@ export default function useCaptions() {
         setProperty('removeClip', { status: false, name: null })
 
         setCurrentCaption(null)
+
+        // set saved to false & update history
+        setSaved(false)
+        pushToHistory('timeline', { item_type: 'caption', action: 'remove', item_name: caption })
         
     }
 

@@ -481,7 +481,7 @@ export default function useTimeline() {
             clearTimeout(timeOutDrag)
             timeOutDrag = setTimeout(() => {
                 setSaved(false)
-                pushToHistory('timeline', 'add')
+                pushToHistory('timeline', { item_type: 'group', action: 'drag' })
             }, globals.timeOutHistory)
 
             if(!obj.target.group) {
@@ -512,7 +512,7 @@ export default function useTimeline() {
             clearTimeout(timeOutDrag)
             timeOutDrag = setTimeout(() => {
                 setSaved(false)
-                pushToHistory('timeline', 'add')
+                pushToHistory('timeline', { item_type: 'group', action: 'drag' })
             }, globals.timeOutHistory)
 
             if(!obj.target.group) {

@@ -3,10 +3,14 @@ import { reactive, computed } from 'vue'
 import structureHistory from '@/modules/structure/structureHistory'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
+import commonRepresentations from '@/modules/representations/commonRepresentations'
+import commonUtils from '@/modules/utils/common'
 
 const { history, getIndex, setIndex, incIndex, decIndex, addItemToHistory } = structureHistory()
 const { timeline, getTimeline, getSettings, setStructureSettings } = structureSettings()
 const { getStorage, setStructureStorage, checkTimer } = structureStorage()
+const { cloneListOfRepresentations, removeClipRepresentations } = commonRepresentations()
+const { hex2rgba } = commonUtils()
 
 
 export default function useStructureHistory() {
@@ -49,7 +53,7 @@ export default function useStructureHistory() {
     }*/
 
     const initHistory = (structure) => {
-        addItemToHistory(structure, 'first', 'add')
+        addItemToHistory(structure, 'first', {})
         console.log(history)
     }
 
@@ -81,16 +85,16 @@ export default function useStructureHistory() {
 
     }
 
-    const undo = async () => {
+    const undo = async (stage) => {
 
         const index = getIndex()
 
-        if(index === 0/* || history.value.length === 0*/) {
+        const itemC = getCurrent()
+
+        if(index === 0 && itemC.action === 'first') {
             console.log('already at the begginning of history')
             return false
         }
-
-        const itemC = getCurrent()
 
         const itemP = getPrevious()
 
@@ -119,6 +123,45 @@ export default function useStructureHistory() {
         switch(itemC.action) {
             case 'timeline': 
                 console.log('undo timeline!!')
+
+                // if undoing remove clip / transition, redraw representations
+                if((itemC.properties.item_type === 'clip' || itemC.properties.item_type === 'transition') && itemC.properties.action === 'remove') {
+                    const prevClip = str.representations.filter(item => item.id === itemC.properties.item_name)[0]
+                    cloneListOfRepresentations(prevClip, stage)
+                    // TODO: LABELS && DISTANCES!!!!!
+                }
+
+                // if undoing add clip / transition, remove representations
+                if((itemC.properties.item_type === 'clip' || itemC.properties.item_type === 'transition') && itemC.properties.action === 'add') {
+                    removeClipRepresentations(itemC.properties.item_name, stage)
+                    // TODO: LABELS && DISTANCES!!!!!
+                }
+
+                // undoing remove caption, redraw html element
+                if(itemC.properties.item_type === 'caption' && itemC.properties.action === 'remove') {
+                    const prevCaption = str.captions.filter(item => item.id === itemC.properties.item_name)[0]
+
+                    // create html element 
+                    const caption = document.createElement("div")
+                    caption.setAttribute('id', itemC.properties.item_name)
+                    caption.classList.add('caption', `caption-${prevCaption.props.position}`);
+                    caption.innerText = prevCaption.props.text
+                    caption.style.color = prevCaption.props.color
+                    caption.style.backgroundColor = hex2rgba(prevCaption.props.background, 0.6)
+                    caption.style.fontSize = `${prevCaption.props.size}px`
+                    caption.style.fontFamily = prevCaption.props.font
+                    caption.style.padding = '15px'
+
+                    // append html element to stage
+                    document.querySelector("#stage").appendChild(caption)
+                }
+
+                // undoing add caption, remove html element
+                if(itemC.properties.item_type === 'caption' && itemC.properties.action === 'add') {
+                    const node =  document.querySelector(`#${itemC.properties.item_name}`)
+                    node.parentNode.removeChild(node)
+                }
+
                 // redraw timeline just in case
                 timeline.redraw()
 
@@ -126,6 +169,7 @@ export default function useStructureHistory() {
                 var ct = timeline.getTime()
                 timeline.setTime(ct + 1)
                 setTimeout(() => timeline.setTime(ct), 1 )
+
                 break;
             case 'stage': 
                 console.log('undo stage!!')

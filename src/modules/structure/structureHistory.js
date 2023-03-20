@@ -32,7 +32,7 @@ export default function structureHistory() {
         index.value --
     }
 
-    const addItemToHistory = (structure, action, type) => {
+    const addItemToHistory = (structure, action, properties) => {
         const new_id = Math.random().toString(36).slice(-6)
 
         structure.id = new_id
@@ -41,7 +41,7 @@ export default function structureHistory() {
         const new_stack_item = {
             id: new_id,
             action: action,
-            type: type,
+            properties: properties,
             timestamp: Date.now()
         }
 
@@ -50,11 +50,11 @@ export default function structureHistory() {
         return new_id
     }
 
-    const pushToHistory = (action, type) => {
+    const pushToHistory = (action, properties) => {
 
         const structure = generateStructure(getStorage(), getTimeline(), getSettings())
 
-        const new_id = addItemToHistory(structure, action, type)
+        const new_id = addItemToHistory(structure, action, properties)
         console.log(history)
 
         const idx = history.stack.findIndex(item => item.id === new_id)

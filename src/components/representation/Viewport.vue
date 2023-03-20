@@ -167,7 +167,7 @@ export default {
 
     });
 
-    ipcRenderer.on("undo", () => undo());
+    ipcRenderer.on("undo", () => undo(stage));
 
     ipcRenderer.on("redo", () => redo());
 

@@ -103,14 +103,14 @@ import useRepresentations from '@/modules/representations/useRepresentations'
 import drawRepresentation from '@/modules/ngl/drawRepresentation'
 import useStage from '@/modules/ngl/useStage'
 import commonUtils from '@/modules/utils/common'
+import commonRepresentations from '@/modules/representations/commonRepresentations'
+
 export default {
     props: ["item", "parentName"],
     setup(props) {
 
         const { saveOrientation } = mouseObserver()
-
         const { currentComponentName/*, currentComponent*/ } = useComponents()
-
         const { 
             /*representations, */
             removeRepresentationFromList, 
@@ -125,26 +125,22 @@ export default {
             getClipGroupStyle,
             checkIfTimerInClip
         } = structureStorage()
-
         const { timeline, getProperty } = structureSettings()
-
         const { 
             currentRepresentationName,
             setSelectionRepresentation,
             setOpacityRepresentation,
             setRadiusRepresentation,
             setColorRepresentation,
-            cloneRepresentation,
+            //cloneRepresentation,
             setMolecularRepresentation,
             setVisibilityRepresentation,
             deleteRepresentation
         } = useRepresentations()
-
         const { getStage, distanceBasedSelection } = useStage()
-
         const { drawTransitionRepresentations } = drawRepresentation()
-
         const { hex2rgba } = commonUtils()
+        const { cloneRepresentation } = commonRepresentations()
 
         const stage = getStage()
 
