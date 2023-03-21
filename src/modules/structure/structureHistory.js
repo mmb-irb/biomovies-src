@@ -50,7 +50,36 @@ export default function structureHistory() {
         return new_id
     }
 
+    const cleanStack = () => {
+
+        const new_stack = []
+        const new_structure = []
+
+        // SOMETHING WRONG HAPPENS WITH THE TiMELINE!!!
+
+        // TRY TO SAVE THE ITEMS OF history.structure AS STRINGS AND JSON.parse ON UNDO!!!!
+
+        for ( var i = 0; i <= getIndex(); i++ ) {
+            new_stack.push(JSON.parse(JSON.stringify(history.stack[i])))
+            new_structure.push(JSON.parse(JSON.stringify(history.structure[i])))
+        }
+
+        history.stack = []
+        history.stack = JSON.parse(JSON.stringify(new_stack))
+
+        history.structure = []
+        history.structure = JSON.parse(JSON.stringify(new_structure))
+
+        console.log(history)
+    }
+
     const pushToHistory = (action, properties) => {
+
+        console.log(getIndex(), history.stack.length)
+
+        if(getIndex() < history.stack.length - 1) cleanStack()
+
+        //console.log(getTimeline().rows[0].keyframes)
 
         const structure = generateStructure(getStorage(), getTimeline(), getSettings())
 

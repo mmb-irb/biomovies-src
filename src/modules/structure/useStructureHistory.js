@@ -360,8 +360,12 @@ export default function useStructureHistory() {
 
         const itemP = getPrevious()
 
+        console.log(itemP)
+
         // get prev structure 
         const str = history.structure.filter(item => item.id === itemP.id)[0]
+
+        console.log(str)
 
         loadAndDraw(str, stage)
 
