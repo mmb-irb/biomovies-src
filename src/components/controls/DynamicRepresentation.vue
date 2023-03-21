@@ -135,12 +135,12 @@ export default {
             //cloneRepresentation,
             setMolecularRepresentation,
             setVisibilityRepresentation,
-            deleteRepresentation
+            //deleteRepresentation
         } = useRepresentations()
         const { getStage, distanceBasedSelection } = useStage()
         const { drawTransitionRepresentations } = drawRepresentation()
         const { hex2rgba } = commonUtils()
-        const { cloneRepresentation } = commonRepresentations()
+        const { cloneRepresentation, deleteRepresentation } = commonRepresentations()
 
         const stage = getStage()
 

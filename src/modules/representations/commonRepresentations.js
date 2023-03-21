@@ -3,12 +3,14 @@ import globals from '@/globals'
 import drawRepresentation from '@/modules/ngl/drawRepresentation'
 import useComponents from '@/modules/ngl/useComponents'
 import useMeasurements from '@/modules/structure/useMeasurements'
+import useLabels from '@/modules/structure/useLabels'
 
 export default function commonRepresentations() {
 
     const { drawNewRepresentation } = drawRepresentation()
-    const { currentComponentName/*, currentComponent*/ } = useComponents()
-    const { createDistance, createAngle, getMeasurements } = useMeasurements()
+    const { currentComponentName } = useComponents()
+    const { createDistance, createAngle, getMeasurements, addMeasurement } = useMeasurements()
+    const { createLabel, addLabel, deleteClipLabels, createLabelInTransition, getLabelById } = useLabels()
 
     const currCompName = computed(() => currentComponentName.value)
 
@@ -56,47 +58,117 @@ export default function commonRepresentations() {
         }
     }
 
-    const cloneListOfMeasurements = (clip, stage, clip_name) => {
+    const cloneListOfMeasurements = (clip, stage, clip_name, typed, type = 'c') => {
 
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
 
         clip.others.forEach(o => {
             if(o.id.indexOf('dist') !== -1) {
                 // console.log("It's a distance")
-                var nid = o.id.match(globals.timeline.m_regex)[3]
-                var ap = getMeasurements('distances', 'clip').filter(item => item.id === nid)[0]
+                var nid = type === 'c' ? o.id.match(globals.timeline.m_regex)[3]: o.id.match(globals.timeline.mt_regex)[3]
+                var ap = getMeasurements('distances', typed).filter(item => item.id === nid)[0]
                 const nd = createDistance(ap, currComp, clip_name)
             } else {
                 // console.log("It's an angle")
-                var nia = o.id.match(globals.timeline.m_regex)[3]
-                var at = getMeasurements('angles', 'clip').filter(item => item.id === nia)[0]
+                var nia = type === 'c' ? o.id.match(globals.timeline.m_regex)[3]: o.id.match(globals.timeline.mt_regex)[3]
+                var at = getMeasurements('angles', typed).filter(item => item.id === nia)[0]
                 const nd = createAngle(at, currComp, clip_name)
             }
         })
 
     }
 
-    const cloneListOfLabels = () => {
+    const cloneAllMeasurements = (repr_msrs, stage, type) => {
 
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
 
-        var lbls = getLabelsByClip(clip)
-        if(lbls.length) {
-            lbls.forEach(o => {
-                var nil = o.name.match(globals.timeline.m_regex)[3]
-                // pass new label id (previously cerated in representations)
-                // TODO!!! REMOVE labelsOldNew FOR HISTORY!!!!! THINK WHAT TO DO???
-                cloneLabel(currComp, clip, clip_name, nil, labelsOldNew.filter(item => item.old === nil)[0].new)
-            })
-        }
+        repr_msrs.forEach(msr => {
+            const re = type === 'clip' ? globals.timeline.m_regex : globals.timeline.mt_regex
+            if(msr.id.indexOf('dist') !== -1) {
+                var ap = {
+                    id: msr.id.match(re)[3],
+                    repr: msr.id.match(re)[1],
+                    sele: [ msr.properties.atomPair[0][0], msr.properties.atomPair[0][1] ],
+                    dist: msr.dist,
+                    color: msr.properties.color,
+                    type: type,
+                    size: msr.properties.labelSize
+                }
+                createDistance(ap, currComp, msr.id.match(re)[1])
+                addMeasurement('distances', ap)
+            } else {
+                var at = {
+                    id: msr.id.match(re)[3],
+                    repr: msr.id.match(re)[1],
+                    sele: [ msr.properties.atomTriple[0][0], msr.properties.atomTriple[0][1], msr.properties.atomTriple[0][2] ],
+                    angle: msr.angle,
+                    color: msr.properties.color,
+                    type: type,
+                    size: msr.properties.labelSize
+                }
+                createAngle(at, currComp, msr.id.match(re)[1])
+                addMeasurement('angles', at)
+            }
+        })
+    }
 
+    const cloneAllLabels = (labels, stage) => {
+
+        const currComp = stage.getComponentsByName(currCompName.value).list[0]
+
+        labels.forEach(lbl => {
+            var prps = {
+                text: lbl.properties.text,
+                background: lbl.properties.background,
+                size: lbl.properties.size,
+                opaque: lbl.properties.opaque,
+                color: lbl.properties.color
+            }
+            var nlb = createLabel(lbl.properties.selection, currComp, lbl.name.match(globals.timeline.rt_regex)[1], lbl.name, prps)
+            addLabel(nlb)
+        })
+    }
+
+    const cloneAllTransLabels = (labels, stage) => {
+
+        const currComp = stage.getComponentsByName(currCompName.value).list[0]
+
+        labels.forEach(lbl => {
+            var tp = lbl.initial ? 'out' : 'in'
+            var nlb = createLabelInTransition(lbl.id, getLabelById(lbl.copy_of), currComp, tp)
+            addLabel(nlb)
+        })
+    }
+
+    const removeLabelsFromClip = (clip, stage) => {
+        deleteClipLabels(stage, clip)
+    }
+
+    const deleteRepresentation = (stage, repname) => {
+        for(const item of stage.getRepresentationsByName(repname).list) {
+            item.dispose()
+        }
+    }
+
+    const deleteAllLabels = (stage) => {
+        stage.eachComponent( ( component ) => {
+            component.eachAnnotation( (annotation) => {
+                component.removeAnnotation(annotation)
+            })
+        })
     }
 
     return {
         cloneRepresentation,
         cloneListOfRepresentations,
         removeClipRepresentations,
-        cloneListOfMeasurements
+        cloneListOfMeasurements,
+        cloneAllMeasurements,
+        cloneAllLabels,
+        cloneAllTransLabels,
+        removeLabelsFromClip,
+        deleteRepresentation,
+        deleteAllLabels
     }
 
 }

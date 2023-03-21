@@ -61,6 +61,8 @@ export default function structureHistory() {
         setIndex(idx)
         console.log(getIndex())
 
+        // CHECK IF MORE ITEMS AFTER index AND REMOVE THEM!!!
+
     }
 
 

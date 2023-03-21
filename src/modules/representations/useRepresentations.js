@@ -242,7 +242,7 @@ export default function useRepresentations() {
         cloneListOfRepresentations(new_clip, stage)
 
         // clone all measurements of the old_clip to stage
-        cloneListOfMeasurements(new_clip, stage, new_clip_name)
+        cloneListOfMeasurements(new_clip, stage, new_clip_name, 'clip')
 
         // labels
         // check if there are labels for the original clip
@@ -646,11 +646,11 @@ export default function useRepresentations() {
         }
     }
 
-    const deleteRepresentation = (stage, repname) => {
+    /*const deleteRepresentation = (stage, repname) => {
         for(const item of stage.getRepresentationsByName(repname).list) {
             item.dispose()
         }
-    }
+    }*/
 
     return { 
         currentRepresentation,
@@ -672,7 +672,7 @@ export default function useRepresentations() {
         setMolecularRepresentation,
         setVisibilityRepresentation,
         setVisibilityClip,
-        deleteRepresentation
+        //deleteRepresentation
     }
 
 }

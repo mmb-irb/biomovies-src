@@ -56,6 +56,7 @@ import useFlags from '@/modules/common/useFlags'
 //import mouseControls from '@/modules/ngl/mouseControls'
 import animationControls from '@/modules/ngl/animationControls'
 import structureStorage from '@/modules/structure/structureStorage'
+import structureHistory from '@/modules/structure/structureHistory'
 import structureSettings from '@/modules/structure/structureSettings'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import useTransitions from '@/modules/representations/useTransitions'
@@ -72,7 +73,8 @@ export default {
 
     const { convertMsToMinutesSecondsMs } = commonUtils()
     const { storedRepresentations, getRowKeyframes, getLastKeyframe, mapFrames, checkTimer, checkTimerC } = structureStorage()
-    const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty } = structureSettings()
+    const { pushToHistory } = structureHistory()
+    const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty, setSaved } = structureSettings()
     const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds, moveFrames/*, moveFramesC*/ } = useTimeline()
     //const { enableControls, disableControls } = mouseControls()
     const { setStageOrientation } = animationControls()
@@ -458,9 +460,17 @@ export default {
       clearInterval(intervalPushFrames)
     }
 
+    let timeOutDrag
     const pushFrames = (direction) => {
       if(multKfsPush.value.length >= 2) moveFrames(direction, stage, 'kfs')
       if(multKfsPushC.value.length >= 2) moveFrames(direction, stage, 'captions')
+
+      // set saved to false & update history
+      clearTimeout(timeOutDrag)
+      timeOutDrag = setTimeout(() => {
+          setSaved(false)
+          pushToHistory('timeline', { item_type: 'group', action: 'drag' })
+      }, globals.timeOutHistory)
     }
 
     let interval_auto

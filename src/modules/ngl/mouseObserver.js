@@ -4,6 +4,7 @@ import useLegend from '@/modules/viewport/useLegend'
 import useFlags from '@/modules/common/useFlags'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
+import structureHistory from '@/modules/structure/structureHistory'
 import vector3Utils from '@/modules/utils/vector3'
 import useComponents from '@/modules/ngl/useComponents'
 import useMeasurements from '@/modules/structure/useMeasurements'
@@ -14,8 +15,9 @@ export default function mouseObserver() {
 
     const { flags, setFlagStatus } = useFlags()
     const { updateLegend } = useLegend()
-    const { getKeyframe } = structureSettings()
+    const { getKeyframe, setSaved } = structureSettings()
     const { setKeyframeOrientation, addNewDistance, checkTransAndInsertDist, addStorageLabel, checkTransAndInsertLbl } = structureStorage()
+    const { pushToHistory } = structureHistory()
     const { calculateDistance, calculateAngle } = vector3Utils()
     const { currentComponentName } = useComponents()
     const { addMeasurement, createDistance, createAngle } = useMeasurements()
@@ -195,6 +197,9 @@ export default function mouseObserver() {
                     addMeasurement('distances', ap_out)
                 }
 
+                // set saved to false & update history
+                setSaved(false)
+                pushToHistory('stage', { item_type: 'dist', action: 'add', item_name: nd.name, clip: currReprName.value })
             }
 
         }
@@ -275,6 +280,10 @@ export default function mouseObserver() {
                     addMeasurement('angles', at_out)
                 }
 
+                // set saved to false & update history
+                setSaved(false)
+                pushToHistory('stage', { item_type: 'angle', action: 'add', item_name: nd.name })
+
             }
 
         }        
@@ -310,6 +319,10 @@ export default function mouseObserver() {
                 addLabel(nlbout)
                 //addStorageLabel(nlbout)
             }
+
+            // set saved to false & update history
+            setSaved(false)
+            pushToHistory('stage', { item_type: 'label', action: 'add', item_name: lb.name })
             
         }
     }

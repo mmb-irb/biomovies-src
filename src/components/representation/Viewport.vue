@@ -169,7 +169,7 @@ export default {
 
     ipcRenderer.on("undo", () => undo(stage));
 
-    ipcRenderer.on("redo", () => redo());
+    ipcRenderer.on("redo", () => redo(stage));
 
     return { stageLoaded, loadLetterBoxing }
 
