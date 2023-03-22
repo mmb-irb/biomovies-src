@@ -35,8 +35,13 @@ export default function structureHistory() {
     const addItemToHistory = (structure, action, properties) => {
         const new_id = Math.random().toString(36).slice(-6)
 
-        structure.id = new_id
-        history.structure.push(structure)
+        /*structure.id = new_id
+        history.structure.push(structure)*/
+
+        history.structure.push({
+            id: new_id,
+            obj: JSON.stringify(structure)
+        })
 
         const new_stack_item = {
             id: new_id,
@@ -52,7 +57,7 @@ export default function structureHistory() {
 
     const cleanStack = () => {
 
-        const new_stack = []
+        /*const new_stack = []
         const new_structure = []
 
         // SOMETHING WRONG HAPPENS WITH THE TiMELINE!!!
@@ -68,9 +73,11 @@ export default function structureHistory() {
         history.stack = JSON.parse(JSON.stringify(new_stack))
 
         history.structure = []
-        history.structure = JSON.parse(JSON.stringify(new_structure))
+        history.structure = JSON.parse(JSON.stringify(new_structure))*/
 
-        console.log(history)
+        history.stack.length = getIndex() + 1
+        history.structure.length = getIndex() + 1
+
     }
 
     const pushToHistory = (action, properties) => {

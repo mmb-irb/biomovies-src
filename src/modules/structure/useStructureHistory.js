@@ -363,7 +363,9 @@ export default function useStructureHistory() {
         console.log(itemP)
 
         // get prev structure 
-        const str = history.structure.filter(item => item.id === itemP.id)[0]
+        //const str = history.structure.filter(item => item.id === itemP.id)[0]
+
+        const str = JSON.parse(history.structure.filter(item => item.id === itemP.id)[0].obj)
 
         console.log(str)
 
