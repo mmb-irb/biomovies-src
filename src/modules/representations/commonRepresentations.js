@@ -22,7 +22,7 @@ export default function commonRepresentations() {
         // get current component
         const comp = stage.getComponentsByName(currCompName.value).list[0]
         // create new representation
-        drawNewRepresentation(comp, style, repname, props)
+        drawNewRepresentation(comp, style, repname, props, props.visible)
 
     }
 

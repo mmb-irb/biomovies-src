@@ -43,6 +43,7 @@ import globals from '@/globals'
 import DynamicRepresentation from '@/components/controls/DynamicRepresentation'
 import Caption from '@/components/controls/Caption'
 import commonUtils from '@/modules/utils/common'
+import structureHistory from '@/modules/structure/structureHistory'
 export default {
   components: { DynamicRepresentation, Caption },
   setup() {
@@ -51,12 +52,13 @@ export default {
 
     const { getStage } = useStage()
     const { currentRepresentationName, setVisibilityClip } = useRepresentations()
-    const { timeline, getKeyframe, getKeyframeC, setLoading, getProperty, getTimeline, getSettings } = structureSettings()
+    const { timeline, getKeyframe, getKeyframeC, setLoading, getProperty, getTimeline, getSettings, setSaved } = structureSettings()
     const { /*representations,*/ addNewRepresentation, getClipRepresentations, checkTransAndInsertToRepr, getStorage } = structureStorage()
     const { initHistory } = useStructureHistory()
     const { currentComponentName } = useComponents()
     const { drawNewRepresentation, drawTransitionRepresentations } = drawRepresentation()
     const { generateStructure } = commonUtils()
+    const { pushToHistory } = structureHistory()
 
     console.log("controls loaded")
 
@@ -141,6 +143,11 @@ export default {
       //console.log(trans)
       if(trans.in || trans.out)
         drawTransitionRepresentations(trans, comp, globals.representations.initRepresentation.style, props)
+
+      // set saved to false & update history
+      setSaved(false)
+      pushToHistory('representations', { item_type: 'new', action: 'add' })      
+
     }
 
     const updateShow = (val) => {

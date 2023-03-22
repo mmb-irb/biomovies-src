@@ -91,7 +91,7 @@ export default function structureHistory() {
         const structure = generateStructure(getStorage(), getTimeline(), getSettings())
 
         const new_id = addItemToHistory(structure, action, properties)
-        //console.log(history)
+        console.log(history)
 
         const idx = history.stack.findIndex(item => item.id === new_id)
         setIndex(idx)

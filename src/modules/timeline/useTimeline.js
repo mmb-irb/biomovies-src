@@ -471,7 +471,7 @@ export default function useTimeline() {
     }
 
     // drag either group or keyframe
-    let timeOutDrag
+    let timeOutDrag, timeOutTrick
     const onDrag = (obj, stage, moment, momentC, timer, currKF, currRepr) => {
         //console.log(obj)
 
@@ -537,9 +537,13 @@ export default function useTimeline() {
         }
 
         // dirty trick for updating frame actions
-        var ct = timeline.getTime()
-        timeline.setTime(ct + 1)
-        setTimeout(() => timeline.setTime(ct), 1 )
+        clearTimeout(timeOutTrick)
+        timeOutTrick = setTimeout(() => {
+            var ct = timeline.getTime()
+            timeline.setTime(ct + 1)
+            setTimeout(() => timeline.setTime(ct), 1 )
+        }, 100)
+        // THIS IS A REALLY DIRTY TRICK, TRY TO FIX THE PROBLEM WITH undo + MOVING IN TIMELINE
     }
 
     // create rows (outline block)

@@ -104,7 +104,7 @@ import drawRepresentation from '@/modules/ngl/drawRepresentation'
 import useStage from '@/modules/ngl/useStage'
 import commonUtils from '@/modules/utils/common'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
-
+import structureHistory from '@/modules/structure/structureHistory'
 export default {
     props: ["item", "parentName"],
     setup(props) {
@@ -125,7 +125,7 @@ export default {
             getClipGroupStyle,
             checkIfTimerInClip
         } = structureStorage()
-        const { timeline, getProperty } = structureSettings()
+        const { setSaved, timeline, getProperty } = structureSettings()
         const { 
             currentRepresentationName,
             setSelectionRepresentation,
@@ -141,6 +141,7 @@ export default {
         const { drawTransitionRepresentations } = drawRepresentation()
         const { hex2rgba } = commonUtils()
         const { cloneRepresentation, deleteRepresentation } = commonRepresentations()
+        const { pushToHistory } = structureHistory()
 
         const stage = getStage()
 
@@ -161,6 +162,7 @@ export default {
         const canRemove = computed(() => getClipRepresentations(props.parentName).length > 1)
         const currReprName = computed(() => currentRepresentationName.value)
         const currCompName = computed(() => currentComponentName.value)
+        let timeOutDR
 
         // change block style according to current clip color
         onMounted(() => {
@@ -200,6 +202,10 @@ export default {
                 const trans = checkTransAndModifyRepr(props.parentName, settings.value.id, 'visible', val)
                 if(trans.in) setVisibilityRepresentation(stage, trans.in, val)
                 if(trans.out) setVisibilityRepresentation(stage, trans.out, val)
+
+                // set saved to false & update history
+                setSaved(false)
+                pushToHistory('representations', { item_type: 'visibility', action: 'modify' })
             }
         })
         const toggleVisibility = () => {
@@ -237,6 +243,10 @@ export default {
                 drawTransitionRepresentations(trans, comp, globals.representations.initRepresentation.style, newProps)
             }
 
+            // set saved to false & update history
+            setSaved(false)
+            pushToHistory('representations', { item_type: 'clone', action: 'add' })
+
             //console.log(style, repname, props)
         }
 
@@ -256,6 +266,10 @@ export default {
             comp.autoView(sele, 500)
 
             setTimeout(() => saveOrientation(stage.viewerControls.getOrientation()), 600)
+
+            // set saved to false & update history
+            setSaved(false)
+            pushToHistory('representations', { item_type: 'center', action: 'modify' })
         }
 
         const removeRepresentation = () => {
@@ -268,13 +282,26 @@ export default {
             // remove from NGL component
             if(trans.in) deleteRepresentation(stage, trans.in)
             if(trans.out) deleteRepresentation(stage, trans.out)
+
+            // set saved to false & update history
+            setSaved(false)
+            pushToHistory('representations', { item_type: 'remove', action: 'remove' })
         }
 
         /* NAME */ 
 
         const modelName = computed({
             get: () => settings.value.name,
-            set: val => updateRepresentationList(props.parentName, settings.value.id, 'name', val)
+            set: val => {
+                updateRepresentationList(props.parentName, settings.value.id, 'name', val)
+
+                // set saved to false & update history
+                clearTimeout(timeOutDR)
+                timeOutDR = setTimeout(() => {
+                    setSaved(false)
+                    pushToHistory('representations', { item_type: 'name', action: 'modify' })
+                }, globals.timeOutHistory)
+            }
         })
 
         /*const changeName = () => {
@@ -302,6 +329,12 @@ export default {
                 const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'selection', val)
                 if(trans.in) setSelectionRepresentation(stage, trans.in, val.id)
                 if(trans.out) setSelectionRepresentation(stage, trans.out, val.id)
+
+                if(val.id !== 'custom') {
+                    // set saved to false & update history
+                    setSaved(false)
+                    pushToHistory('representations', { item_type: 'selection', action: 'modify' })
+                }
             }
         })
         // list of all possible selections
@@ -403,6 +436,13 @@ export default {
                     if(trans.in) setSelectionRepresentation(stage, trans.in, val)
                     if(trans.out) setSelectionRepresentation(stage, trans.out, val)
                 }
+
+                // set saved to false & update history
+                clearTimeout(timeOutDR)
+                timeOutDR = setTimeout(() => {
+                    setSaved(false)
+                    pushToHistory('representations', { item_type: 'selection', action: 'modify' })
+                }, globals.timeOutHistory)
             }
         })
 
@@ -436,6 +476,10 @@ export default {
                 if(trans.in) setSelectionRepresentation(stage, trans.in, modelCustomSelection.value)
                 if(trans.out) setSelectionRepresentation(stage, trans.out, modelCustomSelection.value)
             }
+
+            // set saved to false & update history
+            setSaved(false)
+            pushToHistory('representations', { item_type: 'distBased', action: 'modify' })
             
         }
 
@@ -458,6 +502,13 @@ export default {
                     if(trans.out) setSelectionRepresentation(stage, trans.out, sele)
                 }
 
+                // set saved to false & update history
+                clearTimeout(timeOutDR)
+                timeOutDR = setTimeout(() => {
+                    setSaved(false)
+                    pushToHistory('representations', { item_type: 'distance', action: 'modify' })
+                }, globals.timeOutHistory)
+
             }
         })
 
@@ -477,6 +528,11 @@ export default {
                     const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'distSelection', sele)
                     if(trans.in) setSelectionRepresentation(stage, trans.in, sele)
                     if(trans.out) setSelectionRepresentation(stage, trans.out, sele)
+
+                    // set saved to false & update history
+                    setSaved(false)
+                    pushToHistory('representations', { item_type: 'residues', action: 'modify' })
+
                 }
 
             }
@@ -523,6 +579,10 @@ export default {
                     setMolecularRepresentation(stage, trans.out, val.id, propsCurrRepr, newReprVisibility)
                     updateRepresentationListProp(props.parentName, settings.value.id, 'radius', newR)
                 }
+
+                // set saved to false & update history
+                setSaved(false)
+                pushToHistory('representations', { item_type: 'style', action: 'modify' })
             }
         })
         const listStyle = globals.style
@@ -544,6 +604,10 @@ export default {
                 const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'colorScheme', val)
                 if(trans.in) setColorRepresentation(stage, trans.in, val.id, color.value)
                 if(trans.out) setColorRepresentation(stage, trans.out, val.id, color.value)
+
+                // set saved to false & update history
+                setSaved(false)
+                pushToHistory('representations', { item_type: 'color', action: 'modify' })
             }
         })
         const listColor = globals.colorScheme
@@ -560,6 +624,13 @@ export default {
                 const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'color', col)
                 if(trans.in) setColorRepresentation(stage, trans.in, 'uniform', col)
                 if(trans.out) setColorRepresentation(stage, trans.out, 'uniform', col)
+
+                // set saved to false & update history
+                clearTimeout(timeOutDR)
+                timeOutDR = setTimeout(() => {
+                    setSaved(false)
+                    pushToHistory('representations', { item_type: 'color', action: 'modify' })
+                }, globals.timeOutHistory)
             }
         })
 
@@ -585,6 +656,13 @@ export default {
                 const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'opacity', val / 100)
                 if(trans.in) setOpacityRepresentation(stage, trans.in, val)
                 if(trans.out) setOpacityRepresentation(stage, trans.out, val)
+
+                // set saved to false & update history
+                clearTimeout(timeOutDR)
+                timeOutDR = setTimeout(() => {
+                    setSaved(false)
+                    pushToHistory('representations', { item_type: 'opacity', action: 'modify' })
+                }, globals.timeOutHistory)
             }
         })
 
@@ -609,6 +687,13 @@ export default {
                 const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'radius', val)
                 if(trans.in) setRadiusRepresentation(stage, trans.in, val)
                 if(trans.out) setRadiusRepresentation(stage, trans.out, val)
+
+                // set saved to false & update history
+                clearTimeout(timeOutDR)
+                timeOutDR = setTimeout(() => {
+                    setSaved(false)
+                    pushToHistory('representations', { item_type: 'radius', action: 'modify' })
+                }, globals.timeOutHistory)
             }
         })
         const min_radius = computed(() => hasRadius.value ? globals.style.filter(item => item.id === settings.value.properties.style.id)[0].radius.min : null)

@@ -65,7 +65,7 @@ export default function useComponents() {
                                 visible: rpr.visible,
                                 color: (rpr.properties.colorScheme.id === 'uniform') ? rpr.properties.color : rpr.properties.colorScheme.id,
                             }
-                            drawNewRepresentation(component, rpr.properties.style.id, rpr.name, newProps)
+                            drawNewRepresentation(component, rpr.properties.style.id, rpr.name, newProps, rpr.visible)
                         })
 
                         // separate representation measurements from transition measurements
