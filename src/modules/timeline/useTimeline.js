@@ -486,10 +486,10 @@ export default function useTimeline() {
 
             if(!obj.target.group) {
                 //console.log(obj.elements[0])
-                //console.log(`dragging keyframe ${currKF.value}`)
+                console.log(`dragging keyframe ${currKF.value}`)
                 setProperty('selectedKeyframe', { id: obj.elements[0].keyframe.id, clip: obj.elements[0].keyframe.clip, val: obj.elements[0].keyframe.val, orientation: obj.elements[0].keyframe.orientation })
                 // change current keyframe 
-                setKeyframeValue(currKF.value, obj.elements[0].val)
+                if(currKF.value) setKeyframeValue(currKF.value, obj.elements[0].val)
                 // recalculate max / min after moving keyframe
                 recalculateMaxMinKF(currKF.value, obj.elements[0].val)
                 // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
@@ -535,6 +535,11 @@ export default function useTimeline() {
             }
 
         }
+
+        // dirty trick for updating frame actions
+        var ct = timeline.getTime()
+        timeline.setTime(ct + 1)
+        setTimeout(() => timeline.setTime(ct), 1 )
     }
 
     // create rows (outline block)

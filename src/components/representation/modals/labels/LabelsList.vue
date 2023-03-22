@@ -48,12 +48,13 @@
 
 <script>
 import { computed, watch, ref, onMounted } from 'vue'
-//import globals from '@/globals'
+import globals from '@/globals'
 import useLabels from '@/modules/structure/useLabels'
 import useStage from '@/modules/ngl/useStage'
 import useRepresentations from '@/modules/representations/useRepresentations'
+import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
-
+import structureHistory from '@/modules/structure/structureHistory'
 export default {
     setup() {
 
@@ -62,12 +63,15 @@ export default {
         const { getStage } = useStage()
         const { getLabels, updateLabels, updateLabelProperty, deleteLabel } = useLabels()
         const { currentRepresentationName } = useRepresentations()
+        const { setSaved } = structureSettings()
         const { removeStorageLabel, updateStorageLabel, checkTransAndDelLbl, checkTransAndModifyLbl } = structureStorage()
+        const { pushToHistory } = structureHistory()
         
         const stage = getStage()
         const currReprName = computed(() => currentRepresentationName.value)
         let labels = getLabels()
         const labelsList = computed(() => getLabels().filter(item => item.repr === currReprName.value))
+        let timeOutLb
 
         let alt_cmd = ref('')
         onMounted(async () => {
@@ -82,8 +86,16 @@ export default {
             newValues.forEach(item => {
                 changeText(item.name, item.props.text)
             });
-        })
 
+            // set saved to false & update history
+            clearTimeout(timeOutLb)
+            timeOutLb = setTimeout(() => {
+                setSaved(false)
+                pushToHistory('stage', { item_type: 'label', action: 'modify' })
+            }, globals.timeOutHistory)
+
+        })
+        
         const changeText = (id, txt) => {
             // update labels
             labels.filter(item => item.name === id)[0].props.text = txt
@@ -275,6 +287,10 @@ export default {
                 updateLabelProperty(stage, labels.filter(item => item.name === trans.out)[0])
                 updateLabels(labels)
             }
+
+            // set saved to false & update history
+            /*setSaved(false)
+            pushToHistory('stage', { item_type: 'labelbg', action: 'modify' })*/
         }
 
 

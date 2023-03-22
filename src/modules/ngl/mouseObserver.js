@@ -31,6 +31,8 @@ export default function mouseObserver() {
     let atomPair = []
     let atomTriple = []
 
+    let timeOutOr
+
     const saveOrientation = function(orientation) {
 
         const kf = getKeyframe()
@@ -39,6 +41,13 @@ export default function mouseObserver() {
             //console.log(orientation)
             console.log(`saving orientation for ${kf}`)
             setKeyframeOrientation(kf, orientation)
+
+            // set saved to false & update history
+            clearTimeout(timeOutOr)
+            timeOutOr = setTimeout(() => {
+                setSaved(false)
+                pushToHistory('stage', { item_type: 'orientation', action: 'modify' })
+            }, globals.timeOutHistory)
         }
 
     }
@@ -341,6 +350,10 @@ export default function mouseObserver() {
             setTimeout(() => {
                 saveOrientation(stage.viewerControls.getOrientation())
                 setFlagStatus('selectingAtom', false)
+
+                // set saved to false & update history
+                setSaved(false)
+                pushToHistory('stage', { item_type: 'center', action: 'modify' })
             }, 500)
 
         }

@@ -10,7 +10,7 @@ export default function commonRepresentations() {
     const { drawNewRepresentation } = drawRepresentation()
     const { currentComponentName } = useComponents()
     const { createDistance, createAngle, getMeasurements, addMeasurement } = useMeasurements()
-    const { createLabel, addLabel, deleteClipLabels, createLabelInTransition, getLabelById } = useLabels()
+    const { createLabel, setLabels, addLabel, deleteClipLabels, createLabelInTransition, getLabelById } = useLabels()
 
     const currCompName = computed(() => currentComponentName.value)
 
@@ -31,7 +31,7 @@ export default function commonRepresentations() {
         clip.list.forEach(o => {
             let sele = ''
             if(o.properties.selection.id === 'custom') {
-                sele = (o.properties.distBased) ? o.properties.distSelection : o.props.selectionText
+                sele = (o.properties.distBased) ? o.properties.distSelection : o.properties.selectionText
             } else {
                 sele = o.properties.selection.id
             }
@@ -151,6 +151,7 @@ export default function commonRepresentations() {
     }
 
     const deleteAllLabels = (stage) => {
+        setLabels([])
         stage.eachComponent( ( component ) => {
             component.eachAnnotation( (annotation) => {
                 component.removeAnnotation(annotation)

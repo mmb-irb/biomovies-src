@@ -64,15 +64,18 @@ import useFlags from '@/modules/common/useFlags'
 import useStage from '@/modules/ngl/useStage'
 import structureSettings from '@/modules/structure/structureSettings'
 import mouseObserver from '@/modules/ngl/mouseObserver'
+import structureHistory from '@/modules/structure/structureHistory'
+import globals from '@/globals'
 export default {
     setup() {
 
         const ipcRenderer = window.ipcRenderer
 
         const { flags } = useFlags()
-        const { getProperty, getKeyframe } = structureSettings()
+        const { getProperty, getKeyframe, setSaved } = structureSettings()
         const { getStage } = useStage()
         const { saveOrientation } = mouseObserver()
+        const { pushToHistory } = structureHistory()
 
         const stage = getStage()
 
@@ -89,6 +92,8 @@ export default {
         const rotationsEnabled = computed(() => flags.rotationsEnabled && getProperty('selectedKeyframe') && getKeyframe())
         const selKF = computed(() => getProperty('selectedKeyframe'))   
         const currKF = computed(() => getKeyframe())   
+
+        let timeOutKFA
 
         const img_axis = {
             n: require("@/assets/axis/axis.png"),
@@ -126,6 +131,13 @@ export default {
 
             old_vals_r[id] = e.value
 
+            // set saved to false & update history
+            clearTimeout(timeOutKFA)
+            timeOutKFA = setTimeout(() => {
+                setSaved(false)
+                pushToHistory('stage', { item_type: 'rotate', action: 'modify' })
+            }, globals.timeOutHistory)
+
         }
 
         const translate = (id, e) => {
@@ -148,6 +160,13 @@ export default {
             saveOrientation(stage.viewerControls.getOrientation())
 
             old_vals_t[id] = e.value
+
+            // set saved to false & update history
+            clearTimeout(timeOutKFA)
+            timeOutKFA = setTimeout(() => {
+                setSaved(false)
+                pushToHistory('stage', { item_type: 'translate', action: 'modify' })
+            }, globals.timeOutHistory)
 
         }
 

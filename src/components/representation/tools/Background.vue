@@ -8,11 +8,14 @@
 <script>
 import { ref, watch, computed } from 'vue'
 import structureSettings from '@/modules/structure/structureSettings'
-//import useAPI from '@/modules/api/useAPI'
+import structureHistory from '@/modules/structure/structureHistory'
+import globals from '@/globals'
+
 export default {
 setup() {
 
     const { getProperty, setProperty, setSaved } = structureSettings()
+    const { pushToHistory } = structureHistory()
 
     const ttp = computed(() => cpVisible.value ? "Click to close color picker" : "Change background color")
     const cpVisible = ref(false)
@@ -20,6 +23,8 @@ setup() {
     // set init color
     document.querySelector("#viewport").style.backgroundColor = '#' + color.value
     //document.querySelector("#stage").style.backgroundColor = '#' + color.value
+
+    let timeOutBG
 
     const handleClick = () => {
         cpVisible.value = !cpVisible.value;
@@ -29,7 +34,13 @@ setup() {
         document.querySelector("#viewport").style.backgroundColor = '#' + color
         //document.querySelector("#stage").style.backgroundColor = '#' + color
         setProperty('bgColor', color)
-        setSaved(false)
+        
+        // set saved to false & update history
+        clearTimeout(timeOutBG)
+        timeOutBG = setTimeout(() => {
+            setSaved(false)
+            pushToHistory('settings', { item_type: 'background', action: 'modify' })
+        }, globals.timeOutHistory)
     })
 
     return { ttp, color, cpVisible, handleClick }

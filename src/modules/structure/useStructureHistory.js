@@ -4,12 +4,14 @@ import structureHistory from '@/modules/structure/structureHistory'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
+import useModals from '@/modules/common/useModals'
+import useMeasurements from '@/modules/structure/useMeasurements'
 /*import commonUtils from '@/modules/utils/common'
 import useLabels from '@/modules/structure/useLabels'
 import useMeasurements from '@/modules/structure/useMeasurements'*/
 
 const { history, getIndex, setIndex, incIndex, decIndex, addItemToHistory } = structureHistory()
-const { timeline, /*getTimeline, getSettings,*/ setStructureSettings } = structureSettings()
+const { timeline, /*getTimeline, getSettings,*/ setStructureSettings, setSaved } = structureSettings()
 const { /*getStorage,*/ setStructureStorage, /*checkTimer,*/ getAllRepresentations } = structureStorage()
 const { 
     cloneListOfRepresentations, 
@@ -23,9 +25,10 @@ const {
     deleteRepresentation,
     deleteAllLabels
 } = commonRepresentations()
+const { closeModal } = useModals()
+const { setMeasurements } = useMeasurements()
 /*const { hex2rgba } = commonUtils()
-const { createLabel, addLabel, createLabelInTransition, getLabelById } = useLabels()
-const { createDistance, createAngle, addMeasurement } = useMeasurements()*/
+const { createLabel, addLabel, createLabelInTransition, getLabelById } = useLabels()*/
 
 export default function useStructureHistory() {
 
@@ -306,6 +309,8 @@ export default function useStructureHistory() {
 
     const loadAndDraw = (str, stage) => {
 
+        closeModal('labels')
+
         // update whole structure
         setStructureSettings(str.settings, str.timeline, str.timelineGroups)
         setStructureStorage(
@@ -328,6 +333,12 @@ export default function useStructureHistory() {
         const reti = new RegExp(`.*`, 'gm')
         deleteRepresentation(stage, reti)
 
+        // clean measurements
+        setMeasurements({
+            distances: [],
+            angles: []
+        })
+
         // delete all labels
         deleteAllLabels(stage)
 
@@ -336,6 +347,10 @@ export default function useStructureHistory() {
 
         //console.log(stage.compList[0].reprList)
         //console.log(stage.compList[0].annotationList)
+
+        // settings
+        document.querySelector("#viewport").style.backgroundColor = '#' + str.settings.bgColor
+        stage.setParameters({ cameraType: str.settings.cameraType })
 
         // redraw timeline just in case
         timeline.redraw()
@@ -360,16 +375,18 @@ export default function useStructureHistory() {
 
         const itemP = getPrevious()
 
-        console.log(itemP)
+        //console.log(itemP)
 
         // get prev structure 
         //const str = history.structure.filter(item => item.id === itemP.id)[0]
 
         const str = JSON.parse(history.structure.filter(item => item.id === itemP.id)[0].obj)
 
-        console.log(str)
+        //console.log(str)
 
         loadAndDraw(str, stage)
+
+        setSaved(false)
 
     }
 
@@ -386,10 +403,12 @@ export default function useStructureHistory() {
 
         // get next structure 
         //const str = history.structure.filter(item => item.id === itemN.id)[0]
-        
+
         const str = JSON.parse(history.structure.filter(item => item.id === itemN.id)[0].obj)
 
         loadAndDraw(str, stage)
+
+        setSaved(false)
 
     }
 

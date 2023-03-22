@@ -68,7 +68,7 @@ module.exports = {
     },
     captions: 'Descriptions'
   },
-  timeOutHistory: 1000,
+  timeOutHistory: 500,
   representations: {
     kf_min: 0,
     kf_gap: 1000,

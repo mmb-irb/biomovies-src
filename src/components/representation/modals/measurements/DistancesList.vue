@@ -45,7 +45,8 @@ import useMeasurements from '@/modules/structure/useMeasurements'
 import useStage from '@/modules/ngl/useStage'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import structureStorage from '@/modules/structure/structureStorage'
-
+import structureSettings from '@/modules/structure/structureSettings'
+import structureHistory from '@/modules/structure/structureHistory'
 export default {
     setup() {
 
@@ -53,11 +54,14 @@ export default {
         const { getMeasurements, updateMeasurements, deleteMeasurement, updatePropsMeasurement } = useMeasurements()
         const { currentRepresentationName } = useRepresentations()
         const { removeMeasurementFromClip, checkTransAndDelDist, checkTransAndModifyDist, updateDistance } = structureStorage()
+        const { setSaved } = structureSettings()
+        const { pushToHistory } = structureHistory()
         
         const stage = getStage()
         const currReprName = computed(() => currentRepresentationName.value)
         let distances = getMeasurements('distances', 'clip')
         const distancesList = computed(() => getMeasurements('distances', 'clip').filter(item => item.repr === currReprName.value))
+        let timeOutDst
 
         /* LABEL SIZE */
 
@@ -91,6 +95,13 @@ export default {
                 updateMeasurements('distances', dsts_out)
                 updatePropsMeasurement(stage, trans.out, { atomPair: [ [ap[0], ap[1]] ], labelSize: val } )
             }
+
+            // set saved to false & update history
+            clearTimeout(timeOutDst)
+            timeOutDst = setTimeout(() => {
+                setSaved(false)
+                pushToHistory('stage', { item_type: 'dist', action: 'modify' })
+            }, globals.timeOutHistory)
         }
 
         /* COLOR */
@@ -141,6 +152,13 @@ export default {
                 updateMeasurements('distances', dsts_out)
                 updatePropsMeasurement(stage, trans.out, { atomPair: [ [ap[0], ap[1]] ], labelBackgroundColor: nc, labelBorderColor: nc, color: nc } )
             }
+
+            // set saved to false & update history
+            clearTimeout(timeOutDst)
+            timeOutDst = setTimeout(() => {
+                setSaved(false)
+                pushToHistory('stage', { item_type: 'dist', action: 'modify' })
+            }, globals.timeOutHistory)
         }
 
         const clickPicker = (id) => {
@@ -170,6 +188,10 @@ export default {
                 distances = distances.filter(item => item.id !== id_out)
                 updateMeasurements('distances', distances)
             }
+
+            // set saved to false & update history
+            setSaved(false)
+            pushToHistory('stage', { item_type: 'dist', action: 'modify' })
         }
 
         /* WATCHERS */

@@ -43,6 +43,7 @@ export default function structureSettings() {
 
     const setKeyframe = (kf) => {
         settings.currentKeyframe = kf
+        console.log(`setting current KF to: ${kf}`)
         if(kf)
             timelineModel.rows.filter(item => item.id === settings.currentFile)[0].keyframes
                 .filter(item => item.id === kf)[0].selected = true

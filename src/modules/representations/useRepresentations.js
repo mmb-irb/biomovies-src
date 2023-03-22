@@ -7,7 +7,7 @@ import structureHistory from '@/modules/structure/structureHistory'
 import structureSettings from '@/modules/structure/structureSettings'
 import mouseControls from '@/modules/ngl/mouseControls'
 import drawRepresentation from '@/modules/ngl/drawRepresentation'
-import useMeasurements from '@/modules/structure/useMeasurements'
+//import useMeasurements from '@/modules/structure/useMeasurements'
 import useLabels from '@/modules/structure/useLabels'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
 import globals from '@/globals'
@@ -41,7 +41,7 @@ export default function useRepresentations() {
     const { settings, timeline, timelineModel, setKeyframe, getProperty, setProperty, setCurrentClip, setSaved } = structureSettings()
     const { enableControls } = mouseControls()
     const { drawNewRepresentation } = drawRepresentation()
-    const { createDistance, createAngle, getMeasurements, deleteMeasurement } = useMeasurements()
+    //const { createDistance, createAngle, getMeasurements, deleteMeasurement } = useMeasurements()
     const { getLabelsByClip, cloneLabel, deleteClipLabels } = useLabels()
     const { cloneListOfRepresentations, cloneListOfMeasurements, removeClipRepresentations } = commonRepresentations()
 
