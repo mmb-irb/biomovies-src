@@ -385,7 +385,9 @@ export default function useStructureHistory() {
         const itemN = getNext()
 
         // get next structure 
-        const str = history.structure.filter(item => item.id === itemN.id)[0]
+        //const str = history.structure.filter(item => item.id === itemN.id)[0]
+        
+        const str = JSON.parse(history.structure.filter(item => item.id === itemN.id)[0].obj)
 
         loadAndDraw(str, stage)
 
