@@ -1,8 +1,7 @@
 <template>
   <div id="legend" v-if="legendEnabled">
         <div v-if="messageInit">Mouse over some atom</div>
-        <div v-else>
-            Model <span>{{ legendContent.model + 1 }}</span> | Chain <span>{{ legendContent.chainname }}</span> | <span v-html="legendContent.resname"></span> <span>{{ legendContent.resno }}</span>  {{ legendContent.atomname }}
+        <div v-else v-html="legendMessage">
         </div>
   </div>
 </template>
@@ -22,7 +21,8 @@ export default {
         const legendEnabled = computed(() => flags.legendEnabled)
         const legendContent = computed(() => legend.value )
         const messageInit = computed(() => Object.keys(legendContent.value).length === 0 )
-        
+        const legendMessage = computed(() => `Model <span>${legendContent.value.model + 1 }</span> | ${legendContent.value.chainname === 'unnamed' ? 'Unnamed Chain' : `Chain <span>${legendContent.value.chainname}</span>`} | <span>${legendContent.value.resname}</span> <span>${legendContent.value.resno}</span>  ${ legendContent.value.atomname }`)
+
         ipcRenderer.on("full-screen", async (state) => {
             if(legendEnabled.value) {
                 if(state) document.querySelector("#legend").style.display = 'none';
@@ -30,7 +30,7 @@ export default {
             }
         });
 
-        return { legendEnabled, legendContent, messageInit}
+        return { legendEnabled, messageInit, legendMessage}
     }
 }
 </script>

@@ -58,7 +58,7 @@ export default function mouseObserver() {
             /*if(getChains(currReprVal.value).length > 1) return '@'
             else return 'A'*/
             // TODO: MUST PROCESS STRUCTURE? TEST WITH SOME WEIRD PDBs
-            return 'A'
+            return 'unnamed'
         } else return ch
     }
 

@@ -101,6 +101,7 @@ module.exports.openTrajectoryContent = (pth) => {
 module.exports.openSingleFile = (win, extensions) => {
     const option = {
         title: 'Open file',
+        message: 'Please ensure that the input structure is a proper PDB / CIF file',
         filters: [
             {
                 name: 'file',
@@ -177,6 +178,7 @@ module.exports.openRecentFile = (win, pth) => {
 module.exports.openTrajectoryFiles = (win, extensions) => {
     const option = {
         title: 'Open files',
+        message: 'Please ensure that the trajectory fits with the topology file',
         filters: [
             {
                 name: 'file',
