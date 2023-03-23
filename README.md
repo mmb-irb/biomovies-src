@@ -6,6 +6,7 @@
 
 # biomovies
 
+[![version](https://img.shields.io/badge/biomovies-v0.2.0-green)](https://gbayarri.github.io/biomovies/)
 [![stability-experimental](https://img.shields.io/badge/stability-experimental-orange.svg)](https://github.com/emersion/stability-badges#experimental)
 [![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](https://github.com/gbayarri/biomovies-src/graphs/commit-activity)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
