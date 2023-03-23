@@ -184,7 +184,8 @@ export default {
 
         // TODO: TRAJECTORIES????
         const jsonData = generateStructure(getStorage(), getTimeline(), getSettings())
-        jsonData.structure = str_path.replace(/^.*[\\/]/, ''), // only filename
+        jsonData.structure = str_path.replace(/^.*[\\/]/, '') // only filename
+        jsonData.version = pckg.version // only filename
 
         console.log(prj_path, str_path, jsonData, type)
         ipcRenderer.send("save-project", { prj_path: prj_path, str_path: str_path, jsonData: jsonData, type: type })

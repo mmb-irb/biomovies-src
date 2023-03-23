@@ -1,4 +1,4 @@
-import { app, protocol, BrowserWindow, ipcMain, Menu, Notification, dialog, globalShortcut } from 'electron'
+import { app, protocol, BrowserWindow, ipcMain, Menu, Notification, dialog/*, globalShortcut*/ } from 'electron'
 //import { createProtocol } from 'vue-cli-plugin-electron-builder/lib'
 import installExtension, { VUEJS3_DEVTOOLS } from 'electron-devtools-installer'
 const isDevelopment = process.env.NODE_ENV !== 'production'
@@ -16,6 +16,7 @@ const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, openFo
         saveImageHD, saveVideo, saveGIF, checkDirectory, createArrayOfImages } = require('../main-process/fs-module')
 const { openMainWindow, resizeWindow, onWindowClose, onNewWindow } = require('../main-process/windows-module')
 const { loadRoute } = require('../main-process/routing')
+const { checkVersion } = require('../main-process/common');
 const { name, version, contributors, copyright, versionName, website } = require('../package.json')
 
 // Scheme must be registered before the app is ready
@@ -69,6 +70,8 @@ app.on('open-file', async (event, filePath) => {
     } else {
 
       console.log(`open ${status.tmp_path}`)
+
+      if(!checkVersion(status.files.json.version)) return false;
 
       // send structure file path and json object
       wndw.webContents.send('file-open', status.files.structure, status.files.json)
@@ -133,52 +136,6 @@ app.on('ready', async () => {
   // defining global shorcuts (out of menu) for new clip, transition, etc
   /*globalShortcut.register('CommandOrControl+Shift+C', () => {
     if(shared.projectStarted) win.webContents.send('shortcut', 'new-clip')
-  })
-  globalShortcut.register('Alt+CommandOrControl+C', () => {
-    if(shared.projectStarted) win.webContents.send('shortcut', 'new-cloned-clip')
-  })
-  globalShortcut.register('Alt+CommandOrControl+T', () => {
-    if(shared.projectStarted) win.webContents.send('shortcut', 'new-transition')
-  })
-  globalShortcut.register('Alt+CommandOrControl+I', () => {
-    if(shared.projectStarted) win.webContents.send('shortcut', 'new-fade-in')
-  })
-  globalShortcut.register('Alt+CommandOrControl+O', () => {
-    if(shared.projectStarted) win.webContents.send('shortcut', 'new-fade-out')
-  })
-  globalShortcut.register('Shift+CommandOrControl+D', () => {
-    if(shared.projectStarted) win.webContents.send('shortcut', 'new-description')
-  })*/
-  // defining global shorcuts (out of menu) for timeline menu
-  /*globalShortcut.register('Alt+CommandOrControl+R', () => {
-    if(shared.projectStarted) win.webContents.send('shortcut', 'reset')
-  })
-  globalShortcut.register('Alt+CommandOrControl+A', () => {
-    if(shared.projectStarted) win.webContents.send('shortcut', 'pan')
-  })
-  globalShortcut.register('Alt+CommandOrControl+Z', () => {
-    if(shared.projectStarted) win.webContents.send('shortcut', 'zoom')
-  })
-  globalShortcut.register('Alt+CommandOrControl+Shift+Left', () => {
-    if(shared.projectStarted) win.webContents.send('shortcut', 'align-kfs-left')
-  })
-  globalShortcut.register('Alt+CommandOrControl+Shift+Right', () => {
-    if(shared.projectStarted) win.webContents.send('shortcut', 'align-kfs-right')
-  })
-  globalShortcut.register('Alt+CommandOrControl+Up', () => {
-    if(shared.projectStarted) win.webContents.send('shortcut', 'first')
-  })
-  globalShortcut.register('Alt+CommandOrControl+Left', () => {
-    if(shared.projectStarted) win.webContents.send('shortcut', 'previous')
-  })
-  globalShortcut.register('Alt+CommandOrControl+P', () => {
-    if(shared.projectStarted) win.webContents.send('shortcut', 'play')
-  })
-  globalShortcut.register('Alt+CommandOrControl+Right', () => {
-    if(shared.projectStarted) win.webContents.send('shortcut', 'next')
-  })
-  globalShortcut.register('Alt+CommandOrControl+Down', () => {
-    if(shared.projectStarted) win.webContents.send('shortcut', 'last')
   })*/
 
   // set menu here or the open recent is disabled
@@ -237,6 +194,8 @@ app.on('ready', async () => {
       } else {
 
         console.log(`open project from ${status.tmp_path}`)
+
+        if(!checkVersion(status.files.json.version)) return false;
 
         // send structure file path and json object
         win.webContents.send('file-open', status.files.structure, status.files.json)

@@ -1,6 +1,7 @@
 const { ipcMain, Menu, shell, BrowserWindow, dialog, app } = require('electron');
 const { openSingleFile, openTrajectoryFiles, openProject, saveProject, saveProjectAs } = require('./fs-module');
 const { openMainWindow, resizeWindow, openLowResVideo, openGIFVideo, openHDVideo, onWindowClose, onNewWindow } = require('./windows-module');
+const { checkVersion } = require('./common');
 const shared = require('./shared-vars');
 const settings = require('../main-process/settings');
 const { loadRoute } = require('../main-process/routing')
@@ -753,6 +754,8 @@ const template2 = [
 
                                 console.log(`open project from ${status.tmp_path}`)
 
+                                if(!checkVersion(status.files.json.version)) return false;
+                            
                                 // send structure file path and json object
                                 win.webContents.send('file-open', status.files.structure, status.files.json)
                                 // send file name for putting it into window's title
