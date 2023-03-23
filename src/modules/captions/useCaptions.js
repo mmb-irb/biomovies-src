@@ -5,7 +5,7 @@ import structureSettings from '@/modules/structure/structureSettings'
 import structureHistory from '@/modules/structure/structureHistory'
 import structureStorage from '@/modules/structure/structureStorage'
 import commonUtils from '@/modules/utils/common'
-
+import commonRepresentations from '@/modules/representations/commonRepresentations'
 export default function useCaptions() {
 
     const toast = useToast()
@@ -21,6 +21,7 @@ export default function useCaptions() {
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { hex2rgba } = commonUtils()
+    const { drawAllCaptions } = commonRepresentations()
 
     const currCaption = computed(() => settings.currentCaption)
 
@@ -198,20 +199,8 @@ export default function useCaptions() {
     }
 
     const drawCaptions = (captions) => {
-        captions.forEach(caption => {
-            const elm = document.createElement("div")
-            elm.setAttribute('id', caption.id)
-            elm.classList.add('caption', `caption-${caption.props.position}`);
-            elm.innerText = caption.props.text
-            elm.style.color = caption.props.color
-            var opacity = caption.props.opaque ? 0.6 : 0
-            elm.style.backgroundColor = hex2rgba(caption.props.background, opacity)
-            elm.style.fontSize = `${caption.props.size}px`
-            elm.style.fontFamily = caption.props.font
-            elm.style.padding = '15px'
-
-            document.querySelector("#stage").appendChild(elm)
-        })
+        drawAllCaptions(captions)
+        
         // dirty trick for "resetting" the timeline and avoid to load all the captions at the same time
         timeline.setTime(100)
     }

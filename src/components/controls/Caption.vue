@@ -74,6 +74,8 @@ import { ref, computed, onUpdated, onMounted } from 'vue'
 import globals from '@/globals'
 import structureStorage from '@/modules/structure/structureStorage'
 import useCaptions from '@/modules/captions/useCaptions'
+import structureSettings from '@/modules/structure/structureSettings'
+import structureHistory from '@/modules/structure/structureHistory'
 export default {
     props: ["caption"],
     setup(props) {
@@ -85,11 +87,14 @@ export default {
         const { 
             updateCaption        
         } = useCaptions()
+        const { setSaved } = structureSettings()
+        const { pushToHistory } = structureHistory()
 
         const fonts = ref(globals.captions.fonts);
         const positions = ref(globals.captions.positions);
 
         let properties = ref(getCaptionProperties(props.caption))
+        let timeOutCpt
 
         onMounted(() => {
             properties.value = getCaptionProperties(props.caption)
@@ -103,28 +108,61 @@ export default {
 
         const modelText = computed({
             get: () => properties.value.text,
-            set: val => changeCaptionProperty('text', val)
+            set: val => {
+                changeCaptionProperty('text', val)
+
+                // set saved to false & update history
+                clearTimeout(timeOutCpt)
+                timeOutCpt = setTimeout(() => {
+                    setSaved(false)
+                    pushToHistory('captions', { item_type: 'text', action: 'modify' })
+                }, globals.timeOutHistory)
+            }
         })
 
         /* FONT SIZE */
 
         const modelSize = computed({
             get: () => properties.value.size,
-            set: val => changeCaptionProperty('size', val)
+            set: val => {
+                changeCaptionProperty('size', val)
+
+                // set saved to false & update history
+                clearTimeout(timeOutCpt)
+                timeOutCpt = setTimeout(() => {
+                    setSaved(false)
+                    pushToHistory('captions', { item_type: 'fontSize', action: 'modify' })
+                }, globals.timeOutHistory)
+            }
         })
 
         /* FONT FAMILY */
 
         const modelFont = computed({
             get: () => fonts.value.filter(item => item.name === properties.value.font)[0],
-            set: val => changeCaptionProperty('font', val.name)
+            set: val => {
+                changeCaptionProperty('font', val.name)
+
+                // set saved to false & update history
+                setSaved(false)
+                pushToHistory('captions', { item_type: 'fontFamily', action: 'modify' })
+            }
         })
 
         /* FONT COLOR  */
 
         const modelFontColor = computed({
             get: () => properties.value.color,
-            set: val => changeCaptionProperty('color', `#${val}`)
+            set: val => {
+                changeCaptionProperty('color', `#${val}`)
+
+                // set saved to false & update history
+                clearTimeout(timeOutCpt)
+                timeOutCpt = setTimeout(() => {
+                    setSaved(false)
+                    pushToHistory('captions', { item_type: 'color', action: 'modify' })
+                }, globals.timeOutHistory)
+            }
         })
 
         /* BACKGROUND COLOR  */
@@ -134,6 +172,13 @@ export default {
             set: val => {
                 changeCaptionProperty('background', `#${val}`)
                 changeCaptionProperty('opaque', modelBGOpaque.value, `#${val}`)
+
+                // set saved to false & update history
+                clearTimeout(timeOutCpt)
+                timeOutCpt = setTimeout(() => {
+                    setSaved(false)
+                    pushToHistory('captions', { item_type: 'background', action: 'modify' })
+                }, globals.timeOutHistory)
             }
         })
 
@@ -141,14 +186,26 @@ export default {
 
         const modelBGOpaque = computed({
             get: () => properties.value.opaque,
-            set: val => changeCaptionProperty('opaque', val, modelBGColor.value)
+            set: val => {
+                changeCaptionProperty('opaque', val, modelBGColor.value)
+
+                // set saved to false & update history
+                setSaved(false)
+                pushToHistory('captions', { item_type: 'background', action: 'modify' })
+            }
         })
 
         /* POSITION */
 
         const modelPosition = computed({
             get: () => positions.value.filter(item => item.id === properties.value.position)[0],
-            set: val => changeCaptionProperty('position', val.id)
+            set: val => {
+                changeCaptionProperty('position', val.id)
+
+                // set saved to false & update history
+                setSaved(false)
+                pushToHistory('captions', { item_type: 'position', action: 'modify' })
+            }
         })
 
         const changeCaptionProperty = (prop, val, bgcolor = null) => {

@@ -35,7 +35,7 @@ export default {
     const { setCurrentRepresentation } = useRepresentations()
     const { drawCaptions } = useCaptions()
     const { setLoading, getProperty } = structureSettings()
-    const { getAllCaptions, getFirstClip, getFirstRepresentation, getLastKeyframe, checkTimer } = structureStorage()
+    const { getAllCaptions, getFirstClip, getFirstRepresentation, getLastKeyframe } = structureStorage()
     const { undo, redo } = useStructureHistory()
     const { getStream, initFFmpeg, generateHDVideo } = useRecorder()
     const { checkMouseSignals, getDistance, getAngle, addNewLabel, selectAtom } = mouseObserver()

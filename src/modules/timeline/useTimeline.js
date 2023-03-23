@@ -186,14 +186,16 @@ export default function useTimeline() {
         //console.log(event, timeline, stage, moment, timer, currRepr);
         timer.value = event.val
         // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
-        setFrameActions(moment.value, stage, timer.value, currRepr.value)
-
+        //setFrameActions(moment.value, stage, timer.value, currRepr.value)
+        setFrameActions(checkTimer(timeline.getTime()), stage, timer.value, currRepr.value)
+        
         if(timer.value >= getLastKeyframe()) {
             playerStatus.playing = false
         }
 
         // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank) - CAPTIONS
-        setFrameActionsC(momentC.value, timer.value)
+        //setFrameActionsC(momentC.value, timer.value)
+        setFrameActionsC(checkTimerC(timeline.getTime()), timer.value)
     }
 
     // variable to control if obj.preventDefault() when selecting clip
@@ -472,7 +474,7 @@ export default function useTimeline() {
 
     // drag either group or keyframe
     let timeOutDrag, timeOutTrick
-    const onDrag = (obj, stage, moment, momentC, timer, currKF, currRepr) => {
+    const onDrag = (obj, stage, momentDEPRECATED, momentCDEPRECATED, timer, currKF, currRepr) => {
         //console.log(obj)
 
         if(obj.target && obj.target.row && obj.target.row.id !== globals.timeline.captions) {
@@ -493,7 +495,8 @@ export default function useTimeline() {
                 // recalculate max / min after moving keyframe
                 recalculateMaxMinKF(currKF.value, obj.elements[0].val)
                 // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
-                setFrameActions(moment.value, stage, timer.value, currRepr.value)
+                setFrameActions(checkTimer(timeline.getTime()), stage, timer.value, currRepr.value)
+                //setFrameActions(moment.value, stage, timer.value, currRepr.value)
             } else {
                 //console.log(`dragging clip ${obj.target.group.group}`)
                 // change both keyframes
@@ -503,7 +506,8 @@ export default function useTimeline() {
                 recalculateMaxMinKF(obj.target.keyframes[0].id, obj.target.keyframes[0].val)
                 recalculateMaxMinKF(obj.target.keyframes[1].id, obj.target.keyframes[1].val)
                 // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
-                setFrameActions(moment.value, stage, timer.value, currRepr.value)
+                setFrameActions(checkTimer(timeline.getTime()), stage, timer.value, currRepr.value)
+                //setFrameActions(moment.value, stage, timer.value, currRepr.value)
             }
 
         } else {
@@ -522,7 +526,8 @@ export default function useTimeline() {
                 // recalculate max / min after moving keyframe
                 recalculateMaxMinKFC(obj.target.keyframes[0].id, obj.elements[0].val)
                 // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
-                setFrameActionsC(momentC.value, timer.value)
+                //setFrameActionsC(momentC.value, timer.value)
+                setFrameActionsC(checkTimerC(timeline.getTime()), timer.value)
             } else {
                 // change both keyframes
                 setKeyframeValueC(obj.target.keyframes[0].id, obj.target.keyframes[0].val)
@@ -531,18 +536,19 @@ export default function useTimeline() {
                 recalculateMaxMinKFC(obj.target.keyframes[0].id, obj.target.keyframes[0].val)
                 recalculateMaxMinKFC(obj.target.keyframes[1].id, obj.target.keyframes[1].val)
                 // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
-                setFrameActionsC(momentC.value, timer.value)
+                //setFrameActionsC(momentC.value, timer.value)
+                setFrameActionsC(checkTimerC(timeline.getTime()), timer.value)
             }
 
         }
 
         // dirty trick for updating frame actions
-        clearTimeout(timeOutTrick)
+        /*clearTimeout(timeOutTrick)
         timeOutTrick = setTimeout(() => {
             var ct = timeline.getTime()
             timeline.setTime(ct + 1)
             setTimeout(() => timeline.setTime(ct), 1 )
-        }, 100)
+        }, 500)*/
         // THIS IS A REALLY DIRTY TRICK, TRY TO FIX THE PROBLEM WITH undo + MOVING IN TIMELINE
     }
 
@@ -646,64 +652,6 @@ export default function useTimeline() {
 
     }
 
-    /*const moveFramesC = (dir, stage) => {
-
-        // get keyframes to move
-        const multKfs = getProperty('multipleKFsPushC')
-        // sort them by time
-        multKfs.sort((a,b) => a.val - b.val)
-
-        //console.log(mappedKeyframesC)
-
-        // get times of mappedKeyframes as an array 
-        var arrayTimes = Object.keys(mappedKeyframesC)
-        arrayTimes = arrayTimes.map((item) => parseInt(item))
-
-        // CONTROL IF I CAN GO LEFT
-        // get updated time of first frame (multKfs[0].id)
-        var tf = parseInt(Object.keys(mappedKeyframesC).find(key => mappedKeyframesC[key] === multKfs[0].id))
-        // check if multKfs[0].id is the first of mappedKeyframesC
-        if(tf === arrayTimes[0]) {
-            // if it's the first, put 0 as a stop when direction is left
-            if(tf === 0 && dir === -1) return false
-        } else { 
-            // if not, check with multKfs[0].id minimum
-            var min = getKFMin(multKfs[0].id)
-            if(tf === min && dir === -1) return false
-        }
-
-        // CONTROL IF I CAN GO RIGHT
-        // get updated time of last frame (multKfs[multKfs.length - 1].id)
-        var tl = parseInt(Object.keys(mappedKeyframesC).find(key => mappedKeyframesC[key] === multKfs[multKfs.length - 1].id))
-        // check if multKfs[multKfs.length - 1].id is the last of mappedKeyframesC
-        if(tl === arrayTimes[arrayTimes.length - 1]) {
-            // if it's the last, to the infinite and beyond!
-        } else { 
-            // if not, check with multKfs[multKfs.length - 1].id maximum
-            var max = getKFMax(multKfs[multKfs.length - 1].id)
-            if(tl === max && dir === 1) return false
-        }
-
-        // foreach selected keyframe
-        Object.keys(multKfs).forEach(key => {
-            // get kf id
-            var kf_id = multKfs[key].id
-            // get new kf time value
-            var time_val = setKFTime(kf_id, dir)
-            // update mappedKeyframes & mappedFrames
-            setKeyframeValue(kf_id, time_val)
-            // recalculate max / min after moving keyframe
-            recalculateMaxMinKF(kf_id, time_val)
-
-            var moment = checkTimer(timeline.getTime())
-            // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
-            setFrameActions(moment, stage, timeline.getTime(), null)
-
-            timeline.redraw()
-        });
-
-    }*/
-
     return { 
         //removeRepresentation,
         playerStatus,
@@ -716,8 +664,7 @@ export default function useTimeline() {
         onDrag,
         createRows,
         moveTimelineIntoTheBounds,
-        moveFrames,
-       // moveFramesC
+        moveFrames
     }
 
 }

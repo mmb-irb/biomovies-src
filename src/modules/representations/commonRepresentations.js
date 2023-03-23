@@ -4,13 +4,14 @@ import drawRepresentation from '@/modules/ngl/drawRepresentation'
 import useComponents from '@/modules/ngl/useComponents'
 import useMeasurements from '@/modules/structure/useMeasurements'
 import useLabels from '@/modules/structure/useLabels'
-
+import commonUtils from '@/modules/utils/common'
 export default function commonRepresentations() {
 
     const { drawNewRepresentation } = drawRepresentation()
     const { currentComponentName } = useComponents()
     const { createDistance, createAngle, getMeasurements, addMeasurement } = useMeasurements()
     const { createLabel, setLabels, addLabel, deleteClipLabels, createLabelInTransition, getLabelById } = useLabels()
+    const { hex2rgba } = commonUtils()
 
     const currCompName = computed(() => currentComponentName.value)
 
@@ -159,6 +160,28 @@ export default function commonRepresentations() {
         })
     }
 
+    const drawAllCaptions = (captions) => {
+        captions.forEach(caption => {
+            const elm = document.createElement("div")
+            elm.setAttribute('id', caption.id)
+            elm.classList.add('caption', `caption-${caption.props.position}`);
+            elm.innerText = caption.props.text
+            elm.style.color = caption.props.color
+            var opacity = caption.props.opaque ? 0.6 : 0
+            elm.style.backgroundColor = hex2rgba(caption.props.background, opacity)
+            elm.style.fontSize = `${caption.props.size}px`
+            elm.style.fontFamily = caption.props.font
+            elm.style.padding = '15px'
+
+            document.querySelector("#stage").appendChild(elm)
+        })
+    }
+
+    const removeAllCaptions = () => {
+        const nodes = document.querySelectorAll(`.caption`)
+        nodes.forEach(node => node.parentNode.removeChild(node))
+    }
+
     return {
         cloneRepresentation,
         cloneListOfRepresentations,
@@ -169,7 +192,9 @@ export default function commonRepresentations() {
         cloneAllTransLabels,
         removeLabelsFromClip,
         deleteRepresentation,
-        deleteAllLabels
+        deleteAllLabels,
+        drawAllCaptions,
+        removeAllCaptions
     }
 
 }
