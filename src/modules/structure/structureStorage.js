@@ -2230,6 +2230,63 @@ export default function structureStorage() {
 
     }
 
+    const resetStructureStorage = () => {
+        
+        representations.value = [{
+            id: globals.representations.first_name,
+            type: 'clip',
+            trans_in: null,
+            trans_out: null,
+            list: [
+                { 
+                    id: `${globals.representations.first_name}.1`,
+                    name: `${globals.representations.first_name}.1`,
+                    show: true,
+                    visible: true,
+                    properties: {
+                        selection: globals.representations.initSettings.selection,
+                        selectionText: '',
+                        style: globals.representations.initSettings.style,
+                        radius: globals.representations.initSettings.radius,
+                        colorScheme: globals.representations.initSettings.colorScheme,
+                        color: globals.representations.initSettings.color,
+                        opacity: globals.representations.initSettings.opacity,
+                        distBased: globals.representations.initSettings.distBased,
+                        distance: globals.representations.initSettings.distance,
+                        distSelection: '',
+                        wholeRes: globals.representations.initSettings.wholeRes
+                    }
+                }
+            ],
+            others: [],
+            labels: [],
+            count: 1
+        }]
+
+        storedRepresentations = []
+
+        representationNames = {}
+
+        transitionNames = {}
+
+        mappedKeyframes = {}
+
+        mappedFrames = {}
+
+        captions.value = []
+
+        storedCaptions = []
+
+        captionNames = {}
+
+        mappedKeyframesC = {}
+
+        mappedFramesC = {}
+
+        timelineGroups = {}
+
+    }
+
     const checkRepresentationVisibility = (clip, repr) => {
 
         let visibility
@@ -2389,6 +2446,7 @@ export default function structureStorage() {
         removeStorageLabel,
         getStorage,
         setStructureStorage,
+        resetStructureStorage,
         checkRepresentationVisibility,
         getNumberOfClips,
         getNumberOfOnlyClips,

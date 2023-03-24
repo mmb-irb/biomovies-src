@@ -216,6 +216,44 @@ export default function structureSettings() {
        
     }
 
+    const resetStructureSettings = () => {
+
+        settings = {
+            selectedKeyframe: null,
+            currentKeyframe: null,
+            currentKeyframeC: null,
+            currentClip: null,
+            multipleKFs: [],
+            multipleKFsPush: [],
+            multipleKFsPushC: [],
+            firstCaption: false,
+            currentCaption: 'caption_1',
+            bgColor: 'f1f1f1',
+            stageTooltips: false,
+            cameraType: 'perspective',
+            currentFile: null,
+            timelineStep: globals.timeline.step,
+            removeClip: {
+                status: false,
+                name: null
+            },
+            removeClipEnabled: false,
+            kfPair: null,
+            saved: true,
+            projecTitle: null,
+            initAsAProject: false
+        }
+
+        timelineModel = globals.timeline.model
+
+        timeline = new Timeline()
+
+        // update timelineModel
+        /*timelineModel.rows = null
+        timelineModel.rows = _timelineModel.rows*/
+       
+    }
+
     return {
         loading,
         settings,
@@ -241,7 +279,8 @@ export default function structureSettings() {
         getTimeline,
         getSettings,
         setSaved,
-        setStructureSettings
+        setStructureSettings,
+        resetStructureSettings
     }
 
 }

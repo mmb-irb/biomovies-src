@@ -116,6 +116,16 @@ const template = [
 
                     if(shared.projectStarted) {
 
+                        const wdw = BrowserWindow.getFocusedWindow()
+                        // check to renderer if project is saved or not
+                        wdw.webContents.send('get-saved-status', 'project');
+
+                        console.log("calling ctrl + W")
+
+                    }
+
+                    /*if(shared.projectStarted) {
+
                         allowCloseDialogConfirmation = true;
                         
                         console.log("Close current project")
@@ -257,7 +267,7 @@ const template = [
 
                         });
 
-                    }
+                    }*/
                 }
             }
         ]

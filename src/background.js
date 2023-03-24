@@ -13,7 +13,7 @@ const shared = require('../main-process/shared-vars')
 const { getVideoSources } = require('../main-process/render')
 const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, openFolder,
         openFileContent, openTrajectoryContent, createHDFolder, saveImage, 
-        saveImageHD, saveVideo, saveGIF, checkDirectory, createArrayOfImages } = require('../main-process/fs-module')
+        saveImageHD, saveVideo, saveGIF, checkDirectory, createArrayOfImages, saveProject } = require('../main-process/fs-module')
 const { openMainWindow, resizeWindow, onWindowClose, onNewWindow } = require('../main-process/windows-module')
 const { loadRoute } = require('../main-process/routing')
 const { checkVersion } = require('../main-process/common');
@@ -483,6 +483,176 @@ app.on('ready', async () => {
 
     shared.currPath = prj_path
     shared.projectCreated = true
+
+  })
+
+  // check from renderer if project has been saved
+  ipcMain.on('is-saved-win', async(event, obj) => {
+
+    const saved = obj.saved
+
+    event.preventDefault()
+
+    console.log(`receiving saved status: ${saved}`)
+
+    if(!saved) {
+
+      // necessary in order to avoid the multiple dialogs problem
+      if(settings.allowDialogConfirmation) {
+
+        settings.allowDialogConfirmation = false;
+
+        console.log('project not saved!');
+        // not saved, show dialog
+        const { response } = await dialog.showMessageBox({
+          'type': 'warning',
+          'title': 'Confirmation',
+          'message': 'Please, before closing the application, save the current project or your changes will be lost.',
+          'buttons': [
+              'Save',
+              'Don\'t Save',
+              'Cancel'
+          ]
+        })
+
+        if(response === 0) {
+          console.log("Save project");
+          saveProject(win, settings.project_extensions)
+
+          try{ 
+            win.close()
+          } catch(error) {
+            let wndw = BrowserWindow.getFocusedWindow()
+            wndw.close()
+          }
+
+          shared.projectStarted = false;
+          shared.projectCreated = false;
+          shared.currPath = null
+
+          //win = null
+          //return false;
+          
+          //app.quit()
+        }
+
+        if(response === 1) {
+          console.log("Close without saving");
+          shared.projectStarted = false;
+          shared.projectCreated = false;
+          shared.currPath = null
+          
+          try{ 
+            win.close()
+          } catch(error) {
+            let wndw = BrowserWindow.getFocusedWindow()
+            try {
+              wndw.close()
+            } catch {}
+          }
+
+          //win = null
+          //
+          //return false;
+          
+          //app.quit()
+        }
+
+        if(response === 2) {
+          console.log("Do nothing, keep window working");
+          return false;
+        }
+
+      }
+
+    } else {
+
+      shared.projectStarted = false;
+      shared.projectCreated = false;
+      shared.currPath = null
+      // if project saved, close window
+      // conditional to control if win exists!!!
+      try{ 
+        win.close()
+      } catch(error) {
+        let wndw = BrowserWindow.getFocusedWindow()
+        try {
+          wndw.close()
+        } catch {}
+      }
+
+      //win = null
+      //return false;
+      
+      //app.quit()
+
+    }
+
+  });
+
+  // check from renderer if project has been saved
+  ipcMain.on('is-saved-project', async(event, obj) => {
+
+    let win = BrowserWindow.getFocusedWindow()
+
+    const saved = obj.saved
+
+    event.preventDefault()
+
+    if(!saved) {
+      // if not saved, show dialog
+      console.log('project not saved (closing)!');
+
+      const { response } = await dialog.showMessageBox( {
+          'type': 'warning',
+          'title': 'Confirmation',
+          'message': 'Please, before closing the current project, save it or your changes will be lost.',
+          'buttons': [
+              'Save',
+              'Don\'t Save',
+              'Cancel'
+          ]
+      })
+
+      if(response === 0) {
+        console.log("Save project (before closing)");
+
+        saveProject(win, settings.project_extensions)
+
+        shared.projectStarted = false;
+        shared.currPath = null
+
+        resizeWindow(win, 2)
+        win.webContents.send('project-close')
+
+      }
+
+      if(response === 1) {
+        console.log("Close without saving (closing)");
+
+        shared.projectStarted = false;
+        shared.currPath = null
+
+        // if closing without saving, resize window and send close project to the renderer
+
+        resizeWindow(win, 2)
+        win.webContents.send('project-close')
+
+      }
+
+      if(response === 2) {
+        console.log("Do nothing, keep window working (closing)");
+      }
+
+    } else {
+      // if saved, resize window and send close project to the renderer
+
+      console.log("closing project")
+
+      resizeWindow(win, 2)
+      win.webContents.send('project-close')
+
+    }
 
   })
 

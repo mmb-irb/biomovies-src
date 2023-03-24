@@ -92,6 +92,7 @@ import { inject, ref, computed, onMounted } from 'vue'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import LoaderProject from '@/components/common/LoaderProject'
+import useFlags from '@/modules/common/useFlags'
 import commonUtils from '@/modules/utils/common'
 
 export default {
@@ -99,9 +100,10 @@ export default {
   props: ["closing"],
   setup (props) {
 
-    const { setProperty, getProperty, loading, setLoading, getTimeline, getSettings, setStructureSettings, setSaved } = structureSettings()
-    const { getStorage, setStructureStorage } = structureStorage()
+    const { setProperty, getProperty, loading, setLoading, getTimeline, getSettings, setStructureSettings, setSaved, resetStructureSettings } = structureSettings()
+    const { getStorage, setStructureStorage, resetStructureStorage } = structureStorage()
     const { generateStructure } = commonUtils()
+    const { setFlagStatus } = useFlags()
 
     const $router = inject('$router')
     const pckg = inject('$package')
@@ -126,12 +128,27 @@ export default {
       if(props.closing) {
         // if I come from closing a project, reset vars???
         setTimeout(() => setLoading(false), 1000)
+
+        console.warn("RESET")
+
+        setFlagStatus('stageLoaded', false)
+        setFlagStatus('timelineLoaded', false)
+        setFlagStatus('legendEnabled', false)
+        setFlagStatus('rotationsEnabled', false)
+        setFlagStatus('letterboxingEnabled', false)
+        setFlagStatus('selectingAtom', false)
+
+        resetStructureSettings()
+        resetStructureStorage()
       }
 
     })
 
     // get initial pdb 
     ipcRenderer.on("file-open", (path_structure, json = null) => {
+
+      //ipcRenderer.removeAllListeners("file-open")
+
       str_path = path_structure
       // passing only path
       setLoading(true)
@@ -163,9 +180,12 @@ export default {
           setSaved(true)
         }, 100)
       } else {
+        isProject = false
         // set to false when new project
         setSaved(false)
       }
+
+      console.log(`isProject is ${isProject}`)
 
       $router.push({ name: 'Main', params: { /*file: file,*/ path: path_structure, isProject: isProject } }) 
     });
@@ -198,6 +218,8 @@ export default {
     });
 
     ipcRenderer.on("get-saved-status", (type) => {
+
+      //ipcRenderer.removeAllListeners("get-saved-status")
 
       console.log(`check saved for ${type}`)
 

@@ -8,7 +8,7 @@
 </template>
 
 <script>
-import { computed, ref, onMounted } from 'vue'
+import { computed, ref, onMounted, inject } from 'vue'
 import globals from '@/globals'
 import useFlags from '@/modules/common/useFlags'
 import useStage from '@/modules/ngl/useStage'
@@ -43,11 +43,13 @@ export default {
     const { createStage } = useStage();
     const { loadFileToStage } = useComponents();
 
+    const $router = inject('$router')
+
     const stageLoaded = computed(() => flags.stageLoaded)
 
     const settingsRepr = globals.representations
     const pdb_path = ref(props.path)
-    const isProject = ref(props.isProject)
+    let isProject = ref()
     let loadLetterBoxing = ref(false)
 
     let blob
@@ -59,6 +61,10 @@ export default {
     console.log('loading Viewport')
 
     onMounted(async() => {
+
+      isProject.value = props.isProject
+
+      console.log(`VIEWPORT??? isProject: ${isProject.value}, ${typeof isProject.value}`)
       stage = createStage("viewport");
 
       let extension
@@ -77,7 +83,7 @@ export default {
       // ************
       let repr_name = settingsRepr.first_name
       let repr_id = '1'
-      if(isProject.value) {
+      if(isProject.value == "true") {
         // get first from representations
         repr_name = getFirstClip()
         // get first from representations[repr_name].list
@@ -170,6 +176,18 @@ export default {
     ipcRenderer.on("undo", () => undo(stage));
 
     ipcRenderer.on("redo", () => redo(stage));
+
+    ipcRenderer.on("project-close", () => {
+
+      // clean all the conflicting channels in order to avoid call them multiple times
+      ipcRenderer.removeAllListeners("project-close")
+      ipcRenderer.removeAllListeners("file-open")
+      ipcRenderer.removeAllListeners("get-saved-status")
+
+      console.warn("CLOSING PROJECT")
+      setLoading(true)
+      $router.push({ name: 'Home', params: { closing: true } }) 
+    });
 
     return { stageLoaded, loadLetterBoxing }
 

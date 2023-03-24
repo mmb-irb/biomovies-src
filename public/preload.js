@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld('ipcRenderer', {
     ipcRenderer.on(channel, (event, ...args) => fn(...args));
   },
 
-  invoke: async (channel, data) => ipcRenderer.invoke(channel, data)
+  invoke: async (channel, data) => ipcRenderer.invoke(channel, data),
+
+  removeAllListeners: (channel) => ipcRenderer.removeAllListeners(channel)
   
 })

@@ -58,6 +58,8 @@ export default {
             if(state) document.querySelector("#tools").style.display = 'none';
             else document.querySelector("#tools").style.display = 'block';
         });
+
+        console.log("TOOOOLS???")
     }
 }
 </script>
