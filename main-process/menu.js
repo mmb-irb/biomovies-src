@@ -1,7 +1,7 @@
 const { ipcMain, Menu, shell, BrowserWindow, dialog, app } = require('electron');
 const { openSingleFile, openTrajectoryFiles, openProject, saveProject, saveProjectAs } = require('./fs-module');
-const { openMainWindow, resizeWindow, openLowResVideo, openGIFVideo, openHDVideo, onWindowClose, onNewWindow } = require('./windows-module');
-const { checkVersion } = require('./common');
+const { openMainWindow, resizeWindow, openLowResVideo, openGIFVideo, openHDVideo } = require('./windows-module');
+const { checkVersion, removeTmpFolder } = require('./common');
 const shared = require('./shared-vars');
 const settings = require('../main-process/settings');
 const { loadRoute } = require('../main-process/routing')
@@ -10,20 +10,6 @@ const isMac = process.platform === 'darwin';
 
 const path = require('path');
 
-//console.log(shared)
-
-let allowCloseDialogConfirmation = false;
-
-const createWindow = async () => {
-    // Create the browser window.
-    win = openMainWindow()
-
-    // load routing
-    await loadRoute(win, '')
-
-    return win;
-
-}
 
 const template = [
     // { role: 'appMenu' }
@@ -124,150 +110,6 @@ const template = [
 
                     }
 
-                    /*if(shared.projectStarted) {
-
-                        allowCloseDialogConfirmation = true;
-                        
-                        console.log("Close current project")
-                        let win = BrowserWindow.getFocusedWindow()
-
-                        // check to renderer if project is saved or not
-                        win.webContents.send('get-saved-status', 'project');
-
-                        // check from renderer if project has been saved
-                        ipcMain.on('is-saved-project', async(event, obj) => {
-
-                            const saved = obj.saved
-
-                            if(!saved) {
-
-                                if(allowCloseDialogConfirmation) {
-
-                                    allowCloseDialogConfirmation = false;
-
-                                    console.log('project not saved (closing)!');
-                                    // not saved, show dialog
-                                    const { response } = await dialog.showMessageBox( {
-                                        'type': 'warning',
-                                        'title': 'Confirmation',
-                                        'message': 'Please, before closing the current project, save it or your changes will be lost.',
-                                        'buttons': [
-                                            'Save',
-                                            'Don\'t Save',
-                                            'Cancel'
-                                        ]
-                                    })
-
-                                    if(response === 0) {
-                                        console.log("Save project (before closing)");
-                                        saveProject(win, settings.project_extensions)
-
-                                        shared.projectStarted = false;
-                                        shared.currPath = null
-
-                                        //win.webContents.send('file-close')
-                                        //resizeWindow(win, 2)
-
-                                        try {
-                                            win.close()
-                                        } catch(error) {
-                                            //console.log(error)
-                                        }
-                                        
-                                        // add here win on close actions
-                                        win = await createWindow()
-                                        settings.newWin = win
-
-                                        // opens all the frontend links with target="_blank" in a browser
-                                        win.webContents.on('new-window', (e, url) => {
-                                            onNewWindow(e, url)
-                                        });
-                                    
-                                        // window on close actions
-                                        win.on('close', async (e) => { 
-                                            await onWindowClose(e, win)
-                                        })
-
-                                        var mi = Menu.buildFromTemplate(template2)
-                                        Menu.setApplicationMenu(mi)
-                                    }
-
-                                    if(response === 1) {
-                                        console.log("Close without saving (closing)");
-                                        shared.projectStarted = false;
-                                        shared.currPath = null
-                                        
-                                        //win.webContents.send('file-close')
-                                        //resizeWindow(win, 2)
-
-                                        try {
-                                            win.close()
-                                        } catch(error) {
-                                            //console.log(error)
-                                        }
-            
-                                        // add here win on close actions
-                                        win = await createWindow()
-                                        settings.newWin = win
-
-                                        // opens all the frontend links with target="_blank" in a browser
-                                        win.webContents.on('new-window', (e, url) => {
-                                            onNewWindow(e, url)
-                                        });
-                                    
-                                        // window on close actions
-                                        win.on('close', async (e) => { 
-                                            await onWindowClose(e, win)
-                                        })
-
-                                        //app.quit()
-                                        var mi = Menu.buildFromTemplate(template2)
-                                        Menu.setApplicationMenu(mi)
-                                    }
-
-                                    if(response === 2) {
-                                        console.log("Do nothing, keep window working (closing)");
-                                        //return false;
-                                    }
-                                }
-
-                            } else {
-                                shared.projectStarted = false;
-                                shared.currPath = null
-                                // if project saved, close window
-                                //win.close()
-                                
-                                //win.webContents.send('file-close')
-                                //resizeWindow(win, 2)
-
-                                try {
-                                    win.close()
-                                } catch(error) {
-                                    //console.log(error)
-                                }
-    
-                                // add here win on close actions
-                                win = await createWindow()
-                                settings.newWin = win
-
-                                // opens all the frontend links with target="_blank" in a browser
-                                win.webContents.on('new-window', (e, url) => {
-                                    onNewWindow(e, url)
-                                });
-                            
-                                // window on close actions
-                                win.on('close', async (e) => { 
-                                    await onWindowClose(e, win)
-                                })
-
-                                var mi = Menu.buildFromTemplate(template2)
-                                Menu.setApplicationMenu(mi)
-
-                            }
-
-                        });
-
-                    }*/
                 }
             }
         ]
@@ -702,7 +544,6 @@ const template2 = [
                         console.log("create new project")
                         const win = BrowserWindow.getFocusedWindow()
                         const path = openSingleFile(win, settings.structure_extensions)
-                        //Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
                         if(path !== undefined) resizeWindow(win, 1)
                     } else {
                         dialog.showMessageBox({
@@ -722,7 +563,6 @@ const template2 = [
                         console.log("create new project with trajectory")
                         const win = BrowserWindow.getFocusedWindow()
                         const path = openTrajectoryFiles(win, settings.trajectory_extensions)
-                        //Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
                         /* if not pdb + ONE trajectory, show warning!!!!
                         dialog.showMessageBox({
                                 title: 'Warning',
@@ -764,7 +604,10 @@ const template2 = [
 
                                 console.log(`open project from ${status.tmp_path}`)
 
-                                if(!checkVersion(status.files.json.version)) return false;
+                                if(!checkVersion(status.files.json.version)) {
+                                    removeTmpFolder()
+                                    return false;
+                                  }
                             
                                 // send structure file path and json object
                                 win.webContents.send('file-open', status.files.structure, status.files.json)
@@ -775,8 +618,6 @@ const template2 = [
                                 shared.projectCreated = true
 
                                 app.addRecentDocument(status.path)
-
-                                //Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
 
                                 resizeWindow(win, 1)
 

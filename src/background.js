@@ -16,7 +16,7 @@ const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, openFo
         saveImageHD, saveVideo, saveGIF, checkDirectory, createArrayOfImages, saveProject } = require('../main-process/fs-module')
 const { openMainWindow, resizeWindow, onWindowClose, onNewWindow } = require('../main-process/windows-module')
 const { loadRoute } = require('../main-process/routing')
-const { checkVersion } = require('../main-process/common');
+const { checkVersion, removeTmpFolder } = require('../main-process/common');
 const { name, version, contributors, copyright, versionName, website } = require('../package.json')
 
 // Scheme must be registered before the app is ready
@@ -25,6 +25,7 @@ protocol.registerSchemesAsPrivileged([
 ])
 
 process.env['ELECTRON_DISABLE_SECURITY_WARNINGS'] = true;
+process.setMaxListeners(0);
 
 let win = null
 //let allowDialogConfirmation = false
@@ -56,6 +57,12 @@ app.on('open-file', async (event, filePath) => {
 
     // window on close actions
     wndw.on('close', async (e) => { 
+
+      if(!shared.projectStarted && !shared.projectCreated) {
+        return false;
+      }
+
+      console.log("window.close 1 (open file)")
       await onWindowClose(e, wndw)
     })
 
@@ -71,7 +78,11 @@ app.on('open-file', async (event, filePath) => {
 
       console.log(`open ${status.tmp_path}`)
 
-      if(!checkVersion(status.files.json.version)) return false;
+      const fileExt = path.extname(filePath).substring(1);
+      if(settings.project_extensions.indexOf(fileExt) !== -1 && !checkVersion(status.files.json.version)) {
+        removeTmpFolder()
+        return false;
+      }
 
       // send structure file path and json object
       wndw.webContents.send('file-open', status.files.structure, status.files.json)
@@ -79,8 +90,6 @@ app.on('open-file', async (event, filePath) => {
       wndw.webContents.send('file-path', path.basename(status.path))
 
       shared.projectStarted = true
-
-      //Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
 
       resizeWindow(wndw, 1)
 
@@ -121,8 +130,14 @@ app.on('activate', async () => {
       onNewWindow(e, url)
     });
 
-    // window on close actions
+    // window on close actions when closing after opening from dock icon (app open but no window)
     win.on('close', async (e) => { 
+
+      if(!shared.projectStarted && !shared.projectCreated) {
+        return false;
+      }
+
+      console.log("window.close 2 (on activate)")
       await onWindowClose(e, win)
     })
   }
@@ -140,8 +155,6 @@ app.on('ready', async () => {
 
   // set menu here or the open recent is disabled
   Menu.setApplicationMenu(menu_init)
-
-  //Menu.getApplicationMenu().getMenuItemById('close-project').enabled = false;
 
   if (isDevelopment && !process.env.IS_TEST) {
     // Install Vue Devtools
@@ -164,7 +177,6 @@ app.on('ready', async () => {
     console.log("create new project")
     const win = BrowserWindow.getFocusedWindow()
     const path = openSingleFile(win, settings.structure_extensions)
-    //Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
     if(path !== undefined) resizeWindow(win, 1)
   })
 
@@ -173,7 +185,6 @@ app.on('ready', async () => {
     console.log("create new project with trajectory")
     const win = BrowserWindow.getFocusedWindow()
     const path = openTrajectoryFiles(win, settings.trajectory_extensions)
-    //Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
     // TO DO!!!
     //if(path !== undefined) resizeWindow(win, 1)
   })
@@ -195,7 +206,10 @@ app.on('ready', async () => {
 
         console.log(`open project from ${status.tmp_path}`)
 
-        if(!checkVersion(status.files.json.version)) return false;
+        if(!checkVersion(status.files.json.version)) {
+          removeTmpFolder()
+          return false;
+        }
 
         // send structure file path and json object
         win.webContents.send('file-open', status.files.structure, status.files.json)
@@ -206,8 +220,6 @@ app.on('ready', async () => {
         shared.projectCreated = true
 
         app.addRecentDocument(status.path)
-
-        //Menu.getApplicationMenu().getMenuItemById('close-project').enabled = true;
 
         resizeWindow(win, 1)
       
@@ -519,16 +531,19 @@ app.on('ready', async () => {
           console.log("Save project");
           saveProject(win, settings.project_extensions)
 
-          try{ 
+          /*try{ 
             win.close()
           } catch(error) {
             let wndw = BrowserWindow.getFocusedWindow()
             wndw.close()
-          }
+          }*/
+          win.close()
 
           shared.projectStarted = false;
           shared.projectCreated = false;
           shared.currPath = null
+
+          if(settings.quitting) app.quit()
 
           //win = null
           //return false;
@@ -542,14 +557,17 @@ app.on('ready', async () => {
           shared.projectCreated = false;
           shared.currPath = null
           
-          try{ 
+          /*try{ 
             win.close()
           } catch(error) {
             let wndw = BrowserWindow.getFocusedWindow()
             try {
               wndw.close()
             } catch {}
-          }
+          }*/
+          win.close()
+
+          if(settings.quitting) app.quit()
 
           //win = null
           //
@@ -572,14 +590,17 @@ app.on('ready', async () => {
       shared.currPath = null
       // if project saved, close window
       // conditional to control if win exists!!!
-      try{ 
+      /*try{ 
         win.close()
       } catch(error) {
         let wndw = BrowserWindow.getFocusedWindow()
         try {
           wndw.close()
         } catch {}
-      }
+      }*/
+      win.close()
+
+      if(settings.quitting) app.quit()
 
       //win = null
       //return false;
@@ -620,10 +641,13 @@ app.on('ready', async () => {
         saveProject(win, settings.project_extensions)
 
         shared.projectStarted = false;
+        shared.projectCreated = false;
         shared.currPath = null
 
         resizeWindow(win, 2)
         win.webContents.send('project-close')
+
+        removeTmpFolder()
 
       }
 
@@ -631,12 +655,15 @@ app.on('ready', async () => {
         console.log("Close without saving (closing)");
 
         shared.projectStarted = false;
+        shared.projectCreated = false;
         shared.currPath = null
 
         // if closing without saving, resize window and send close project to the renderer
 
         resizeWindow(win, 2)
         win.webContents.send('project-close')
+
+        removeTmpFolder()
 
       }
 
@@ -649,8 +676,14 @@ app.on('ready', async () => {
 
       console.log("closing project")
 
+      shared.projectStarted = false;
+      shared.projectCreated = false;
+      shared.currPath = null
+
       resizeWindow(win, 2)
       win.webContents.send('project-close')
+
+      removeTmpFolder()
 
     }
 
@@ -662,13 +695,23 @@ app.on('ready', async () => {
   });
 
   win.on('close', async (e) => { 
+
+    if(!shared.projectStarted && !shared.projectCreated) {
+      return false;
+    }
+
+    console.log("window.close 3 (generic close)")
     await onWindowClose(e, win)
+
   })
 
 })
 
 // Quit when all windows are closed.
 app.on('before-quit', (e) => {
+
+  //if(settings.quitting) app.quit();
+
   console.log("before!!!")
   settings.quitting = true
   /*console.log(e, allowQuit)
@@ -682,6 +725,7 @@ app.on('before-quit', (e) => {
 app.on('quit', () => {
   //disableWindowClose = true
   console.log('closing application');
+  removeTmpFolder()
 })
 
 app.setAboutPanelOptions({

@@ -219,8 +219,6 @@ export default {
 
     ipcRenderer.on("get-saved-status", (type) => {
 
-      //ipcRenderer.removeAllListeners("get-saved-status")
-
       console.log(`check saved for ${type}`)
 
       // TO GET saved STATUS!!!!

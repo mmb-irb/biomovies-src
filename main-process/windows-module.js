@@ -244,13 +244,15 @@ module.exports.openHDVideo = async (parent) => {
 
 module.exports.onWindowClose = async (e, win) => {
 
-    if(settings.tmpPath) {
+    const { menu_init } = require('./menu')
+
+    /*if(settings.tmpPath) {
       console.log(`removing tmp folder ${settings.tmpPath}`)
       removeFolder(settings.tmpPath)
       settings.tmpPath = null;
-    }
+    }*/
 
-    if(settings.quitting) app.quit()
+    //if(settings.quitting) app.quit()
 
     //if(!disableWindowClose) {
 
@@ -278,6 +280,8 @@ module.exports.onWindowClose = async (e, win) => {
       //app.quit()
       return false;
     }
+
+    Menu.setApplicationMenu(menu_init)
 
     //}
 

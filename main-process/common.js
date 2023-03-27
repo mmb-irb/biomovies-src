@@ -1,5 +1,7 @@
 const { dialog } = require('electron')
 const { name, version } = require('../package.json')
+const settings = require('./settings')
+const { removeFolder } = require('./fs-module')
 
 const errorVersionMessage = (type, reccomended = null) => {
     let msg
@@ -44,4 +46,12 @@ module.exports.checkVersion = (v) => {
 
     return true;
 }
+
+module.exports.removeTmpFolder = () => {
+    if(settings.tmpPath) {
+      console.log(`removing tmp folder ${settings.tmpPath}`)
+      removeFolder(settings.tmpPath)
+      settings.tmpPath = null;
+    }
+  }
 

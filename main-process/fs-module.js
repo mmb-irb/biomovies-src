@@ -125,7 +125,7 @@ module.exports.openSingleFile = (win, extensions) => {
 
         shared.projectStarted = true
 
-        app.addRecentDocument(paths[0])
+        //app.addRecentDocument(paths[0])
 
         return paths
     } else {
