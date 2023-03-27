@@ -30,7 +30,9 @@ let settings = reactive({
     initAsAProject: false
 })
 
-let timelineModel = reactive(globals.timeline.model)
+let timelineModel = reactive({
+    rows: JSON.parse(JSON.stringify(globals.timeline.model.rows))
+})
 
 let timeline = reactive(new Timeline())
 
@@ -244,13 +246,36 @@ export default function structureSettings() {
             initAsAProject: false
         }
 
-        timelineModel = globals.timeline.model
+        //timelineModel = globals.timeline.model
 
         timeline = new Timeline()
 
         // update timelineModel
-        /*timelineModel.rows = null
-        timelineModel.rows = _timelineModel.rows*/
+        timelineModel.rows = []
+        timelineModel.rows = JSON.parse(JSON.stringify(globals.timeline.model.rows))
+        /*timelineModel.rows = [
+            {
+              selected: false,
+              draggable: false,
+              id: 'Representations',
+              height: 35,
+              style: {
+                height: 35
+              },
+              keyframes: [],
+            },
+            {
+              id: 'Descriptions',
+              selected: false,
+              hidden: false,
+              height: 35,
+              style: {
+                height: 35
+              },
+              keyframes: [],
+            }
+          ]*/
+        console.log(globals.timeline.model.rows)
        
     }
 

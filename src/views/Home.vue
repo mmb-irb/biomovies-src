@@ -114,7 +114,7 @@ export default {
 
     //const fileSaved = computed(() => getProperty('saved') ? '' : '   ●')
 
-    let str_path = null
+    let str_path = ref(null)
 
     let ctrl_cmd = ref('')
     onMounted(async () => {
@@ -129,7 +129,7 @@ export default {
         // if I come from closing a project, reset vars???
         setTimeout(() => setLoading(false), 1000)
 
-        console.warn("RESET")
+        //console.warn("RESET")
 
         setFlagStatus('stageLoaded', false)
         setFlagStatus('timelineLoaded', false)
@@ -140,6 +140,7 @@ export default {
 
         resetStructureSettings()
         resetStructureStorage()
+        //console.warn(str_path.value)
       }
 
     })
@@ -149,7 +150,8 @@ export default {
 
       //ipcRenderer.removeAllListeners("file-open")
 
-      str_path = path_structure
+      str_path.value = path_structure
+      //console.warn(str_path.value)
       // passing only path
       setLoading(true)
 
@@ -204,13 +206,13 @@ export default {
 
         // TODO: TRAJECTORIES????
         const jsonData = generateStructure(getStorage(), getTimeline(), getSettings())
-        jsonData.structure = str_path.replace(/^.*[\\/]/, '') // only filename
+        jsonData.structure = str_path.value.replace(/^.*[\\/]/, '') // only filename
         jsonData.version = pckg.version // only filename
 
-        console.log(prj_path, str_path, jsonData, type)
-        ipcRenderer.send("save-project", { prj_path: prj_path, str_path: str_path, jsonData: jsonData, type: type })
+        console.log(prj_path, str_path.value, jsonData, type)
+        ipcRenderer.send("save-project", { prj_path: prj_path, str_path: str_path.value, jsonData: jsonData, type: type })
 
-        setProperty('projecTitle', `${pckg.name} - ${prj_path ? prj_path.replace(/^.*[\\/]/, '') : str_path.replace(/^.*[\\/]/, '')}`)
+        setProperty('projecTitle', `${pckg.name} - ${prj_path ? prj_path.replace(/^.*[\\/]/, '') : str_path.value.replace(/^.*[\\/]/, '')}`)
         setSaved(true)
       
       }

@@ -183,8 +183,9 @@ export default {
       ipcRenderer.removeAllListeners("project-close")
       ipcRenderer.removeAllListeners("file-open")
       ipcRenderer.removeAllListeners("get-saved-status")
+      ipcRenderer.removeAllListeners("get-project-data")
 
-      console.warn("CLOSING PROJECT")
+      //console.warn("CLOSING PROJECT")
       setLoading(true)
       $router.push({ name: 'Home', params: { closing: true } }) 
     });
