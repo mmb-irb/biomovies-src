@@ -22,7 +22,8 @@
 [![ffmpeg](https://img.shields.io/badge/--f2f2f2?logo=ffmpeg&logoColor=654ff0)](https://ffmpegwasm.netlify.app/)
 [![primevue](https://img.shields.io/badge/--f2f2f2?logo=data:image/gif;base64,R0lGODlhIAAgAIABAECxf15UjiH+EUNyZWF0ZWQgd2l0aCBHSU1QACH5BAEKAAEALAAAAAAgACAAAAJ9jI8Gy5sPX2Ox1gmsTnifBk0R+JEcJaGIuTqhWsLlKwdimrLKvdKu7+HhbBmN63cqenbIVtMidOqSUyZF2cNgpVEisfp1yK5da8YE6vjOpDTYGmaTn694p3axi+h1fXs7IqY1tyQ4KLdk40eWGDOo2OioFin5lqhFeYEHUQAAOw==)](https://primevue.org/)
 [![timeline](https://img.shields.io/badge/--000?logo=data:image/gif;base64,R0lGODlhIAAgAIABAP+eAF5UjiH+EUNyZWF0ZWQgd2l0aCBHSU1QACH5BAEKAAEALAAAAAAgACAAAAJRjI8JkO1/1oL0SVmzuVdTznkOCIoISZoBioosq71vJctQXY94fu545Nutgr4h0bY5wnrKUKPZsUBpyhjRVTQJVcYlt1v6AsPiMaasOKPT63YBADs=)](https://github.com/ievgennaida/animation-timeline-control)
-
+[![font awesome](https://img.shields.io/badge/--f2f2f2?logo=data:image/gif;base64,R0lGODlhIAAgAIABAAB44l5UjiH+EUNyZWF0ZWQgd2l0aCBHSU1QACH5BAEKAAEALAAAAAAgACAAAAJOjI+pq+APo5zA0Iufzbz7D4bQIWJJSZ3oRK6stYzBx9R0HXt43u2N7kPcgpsescg5IjPKGfA4dEaEoJZrurxWslerVvMNg8VjMrfrdR0KADs=)](https://fontawesome.com/)
+[![google fonts](https://img.shields.io/badge/--f2f2f2?logo=data:image/gif;base64,R0lGODlhIAAgAOMJAEdwTP+qCwB72ABlJACqS/9BMf+9AAB07ABNql5Ujl5Ujl5Ujl5Ujl5Ujl5Ujl5UjiH+EUNyZWF0ZWQgd2l0aCBHSU1QACH5BAEKAA8ALAAAAAAgACAAAAS+8MlJq7046817LmCBHWR5IIhAWmFrGSaJpmXVupMBmzNdSzecRGcS9FS/RxCn28mOMeASNCSWer7fVPRoOk9Q02Ta9RbDK0qw2oyhDywqu+1GIeEbLz1mROA5elZnAwMEBICBX0aEhIaGGolfCIyNjocXkU6TlIWWlxSZTpyVli+ZJAKjnaWgoaiqnp9zia+jsa2uB6m2njmhBg8lsL2zgRIlu5TEZaHHV5zLvxNuyo6+zc6DnR7c3d7f4OEdEQA7)](https://fonts.google.com/)
 
 This is the source code repo for the [biomovies](https://gbayarri.github.io/biomovies/) project.
 
