@@ -12,24 +12,19 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 <!-- [![GitHub release](https://img.shields.io/github/release/gbayarri/biomovies-src)](https://GitHub.com/gbayarri/biomovies-src/releases/) TODO: SEE HOW TO DO RELEASES & vs TAGS???!! -->
 
-<a href="https://www.electronjs.org/" target="_blank"><img src="https://img.shields.io/badge/--2a2d38?logo=electron&logoColor=9be5f3" height="30" /></a>
-<a href="https://fonts.google.com/" target="_blank"><img src="https://img.shields.io/badge/--f2f2f2?logo=data:image/gif;base64,R0lGODlhIAAgAOMJAEdwTP+qCwB72ABlJACqS/9BMf+9AAB07ABNql5Ujl5Ujl5Ujl5Ujl5Ujl5Ujl5UjiH+EUNyZWF0ZWQgd2l0aCBHSU1QACH5BAEKAA8ALAAAAAAgACAAAAS+8MlJq7046817LmCBHWR5IIhAWmFrGSaJpmXVupMBmzNdSzecRGcS9FS/RxCn28mOMeASNCSWer7fVPRoOk9Q02Ta9RbDK0qw2oyhDywqu+1GIeEbLz1mROA5elZnAwMEBICBX0aEhIaGGolfCIyNjocXkU6TlIWWlxSZTpyVli+ZJAKjnaWgoaiqnp9zia+jsa2uB6m2njmhBg8lsL2zgRIlu5TEZaHHV5zLvxNuyo6+zc6DnR7c3d7f4OEdEQA7" height="30" /></a>
-
-
-
-[![Electron JS](https://img.shields.io/badge/--2a2d38?logo=electron&logoColor=9be5f3)](https://www.electronjs.org/)
-[![Vue JS](https://img.shields.io/badge/--f2f2f2?logo=vuedotjs&logoColor=3fb27f&)](https://www.vuejs.org/)
-[![JavaScript](https://img.shields.io/badge/--F7DF1E?logo=javascript&logoColor=000)](https://www.javascript.com/)
-[![Node JS](https://img.shields.io/badge/--509941?logo=nodedotjs&logoColor=fff)](https://nodejs.org/)
-[![ngl viewer](https://img.shields.io/badge/--333?logo=data:image/gif;base64,R0lGODlhIAAgAIABAP///15UjiH+EUNyZWF0ZWQgd2l0aCBHSU1QACH5BAEKAAEALAAAAAAgACAAAAJ8jI8JkO1/1oLUycsqxTxr1IWeJopkiT6SgZbKBKYBF4+sWY8TnPMR4+P5bg2hzjZ8KX9FG3NJbB6lUxbzIp1VZ8/hKgr2JMFk4bPWjEXObLaZHHaL21qteHunbutWuD3d8/HidEMI8bVhCPiBaDFW0VgoqNIxCRlpSTlZAAA7)](https://nglviewer.org/)
-[![HTML5](https://img.shields.io/badge/--ea6228?logo=html5&logoColor=fff)](https://html5.org/)
-[![CSS3](https://img.shields.io/badge/--0496de?logo=css3&logoColor=fff)](https://www.w3.org/Style/CSS/Overview.en.html)
-[![npm](https://img.shields.io/badge/--c53635?logo=npm&logoColor=fff)](https://www.npmjs.com/)
-[![ffmpeg](https://img.shields.io/badge/--f2f2f2?logo=ffmpeg&logoColor=654ff0)](https://ffmpegwasm.netlify.app/)
-[![primevue](https://img.shields.io/badge/--f2f2f2?logo=data:image/gif;base64,R0lGODlhIAAgAIABAECxf15UjiH+EUNyZWF0ZWQgd2l0aCBHSU1QACH5BAEKAAEALAAAAAAgACAAAAJ9jI8Gy5sPX2Ox1gmsTnifBk0R+JEcJaGIuTqhWsLlKwdimrLKvdKu7+HhbBmN63cqenbIVtMidOqSUyZF2cNgpVEisfp1yK5da8YE6vjOpDTYGmaTn694p3axi+h1fXs7IqY1tyQ4KLdk40eWGDOo2OioFin5lqhFeYEHUQAAOw==)](https://primevue.org/)
-[![timeline](https://img.shields.io/badge/--000?logo=data:image/gif;base64,R0lGODlhIAAgAIABAP+eAF5UjiH+EUNyZWF0ZWQgd2l0aCBHSU1QACH5BAEKAAEALAAAAAAgACAAAAJRjI8JkO1/1oL0SVmzuVdTznkOCIoISZoBioosq71vJctQXY94fu545Nutgr4h0bY5wnrKUKPZsUBpyhjRVTQJVcYlt1v6AsPiMaasOKPT63YBADs=)](https://github.com/ievgennaida/animation-timeline-control)
-[![font awesome](https://img.shields.io/badge/--f2f2f2?logo=data:image/gif;base64,R0lGODlhIAAgAIABAAB44l5UjiH+EUNyZWF0ZWQgd2l0aCBHSU1QACH5BAEKAAEALAAAAAAgACAAAAJOjI+pq+APo5zA0Iufzbz7D4bQIWJJSZ3oRK6stYzBx9R0HXt43u2N7kPcgpsescg5IjPKGfA4dEaEoJZrurxWslerVvMNg8VjMrfrdR0KADs=)](https://fontawesome.com/)
-[![google fonts](https://img.shields.io/badge/--f2f2f2?logo=data:image/gif;base64,R0lGODlhIAAgAOMJAEdwTP+qCwB72ABlJACqS/9BMf+9AAB07ABNql5Ujl5Ujl5Ujl5Ujl5Ujl5Ujl5UjiH+EUNyZWF0ZWQgd2l0aCBHSU1QACH5BAEKAA8ALAAAAAAgACAAAAS+8MlJq7046817LmCBHWR5IIhAWmFrGSaJpmXVupMBmzNdSzecRGcS9FS/RxCn28mOMeASNCSWer7fVPRoOk9Q02Ta9RbDK0qw2oyhDywqu+1GIeEbLz1mROA5elZnAwMEBICBX0aEhIaGGolfCIyNjocXkU6TlIWWlxSZTpyVli+ZJAKjnaWgoaiqnp9zia+jsa2uB6m2njmhBg8lsL2zgRIlu5TEZaHHV5zLvxNuyo6+zc6DnR7c3d7f4OEdEQA7)](https://fonts.google.com/)
+<a href="https://www.electronjs.org/"><img src="https://img.shields.io/badge/--2a2d38?logo=electron&logoColor=9be5f3" height="30" /></a>
+<a href="https://www.vuejs.org/"><img src="https://img.shields.io/badge/--f2f2f2?logo=vuedotjs&logoColor=3fb27f" height="30" /></a>
+<a href="https://www.javascript.com/"><img src="https://img.shields.io/badge/--F7DF1E?logo=javascript&logoColor=000" height="30" /></a>
+<a href="https://nodejs.org/"><img src="https://img.shields.io/badge/--509941?logo=nodedotjs&logoColor=fff" height="30" /></a>
+<a href="https://nglviewer.org/"><img src="https://img.shields.io/badge/--333?logo=data:image/gif;base64,R0lGODlhIAAgAIABAP///15UjiH+EUNyZWF0ZWQgd2l0aCBHSU1QACH5BAEKAAEALAAAAAAgACAAAAJ8jI8JkO1/1oLUycsqxTxr1IWeJopkiT6SgZbKBKYBF4+sWY8TnPMR4+P5bg2hzjZ8KX9FG3NJbB6lUxbzIp1VZ8/hKgr2JMFk4bPWjEXObLaZHHaL21qteHunbutWuD3d8/HidEMI8bVhCPiBaDFW0VgoqNIxCRlpSTlZAAA7" height="30" /></a>
+<a href="https://html5.org/"><img src="https://img.shields.io/badge/--ea6228?logo=html5&logoColor=fff" height="30" /></a>
+<a href="https://www.w3.org/Style/CSS/Overview.en.html"><img src="https://img.shields.io/badge/--0496de?logo=css3&logoColor=fff" height="30" /></a>
+<a href="https://www.npmjs.com/"><img src="https://img.shields.io/badge/--c53635?logo=npm&logoColor=fff" height="30" /></a>
+<a href="https://ffmpegwasm.netlify.app/"><img src="https://img.shields.io/badge/--f2f2f2?logo=ffmpeg&logoColor=654ff0" height="30" /></a>
+<a href="https://primevue.org/"><img src="https://img.shields.io/badge/--f2f2f2?logo=data:image/gif;base64,R0lGODlhIAAgAIABAECxf15UjiH+EUNyZWF0ZWQgd2l0aCBHSU1QACH5BAEKAAEALAAAAAAgACAAAAJ9jI8Gy5sPX2Ox1gmsTnifBk0R+JEcJaGIuTqhWsLlKwdimrLKvdKu7+HhbBmN63cqenbIVtMidOqSUyZF2cNgpVEisfp1yK5da8YE6vjOpDTYGmaTn694p3axi+h1fXs7IqY1tyQ4KLdk40eWGDOo2OioFin5lqhFeYEHUQAAOw==" height="30" /></a>
+<a href="https://github.com/ievgennaida/animation-timeline-control"><img src="https://img.shields.io/badge/--000?logo=data:image/gif;base64,R0lGODlhIAAgAIABAP+eAF5UjiH+EUNyZWF0ZWQgd2l0aCBHSU1QACH5BAEKAAEALAAAAAAgACAAAAJRjI8JkO1/1oL0SVmzuVdTznkOCIoISZoBioosq71vJctQXY94fu545Nutgr4h0bY5wnrKUKPZsUBpyhjRVTQJVcYlt1v6AsPiMaasOKPT63YBADs=" height="30" /></a>
+<a href="https://fontawesome.com/"><img src="https://img.shields.io/badge/--f2f2f2?logo=data:image/gif;base64,R0lGODlhIAAgAIABAAB44l5UjiH+EUNyZWF0ZWQgd2l0aCBHSU1QACH5BAEKAAEALAAAAAAgACAAAAJOjI+pq+APo5zA0Iufzbz7D4bQIWJJSZ3oRK6stYzBx9R0HXt43u2N7kPcgpsescg5IjPKGfA4dEaEoJZrurxWslerVvMNg8VjMrfrdR0KADs=" height="30" /></a>
+<a href="https://fonts.google.com/"><img src="https://img.shields.io/badge/--f2f2f2?logo=data:image/gif;base64,R0lGODlhIAAgAOMJAEdwTP+qCwB72ABlJACqS/9BMf+9AAB07ABNql5Ujl5Ujl5Ujl5Ujl5Ujl5Ujl5UjiH+EUNyZWF0ZWQgd2l0aCBHSU1QACH5BAEKAA8ALAAAAAAgACAAAAS+8MlJq7046817LmCBHWR5IIhAWmFrGSaJpmXVupMBmzNdSzecRGcS9FS/RxCn28mOMeASNCSWer7fVPRoOk9Q02Ta9RbDK0qw2oyhDywqu+1GIeEbLz1mROA5elZnAwMEBICBX0aEhIaGGolfCIyNjocXkU6TlIWWlxSZTpyVli+ZJAKjnaWgoaiqnp9zia+jsa2uB6m2njmhBg8lsL2zgRIlu5TEZaHHV5zLvxNuyo6+zc6DnR7c3d7f4OEdEQA7" height="30" /></a>
 
 This is the source code repo for the [biomovies](https://gbayarri.github.io/biomovies/) project.
 
