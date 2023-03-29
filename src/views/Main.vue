@@ -1,9 +1,9 @@
 <template>
-<LoaderProject v-if="loadingProject" />
+<LoaderProject v-if="loadingProject" :isTraj="is_traj" />
   <div>
     <Tools v-if="stageLoaded" />
-    <Viewport :path="pdb_path" :isProject="is_project" />
-    <Controls v-if="stageLoaded && timelineLoaded" :isProject="is_project" />
+    <Viewport :path="pdb_path" :isProject="is_project" :isTraj="is_traj" />
+    <Controls v-if="stageLoaded && timelineLoaded" :isProject="is_project" :isTraj="is_traj" />
     <Timeline v-if="stageLoaded" :isProject="is_project" />
 
     <ModalMeasurements v-if="stageLoaded" />
@@ -49,7 +49,7 @@ import ModalMeasurements from '@/components/representation/modals/ModalMeasureme
 import ModalLabels from '@/components/representation/modals/ModalLabels'
 export default {
   components: { Viewport, Tools, Controls, Timeline, LoaderProject, ModalMeasurements, ModalLabels },
-  props: ["path", "isProject"],
+  props: ["path", "isProject", "isTraj"],
   setup(props) {
 
     const { loading/*, setLoading, setStructureSettings*/ } = structureSettings()
@@ -57,6 +57,7 @@ export default {
 
     const pdb_path = ref(props.path);
     const is_project = ref(props.isProject);
+    const is_traj = ref(props.isTraj);
 
     const loadingProject = computed(() => loading.value)
     const stageLoaded = computed(() => flags.stageLoaded)
@@ -65,7 +66,7 @@ export default {
     return { 
       loadingProject,
       pdb_path,
-      is_project,
+      is_project, is_traj,
       stageLoaded, timelineLoaded
     }
 

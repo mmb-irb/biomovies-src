@@ -17,13 +17,16 @@
         <div class="controls-repr">
           <Button icon="fa-solid fa-plus" class="p-button-rounded" @click="createNewRepresentation" v-tooltip.bottom="newr" />
         </div>
+
+        <div v-if="isTraj == 'true'">IT'S A TRAJECTORY!!!!!</div>
+
     </div>
     <!--<div class="mt-3" v-else>Please, select a keyframe in the timeline to edit representations</div>-->
     <div class="mt-3 px-4 controls-message" v-if="!isKeyFrame && !isKeyFrameCaption">Please, select a keyframe in the timeline to edit representations or descriptions</div>
 
     <div class="mt-3 px-4 controls-message" v-if="isKeyFrame && isTransition && !isKeyFrameCaption">The representations of the transitions can't be edited, please select a keyframe</div>
 
-    <div  v-if="isKeyFrameCaption && currCaption">
+    <div v-if="isKeyFrameCaption && currCaption">
       <Caption :caption="currCaption" />
     </div>
     
@@ -46,7 +49,8 @@ import commonUtils from '@/modules/utils/common'
 import structureHistory from '@/modules/structure/structureHistory'
 export default {
   components: { DynamicRepresentation, Caption },
-  setup() {
+  props: ["isTraj"],
+  setup(props) {
 
     //const { ipcRenderer } = window.require("electron");
 

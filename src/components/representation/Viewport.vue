@@ -26,7 +26,7 @@ import KFActions from '@/components/representation/KFActions'
 import LetterboxingMattes from '@/components/representation/LetterboxingMattes'
 export default {
   components: { Legend, KFActions, LetterboxingMattes },
-  props: [/*"file", */"path", "isProject"],
+  props: [/*"file", */"path", "isProject", "isTraj"],
   setup(props) {
 
     const ipcRenderer = window.ipcRenderer
@@ -50,6 +50,7 @@ export default {
     const settingsRepr = globals.representations
     const pdb_path = ref(props.path)
     let isProject = ref()
+    let isTraj = ref()
     let loadLetterBoxing = ref(false)
 
     let blob
@@ -63,6 +64,7 @@ export default {
     onMounted(async() => {
 
       isProject.value = props.isProject
+      isTraj.value = props.isTraj
 
       console.log(`VIEWPORT??? isProject: ${isProject.value}, ${typeof isProject.value}`)
       stage = createStage("viewport");
@@ -89,7 +91,7 @@ export default {
         // get first from representations[repr_name].list
         repr_id = getFirstRepresentation().match(globals.timeline.rr_regex)[2]
       } 
-      Promise.resolve(loadFileToStage(stage, blob, extension, "comp1", repr_name, repr_id, isProject.value)).then((ol) => {
+      Promise.resolve(loadFileToStage(stage, blob, extension, "comp1", repr_name, repr_id, isProject.value, isTraj.value)).then((ol) => {
         //console.log(ol.reprList);
         setFlagStatus('stageLoaded', true)
 

@@ -38,8 +38,14 @@ module.exports = {
         y: 0
     },
     structure_extensions: ['pdb', 'cif', 'mcif', 'mmcif'],
-    trajectory_extensions: ['pdb', 'xtc', 'netcdf', 'dcd'],
+    trajectory_extensions: ['xtc', 'netcdf', 'nc', 'dcd'],
     project_extensions: ['biomovies'],
+    trajectory_equivalences: {
+        xtc: 'xtc',
+        netcdf: 'nc',
+        nc: 'nc',
+        dcd: 'dcd',
+    },
     allowDialogConfirmation: false,
     quitting: false,
     tmpPath: null,

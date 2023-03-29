@@ -4,7 +4,7 @@ import structureStorage from '@/modules/structure/structureStorage'
 import drawRepresentation from '@/modules/ngl/drawRepresentation'
 import useLabels from '@/modules/structure/useLabels'
 import useMeasurements from '@/modules/structure/useMeasurements'
-//import * as NGL from 'ngl'
+import * as NGL from 'ngl'
 
 let currentComponent = ref(null)
 let currentComponentName = ref(null)
@@ -12,15 +12,14 @@ let currentComponentName = ref(null)
 // Stage interactions
 export default function useComponents() {
 
-    // TO USE FOR TRAJECTORIES?
-    //const ipcRenderer = window.ipcRenderer
+    const ipcRenderer = window.ipcRenderer
 
     const { storeNewRepresentation/*, loadProjectRepresentations*/, getAllRepresentations } = structureStorage()
     const { drawNewRepresentation } = drawRepresentation()
     const { createLabel, addLabel, getLabelById, createLabelInTransition } = useLabels()
     const { createDistance, createAngle, addMeasurement } = useMeasurements()
 
-    const loadFileToStage = (stage, blob, ext, id, repr_name, repr_id, isProject) => {
+    const loadFileToStage = (stage, blob, ext, id, repr_name, repr_id, isProject, isTraj) => {
         
         let blob_trj
 
@@ -186,6 +185,26 @@ export default function useComponents() {
                 // save current component
                 currentComponent.value = component
                 currentComponentName.value = id
+
+                if(isTraj == 'true') {
+                    console.warn("IT's TRAJ!!!")
+
+                    let trj
+                    await (async () => {
+                        // get trajectory
+                        trj = await ipcRenderer.invoke('traj-content')
+                        blob_trj = new Blob([trj.content], { type: "application/octet-stream" })              
+                    })();
+
+                    // put all that in useStage? And then play it or not (useTimeline.setFrameActions) depending on the flag activated or not for each clip?
+                    var framesPromise = NGL.autoLoad( blob_trj, { ext: trj.extension })
+                    .then( function( frames ){
+                        var traj = component.addTrajectory( frames ).trajectory;
+                        var totalFrames = traj.frames.length;
+                        console.log(traj, frames)
+                        traj.player.play();
+                    })
+                }
 
                 // **************************************
                 // **************************************

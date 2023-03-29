@@ -184,31 +184,77 @@ module.exports.openTrajectoryFiles = (win, extensions) => {
                 name: 'file',
                 extensions: extensions
             }
-        ]
+        ],
+        properties: ['openFile', 'multiSelections']
     }
 
     const paths = dialog.showOpenDialogSync(win, option)
 
-    console.log(paths)
+    if(paths === undefined) return false;
 
-    // control that paths.length == 2, otherwise, send error
-    // if paths.length == 2, control that one is a pdb and the other one of extensions. otherwise, send error
+    // two files mandatory
+    if(paths.length !== 2) {
+        dialog.showMessageBox({
+            title: 'Error',
+            buttons: ['Ok'],
+            type: 'error',
+            message: 'You must select two files: a topology structure and its corresponding trajectory',
+        });
+        return false;
+    }
 
-    /*if(paths && paths.length > 0) {
-        console.log(`opening ${paths[0]}`)
+    let structure, trajectory
 
-        //const content = fs.readFileSync(paths[0]).toString()
-        
-        // send file path (not content for now)
-        //win.webContents.send('file-open', content, paths[0])
-        win.webContents.send('file-open', paths[0])
-        // send file name for putting it into window's title
-        win.webContents.send('file-path', path.basename(paths[0]))
+    // check if at least one structure
+    const str = paths.some((item) => {
+        var fileExt = path.extname(item).substring(1);
+        if(settings.structure_extensions.indexOf(fileExt) !== -1) structure = item
+        return settings.structure_extensions.indexOf(fileExt) !== -1;
+    });
 
-        shared.projectStarted = true
-    }*/
+    // check if at least one trajectory
+    const trj = paths.some((item) => {
+        var fileExt = path.extname(item).substring(1);
+        if(settings.trajectory_extensions.indexOf(fileExt) !== -1) trajectory = item
+        return settings.trajectory_extensions.indexOf(fileExt) !== -1;
+    });
 
-    return paths
+    // if no structure, return error
+    if(!str) {
+        dialog.showMessageBox({
+            title: 'Error',
+            buttons: ['Ok'],
+            type: 'error',
+            message: `Wrong structure format, it must be one of ${settings.structure_extensions.join(', ')}`,
+        });
+        return false;
+    }
+
+    // if no trajectory, return error
+    if(!trj) {
+        dialog.showMessageBox({
+            title: 'Error',
+            buttons: ['Ok'],
+            type: 'error',
+            message: `Wrong trajectory format, it must be one of ${settings.trajectory_extensions.join(', ')}`,
+        });
+        return false;
+    }
+
+    //console.log(structure, trajectory)
+
+    console.log(`opening structure ${structure} & trajectory ${trajectory}`)
+    
+    // send file path (not content for now)
+    win.webContents.send('file-open', structure)
+    // send file name for putting it into window's title
+    win.webContents.send('file-path', path.basename(structure))
+    
+    shared.isTraj = true
+    shared.trajPath = trajectory
+    shared.projectStarted = true
+
+    return true
 }
 
 module.exports.openProject = (win, extensions) => {

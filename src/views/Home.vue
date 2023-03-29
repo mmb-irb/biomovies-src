@@ -146,9 +146,11 @@ export default {
     })
 
     // get initial pdb 
-    ipcRenderer.on("file-open", (path_structure, json = null) => {
+    ipcRenderer.on("file-open", async (path_structure, json = null) => {
 
       //ipcRenderer.removeAllListeners("file-open")
+
+      var isTraj = await ipcRenderer.invoke('is-traj')
 
       str_path.value = path_structure
       //console.warn(str_path.value)
@@ -189,7 +191,7 @@ export default {
 
       console.log(`isProject is ${isProject}`)
 
-      $router.push({ name: 'Main', params: { /*file: file,*/ path: path_structure, isProject: isProject } }) 
+      $router.push({ name: 'Main', params: { /*file: file,*/ path: path_structure, isProject: isProject, isTraj: isTraj } }) 
     });
 
     // get name of open file and put it into title
