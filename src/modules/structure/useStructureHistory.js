@@ -156,12 +156,12 @@ export default function useStructureHistory() {
         stage.setParameters({ cameraType: str.settings.cameraType })
 
         // redraw timeline just in case
-        timeline.redraw()
+        timeline.object.redraw()
 
         // dirty trick for updating frame actions
-        var ct = timeline.getTime()
-        timeline.setTime(ct + 1)
-        setTimeout(() => timeline.setTime(ct), 1 )
+        var ct = timeline.object.getTime()
+        timeline.object.setTime(ct + 1)
+        setTimeout(() => timeline.object.setTime(ct), 1 )
 
     }
 

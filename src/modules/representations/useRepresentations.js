@@ -162,11 +162,11 @@ export default function useRepresentations() {
 
         // if setTime is set to the current time, the timeline does not refreshes, so this little trick compares
         // the current time with the first frame of the transition and if the crash, moves the ticker to the last frame of the transition
-        const new_time = timeline.getTime() === newKeyframes[0].val ? newKeyframes[1].val : newKeyframes[0].val
+        const new_time = timeline.object.getTime() === newKeyframes[0].val ? newKeyframes[1].val : newKeyframes[0].val
         // same of new_time =)
-        const new_kf = timeline.getTime() === newKeyframes[0].val ? newKeyframes[1].id : newKeyframes[0].id
+        const new_kf = timeline.object.getTime() === newKeyframes[0].val ? newKeyframes[1].id : newKeyframes[0].id
         // set time timeline to first frame of the new clip
-        timeline.setTime(new_time)
+        timeline.object.setTime(new_time)
         // set keyframe to first frame of the new clip
         setKeyframe(new_kf)
 
@@ -289,11 +289,11 @@ export default function useRepresentations() {
 
         // if setTime is set to the current time, the timeline does not refreshes, so this little trick compares
         // the current time with the first frame of the transition and if the crash, moves the ticker to the last frame of the transition
-        const new_time = timeline.getTime() === newKeyframes[0].val ? newKeyframes[1].val : newKeyframes[0].val
+        const new_time = timeline.object.getTime() === newKeyframes[0].val ? newKeyframes[1].val : newKeyframes[0].val
         // same of new_time =)
-        const new_kf = timeline.getTime() === newKeyframes[0].val ? newKeyframes[1].id : newKeyframes[0].id
+        const new_kf = timeline.object.getTime() === newKeyframes[0].val ? newKeyframes[1].id : newKeyframes[0].id
         // set time timeline to first frame of the new clip
-        timeline.setTime(new_time)
+        timeline.object.setTime(new_time)
         // set keyframe to first frame of the new clip
         setKeyframe(new_kf)
 
@@ -434,7 +434,7 @@ export default function useRepresentations() {
                             .keyframes.filter(item => item.clip !== clip)
         timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes = new_kfs
 
-        timeline.redraw()
+        timeline.object.redraw()
 
         // set current representation to the last one of the timeline
         // TODO: SET TO LAST BEFORE REMOVED?
@@ -515,9 +515,9 @@ export default function useRepresentations() {
         setKeyframeOrientation(kf_dst.id, kf_src.orientation)
 
         // dirty trick for "resetting" the timeline and show new representation when current kf is the one that must change
-        var ct = timeline.getTime()
-        timeline.setTime(ct + 1)
-        setTimeout(() => timeline.setTime(ct), 1 )
+        var ct = timeline.object.getTime()
+        timeline.object.setTime(ct + 1)
+        setTimeout(() => timeline.object.setTime(ct), 1 )
 
         var submsg2 = (type === 2) ? ['first', 'last'] : ['last', 'first']
         toast.add({ 
@@ -622,13 +622,13 @@ export default function useRepresentations() {
         drawNewRepresentation(comp, mol_repr, repname, props, visibility)
 
         // dirty trick for "resetting" the timeline and avoid to load all the captions at the same time
-        /*var ct = timeline.getTime()
-        timeline.setTime(ct + 1)
-        setTimeout(() => timeline.setTime(ct), 1 )*/
+        /*var ct = timeline.object.getTime()
+        timeline.object.setTime(ct + 1)
+        setTimeout(() => timeline.object.setTime(ct), 1 )*/
 
-        // COMPROVAR QUE timeline.getTime() ÉS ENTRE ELS FRAMES DEL CLIP (parent de repname)
+        // COMPROVAR QUE timeline.object.getTime() ÉS ENTRE ELS FRAMES DEL CLIP (parent de repname)
         // SI NO HI ÉS, ANAR AL 1R KF
-        //timeline.setTime(1100)
+        //timeline.object.setTime(1100)
 
         // I QUE DESPRÉS SELECCIONI ELS DOS FRAMES A PODER SER (SELECCIONAR CLIP, HEHE) O UN (timeline.select???)
     }

@@ -85,8 +85,8 @@ export default {
 
      // dirty trick for "resetting" the timeline and avoid firtst time error when perspective == orthographic
     setTimeout(() => {
-      timeline.setTime(1)
-      timeline.setTime(0)
+      timeline.object.setTime(1)
+      timeline.object.setTime(0)
     }, 100 )
 
     //const isProject = ref(props.isProject)

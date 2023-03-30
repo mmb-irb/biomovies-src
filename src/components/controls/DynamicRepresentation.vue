@@ -562,7 +562,7 @@ export default {
                 }
 
                 // check if current clip and timer fit
-                const newReprVisibility = checkIfTimerInClip(getProperty('currentKeyframe'), timeline.getTime())
+                const newReprVisibility = checkIfTimerInClip(getProperty('currentKeyframe'), timeline.object.getTime())
                 //console.log(newReprVisibility)
 
                 setMolecularRepresentation(stage, settings.value.id, val.id, propsCurrRepr, newReprVisibility)

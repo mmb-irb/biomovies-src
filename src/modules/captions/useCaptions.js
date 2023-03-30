@@ -85,7 +85,7 @@ export default function useCaptions() {
         }
 
         if(max_capt === 0) {
-            timeline.redraw()
+            timeline.object.redraw()
         }
 
         const props = {
@@ -115,7 +115,7 @@ export default function useCaptions() {
         setProperty('firstCaption', true)
 
         // set time timeline to first frame of the new clip
-        timeline.setTime(new_capt.keyframes[0].val)
+        timeline.object.setTime(new_capt.keyframes[0].val)
         // set keyframe to first frame of the new clip
         // sense posar-ho aquí ja es crida dos cops...
         setKeyframeC(new_capt.keyframes[0].id)
@@ -182,7 +182,7 @@ export default function useCaptions() {
                             .keyframes.filter(item => item.caption !== caption)
         timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0].keyframes = new_kfs
 
-        timeline.redraw()
+        timeline.object.redraw()
 
         // remove from html
         const node =  document.querySelector(`#${caption}`)
@@ -202,7 +202,7 @@ export default function useCaptions() {
         drawAllCaptions(captions)
         
         // dirty trick for "resetting" the timeline and avoid to load all the captions at the same time
-        timeline.setTime(100)
+        timeline.object.setTime(100)
     }
 
     return  {

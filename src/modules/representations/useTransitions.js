@@ -170,11 +170,11 @@ export default function useTransitions() {
 
         // if setTime is set to the current time, the timeline does not refreshes, so this little trick compares
         // the current time with the first frame of the transition and if the crash, moves the ticker to the last frame of the transition
-        const new_time = timeline.getTime() === newKeyframes[0].val ? newKeyframes[1].val : newKeyframes[0].val
+        const new_time = timeline.object.getTime() === newKeyframes[0].val ? newKeyframes[1].val : newKeyframes[0].val
         // same of new_time =)
-        const new_kf = timeline.getTime() === newKeyframes[0].val ? newKeyframes[1].id : newKeyframes[0].id
+        const new_kf = timeline.object.getTime() === newKeyframes[0].val ? newKeyframes[1].id : newKeyframes[0].id
         // set time timeline to first frame of the new transition
-        timeline.setTime(new_time)
+        timeline.object.setTime(new_time)
         // set keyframe to first frame of the new transition
         setKeyframe(new_kf)
 
@@ -222,7 +222,7 @@ export default function useTransitions() {
         timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes = new_kfs
 
         // TODO: setTime TO LAST FRAME? TO LAST BEFORE REMOVED?
-        timeline.setTime(0)
+        timeline.object.setTime(0)
 
         // set to init representation of the transition
         setCurrentRepresentation(null, trans_props.init)
@@ -368,11 +368,11 @@ export default function useTransitions() {
 
         // if setTime is set to the current time, the timeline does not refreshes, so this little trick compares
         // the current time with the first frame of the transition and if the crash, moves the ticker to the last frame of the transition
-        const new_time = timeline.getTime() === newKeyframes[0].val ? newKeyframes[1].val : newKeyframes[0].val
+        const new_time = timeline.object.getTime() === newKeyframes[0].val ? newKeyframes[1].val : newKeyframes[0].val
         // same of new_time =)
-        const new_kf = timeline.getTime() === newKeyframes[0].val ? newKeyframes[1].id : newKeyframes[0].id
+        const new_kf = timeline.object.getTime() === newKeyframes[0].val ? newKeyframes[1].id : newKeyframes[0].id
         // set time timeline to first frame of the new transition
-        timeline.setTime(new_time)
+        timeline.object.setTime(new_time)
         // set keyframe to first frame of the new transition
         setKeyframe(new_kf)
 
@@ -517,11 +517,11 @@ export default function useTransitions() {
 
         // if setTime is set to the current time, the timeline does not refreshes, so this little trick compares
         // the current time with the first frame of the transition and if the crash, moves the ticker to the last frame of the transition
-        const new_time = timeline.getTime() === newKeyframes[0].val ? newKeyframes[1].val : newKeyframes[0].val
+        const new_time = timeline.object.getTime() === newKeyframes[0].val ? newKeyframes[1].val : newKeyframes[0].val
         // same of new_time =)
-        const new_kf = timeline.getTime() === newKeyframes[0].val ? newKeyframes[1].id : newKeyframes[0].id
+        const new_kf = timeline.object.getTime() === newKeyframes[0].val ? newKeyframes[1].id : newKeyframes[0].id
         // set time timeline to first frame of the new transition
-        timeline.setTime(new_time)
+        timeline.object.setTime(new_time)
         // set keyframe to first frame of the new transition
         setKeyframe(new_kf)
 

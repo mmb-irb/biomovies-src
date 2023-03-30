@@ -34,7 +34,9 @@ let timelineModel = reactive({
     rows: JSON.parse(JSON.stringify(globals.timeline.model.rows))
 })
 
-let timeline = reactive(new Timeline())
+let timeline = reactive({
+    object: new Timeline()
+})
 
 // navigation for settings module
 export default function structureSettings() {
@@ -194,9 +196,32 @@ export default function structureSettings() {
     const setStructureSettings = (_settings, _timelineModel, _timelineGroups) => {
 
         // update settings property by property in order to preserve the reactivity of settings object
-        Object.keys(settings).forEach(key => {
+        /*Object.keys(settings).forEach(key => {
             settings[key] = _settings[key];
-        });
+        });*/
+        settings.selectedKeyframe = null
+        settings.currentKeyframe = null
+        settings.currentKeyframeC = null
+        settings.currentClip = null
+        settings.multipleKFs = []
+        settings.multipleKFsPush = []
+        settings.multipleKFsPushC = []
+        settings.firstCaption = false
+        settings.currentCaption = 'caption_1'
+        settings.bgColor = _settings.bgColor
+        settings.stageTooltips = false
+        settings.cameraType = _settings.cameraType
+        settings.currentFile = _settings.currentFile
+        settings.timelineStep = globals.timeline.step
+        settings.removeClip = {
+            status: false,
+            name: null
+        }
+        settings.removeClipEnabled = _settings.removeClipEnabled
+        settings.kfPair = null
+        settings.saved = true
+        settings.projecTitle =  _settings.projecTitle
+        settings.initAsAProject = false
 
         // update _timelineModel with _timelineGroups from JSON file (it must be done because it loses reactivity when loading from JSON)
         Object.keys(_timelineGroups).forEach(key => {
@@ -211,6 +236,9 @@ export default function structureSettings() {
                                     item.group = _timelineGroups[key].group
                                 })
         });
+
+        // update timeline ????
+        // timeline.object = new Timeline()
 
         // update timelineModel
         timelineModel.rows = null
@@ -246,7 +274,7 @@ export default function structureSettings() {
         settings.initAsAProject = false
 
         // update timeline
-        timeline = new Timeline()
+        timeline.object = new Timeline()
 
         // update timelineModel
         timelineModel.rows = []
