@@ -91,6 +91,7 @@
 import { inject, ref, computed, onMounted } from 'vue'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
+import structureHistory from '@/modules/structure/structureHistory'
 import LoaderProject from '@/components/common/LoaderProject'
 import useFlags from '@/modules/common/useFlags'
 import commonUtils from '@/modules/utils/common'
@@ -102,6 +103,7 @@ export default {
 
     const { setProperty, getProperty, loading, setLoading, getTimeline, getSettings, setStructureSettings, setSaved, resetStructureSettings } = structureSettings()
     const { getStorage, setStructureStorage, resetStructureStorage } = structureStorage()
+    const { resetStructureHistory } = structureHistory()
     const { generateStructure } = commonUtils()
     const { setFlagStatus } = useFlags()
 
@@ -140,6 +142,7 @@ export default {
 
         resetStructureSettings()
         resetStructureStorage()
+        resetStructureHistory()
         //console.warn(str_path.value)
       }
 

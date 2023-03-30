@@ -186,6 +186,8 @@ export default {
       ipcRenderer.removeAllListeners("file-open")
       ipcRenderer.removeAllListeners("get-saved-status")
       ipcRenderer.removeAllListeners("get-project-data")
+      ipcRenderer.removeAllListeners("undo")
+      ipcRenderer.removeAllListeners("redo")
 
       //console.warn("CLOSING PROJECT")
       setLoading(true)

@@ -220,62 +220,37 @@ export default function structureSettings() {
 
     const resetStructureSettings = () => {
 
-        settings = {
-            selectedKeyframe: null,
-            currentKeyframe: null,
-            currentKeyframeC: null,
-            currentClip: null,
-            multipleKFs: [],
-            multipleKFsPush: [],
-            multipleKFsPushC: [],
-            firstCaption: false,
-            currentCaption: 'caption_1',
-            bgColor: 'f1f1f1',
-            stageTooltips: false,
-            cameraType: 'perspective',
-            currentFile: null,
-            timelineStep: globals.timeline.step,
-            removeClip: {
-                status: false,
-                name: null
-            },
-            removeClipEnabled: false,
-            kfPair: null,
-            saved: true,
-            projecTitle: null,
-            initAsAProject: false
+        // as settings is a reactive object, it must be resetted property by property
+        settings.selectedKeyframe = null
+        settings.currentKeyframe = null
+        settings.currentKeyframeC = null
+        settings.currentClip = null
+        settings.multipleKFs = []
+        settings.multipleKFsPush = []
+        settings.multipleKFsPushC = []
+        settings.firstCaption = false
+        settings.currentCaption = 'caption_1'
+        settings.bgColor = 'f1f1f1'
+        settings.stageTooltips = false
+        settings.cameraType = 'perspective'
+        settings.currentFile = null
+        settings.timelineStep = globals.timeline.step
+        settings.removeClip = {
+            status: false,
+            name: null
         }
+        settings.removeClipEnabled = false
+        settings.kfPair = null
+        settings.saved = true
+        settings.projecTitle = null
+        settings.initAsAProject = false
 
-        //timelineModel = globals.timeline.model
-
+        // update timeline
         timeline = new Timeline()
 
         // update timelineModel
         timelineModel.rows = []
         timelineModel.rows = JSON.parse(JSON.stringify(globals.timeline.model.rows))
-        /*timelineModel.rows = [
-            {
-              selected: false,
-              draggable: false,
-              id: 'Representations',
-              height: 35,
-              style: {
-                height: 35
-              },
-              keyframes: [],
-            },
-            {
-              id: 'Descriptions',
-              selected: false,
-              hidden: false,
-              height: 35,
-              style: {
-                height: 35
-              },
-              keyframes: [],
-            }
-          ]*/
-        console.log(globals.timeline.model.rows)
        
     }
 
