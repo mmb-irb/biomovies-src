@@ -88,6 +88,14 @@ module.exports = {
       distBased: false,
       distance: 10,
       wholeRes: false
+    },
+    trajSettings: {
+      step: 1,
+      timeout: 100,
+      range: [0, 0],
+      interpolation: "spline",
+      loop: false,
+      bounce: false
     }
   },
   captions: {

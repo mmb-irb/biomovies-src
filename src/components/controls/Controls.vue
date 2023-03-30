@@ -18,10 +18,10 @@
           <Button icon="fa-solid fa-plus" class="p-button-rounded" @click="createNewRepresentation" v-tooltip.bottom="newr" />
         </div>
 
-        <div v-if="isTraj == 'true'">IT'S A TRAJECTORY!!!!!</div>
+        <TrajectoryControls v-if="isTraj == 'true'" :parentName="parentName" />
 
     </div>
-    <!--<div class="mt-3" v-else>Please, select a keyframe in the timeline to edit representations</div>-->
+
     <div class="mt-3 px-4 controls-message" v-if="!isKeyFrame && !isKeyFrameCaption">Please, select a keyframe in the timeline to edit representations or descriptions</div>
 
     <div class="mt-3 px-4 controls-message" v-if="isKeyFrame && isTransition && !isKeyFrameCaption">The representations of the transitions can't be edited, please select a keyframe</div>
@@ -42,13 +42,15 @@ import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import useStructureHistory from '@/modules/structure/useStructureHistory'
 import drawRepresentation from '@/modules/ngl/drawRepresentation'
+import commonUtils from '@/modules/utils/common'
+import structureHistory from '@/modules/structure/structureHistory'
 import globals from '@/globals'
 import DynamicRepresentation from '@/components/controls/DynamicRepresentation'
 import Caption from '@/components/controls/Caption'
-import commonUtils from '@/modules/utils/common'
-import structureHistory from '@/modules/structure/structureHistory'
+import TrajectoryControls from '@/components/controls/TrajectoryControls'
+
 export default {
-  components: { DynamicRepresentation, Caption },
+  components: { DynamicRepresentation, Caption, TrajectoryControls },
   props: ["isTraj"],
   setup(props) {
 

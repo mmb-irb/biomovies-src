@@ -92,6 +92,7 @@ import { inject, ref, computed, onMounted } from 'vue'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureHistory from '@/modules/structure/structureHistory'
+import useTrajectories from '@/modules/ngl/useTrajectories'
 import LoaderProject from '@/components/common/LoaderProject'
 import useFlags from '@/modules/common/useFlags'
 import commonUtils from '@/modules/utils/common'
@@ -106,6 +107,7 @@ export default {
     const { resetStructureHistory } = structureHistory()
     const { generateStructure } = commonUtils()
     const { setFlagStatus } = useFlags()
+    const { resetTrajectories } = useTrajectories()
 
     const $router = inject('$router')
     const pckg = inject('$package')
@@ -143,6 +145,7 @@ export default {
         resetStructureSettings()
         resetStructureStorage()
         resetStructureHistory()
+        resetTrajectories()
         //console.warn(str_path.value)
       }
 
@@ -154,6 +157,7 @@ export default {
       //ipcRenderer.removeAllListeners("file-open")
 
       var isTraj = await ipcRenderer.invoke('is-traj')
+      setProperty('isTraj', isTraj)
 
       str_path.value = path_structure
       //console.warn(str_path.value)

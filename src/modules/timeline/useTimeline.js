@@ -9,6 +9,7 @@ import useRepresentations from '@/modules/representations/useRepresentations'
 import mouseControls from '@/modules/ngl/mouseControls'
 import structureSettings from '@/modules/structure/structureSettings'
 import useCaptions from '@/modules/captions/useCaptions'
+import useTrajectories from '@/modules/ngl/useTrajectories'
 
 /*const removeRepresentation = reactive({
     status: false,
@@ -44,7 +45,8 @@ export default function useTimeline() {
         checkTimer,
         checkTimerC,
         getKFMin,
-        getKFMax
+        getKFMax,
+        getTrajectoryStatus
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { setStageOrientation } = animationControls()
@@ -54,6 +56,7 @@ export default function useTimeline() {
     const { /*settings,*/ setSaved, timeline, setKeyframe, setKeyframeC, setClip, setCaption, setCurrentClip, setCurrentCaption, unsetClip, unsetCaption, deselectAllKeyFrames, deselectAllKeyFramesC, setProperty, getProperty } = structureSettings()
     const { enableControls, disableControls } = mouseControls()
     const { setCaptionsVisibility } = useCaptions()
+    const { playTrajectory, pauseTrajectory } = useTrajectories()
 
     const clicking = ref(false)
     //const timelineStep = computed(() => settings.timelineStep)
@@ -117,6 +120,11 @@ export default function useTimeline() {
                         // set opacity for all representations of the transition
                         setRepresentationsOpacity(stage, moment.representation, trans_types_kf, opacity_kf, sector_kf)
                       }
+                      if(getProperty('isTraj')) {
+                        var play_kf = getTrajectoryStatus(moment.representation)
+                        //console.log(play_kf ? 'play!!' : 'pause!!')
+                        play_kf ? playTrajectory() : pauseTrajectory()
+                      }
                       break;
           case 'fr':  // set current component to visible
                       setComponentVisibility(true, stage)
@@ -140,9 +148,16 @@ export default function useTimeline() {
                         // set opacity for all representations of the transition
                         setRepresentationsOpacity(stage, moment.representation, trans_types_f, opacity_f, sector_f)
                       }
+                      if(getProperty('isTraj')) {
+                        var play_f = getTrajectoryStatus(moment.representation)
+                        play_f ? playTrajectory() : pauseTrajectory()
+                      }
                       break;
           case 'bk':  // set current component to invisible
                       setComponentVisibility(false, stage)
+                      if(getProperty('isTraj')) {
+                        pauseTrajectory()
+                      }
                       break;
             
             

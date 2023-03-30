@@ -63,6 +63,10 @@ let representations = reactive({
                     }
                 }
             ],
+            trajectory: { 
+                status: false,
+                settings: globals.representations.trajSettings
+            },
             others: [],
             labels: [],
             count: 1
@@ -1110,6 +1114,10 @@ export default function structureStorage() {
                       }
                 }
             ],
+            trajectory: { 
+                status: false,
+                settings: globals.representations.trajSettings
+            },
             others: [],
             labels: [],
             count: 1
@@ -1666,6 +1674,7 @@ export default function structureStorage() {
             init: kfPair.kfs[0].clip,
             end: kfPair.kfs[1].clip,
             list: new_list,
+            // TODO TRAJECTORIES!!!!!
             others: new_others,
             labels: new_labels,
             count: new_list.length
@@ -1742,6 +1751,7 @@ export default function structureStorage() {
             init: type === 'out' ? clip : null,
             end: type === 'in' ? clip : null,
             list: new_list,
+            // TODO TRAJECTORIES
             others: new_others,
             labels: new_labels,
             count: new_list.length
@@ -2258,6 +2268,10 @@ export default function structureStorage() {
                     }
                 }
             ],
+            trajectory: { 
+                status: false,
+                settings: globals.representations.trajSettings
+            },
             others: [],
             labels: [],
             count: 1
@@ -2357,9 +2371,18 @@ export default function structureStorage() {
                     .keyframes.filter(item => item.id === kf_id)[0].max
     }
 
-    /*watch(representations, (repr, prevRepr) => {
-        setSaved(false)
-    })*/
+    const getTrajectoryClip = (clip) => {
+        return representations.value.filter(item => item.id === clip)[0].trajectory
+    }
+
+    const setTrajectoryStatus = (clip, status) => {
+        representations.value.filter(item => item.id === clip)[0].trajectory.status = status
+    }
+    
+    const getTrajectoryStatus = (clip) => {
+        //console.log(clip, representations.value)
+        return representations.value.filter(item => item.id === clip)[0].trajectory.status
+    }
 
     return { 
         storedRepresentations,
@@ -2456,7 +2479,10 @@ export default function structureStorage() {
         checkIfTimerInClip,
         setKFTime,
         getKFMin,
-        getKFMax
+        getKFMax,
+        getTrajectoryClip,
+        setTrajectoryStatus,
+        getTrajectoryStatus
     }
 
 }

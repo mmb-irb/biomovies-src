@@ -27,7 +27,8 @@ let settings = reactive({
     kfPair: null,
     saved: true,
     projecTitle: null,
-    initAsAProject: false
+    initAsAProject: false,
+    isTraj: false
 })
 
 let timelineModel = reactive({
@@ -220,8 +221,9 @@ export default function structureSettings() {
         settings.removeClipEnabled = _settings.removeClipEnabled
         settings.kfPair = null
         settings.saved = true
-        settings.projecTitle =  _settings.projecTitle
+        settings.projecTitle = _settings.projecTitle
         settings.initAsAProject = false
+        settings.isTraj = _settings.isTraj
 
         // update _timelineModel with _timelineGroups from JSON file (it must be done because it loses reactivity when loading from JSON)
         Object.keys(_timelineGroups).forEach(key => {
@@ -272,6 +274,7 @@ export default function structureSettings() {
         settings.saved = true
         settings.projecTitle = null
         settings.initAsAProject = false
+        settings.isTraj = false
 
         // update timeline
         timeline.object = new Timeline()

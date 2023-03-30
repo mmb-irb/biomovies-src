@@ -165,8 +165,7 @@ export default function useRepresentations() {
         const new_time = timeline.object.getTime() === newKeyframes[0].val ? newKeyframes[1].val : newKeyframes[0].val
         // same of new_time =)
         const new_kf = timeline.object.getTime() === newKeyframes[0].val ? newKeyframes[1].id : newKeyframes[0].id
-        // set time timeline to first frame of the new clip
-        timeline.object.setTime(new_time)
+        
         // set keyframe to first frame of the new clip
         setKeyframe(new_kf)
 
@@ -178,6 +177,9 @@ export default function useRepresentations() {
 
         // create new representation in settings
         addFirstRepresentation(new_repr_name)
+
+        // set time timeline to first frame of the new clip
+        timeline.object.setTime(new_time)
 
         /*
         * think of how to recalculate the gaps between representations when frame rate is changed

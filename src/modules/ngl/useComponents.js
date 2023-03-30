@@ -4,7 +4,8 @@ import structureStorage from '@/modules/structure/structureStorage'
 import drawRepresentation from '@/modules/ngl/drawRepresentation'
 import useLabels from '@/modules/structure/useLabels'
 import useMeasurements from '@/modules/structure/useMeasurements'
-import * as NGL from 'ngl'
+import useStage from '@/modules/ngl/useStage'
+import useTrajectories from '@/modules/ngl/useTrajectories'
 
 let currentComponent = ref(null)
 let currentComponentName = ref(null)
@@ -18,8 +19,10 @@ export default function useComponents() {
     const { drawNewRepresentation } = drawRepresentation()
     const { createLabel, addLabel, getLabelById, createLabelInTransition } = useLabels()
     const { createDistance, createAngle, addMeasurement } = useMeasurements()
+    const { createTrajectory, createTrajectoryPlayer } = useStage()
+    const { setTrajectoryPlayer } = useTrajectories()
 
-    const loadFileToStage = (stage, blob, ext, id, repr_name, repr_id, isProject, isTraj) => {
+    const loadFileToStage = async (stage, blob, ext, id, repr_name, repr_id, isProject, isTraj) => {
         
         let blob_trj
 
@@ -189,21 +192,26 @@ export default function useComponents() {
                 if(isTraj == 'true') {
                     console.warn("IT's TRAJ!!!")
 
+                    // get trajectory from FS
                     let trj
                     await (async () => {
-                        // get trajectory
                         trj = await ipcRenderer.invoke('traj-content')
                         blob_trj = new Blob([trj.content], { type: "application/octet-stream" })              
                     })();
 
-                    // put all that in useStage? And then play it or not (useTimeline.setFrameActions) depending on the flag activated or not for each clip?
-                    var framesPromise = NGL.autoLoad( blob_trj, { ext: trj.extension })
-                    .then( function( frames ){
-                        var traj = component.addTrajectory( frames ).trajectory;
-                        var totalFrames = traj.frames.length;
-                        console.log(traj, frames)
-                        traj.player.play();
-                    })
+                    // load trajectory to NGL component
+                    const t = await createTrajectory(component, blob_trj, trj.extension)
+
+                    // create trajectory player
+                    const player_settings = globals.representations.trajSettings 
+                    player_settings.range[1] = t.frameCount
+                    let p = createTrajectoryPlayer(t, player_settings)
+
+                    //p.play()
+                    
+                    // save trajectory player
+                    setTrajectoryPlayer(p)
+
                 }
 
                 // **************************************

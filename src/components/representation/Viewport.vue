@@ -188,6 +188,20 @@ export default {
       ipcRenderer.removeAllListeners("get-project-data")
       ipcRenderer.removeAllListeners("undo")
       ipcRenderer.removeAllListeners("redo")
+      // TO CHECK ALL BELOW:
+      ipcRenderer.removeAllListeners("start-record-low")
+      ipcRenderer.removeAllListeners("stop-record-low")
+      ipcRenderer.removeAllListeners("stop-record-low-timeline")
+      ipcRenderer.removeAllListeners("start-play-timeline")
+      ipcRenderer.removeAllListeners("start-record-hd")
+      ipcRenderer.removeAllListeners("stop-record-hd")
+      ipcRenderer.removeAllListeners("record-hd")
+      ipcRenderer.removeAllListeners("start-hd-video-generation")
+      ipcRenderer.removeAllListeners("get-timeline-length")
+      ipcRenderer.removeAllListeners("progress-video")
+      ipcRenderer.removeAllListeners("progress-rendering")
+
+      mediaRecorder = null
 
       //console.warn("CLOSING PROJECT")
       setLoading(true)
