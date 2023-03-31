@@ -1636,6 +1636,9 @@ export default function structureStorage() {
         var new_others = [...clp1.others, ...clp2.others]
         var new_labels = [...clp1.labels, ...clp2.labels]
 
+        var trajectory1 = clp1.trajectory
+        var trajectory2 = clp2.trajectory
+
         let c = 1
         new_list.forEach(item => {
             item.initial = item.id.includes(kfPair.kfs[0].clip)
@@ -1675,6 +1678,8 @@ export default function structureStorage() {
             end: kfPair.kfs[1].clip,
             list: new_list,
             // TODO TRAJECTORIES!!!!!
+            init_traj: trajectory1,
+            end_traj: trajectory2,
             others: new_others,
             labels: new_labels,
             count: new_list.length
@@ -1712,6 +1717,8 @@ export default function structureStorage() {
         var new_list = [...clp.list]
         var new_others = [...clp.others]
         var new_labels = [...clp.labels]
+
+        var trajectory = clp.trajectory
 
         let c = 1
         new_list.forEach(item => {
@@ -1752,10 +1759,15 @@ export default function structureStorage() {
             end: type === 'in' ? clip : null,
             list: new_list,
             // TODO TRAJECTORIES
+            trajectory: trajectory,
             others: new_others,
             labels: new_labels,
             count: new_list.length
         }
+
+        //trans[type === 'in' ? 'init_traj' : 'end_traj'] = trajectory
+
+        //console.log(trans)
 
         // add new transition to representations object
         representations.value.push(trans)
@@ -2384,6 +2396,17 @@ export default function structureStorage() {
         return representations.value.filter(item => item.id === clip)[0].trajectory.status
     }
 
+    const getTransTrajectoryStatus = (clip, type) => {
+
+        if(representations.value.filter(item => item.id === clip)[0].init === null || representations.value.filter(item => item.id === clip)[0].end === null) {
+            return representations.value.filter(item => item.id === clip)[0].trajectory.status
+        } else {
+            console.log(type)
+            //console.log(representations.value.filter(item => item.id === clip)[0][`${type}_traj`])
+            return representations.value.filter(item => item.id === clip)[0][`${type}_traj`].status
+        }
+    }
+
     return { 
         storedRepresentations,
         representationNames,
@@ -2482,7 +2505,8 @@ export default function structureStorage() {
         getKFMax,
         getTrajectoryClip,
         setTrajectoryStatus,
-        getTrajectoryStatus
+        getTrajectoryStatus,
+        getTransTrajectoryStatus
     }
 
 }

@@ -46,7 +46,8 @@ export default function useTimeline() {
         checkTimerC,
         getKFMin,
         getKFMax,
-        getTrajectoryStatus
+        getTrajectoryStatus,
+        getTransTrajectoryStatus
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { setStageOrientation } = animationControls()
@@ -121,9 +122,20 @@ export default function useTimeline() {
                         setRepresentationsOpacity(stage, moment.representation, trans_types_kf, opacity_kf, sector_kf)
                       }
                       if(getProperty('isTraj')) {
-                        var play_kf = getTrajectoryStatus(moment.representation)
-                        //console.log(play_kf ? 'play!!' : 'pause!!')
-                        play_kf ? playTrajectory() : pauseTrajectory()
+                        if(moment.representation.includes('trans')) {
+                            //var trans_types_kf_trj = getTransitionTypes(moment.representation)
+                            var type_trj_kf = moment.frame.match(globals.timeline.kf_type_regex)[1]
+                            // check if at the init part or at the end part of the transition
+                            var sector_trj_kf = type_trj_kf == 1 ? 'init' : 'end'
+                            //console.log(sector_trj_kf)
+                            var play_trj_kf = getTransTrajectoryStatus(moment.representation, sector_trj_kf)
+                            play_trj_kf ? playTrajectory() : pauseTrajectory()
+                            //console.log(sector_trj_kf, play_trj_kf)
+                        } else {
+                            var play_kf = getTrajectoryStatus(moment.representation)
+                            //console.log(play_kf ? 'play!!' : 'pause!!')
+                            play_kf ? playTrajectory() : pauseTrajectory()
+                        }
                       }
                       break;
           case 'fr':  // set current component to visible
@@ -149,8 +161,15 @@ export default function useTimeline() {
                         setRepresentationsOpacity(stage, moment.representation, trans_types_f, opacity_f, sector_f)
                       }
                       if(getProperty('isTraj')) {
-                        var play_f = getTrajectoryStatus(moment.representation)
-                        play_f ? playTrajectory() : pauseTrajectory()
+                        if(moment.representation.includes('trans')) {
+                            var sector_trj_f = checkTransitionSector(timer, moment.representation)
+                            //console.log(sector_trj_f)
+                            var play_trj_f = getTransTrajectoryStatus(moment.representation, sector_trj_f)
+                            play_trj_f ? playTrajectory() : pauseTrajectory()
+                        } else {
+                            var play_f = getTrajectoryStatus(moment.representation)
+                            play_f ? playTrajectory() : pauseTrajectory()
+                        }
                       }
                       break;
           case 'bk':  // set current component to invisible
