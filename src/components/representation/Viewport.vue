@@ -197,6 +197,7 @@ export default {
       ipcRenderer.removeAllListeners("stop-record-hd")
       ipcRenderer.removeAllListeners("record-hd")
       ipcRenderer.removeAllListeners("start-hd-video-generation")
+      ipcRenderer.removeAllListeners("hd-raw-images")
       ipcRenderer.removeAllListeners("get-timeline-length")
       ipcRenderer.removeAllListeners("progress-video")
       ipcRenderer.removeAllListeners("progress-rendering")
