@@ -12,6 +12,10 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 <!-- [![GitHub release](https://img.shields.io/github/release/gbayarri/biomovies-src)](https://GitHub.com/gbayarri/biomovies-src/releases/) TODO: SEE HOW TO DO RELEASES & vs TAGS???!! -->
 
+[![macos](https://img.shields.io/badge/mac%20os-experimental-orange.svg?&logo=apple)](https://gbayarri.github.io/biomovies/#download)
+[![ubuntu](https://img.shields.io/badge/ubuntu-not%20yet-cc0000.svg?&logo=ubuntu)](https://gbayarri.github.io/biomovies/#download)
+[![windows](https://img.shields.io/badge/windows-not%20yet-cc0000.svg?&logo=windows)](https://gbayarri.github.io/biomovies/#download)
+
 <a href="https://www.electronjs.org/"><img src="https://img.shields.io/badge/--2a2d38?logo=electron&logoColor=9be5f3" height="30" /></a>
 <a href="https://www.vuejs.org/"><img src="https://img.shields.io/badge/--f2f2f2?logo=data:image/gif;base64,R0lGODlhIAAgAIQQADRJXjRKXjVSYDZkZTZlZTdyaThyaTqEbzyTdD2eeD2feT+rfkCygUG1gkG2gkG4g15Ujl5Ujl5Ujl5Ujl5Ujl5Ujl5Ujl5Ujl5Ujl5Ujl5Ujl5Ujl5Ujl5Ujl5Ujl5UjiH+EUNyZWF0ZWQgd2l0aCBHSU1QACH5BAEKABAALAAAAAAgACAAAAWjICSOZGmeaKqmT+smQBwHZiDHiutCelvcABOw0HuIigsgbWS7LYqj4gFIAh6gpB5DQIUABYyeqYjoAhHYUq8xuAWasYFDfCoqgMAcvd774QEGaXw6SX9PeyhSeFeILDpbN2CNjjplMmiTlC0OBDEEczoraj13AHqholl9gZkrSIeoqapFsbKztLaDuLlju7yjgr9Rrb/BwsMtx47Ky8zOz9C5IQA7" height="30" /></a>
 <a href="https://www.javascript.com/"><img src="https://img.shields.io/badge/--F7DF1E?logo=javascript&logoColor=000" height="30" /></a>
