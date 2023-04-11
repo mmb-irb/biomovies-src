@@ -32,7 +32,7 @@
 
 This is the source code repo for the [biomovies](https://gbayarri.github.io/biomovies/) project.
 
-[Biomovies](https://gbayarri.github.io/biomovies/) is a 3D biological structure video editor created by the [MMB group](https://mmb.irbbarcelona.org/) at the [IRB Barcelona](https://irbbarcelona.org/).
+[Biomovies](https://gbayarri.github.io/biomovies/) is a cross-platform 3D biological structure video editor created by the [MMB group](https://mmb.irbbarcelona.org/) at the [IRB Barcelona](https://irbbarcelona.org/).
 
 * [Project setup](#project-setup)
 * [Development](#development)
