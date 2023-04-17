@@ -1,11 +1,24 @@
 name: tests
 
-on: [push]
+on: 
+  push:
+   # branches: [ master ]
+   paths-ignore:
+      - '.gitignore'
+      - 'LICENSE'
+      - 'README.md'
+      - 'build/**'
 
 jobs:
   install_and_lint:
 
-    runs-on: ubuntu-latest
+    # runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        os: [self-hosted]
+
+    runs-on: ${{ matrix.os }}
 
     steps:
       - name: Check out repository code
