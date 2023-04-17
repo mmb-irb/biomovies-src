@@ -1,9 +1,9 @@
-name: Node.js CI
+name: tests
 
 on: [push]
 
 jobs:
-  build:
+  install_and_lint:
 
     runs-on: ubuntu-latest
 
