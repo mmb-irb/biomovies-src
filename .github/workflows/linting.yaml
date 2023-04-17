@@ -12,13 +12,7 @@ on:
 jobs:
   install_and_lint:
 
-    # runs-on: ubuntu-latest
-
-    strategy:
-      matrix:
-        os: [self-hosted]
-
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
 
     steps:
       - name: Check out repository code
