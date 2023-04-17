@@ -16,8 +16,6 @@
   "website": "https://mmb.irbbarcelona.org/biomovies",
   "versionName": "Alpha release",
   "scripts": {
-    "serve": "vue-cli-service serve",
-    "start": "DEBUG=true electron ./src/background.js",
     "lint": "vue-cli-service lint",
     "electron:serve": "DEBUG=true vue-cli-service electron:serve",
     "electron:build:mac": "vue-cli-service electron:build --mac",
