@@ -19,6 +19,7 @@
     "serve": "vue-cli-service serve",
     "start": "DEBUG=true electron ./src/background.js",
     "lint": "vue-cli-service lint",
+    "test": "npx playwright test --update-snapshots",
     "electron:serve": "DEBUG=true vue-cli-service electron:serve",
     "electron:build:mac": "vue-cli-service electron:build --mac",
     "electron:build:linux": "vue-cli-service electron:build --linux",
@@ -45,6 +46,7 @@
     "vue-router": "~4.0.0-0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.32.3",
     "@vue/cli-plugin-babel": "~4.5.0",
     "@vue/cli-plugin-eslint": "~4.5.0",
     "@vue/cli-plugin-router": "~4.5.0",
@@ -56,6 +58,7 @@
     "electron-devtools-installer": "^3.1.0",
     "eslint": "^6.7.2",
     "eslint-plugin-vue": "^7.0.0",
+    "playwright": "^1.32.3",
     "vue-cli-plugin-electron-builder": "~2.1.1"
   },
   "overrides": {

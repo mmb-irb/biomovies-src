@@ -33,4 +33,7 @@ jobs:
         
       - name: Lint
         run: npm run lint
+
+      - name: Serve
+        run: npm run electron:serve
       
