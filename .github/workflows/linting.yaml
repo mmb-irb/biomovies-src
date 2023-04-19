@@ -40,6 +40,9 @@ jobs:
       - name: Build
         run: npm run electron:build:linux
 
-      - name: List build
+      - name: List project
         run: ls ${{ github.workspace }}
+
+      - name: Test build
+        run: npm run test
       
