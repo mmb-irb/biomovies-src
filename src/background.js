@@ -180,6 +180,17 @@ app.on('ready', async () => {
     if(path !== undefined) resizeWindow(win, 1)
   })
 
+  // fake 'new-project' for test purpose
+  ipcMain.on('new-project-test', (event, filePath) => {
+    const win = BrowserWindow.getFocusedWindow()
+    // send file path (not content for now)
+    win.webContents.send('file-open', filePath)
+    // send file name for putting it into window's title
+    win.webContents.send('file-path', path.basename(filePath))
+    shared.projectStarted = true
+    resizeWindow(win, 1)
+  })
+
   // open new pdb + traj from home button
   ipcMain.on('new-project-traj', (event) => {
     console.log("create new project with trajectory")

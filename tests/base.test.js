@@ -8,11 +8,46 @@ const {
   ipcMainInvokeHandler, 
   getApplicationMenu,
   findMenuItem,
-  ipcRendererSend
+  ipcMainEmit
 } = require('electron-playwright-helpers');
 const { name, version } = require('../package.json')
 const path = require('path');
 const fs  = require('fs');
+
+test.describe('GitHub Actions', async () => {
+  
+    test.beforeAll(async () => {
+      // find the latest build in the dist directory
+      const latestBuild = findLatestBuild('dist_electron')
+      // parse the packaged Electron app and find paths and other info
+      const appInfo = parseElectronApp(latestBuild)
+  
+      // a little testing of parseElectronApp()
+      // for testing electron-playwright-helpers... you probably won't need this in your own tests
+      // --------- >8 cut here -------------------
+      expect(appInfo).toBeTruthy()
+      // it gives undefined in linux
+      expect(appInfo.executable).toBeTruthy()
+      expect(appInfo.main).toBeTruthy()
+      expect(appInfo.name).toBe(name)
+      expect(appInfo.packageJson).toBeTruthy()
+      expect(appInfo.packageJson.name).toBe(name)
+      expect(appInfo.packageJson.version).toBe(version)
+      expect(appInfo.platform).toBeTruthy()
+      expect(appInfo.platform).toBe(process.platform)
+      expect(appInfo.resourcesDir).toBeTruthy()
+      // --------- >8 cut here -------------------
+  
+    })
+
+    test.afterAll(async () => {
+
+    })
+
+    test('Linux executable properly build', async () => {
+
+    })
+})
 
 test.describe('Check Application', async () => {
 
@@ -26,17 +61,13 @@ test.describe('Check Application', async () => {
     // parse the packaged Electron app and find paths and other info
     const appInfo = parseElectronApp(latestBuild)
 
-    console.log(appInfo)
-    console.log(process.arch)
-    console.log(process.platform)
-
     // a little testing of parseElectronApp()
     // for testing electron-playwright-helpers... you probably won't need this in your own tests
     // --------- >8 cut here -------------------
     expect(appInfo).toBeTruthy()
     // it gives undefined in linux
-    /*expect(appInfo.arch).toBeTruthy()
-    expect(appInfo.arch).toBe(process.arch)*/
+    expect(appInfo.arch).toBeTruthy()
+    expect(appInfo.arch).toBe(process.arch)
     expect(appInfo.executable).toBeTruthy()
     expect(appInfo.main).toBeTruthy()
     expect(appInfo.name).toBe(name)
@@ -144,42 +175,35 @@ test.describe('Check Application', async () => {
     expect(file1Content).toBe(file2Content.toString())
   })
 
-  /*test('Click the "Create new project" button to open new PDB file', async () => {
+  test('Click the "Create new project" button to open new PDB file', async () => {
     await stubDialog(electronApp, 'showOpenDialogSync', {
       filePaths: ['tests/files/6lu7.pdb'],
       canceled: false,
     })
-    //const filePath = await ipcMainInvokeHandler(electronApp, 'file-content', 'tests/files/6lu7.pdb')
-    //expect(filePath).not.toBe(fs.readFileSync('tests/files/6lu7.pdb').toString())
     // open a file (and call the mocked dialog)
     await page.click('#btn-new-project')
-    // get the currently "opened" file path
-    //const filePath2 = await ipcMainInvokeHandler(electronApp, 'file-content', 'tests/files/6lu7.pdb')
-    //expect(filePath2).toBe(fs.readFileSync('tests/files/6lu7.pdb').toString())
-    
-    //await ipcRendererSend(electronApp, 'new-project')
-    //await ipcRendererSend(electronApp, 'new-project')
+    // open new mock project
+    ipcMainEmit(electronApp, 'new-project-test', 'tests/files/6lu7.pdb')
+  })
 
-    //ipcRendererEmit(page, 'file-open', 'tests/files/6lu7.pdb')
-
-    //console.log(page)
-
-    page.webContents.send('file-open', 'tests/files/6lu7.pdb')
-
-    //win.webContents.send('file-open', paths[0])
-        // send file name for putting it into window's title
-        //win.webContents.send('file-path', path.basename(paths[0]))
-
-    //await page.waitForTimeout(3000);
-
-  })*/
-
-  /*test('Check main UI', async () => {
-
-    await page.waitForTimeout(3000);
+  test('Check main UI', async () => {
+    // avoid loader
+    await page.waitForTimeout(1500);
 
     await page.screenshot({ path: 'tests/screenshot/main.png', fullPage: true });
     expect(await page.screenshot({ fullPage: true })).toMatchSnapshot('main.png');
-  });*/
+  });
+
+  test('Check cancel close', async () => {
+    await stubDialog(electronApp, 'showMessageBox', {
+        response: 2, // The "Cancel" button
+    })
+  });
+
+  test('Check close without save', async () => {
+    await stubDialog(electronApp, 'showMessageBox', {
+        response: 1, // The "Don't Save" button
+    })
+  });
 
 })
