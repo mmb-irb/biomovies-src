@@ -49,6 +49,7 @@ test.describe('GitHub Actions', async () => {
     })
 })
 
+// TODO THE SAME BUT FOR OPEN PROJECT (ONLY THE PART OF FILES & SCREENSHOTS) :)
 test.describe('Check Application', async () => {
 
   let electronApp;
@@ -119,7 +120,7 @@ test.describe('Check Application', async () => {
     expect(menu.length).toBe(3)
   })
 
-  test('Find a menu item by id using `findMenuItem()`', async () => {
+  test('Find a home menu item by id using `findMenuItem()`', async () => {
     const menuItem = await findMenuItem(electronApp, 'id', 'projectMenu')
     expect(menuItem).toBeTruthy()
     if (!menuItem) return
@@ -127,7 +128,7 @@ test.describe('Check Application', async () => {
     expect(menuItem.enabled).toBe(true)
   })
 
-  test('Find a menu item by label using `findMenuItem()`', async () => {
+  test('Find a home menu item by label using `findMenuItem()`', async () => {
     const menuItem = await findMenuItem(electronApp, 'label', 'Project')
     expect(menuItem).toBeTruthy()
     if (!menuItem) return
@@ -175,6 +176,8 @@ test.describe('Check Application', async () => {
     expect(file1Content).toBe(file2Content.toString())
   })
 
+  // OPEN PROJECT
+
   test('Click the "Create new project" button to open new PDB file', async () => {
     await stubDialog(electronApp, 'showOpenDialogSync', {
       filePaths: ['tests/files/6lu7.pdb'],
@@ -193,6 +196,36 @@ test.describe('Check Application', async () => {
     await page.screenshot({ path: 'tests/screenshot/main.png', fullPage: true });
     expect(await page.screenshot({ fullPage: true })).toMatchSnapshot('main.png');
   });
+
+  // MAIN MENU
+
+  test('Get the main application menu', async () => {
+    const menu = await getApplicationMenu(electronApp)
+    expect(menu).toBeTruthy()
+    if (!menu) return
+    expect(menu).toBeTruthy()
+    expect(Array.isArray(menu)).toBeTruthy()
+    // at main, menu has 7 items
+    expect(menu.length).toBe(7)
+  })
+
+  test('Find a main menu item by id using `findMenuItem()`', async () => {
+    const menuItem = await findMenuItem(electronApp, 'id', 'timelineMenu')
+    expect(menuItem).toBeTruthy()
+    if (!menuItem) return
+    expect(menuItem.label).toBe('Timeline')
+    expect(menuItem.enabled).toBe(true)
+  })
+
+  test('Find a main menu item by label using `findMenuItem()`', async () => {
+    const menuItem = await findMenuItem(electronApp, 'label', 'Timeline')
+    expect(menuItem).toBeTruthy()
+    if (!menuItem) return
+    expect(menuItem.id).toBe('timelineMenu')
+    expect(menuItem.enabled).toBe(true)
+  })
+
+  // CLOSE APP
 
   test('Check cancel close', async () => {
     await stubDialog(electronApp, 'showMessageBox', {
