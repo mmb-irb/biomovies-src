@@ -42,6 +42,7 @@ jobs:
 
       - name: List project
         run: ls ${{ github.workspace }}
+        run: ls ${{ github.workspace }}/dist_electron
 
       - name: Test build
         run: npm run test
