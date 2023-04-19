@@ -1,73 +1,180 @@
 import { _electron as electron } from 'playwright';
 import { test, expect } from '@playwright/test';
+const { 
+  findLatestBuild, 
+  parseElectronApp, 
+  clickMenuItemById, 
+  stubDialog, 
+  ipcMainInvokeHandler, 
+  getApplicationMenu,
+  findMenuItem,
+  ipcRendererSend
+} = require('electron-playwright-helpers');
+const { name, version } = require('../package.json')
+const path = require('path');
+const fs  = require('fs');
 
-test('Launch electron app', async() => {
-    const electronApp = await electron.launch({ args: ['src/background.js'] });
+test.describe('Check Application', async () => {
 
-    const windowState = await electronApp.evaluate(async ({ BrowserWindow }) => {
-        const mainWindow = BrowserWindow.getAllWindows()[0];
+  let electronApp;
+  let context;
+  let page;
 
-        const getState = () => ({
-            isVisible: mainWindow.isVisible(),
-            isDevToolsOpened: mainWindow.webContents.isDevToolsOpened(),
-            isCrashed: mainWindow.webContents.isCrashed(),
-            windowSize: mainWindow.getSize()
-        });
+  test.beforeAll(async () => {
+    // find the latest build in the dist directory
+    const latestBuild = findLatestBuild('dist_electron')
+    // parse the packaged Electron app and find paths and other info
+    const appInfo = parseElectronApp(latestBuild)
 
-        return new Promise((resolve) => {
-            if (mainWindow.isVisible()) {
-                resolve(getState());
-            } else {
-                mainWindow.once('ready-to-show', () => setTimeout(() => resolve(getState()), 0));
-            }
-        });
+    // a little testing of parseElectronApp()
+    // for testing electron-playwright-helpers... you probably won't need this in your own tests
+    // --------- >8 cut here -------------------
+    expect(appInfo).toBeTruthy()
+    expect(appInfo.arch).toBeTruthy()
+    expect(appInfo.arch).toBe(process.arch)
+    expect(appInfo.executable).toBeTruthy()
+    expect(appInfo.main).toBeTruthy()
+    expect(appInfo.name).toBe(name)
+    expect(appInfo.packageJson).toBeTruthy()
+    expect(appInfo.packageJson.name).toBe(name)
+    expect(appInfo.packageJson.version).toBe(version)
+    expect(appInfo.platform).toBeTruthy()
+    expect(appInfo.platform).toBe(process.platform)
+    expect(appInfo.resourcesDir).toBeTruthy()
+    // --------- >8 cut here -------------------
+
+    electronApp = await electron.launch({
+      args: [appInfo.main], // main file from package.json
+      executablePath: appInfo.executable // path to the Electron executable
+    })
+
+    context = electronApp.context();
+    await context.tracing.start({ screenshots: true, snapshots: true });
+
+    electronApp.on('window', async (page) => {
+      const filename = page.url()?.split('/').pop()
+      console.log(`Window opened: ${filename}`)
+
+      // capture errors
+      page.on('pageerror', (error) => {
+        console.error(error)
+      })
+      // capture console messages
+      page.on('console', (msg) => {
+        console.log(msg.text())
+      })
+    })
+  })
+
+  test.afterAll(async () => {
+    await context.tracing.stop({ path: 'tests/tracing/trace.zip' });
+    await electronApp.close()
+  })
+
+  // HOME MENU
+
+  test('Get the home application menu', async () => {
+    const menu = await getApplicationMenu(electronApp)
+    expect(menu).toBeTruthy()
+    if (!menu) return
+    expect(menu).toBeTruthy()
+    expect(Array.isArray(menu)).toBeTruthy()
+    // at home, menu only has 3 items
+    expect(menu.length).toBe(3)
+  })
+
+  test('Find a menu item by id using `findMenuItem()`', async () => {
+    const menuItem = await findMenuItem(electronApp, 'id', 'projectMenu')
+    expect(menuItem).toBeTruthy()
+    if (!menuItem) return
+    expect(menuItem.label).toBe('Project')
+    expect(menuItem.enabled).toBe(true)
+  })
+
+  test('Find a menu item by label using `findMenuItem()`', async () => {
+    const menuItem = await findMenuItem(electronApp, 'label', 'Project')
+    expect(menuItem).toBeTruthy()
+    if (!menuItem) return
+    expect(menuItem.id).toBe('projectMenu')
+    expect(menuItem.enabled).toBe(true)
+  })
+
+  // HOME
+
+  test('Renders the home page', async () => {
+
+    page = await electronApp.firstWindow()
+
+    // check page title
+    const title = await page.title()
+    expect(title).toBe(name)
+
+  })
+
+  test('Check home buttons', async () => {
+
+    // check main buttons
+    expect(await page.$('#btn-new-project')).toBeTruthy()
+    const text1 = await page.$eval('#btn-new-project', (el) => el.textContent)
+    expect(text1).toBe("Create new project")
+    expect(await page.$('#btn-new-trajectory')).toBeTruthy()
+    const text2 = await page.$eval('#btn-new-trajectory', (el) => el.textContent)
+    expect(text2).toBe("Create new project with trajectory")
+    expect(await page.$('#btn-open-project')).toBeTruthy()
+    const text3 = await page.$eval('#btn-open-project', (el) => el.textContent)
+    expect(text3).toBe("Open project")
+
+  })
+
+  test('Check home UI', async () => {
+    await page.screenshot({ path: 'tests/screenshot/home.png', fullPage: true });
+    expect(await page.screenshot({ fullPage: true })).toMatchSnapshot('home.png');
   });
 
-  expect(windowState.isVisible).toBeTruthy();
-  //expect(windowState.isDevToolsOpened).toBeFalsy();
-  expect(windowState.isCrashed).toBeFalsy();
-  expect(windowState.windowSize).toStrictEqual([800,600]);
+  // MAIN - RENDERER COMMUNICATION
 
-  await electronApp.close();
-});
+  test(`Check invoke handler`, async () => {
+    const file1Content = await ipcMainInvokeHandler(electronApp, 'file-content', 'tests/files/6lu7.pdb')
+    const file2Content = fs.readFileSync('tests/files/6lu7.pdb');   
+    expect(file1Content).toBe(file2Content.toString())
+  })
 
-/*test.describe('Check Application', async () => {
-    let electronApp;
-    let firstWindow;
-    let context;
-
-    test.beforeAll( async () => {
-        electronApp = await electron.launch({ args: ['src/background.js'] });
-        context = electronApp.context();
-        await context.tracing.start({ screenshots: true, snapshots: true });
-        firstWindow = await electronApp.firstWindow();
+  /*test('Click the "Create new project" button to open new PDB file', async () => {
+    await stubDialog(electronApp, 'showOpenDialogSync', {
+      filePaths: ['tests/files/6lu7.pdb'],
+      canceled: false,
     })
+    //const filePath = await ipcMainInvokeHandler(electronApp, 'file-content', 'tests/files/6lu7.pdb')
+    //expect(filePath).not.toBe(fs.readFileSync('tests/files/6lu7.pdb').toString())
+    // open a file (and call the mocked dialog)
+    await page.click('#btn-new-project')
+    // get the currently "opened" file path
+    //const filePath2 = await ipcMainInvokeHandler(electronApp, 'file-content', 'tests/files/6lu7.pdb')
+    //expect(filePath2).toBe(fs.readFileSync('tests/files/6lu7.pdb').toString())
+    
+    //await ipcRendererSend(electronApp, 'new-project')
+    //await ipcRendererSend(electronApp, 'new-project')
 
-    test('Check title', async () => {
-        const title = await firstWindow.title();
-        expect(title).toBe("Hello World!");
-    });
+    //ipcRendererEmit(page, 'file-open', 'tests/files/6lu7.pdb')
 
-    test('Check home UI', async () => {
-        await firstWindow.screenshot({ path: 'tests/screenshot/firstWindow.png', fullPage: true });
-        expect(await firstWindow.screenshot({ fullPage: true })).toMatchSnapshot('firstWindow.png');
-    });
+    //console.log(page)
 
-    // for sections screenhots: 
-    // https://www.programsbuzz.com/article/take-screenshot-playwright
+    page.webContents.send('file-open', 'tests/files/6lu7.pdb')
 
-    test('Check title', async () => {
-        const title = await firstWindow.title();
-        expect(title).toBe("Hello World!");
-    });
+    //win.webContents.send('file-open', paths[0])
+        // send file name for putting it into window's title
+        //win.webContents.send('file-path', path.basename(paths[0]))
 
-    test('Check h1', async () => {
-        const headerText = await firstWindow.locator('#the-h1').textContent()
-        expect(headerText).toBe("💖 Hello World!");
-    });
+    //await page.waitForTimeout(3000);
 
-    test.afterAll( async () => {
-        await context.tracing.stop({ path: 'tests/tracing/trace.zip' });
-        await electronApp.close();
-    })
-})*/
+  })*/
+
+  /*test('Check main UI', async () => {
+
+    await page.waitForTimeout(3000);
+
+    await page.screenshot({ path: 'tests/screenshot/main.png', fullPage: true });
+    expect(await page.screenshot({ fullPage: true })).toMatchSnapshot('main.png');
+  });*/
+
+})
