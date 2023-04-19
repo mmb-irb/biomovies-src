@@ -26,6 +26,10 @@ test.describe('Check Application', async () => {
     // parse the packaged Electron app and find paths and other info
     const appInfo = parseElectronApp(latestBuild)
 
+    console.log(appInfo)
+    console.log(process.arch)
+    console.log(process.platform)
+
     // a little testing of parseElectronApp()
     // for testing electron-playwright-helpers... you probably won't need this in your own tests
     // --------- >8 cut here -------------------
