@@ -54,6 +54,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v2
         with:
-          name: playwright-output
-          path: tests/screenshot/**
+          name: screenshots
+          path: tests/screenshots/**
       
