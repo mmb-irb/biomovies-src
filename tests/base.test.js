@@ -17,6 +17,11 @@ const fs  = require('fs');
 
 test.describe('GitHub Actions', async () => {
   
+    let electronApp;
+    let context;
+    let page;
+    let lowResW;
+
     test.beforeAll(async () => {
       // find the latest build in the dist directory
       const latestBuild = findLatestBuild('dist_electron')
@@ -35,10 +40,33 @@ test.describe('GitHub Actions', async () => {
       expect(appInfo.platform).toBe(process.platform)
       expect(appInfo.resourcesDir).toBeTruthy()
 
+      electronApp = await electron.launch({
+        args: [appInfo.main], // main file from package.json
+        executablePath: appInfo.executable // path to the Electron executable
+      })
+  
+      context = electronApp.context();
+      await context.tracing.start({ screenshots: true, snapshots: true });
+  
+      electronApp.on('window', async (page) => {
+        const filename = page.url()?.split('/').pop()
+        console.log(`Window opened: ${filename}`)
+  
+        // capture errors
+        page.on('pageerror', (error) => {
+          console.error(error)
+        })
+        // capture console messages
+        page.on('console', (msg) => {
+          console.log(msg.text())
+        })
+      })
+
     })
 
     test.afterAll(async () => {
-
+        await context.tracing.stop({ path: 'tests/tracing/trace.zip' });
+        await electronApp.close()
     })
 
     test('Linux executable properly build', async () => {
