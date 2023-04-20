@@ -50,10 +50,17 @@ jobs:
       - name: Test for Electron
         run: npm run test:gh
 
-      - name: Upload Test Results
+      - name: Upload Test Screenshots
         if: always()
         uses: actions/upload-artifact@v2
         with:
           name: screenshots
           path: tests/screenshots/**
+
+       name: Upload Test Results
+        if: always()
+        uses: actions/upload-artifact@v2
+        with:
+          name: tests-results
+          path: tests-results/**
       
