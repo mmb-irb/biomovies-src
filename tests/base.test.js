@@ -69,7 +69,58 @@ test.describe('GitHub Actions', async () => {
         await electronApp.close()
     })
 
-    test('Linux executable properly build', async () => {
+    // HOME MENU
+
+    test('Get the home application menu', async () => {
+        const menu = await getApplicationMenu(electronApp)
+        expect(menu).toBeTruthy()
+        if (!menu) return
+        expect(menu).toBeTruthy()
+        expect(Array.isArray(menu)).toBeTruthy()
+        // at home, menu only has 3 items
+        expect(menu.length).toBe(3)
+    })
+
+    test('Find a home menu item by id using `findMenuItem()`', async () => {
+        const menuItem = await findMenuItem(electronApp, 'id', 'projectMenu')
+        expect(menuItem).toBeTruthy()
+        if (!menuItem) return
+        expect(menuItem.label).toBe('Project')
+        expect(menuItem.enabled).toBe(true)
+    })
+
+    test('Find a home menu item by label using `findMenuItem()`', async () => {
+        const menuItem = await findMenuItem(electronApp, 'label', 'Project')
+        expect(menuItem).toBeTruthy()
+        if (!menuItem) return
+        expect(menuItem.id).toBe('projectMenu')
+        expect(menuItem.enabled).toBe(true)
+    })
+
+    // HOME
+
+    test('Renders the home page', async () => {
+
+        page = await electronApp.firstWindow()
+
+        // check page title
+        const title = await page.title()
+        expect(title).toBe(name)
+
+    })
+
+    test('Check home buttons', async () => {
+
+        // check main buttons
+        expect(await page.$('#btn-new-project')).toBeTruthy()
+        const text1 = await page.$eval('#btn-new-project', (el) => el.textContent)
+        expect(text1).toBe("Create new project")
+        expect(await page.$('#btn-new-trajectory')).toBeTruthy()
+        const text2 = await page.$eval('#btn-new-trajectory', (el) => el.textContent)
+        expect(text2).toBe("Create new project with trajectory")
+        expect(await page.$('#btn-open-project')).toBeTruthy()
+        const text3 = await page.$eval('#btn-open-project', (el) => el.textContent)
+        expect(text3).toBe("Open project")
 
     })
 })
