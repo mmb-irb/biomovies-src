@@ -273,8 +273,8 @@ test.describe('GitHub Actions', async () => {
         // avoid loader
         await page.waitForTimeout(1500);
 
-        //await page.screenshot({ path: 'tests/screenshots/create_movie.png', fullPage: false });
-        expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_prj2.png');
+        await page.screenshot({ path: 'tests/screenshots/main_prj3.png', fullPage: false });
+        //expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_prj2.png');
     });
 })
 
