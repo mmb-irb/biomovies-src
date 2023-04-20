@@ -5,7 +5,7 @@ on:
     branches:
       - '*'
     tags-ignore:
-      - 'v*'
+      - '*'
     paths-ignore:
       - '.gitignore'
       - 'LICENSE'
