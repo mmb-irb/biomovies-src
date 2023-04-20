@@ -8,6 +8,7 @@ const config: PlaywrightTestConfig = {
             threshold: 0.2
         }
     },
+    retries: 3
 };
 
 export default config;

@@ -20,7 +20,7 @@
     "start": "DEBUG=true electron ./src/background.js",
     "lint": "vue-cli-service lint",
     "test": "npx playwright test --update-snapshots -g \"Check App*\"",
-    "test:gh": "xvfb-run npx playwright test -g \"GitHub Actions\"",
+    "test:gh": "npx playwright test -g \"GitHub Actions\"",
     "electron:serve": "DEBUG=true vue-cli-service electron:serve",
     "electron:build:mac": "vue-cli-service electron:build --mac",
     "electron:build:linux": "vue-cli-service electron:build --linux",
