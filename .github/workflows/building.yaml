@@ -2,8 +2,10 @@ name: tests
 
 on: 
   push:
-   # branches: [ master ]
-   paths-ignore:
+    #tags:
+    #  - '*'
+    # branches: [ master ]
+    paths-ignore:
       - '.gitignore'
       - 'LICENSE'
       - 'README.md'
