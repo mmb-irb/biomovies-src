@@ -57,10 +57,10 @@ jobs:
           name: screenshots
           path: tests/screenshots/**
 
-      - name: Upload Test Results
+      - name: Upload Tracing
         if: always()
         uses: actions/upload-artifact@v2
         with:
-          name: tests-results
-          path: tests-results/**
+          name: tracing
+          path: tests/tracing/trace.zip
       
