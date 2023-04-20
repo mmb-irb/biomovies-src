@@ -39,11 +39,16 @@ jobs:
       - name: Build
         run: npm run electron:build:linux
 
-      - name: List build
+      - name: List build folder
         run: ls ${{ github.workspace }}/dist_electron
 
-      - name: Check .deb file
-        run: a=$(find ${{ github.workspace }}/dist_electron -maxdepth 1 -name "*.deb"); echo "Build file -> $(du -sh $a);"
+      - name: Build Succeeded
+        run: |
+          ls -alh dist_electron | grep biomovies && du -sh dist_electron/linux-unpacked || true
+        if: ${{ success() }}
+
+      #- name: Check .deb file
+      #  run: a=$(find ${{ github.workspace }}/dist_electron -maxdepth 1 -name "*.deb"); echo "Build file -> $(du -sh $a);"
 
       - name: Test build
         run: npm run test:gh
