@@ -2,8 +2,10 @@ name: tests
 
 on: 
   push:
-    tags:
-      - '!*'
+    branches:
+      - '*'
+    tags-ignore:
+      - 'v*'
     paths-ignore:
       - '.gitignore'
       - 'LICENSE'
