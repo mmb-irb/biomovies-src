@@ -123,6 +123,11 @@ test.describe('GitHub Actions', async () => {
         expect(text3).toBe("Open project")
 
     })
+
+    test('Check home UI', async () => {
+        await page.screenshot({ path: 'tests/screenshot/home.png', fullPage: false });
+        expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('home.png');
+      });
 })
 
 // TODO THE SAME BUT FOR OPEN PROJECT (ONLY THE PART OF FILES & SCREENSHOTS) :)
