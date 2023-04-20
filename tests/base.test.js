@@ -124,10 +124,18 @@ test.describe('GitHub Actions', async () => {
 
     })
 
+    // MAIN - RENDERER COMMUNICATION
+
+    test(`Check invoke handler`, async () => {
+        const file1Content = await ipcMainInvokeHandler(electronApp, 'file-content', 'tests/files/test.pdb')
+        const file2Content = fs.readFileSync('tests/files/test.pdb');   
+        expect(file1Content).toBe(file2Content.toString())
+    })
+
     test('Check home UI', async () => {
         await page.screenshot({ path: 'tests/screenshot/home.png', fullPage: false });
         expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('home.png');
-      });
+    });
 })
 
 // TODO THE SAME BUT FOR OPEN PROJECT (ONLY THE PART OF FILES & SCREENSHOTS) :)
