@@ -55,5 +55,5 @@ jobs:
         uses: actions/upload-artifact@v2
         with:
           name: playwright-output
-          path: tests/base.test.js-snapshots/**
+          path: tests/screenshot/**
       
