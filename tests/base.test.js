@@ -124,6 +124,11 @@ test.describe('GitHub Actions', async () => {
 
     })
 
+    test('Check home UI', async () => {
+        await page.screenshot({ path: 'tests/screenshots/home.png', fullPage: false });
+        expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('home.png');
+    });
+
     // MAIN - RENDERER COMMUNICATION
 
     test(`Check invoke handler`, async () => {
@@ -132,9 +137,44 @@ test.describe('GitHub Actions', async () => {
         expect(file1Content).toBe(file2Content.toString())
     })
 
-    test('Check home UI', async () => {
-        await page.screenshot({ path: 'tests/screenshots/home.png', fullPage: false });
-        expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('home.png');
+    // CREATE PROJECT
+
+    test('Click the "Create new project" button to open new PDB file', async () => {
+        await stubDialog(electronApp, 'showOpenDialogSync', {
+        filePaths: ['tests/files/test.pdb'],
+        canceled: false,
+        })
+        // open a file (and call the mocked dialog)
+        await page.click('#btn-new-project')
+        // open new mock project
+        ipcMainEmit(electronApp, 'new-project-test', 'tests/files/test.pdb')
+    })
+
+    test('Check main page sections', async () => {
+        // avoid loader
+        await page.waitForTimeout(1500);
+
+        // check main sections
+        expect(await page.$('#tools')).toBeTruthy()
+        expect(await page.$('#controls')).toBeTruthy()
+        expect(await page.$('#stage')).toBeTruthy()
+        expect(await page.$('#timeline')).toBeTruthy()
+
+    })
+
+    test('Check new project UI', async () => {
+        await page.screenshot({ path: 'tests/screenshots/main_new.png', fullPage: false });
+        expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_new.png');
+    });
+
+    test('Try to Create New Transition', async () => {
+        await clickMenuItem(electronApp, 'label', 'Create New Transition');
+    });
+
+    test('Check UI with warning', async () => {
+        await page.waitForTimeout(500);
+        await page.screenshot({ path: 'tests/screenshots/main_new_warning.png', fullPage: false });
+        expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_new_warning.png');
     });
 })
 
@@ -305,7 +345,7 @@ test.describe('Check Application', async () => {
 
   // MAIN MENU
 
-  test('Get the main application menu', async () => {
+  test('Get the main application menu (BEWARE DevTools!!)', async () => {
     const menu = await getApplicationMenu(electronApp)
     expect(menu).toBeTruthy()
     if (!menu) return
