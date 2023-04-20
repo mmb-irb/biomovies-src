@@ -40,7 +40,8 @@ jobs:
       - name: List build
         run: ls ${{ github.workspace }}/dist_electron
 
-      - run: a=$(find . -maxdepth 1 -name "*.deb"); echo "Build file -> $(du -sh $a)"
+      - name: Check .deb file
+        run: a=$(find ${{ github.workspace }}/dist_electron -maxdepth 1 -name "*.deb"); echo "Build file -> $(du -sh $a)"
 
       - name: Test build
         run: npm run test:gh
