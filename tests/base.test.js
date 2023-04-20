@@ -234,7 +234,7 @@ test.describe('GitHub Actions', async () => {
         await page.waitForTimeout(1500);
 
         await page.screenshot({ path: 'tests/screenshots/main_prj.png', fullPage: false });
-        //expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_prj.png');
+        expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_prj.png');
     });
 
     test('Go to last frame', async () => {
@@ -243,7 +243,7 @@ test.describe('GitHub Actions', async () => {
 
     test('Check modified UI after moving to last frame', async () => {
         await page.screenshot({ path: 'tests/screenshots/main_prj2.png', fullPage: false });
-        //expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_prj2.png');
+        expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_prj2.png');
     });
 
     test('Open Create Movie window', async () => {
@@ -273,8 +273,8 @@ test.describe('GitHub Actions', async () => {
         // avoid loader
         await page.waitForTimeout(1500);
 
-        await page.screenshot({ path: 'tests/screenshots/create_movie.png', fullPage: false });
-        //expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_prj2.png');
+        //await page.screenshot({ path: 'tests/screenshots/create_movie.png', fullPage: false });
+        expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_prj2.png');
     });
 })
 
@@ -539,7 +539,7 @@ test.describe('Check Application', async () => {
     // avoid loader
     await page.waitForTimeout(1500);
 
-    //await page.screenshot({ path: 'tests/screenshots/create_movie.png', fullPage: false });
+    //await page.screenshot({ path: 'tests/screenshots/main_prj2.png', fullPage: false });
     expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_prj2.png');
   });
 
