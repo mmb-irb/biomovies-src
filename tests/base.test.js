@@ -274,7 +274,7 @@ test.describe('GitHub Actions', async () => {
         await page.waitForTimeout(1500);
 
         await page.screenshot({ path: 'tests/screenshots/main_prj3.png', fullPage: false });
-        expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_prj2.png');
+        expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_prj3.png');
     });
 })
 
