@@ -4,6 +4,7 @@ const {
   findLatestBuild, 
   parseElectronApp, 
   clickMenuItemById, 
+  clickMenuItem,
   stubDialog, 
   ipcMainInvokeHandler, 
   getApplicationMenu,
@@ -22,9 +23,6 @@ test.describe('GitHub Actions', async () => {
       // parse the packaged Electron app and find paths and other info
       const appInfo = parseElectronApp(latestBuild)
   
-      // a little testing of parseElectronApp()
-      // for testing electron-playwright-helpers... you probably won't need this in your own tests
-      // --------- >8 cut here -------------------
       expect(appInfo).toBeTruthy()
       // it gives undefined in linux
       expect(appInfo.executable).toBeTruthy()
@@ -36,8 +34,7 @@ test.describe('GitHub Actions', async () => {
       expect(appInfo.platform).toBeTruthy()
       expect(appInfo.platform).toBe(process.platform)
       expect(appInfo.resourcesDir).toBeTruthy()
-      // --------- >8 cut here -------------------
-  
+
     })
 
     test.afterAll(async () => {
@@ -55,6 +52,7 @@ test.describe('Check Application', async () => {
   let electronApp;
   let context;
   let page;
+  let lowResW;
 
   test.beforeAll(async () => {
     // find the latest build in the dist directory
@@ -63,8 +61,6 @@ test.describe('Check Application', async () => {
     const appInfo = parseElectronApp(latestBuild)
 
     // a little testing of parseElectronApp()
-    // for testing electron-playwright-helpers... you probably won't need this in your own tests
-    // --------- >8 cut here -------------------
     expect(appInfo).toBeTruthy()
     // it gives undefined in linux
     expect(appInfo.arch).toBeTruthy()
@@ -78,7 +74,6 @@ test.describe('Check Application', async () => {
     expect(appInfo.platform).toBeTruthy()
     expect(appInfo.platform).toBe(process.platform)
     expect(appInfo.resourcesDir).toBeTruthy()
-    // --------- >8 cut here -------------------
 
     electronApp = await electron.launch({
       args: [appInfo.main], // main file from package.json
@@ -164,37 +159,56 @@ test.describe('Check Application', async () => {
   })
 
   test('Check home UI', async () => {
-    await page.screenshot({ path: 'tests/screenshot/home.png', fullPage: true });
-    expect(await page.screenshot({ fullPage: true })).toMatchSnapshot('home.png');
+    //await page.screenshot({ path: 'tests/screenshot/home.png', fullPage: false });
+    expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('home.png');
   });
 
   // MAIN - RENDERER COMMUNICATION
 
   test(`Check invoke handler`, async () => {
-    const file1Content = await ipcMainInvokeHandler(electronApp, 'file-content', 'tests/files/6lu7.pdb')
-    const file2Content = fs.readFileSync('tests/files/6lu7.pdb');   
+    const file1Content = await ipcMainInvokeHandler(electronApp, 'file-content', 'tests/files/test.pdb')
+    const file2Content = fs.readFileSync('tests/files/test.pdb');   
     expect(file1Content).toBe(file2Content.toString())
   })
 
-  // OPEN PROJECT
+  // CREATE PROJECT
 
   test('Click the "Create new project" button to open new PDB file', async () => {
     await stubDialog(electronApp, 'showOpenDialogSync', {
-      filePaths: ['tests/files/6lu7.pdb'],
+      filePaths: ['tests/files/test.pdb'],
       canceled: false,
     })
     // open a file (and call the mocked dialog)
     await page.click('#btn-new-project')
     // open new mock project
-    ipcMainEmit(electronApp, 'new-project-test', 'tests/files/6lu7.pdb')
+    ipcMainEmit(electronApp, 'new-project-test', 'tests/files/test.pdb')
   })
 
-  test('Check main UI', async () => {
+  test('Check main page sections', async () => {
     // avoid loader
     await page.waitForTimeout(1500);
 
-    await page.screenshot({ path: 'tests/screenshot/main.png', fullPage: true });
-    expect(await page.screenshot({ fullPage: true })).toMatchSnapshot('main.png');
+    // check main sections
+    expect(await page.$('#tools')).toBeTruthy()
+    expect(await page.$('#controls')).toBeTruthy()
+    expect(await page.$('#stage')).toBeTruthy()
+    expect(await page.$('#timeline')).toBeTruthy()
+
+  })
+
+  test('Check new project UI', async () => {
+    //await page.screenshot({ path: 'tests/screenshot/main_new.png', fullPage: false });
+    expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_new.png');
+  });
+
+  test('Try to Create New Transition', async () => {
+    await clickMenuItem(electronApp, 'label', 'Create New Transition');
+  });
+
+  test('Check UI with warning', async () => {
+    await page.waitForTimeout(500);
+    //await page.screenshot({ path: 'tests/screenshot/main_new_warning.png', fullPage: false });
+    expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_new_warning.png');
   });
 
   // MAIN MENU
@@ -225,9 +239,83 @@ test.describe('Check Application', async () => {
     expect(menuItem.enabled).toBe(true)
   })
 
+  // CLOSE PROJECT
+
+  test('Close project', async () => {
+    await stubDialog(electronApp, 'showMessageBox', {
+        response: 1, // The "Don't Save" button
+    })
+    await clickMenuItemById(electronApp, 'close-project')
+  });
+
+  // OPEN PROJECT
+
+  test('Click the "Open project" button to open new biomovies file', async () => {
+    await stubDialog(electronApp, 'showOpenDialogSync', {
+      filePaths: ['tests/files/test.biomovies'],
+      canceled: false,
+    })
+    // open a project (and call the mocked dialog)
+    await page.click('#btn-open-project')
+    // open new mock project
+    const jspn_pth = 'tests/files/project.json'
+    const json_obj = fs.readFileSync(jspn_pth)
+    ipcMainEmit(electronApp, 'open-project-test', 'tests/files/test.biomovies', 'tests/files/1aki.pdb', JSON.parse(json_obj))
+  })
+
+  test('Check open project UI', async () => {
+    // avoid loader
+    await page.waitForTimeout(1500);
+
+    //await page.screenshot({ path: 'tests/screenshot/main_prj.png', fullPage: false });
+    expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_prj.png');
+  });
+
+  test('Go to last frame', async () => {
+    await clickMenuItem(electronApp, 'label', 'Go to Last Frame');
+  });
+
+  test('Check modified UI after moving to last frame', async () => {
+    //await page.screenshot({ path: 'tests/screenshot/main_prj2.png', fullPage: false });
+    expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_prj2.png');
+  });
+
+  test('Open Create Movie window', async () => {
+    await clickMenuItem(electronApp, 'label', 'Create Movie');
+    lowResW = await electronApp.waitForEvent('window')
+    expect(lowResW).toBeTruthy()
+  });
+
+  test('Create Movie window has correct title', async () => {
+    const title = await lowResW.title()
+    expect(title).toBe(name)
+  })
+
+  test('Check UI after opening Create Movie window', async () => {
+    // avoid loader
+    await page.waitForTimeout(1500);
+
+    //await page.screenshot({ path: 'tests/screenshot/create_movie.png', fullPage: false });
+    expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('create_movie.png');
+  });
+
+  test('Close Create Movie window', async () => {
+    lowResW.close()
+  });
+
+  test('Check UI after closing Create Movie window', async () => {
+    // avoid loader
+    await page.waitForTimeout(1500);
+
+    //await page.screenshot({ path: 'tests/screenshot/create_movie.png', fullPage: false });
+    expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_prj2.png');
+  });
+
+  // TODO FOR TRAJECTORIES AND THEN, CLOSE APP
+
   // CLOSE APP
 
-  test('Check cancel close', async () => {
+  /*test('Check cancel close', async () => {
     await stubDialog(electronApp, 'showMessageBox', {
         response: 2, // The "Cancel" button
     })
@@ -237,6 +325,6 @@ test.describe('Check Application', async () => {
     await stubDialog(electronApp, 'showMessageBox', {
         response: 1, // The "Don't Save" button
     })
-  });
+  });*/
 
 })

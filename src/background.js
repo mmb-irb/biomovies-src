@@ -11,7 +11,7 @@ const settings = require('../main-process/settings')
 const { menu_init } = require('../main-process/menu')
 const shared = require('../main-process/shared-vars')
 const { getVideoSources } = require('../main-process/render')
-const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, openFolder,
+const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, decompressProject, openFolder,
         openFileContent, openTrajectoryContent, createHDFolder, saveImage, 
         saveImageHD, saveVideo, saveGIF, checkDirectory, createArrayOfImages, saveProject } = require('../main-process/fs-module')
 const { openMainWindow, resizeWindow, onWindowClose, onNewWindow } = require('../main-process/windows-module')
@@ -180,7 +180,7 @@ app.on('ready', async () => {
     if(path !== undefined) resizeWindow(win, 1)
   })
 
-  // fake 'new-project' for test purpose
+  // mock 'new-project' for test purpose
   ipcMain.on('new-project-test', (event, filePath) => {
     const win = BrowserWindow.getFocusedWindow()
     // send file path (not content for now)
@@ -238,6 +238,19 @@ app.on('ready', async () => {
 
     }
 
+  })
+
+  // mock 'open-project' for test purpose
+  ipcMain.on('open-project-test', (event, filePath, structure, json) => {
+    //const status = decompressProject(filePath)
+    const win = BrowserWindow.getFocusedWindow()
+    // send structure file path and json object
+    win.webContents.send('file-open', structure, json)
+    // send file name for putting it into window's title
+    win.webContents.send('file-path', path.basename(filePath))
+    shared.projectStarted = true
+    shared.projectCreated = true
+    resizeWindow(win, 1)
   })
 
   // get pdb content

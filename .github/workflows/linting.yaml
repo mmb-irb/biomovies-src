@@ -34,14 +34,13 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      #- name: Serve
-      #  run: npm run electron:serve
-
       - name: Build
         run: npm run electron:build:linux
 
       - name: List build
         run: ls ${{ github.workspace }}/dist_electron
+
+      - run: a=$(find . -maxdepth 1 -name "*.deb"); echo "Build file -> $(du -sh $a)"
 
       - name: Test build
         run: npm run test:gh
