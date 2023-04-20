@@ -10,7 +10,9 @@ on:
       - 'build/**'
 
 jobs:
-  install_and_lint:
+  test:
+
+    name: Install, Lint and Build
 
     runs-on: ubuntu-latest
 
@@ -41,7 +43,7 @@ jobs:
         run: ls ${{ github.workspace }}/dist_electron
 
       - name: Check .deb file
-        run: a=$(find ${{ github.workspace }}/dist_electron -maxdepth 1 -name "*.deb"); echo "Build file -> $(du -sh $a)"
+        run: a=$(find ${{ github.workspace }}/dist_electron -maxdepth 1 -name "*.deb"); echo "Build file -> $(du -sh $a);"
 
       - name: Test build
         run: npm run test:gh
