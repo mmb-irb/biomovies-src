@@ -12,7 +12,7 @@ on:
 jobs:
   test:
 
-    name: Install, Lint and Build
+    name: Install and Lint
 
     runs-on: ubuntu-latest
 
