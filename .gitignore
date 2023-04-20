@@ -39,4 +39,4 @@ help.txt
 # testing
 test-results
 tests/tracing
-tests/base.test.js-snapshots
+tests/base.test.js-snapshots/*-darwin.*
