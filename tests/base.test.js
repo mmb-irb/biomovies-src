@@ -164,7 +164,7 @@ test.describe('GitHub Actions', async () => {
 
     test('Check new project UI', async () => {
         await page.screenshot({ path: 'tests/screenshots/main_new.png', fullPage: false });
-        //expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_new.png');
+        expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_new.png');
     });
 
     test('Try to Create New Transition', async () => {
@@ -174,7 +174,107 @@ test.describe('GitHub Actions', async () => {
     test('Check UI with warning', async () => {
         await page.waitForTimeout(500);
         await page.screenshot({ path: 'tests/screenshots/main_new_warning.png', fullPage: false });
-        //expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_new_warning.png');
+        expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_new_warning.png');
+    });
+
+    // MAIN MENU
+
+    test('Get the main application menu (BEWARE DevTools!!)', async () => {
+        const menu = await getApplicationMenu(electronApp)
+        expect(menu).toBeTruthy()
+        if (!menu) return
+        expect(menu).toBeTruthy()
+        expect(Array.isArray(menu)).toBeTruthy()
+        // at main, menu has 7 items
+        expect(menu.length).toBe(7)
+    })
+
+    test('Find a main menu item by id using `findMenuItem()`', async () => {
+        const menuItem = await findMenuItem(electronApp, 'id', 'timelineMenu')
+        expect(menuItem).toBeTruthy()
+        if (!menuItem) return
+        expect(menuItem.label).toBe('Timeline')
+        expect(menuItem.enabled).toBe(true)
+    })
+
+    test('Find a main menu item by label using `findMenuItem()`', async () => {
+        const menuItem = await findMenuItem(electronApp, 'label', 'Timeline')
+        expect(menuItem).toBeTruthy()
+        if (!menuItem) return
+        expect(menuItem.id).toBe('timelineMenu')
+        expect(menuItem.enabled).toBe(true)
+    })
+
+    // CLOSE PROJECT
+
+    test('Close project', async () => {
+        await stubDialog(electronApp, 'showMessageBox', {
+            response: 1, // The "Don't Save" button
+        })
+        await clickMenuItemById(electronApp, 'close-project')
+    });
+
+    // OPEN PROJECT
+
+    test('Click the "Open project" button to open new biomovies file', async () => {
+        await stubDialog(electronApp, 'showOpenDialogSync', {
+        filePaths: ['tests/files/test.biomovies'],
+        canceled: false,
+        })
+        // open a project (and call the mocked dialog)
+        await page.click('#btn-open-project')
+        // open new mock project
+        const jspn_pth = 'tests/files/project.json'
+        const json_obj = fs.readFileSync(jspn_pth)
+        ipcMainEmit(electronApp, 'open-project-test', 'tests/files/test.biomovies', 'tests/files/1aki.pdb', JSON.parse(json_obj))
+    })
+
+    test('Check open project UI', async () => {
+        // avoid loader
+        await page.waitForTimeout(1500);
+
+        await page.screenshot({ path: 'tests/screenshots/main_prj.png', fullPage: false });
+        //expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_prj.png');
+    });
+
+    test('Go to last frame', async () => {
+        await clickMenuItem(electronApp, 'label', 'Go to Last Frame');
+    });
+
+    test('Check modified UI after moving to last frame', async () => {
+        await page.screenshot({ path: 'tests/screenshots/main_prj2.png', fullPage: false });
+        //expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_prj2.png');
+    });
+
+    test('Open Create Movie window', async () => {
+        await clickMenuItem(electronApp, 'label', 'Create Movie');
+        lowResW = await electronApp.waitForEvent('window')
+        expect(lowResW).toBeTruthy()
+    });
+
+    test('Create Movie window has correct title', async () => {
+        const title = await lowResW.title()
+        expect(title).toBe(name)
+    })
+
+    test('Check UI after opening Create Movie window', async () => {
+        // avoid loader
+        await page.waitForTimeout(1500);
+
+        await page.screenshot({ path: 'tests/screenshots/create_movie.png', fullPage: false });
+        //expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('create_movie.png');
+    });
+
+    test('Close Create Movie window', async () => {
+        lowResW.close()
+    });
+
+    test('Check UI after closing Create Movie window', async () => {
+        // avoid loader
+        await page.waitForTimeout(1500);
+
+        await page.screenshot({ path: 'tests/screenshots/create_movie.png', fullPage: false });
+        //expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_prj2.png');
     });
 })
 
