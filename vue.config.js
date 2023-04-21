@@ -55,8 +55,8 @@ module.exports = {
                 target: 'deb',
                 arch: [
                   // ENABLE FOR BUILDING x64 .DEB
-                  //'x64',
-                  'arm64'
+                  'x64',
+                  //'arm64'
                 ]
               },
               // ENABLE FOR BUILDING AppImage

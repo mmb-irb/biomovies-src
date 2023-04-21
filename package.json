@@ -17,6 +17,9 @@
   "versionName": "Alpha release",
   "scripts": {
     "lint": "vue-cli-service lint",
+    "test": "npx playwright test tests/local.test.js --update-snapshots",
+    "test:gh:linux": "xvfb-run npx playwright test tests/gh.test.js -g \"GitHub Actions Linux\"",
+    "test:gh:win": "npx playwright test tests/gh.test.js -g \"GitHub Actions Windows\"",
     "electron:serve": "DEBUG=true vue-cli-service electron:serve",
     "electron:build:mac": "vue-cli-service electron:build --mac",
     "electron:build:linux": "vue-cli-service electron:build --linux",
@@ -43,6 +46,7 @@
     "vue-router": "~4.0.0-0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.32.3",
     "@vue/cli-plugin-babel": "~4.5.0",
     "@vue/cli-plugin-eslint": "~4.5.0",
     "@vue/cli-plugin-router": "~4.5.0",
@@ -52,8 +56,10 @@
     "electron": "^17.0.0",
     "electron-builder": "^23.0.3",
     "electron-devtools-installer": "^3.1.0",
+    "electron-playwright-helpers": "^1.5.4",
     "eslint": "^6.7.2",
     "eslint-plugin-vue": "^7.0.0",
+    "playwright": "^1.32.3",
     "vue-cli-plugin-electron-builder": "~2.1.1"
   },
   "overrides": {

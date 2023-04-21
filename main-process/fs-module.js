@@ -110,7 +110,7 @@ module.exports.openSingleFile = (win, extensions) => {
         ]
     }
 
-    const paths = dialog.showOpenDialogSync(win, option)
+    const paths = dialog.showOpenDialogSync(/*win,*/ option)
 
     if(paths && paths.length > 0) {
         console.log(`opening ${paths[0]}`)
@@ -188,7 +188,7 @@ module.exports.openTrajectoryFiles = (win, extensions) => {
         properties: ['openFile', 'multiSelections']
     }
 
-    const paths = dialog.showOpenDialogSync(win, option)
+    const paths = dialog.showOpenDialogSync(/*win,*/ option)
 
     if(paths === undefined) return false;
 
@@ -269,7 +269,7 @@ module.exports.openProject = (win, extensions) => {
         //properties: ['openFile', 'multiSelections']
     }
 
-    const paths = dialog.showOpenDialogSync(win, option)
+    const paths = dialog.showOpenDialogSync(/*win,*/ option)
 
     console.log(paths)
 
@@ -529,7 +529,7 @@ module.exports.openFolder = (win) => {
         properties: ['openDirectory']
     }
 
-    const paths = dialog.showOpenDialogSync(win, option)
+    const paths = dialog.showOpenDialogSync(/*win,*/ option)
 
     if(paths && paths.length > 0) {
 

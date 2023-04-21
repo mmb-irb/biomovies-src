@@ -5,10 +5,10 @@
         <div class="absolute top-0 left-0 font-bold border-round" style="width: 49.25vw; height: 49.25vh">
             <div class="flex align-items-stretch flex-wrap card-container blue-container" style="min-height: 100%">
               <div class="flex align-items-center font-bold text-white border-round " style="width: 100vw;">
-                <Button label="Create new project" icon="fa fa-circle-plus" class="p-button-lg superbutton text-3xl" @click="createProject(1)" />
+                <Button id="btn-new-project" label="Create new project" icon="fa fa-circle-plus" class="p-button-lg superbutton text-3xl" @click="createProject(1)" />
               </div>
               <div class="flex align-items-center font-bold text-white border-rouns" style="width: 100vw;margin-top:.3rem;">
-                <Button label="Create new project with trajectory" icon="fa fa-circle-plus" class="p-button-lg superbutton text-3xl" @click="createProject(2)" />
+                <Button id="btn-new-trajectory" label="Create new project with trajectory" icon="fa fa-circle-plus" class="p-button-lg superbutton text-3xl" @click="createProject(2)" />
               </div>
           </div>
         </div>
@@ -78,7 +78,7 @@
         <div class="absolute bottom-0 right-0 corner-bg" style="width: 49.25vw; height: 49.25vh">
           <div class="flex align-items-stretch flex-wrap card-container " style="min-height: 100%">
               <div class="flex align-items-center font-bold border-round" style="width: 100vw;height:25vh;">
-                <Button label="Open project" icon="fa-solid fa-folder-open" class="p-button-lg superbutton text-3xl" @click="openProject" />
+                <Button id="btn-open-project" label="Open project" icon="fa-solid fa-folder-open" class="p-button-lg superbutton text-3xl" @click="openProject" />
               </div>
               <div class="text-sm text-black-alpha-30" style="position:absolute; bottom:0; left:1.2rem; user-select:none;">v{{ pckg.version }} ({{ pckg.versionName }})</div>
           </div>
