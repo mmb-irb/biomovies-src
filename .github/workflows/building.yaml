@@ -78,6 +78,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v2
         with:
-          name: biomovies.exe
+          name: binary
           path: dist_electron/*.exe
       
