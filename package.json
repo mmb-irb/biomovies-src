@@ -21,7 +21,7 @@
     "lint": "vue-cli-service lint",
     "test": "npx playwright test --update-snapshots -g \"Check App*\"",
     "test:gh:linux": "xvfb-run npx playwright test -g \"GitHub Actions Linux\"",
-    "test:gh:win": "xvfb-run npx playwright test -g \"GitHub Actions Windows\"",
+    "test:gh:win": "npx playwright test -g \"GitHub Actions Windows\"",
     "electron:serve": "DEBUG=true vue-cli-service electron:serve",
     "electron:build:mac": "vue-cli-service electron:build --mac",
     "electron:build:linux": "vue-cli-service electron:build --linux",
