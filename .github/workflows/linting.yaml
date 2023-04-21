@@ -6,8 +6,6 @@ on:
       - '*'
     tags-ignore:
       - '*'
-    #tags:
-    #  - '*'
     paths-ignore:
       - '.gitignore'
       - 'LICENSE'
