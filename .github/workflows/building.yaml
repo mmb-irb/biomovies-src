@@ -13,6 +13,11 @@ on:
 
 jobs:
 
+  #ui-tests-mac:
+  #  runs-on: macOS-latest
+
+  #  TODO? https://github.com/kubeshop/monokle/blob/main/.github/workflows/monokle-ui-tests.yml
+
   ui-tests-ubuntu:
 
     name: Install, Lint, Build and Test in Ubuntu
@@ -73,12 +78,12 @@ jobs:
           name: tracing-linux
           path: tests/tracing/trace.zip
 
-      - name: Upload Binary File 📤
-        if: always()
-        uses: actions/upload-artifact@v2
-        with:
-          name: binary-linux
-          path: dist_electron/*.deb
+      #- name: Upload Binary File 📤
+      #  if: always()
+      #  uses: actions/upload-artifact@v2
+      #  with:
+      #    name: binary-linux
+      #    path: dist_electron/*.deb
 
   ui-tests-windows:
 
@@ -141,10 +146,10 @@ jobs:
           name: tracing-win32
           path: tests/tracing/trace.zip
 
-      - name: Upload Binary File 📤
-        if: always()
-        uses: actions/upload-artifact@v2
-        with:
-          name: binary-win32
-          path: dist_electron/*.exe
+      #- name: Upload Binary File 📤
+      #  if: always()
+      #  uses: actions/upload-artifact@v2
+      #  with:
+      #    name: binary-win32
+      #    path: dist_electron/*.exe
       

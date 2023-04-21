@@ -40,3 +40,4 @@ help.txt
 test-results
 tests/tracing
 tests/base.test.js-snapshots/*-darwin.*
+tests/local.test.js-snapshots
