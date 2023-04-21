@@ -15,7 +15,7 @@ const { name, version } = require('../package.json')
 //const path = require('path');
 const fs  = require('fs');
 
-test.describe('GitHub Actions', async () => {
+test.describe('GitHub Actions Linux', async () => {
   
     let electronApp;
     let context;
@@ -29,7 +29,6 @@ test.describe('GitHub Actions', async () => {
       const appInfo = parseElectronApp(latestBuild)
   
       expect(appInfo).toBeTruthy()
-      // it gives undefined in linux
       expect(appInfo.executable).toBeTruthy()
       expect(appInfo.main).toBeTruthy()
       expect(appInfo.name).toBe(name)
@@ -278,7 +277,74 @@ test.describe('GitHub Actions', async () => {
     });
 })
 
-// TODO THE SAME BUT FOR OPEN PROJECT (ONLY THE PART OF FILES & SCREENSHOTS) :)
+test.describe('GitHub Actions Windows', async () => {
+  
+  let electronApp;
+  let context;
+  let page;
+  let lowResW;
+
+  test.beforeAll(async () => {
+    // find the latest build in the dist directory
+    const latestBuild = findLatestBuild('dist_electron')
+    // parse the packaged Electron app and find paths and other info
+    const appInfo = parseElectronApp(latestBuild)
+
+    expect(appInfo).toBeTruthy()
+    expect(appInfo.executable).toBeTruthy()
+    expect(appInfo.main).toBeTruthy()
+    expect(appInfo.name).toBe(name)
+    expect(appInfo.packageJson).toBeTruthy()
+    expect(appInfo.packageJson.name).toBe(name)
+    expect(appInfo.packageJson.version).toBe(version)
+    expect(appInfo.platform).toBeTruthy()
+    expect(appInfo.platform).toBe(process.platform)
+    expect(appInfo.resourcesDir).toBeTruthy()
+
+    electronApp = await electron.launch({
+      args: [appInfo.main], // main file from package.json
+      executablePath: appInfo.executable // path to the Electron executable
+    })
+
+    context = electronApp.context();
+    await context.tracing.start({ screenshots: true, snapshots: true });
+
+    electronApp.on('window', async (page) => {
+      const filename = page.url()?.split('/').pop()
+      console.log(`Window opened: ${filename}`)
+
+      // capture errors
+      page.on('pageerror', (error) => {
+        console.error(error)
+      })
+      // capture console messages
+      page.on('console', (msg) => {
+        console.log(msg.text())
+      })
+    })
+
+  })
+
+  test.afterAll(async () => {
+      await context.tracing.stop({ path: 'tests/tracing/trace.zip' });
+      await electronApp.close()
+  })
+
+  // HOME MENU
+
+  test('Get the home application menu', async () => {
+      const menu = await getApplicationMenu(electronApp)
+      expect(menu).toBeTruthy()
+      if (!menu) return
+      expect(menu).toBeTruthy()
+      expect(Array.isArray(menu)).toBeTruthy()
+      // at home, menu only has 3 items
+      expect(menu.length).toBe(3)
+  })
+
+})
+
+
 test.describe('Check Application', async () => {
 
   let electronApp;

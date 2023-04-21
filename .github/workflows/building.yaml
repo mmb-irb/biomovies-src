@@ -56,4 +56,21 @@ jobs:
         run: |
           cmd /r dir .\dist_electron
         if: ${{ success() }}
+
+      - name: Test for Electron 📋
+        run: npm run test:gh:win
+
+      - name: Upload Test Screenshots 📤
+        if: always()
+        uses: actions/upload-artifact@v2
+        with:
+          name: screenshots
+          path: tests/screenshots/**
+
+      - name: Upload Tracing 📤
+        if: always()
+        uses: actions/upload-artifact@v2
+        with:
+          name: tracing
+          path: tests/tracing/trace.zip
       
