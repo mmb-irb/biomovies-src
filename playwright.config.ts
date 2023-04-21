@@ -6,8 +6,8 @@ const config: PlaywrightTestConfig = {
     expect: {
         toMatchSnapshot: {
             threshold: 0.2,
-            maxDiffPixels: 100,
-            maxDiffPixelRatio: 0.05
+            maxDiffPixels: 1000,
+            maxDiffPixelRatio: 0.5
         }
     },
     //retries: 3

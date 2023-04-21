@@ -2,8 +2,8 @@ name: tests
 
 on: 
   push:
-    #tags:
-    #  - '*'
+    tags:
+      - '*'
     # branches: [ master ]
     paths-ignore:
       - '.gitignore'
