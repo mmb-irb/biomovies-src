@@ -35,3 +35,9 @@ pnpm-debug.log*
 /dist_electron
 
 help.txt
+
+# testing
+test-results
+tests/tracing
+tests/base.test.js-snapshots/*-darwin.*
+tests/local.test.js-snapshots
