@@ -2,12 +2,12 @@ name: tests
 
 on: 
   push:
-    #branches:
-    #  - '*'
-    #tags-ignore:
-    #  - '*'
-    tags:
+    branches:
       - '*'
+    tags-ignore:
+      - '*'
+    #tags:
+    #  - '*'
     paths-ignore:
       - '.gitignore'
       - 'LICENSE'
@@ -22,6 +22,12 @@ jobs:
     runs-on: self-hosted
 
     steps:
+      - name: Cleanup files before run 🧼
+        run: |
+          rm -rf *
+          rm /home/gbayarri/.npm/_logs/*.log || true
+        if: ${{ always() }}
+
       - name: Check out repository code 📥
         uses: actions/checkout@v3
 
