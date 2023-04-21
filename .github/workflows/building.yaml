@@ -2,8 +2,8 @@ name: tests
 
 on: 
   push:
-    tags:
-      - '*'
+    #tags:
+    #  - '*'
     # branches: [ master ]
     paths-ignore:
       - '.gitignore'
@@ -19,47 +19,47 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Check out repository code
+      - name: Check out repository code 📥
         uses: actions/checkout@v3
 
-      - run: echo "Repository -> ${{ github.repository }}"
-      - run: echo "Branch -> ${{ github.ref }}"
-      - run: echo "Trigger event -> ${{ github.event_name }}"
-      - run: echo "Runner OS -> ${{ runner.os }}"
+      - run: echo "Repository -> ${{ github.repository }}" ℹ️
+      - run: echo "Branch -> ${{ github.ref }}" ℹ️
+      - run: echo "Trigger event -> ${{ github.event_name }}" ℹ️
+      - run: echo "Runner OS -> ${{ runner.os }}" ℹ️
 
-      - name: Install Node.js
+      - name: Install Node.js ⚙️
         uses: actions/setup-node@v3
         with:
           node-version: '16.15.0'
 
-      - name: Install dependencies
+      - name: Install dependencies ⚙️
         run: npm ci
         
-      - name: Lint
+      - name: Lint 🐞
         run: npm run lint
 
-      - name: Build
+      - name: Build 🏗️
         run: npm run electron:build:linux
 
-      - name: List build folder
+      - name: List build folder 🗂️
         run: ls ${{ github.workspace }}/dist_electron
 
-      - name: Build Succeeded
+      - name: Build Succeeded 👍🏼
         run: |
           ls -alh dist_electron | grep biomovies && du -sh dist_electron/linux-unpacked || true
         if: ${{ success() }}
 
-      - name: Test for Electron
+      - name: Test for Electron 📋
         run: npm run test:gh
 
-      - name: Upload Test Screenshots
+      - name: Upload Test Screenshots 📤
         if: always()
         uses: actions/upload-artifact@v2
         with:
           name: screenshots
           path: tests/screenshots/**
 
-      - name: Upload Tracing
+      - name: Upload Tracing 📤
         if: always()
         uses: actions/upload-artifact@v2
         with:
