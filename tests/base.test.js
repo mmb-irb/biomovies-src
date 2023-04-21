@@ -12,7 +12,7 @@ const {
   ipcMainEmit
 } = require('electron-playwright-helpers');
 const { name, version } = require('../package.json')
-const path = require('path');
+//const path = require('path');
 const fs  = require('fs');
 
 test.describe('GitHub Actions', async () => {
