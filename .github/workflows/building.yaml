@@ -46,6 +46,8 @@ jobs:
 
       - name: Build 🏗️
         run: npm run electron:build:win
+        env:
+          GITHUB_TOKEN: ${{ secrets.github_token }}
 
       - name: List build folder 🗂️
         run: dir ${{ github.workspace }}/dist_electron
