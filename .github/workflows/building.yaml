@@ -40,4 +40,18 @@ jobs:
 
       - name: Install dependencies ⚙️
         run: npm ci
+
+      - name: Lint 🐞
+        run: npm run lint
+
+      - name: Build 🏗️
+        run: npm run electron:build:win
+
+      - name: List build folder 🗂️
+        run: dir ${{ github.workspace }}/dist_electron
+
+      - name: Build Succeeded 👍🏼
+        run: |
+          cmd /r dir .\dist_electron
+        if: ${{ success() }}
       
