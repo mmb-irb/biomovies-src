@@ -73,4 +73,11 @@ jobs:
         with:
           name: tracing
           path: tests/tracing/trace.zip
+
+      - name: Upload Binary File 📤
+        if: always()
+        uses: actions/upload-artifact@v2
+        with:
+          name: biomovies.exe
+          path: dist_electron/*.exe
       
