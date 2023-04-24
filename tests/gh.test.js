@@ -43,6 +43,7 @@ test.describe('GitHub Actions Linux', async () => {
 
       electronApp = await electron.launch({
         args: [appInfo.main], // main file from package.json
+        env: { ...process.env, NODE_ENV: 'development' },
         executablePath: appInfo.executable // path to the Electron executable
       })
   

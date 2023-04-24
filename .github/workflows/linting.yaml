@@ -46,7 +46,7 @@ jobs:
         run: npm run lint
 
       - name: Build 🏗️
-        run: npm run electron:build:linux
+        run: npm run electron:build:ubuntu
 
       - name: List build folder 🗂️
         run: ls ${{ github.workspace }}/dist_electron
