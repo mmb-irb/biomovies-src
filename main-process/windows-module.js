@@ -275,13 +275,14 @@ module.exports.onWindowClose = async (e, win) => {
       //win.close()
       // **************
       //console.log("seriously???")
+
+      Menu.setApplicationMenu(menu_init)
+
       win.destroy()
       win = null
       //app.quit()
       return false;
     }
-
-    Menu.setApplicationMenu(menu_init)
 
     //}
 

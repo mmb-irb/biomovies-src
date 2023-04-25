@@ -11,9 +11,9 @@ const settings = require('../main-process/settings')
 const { menu_init } = require('../main-process/menu')
 const shared = require('../main-process/shared-vars')
 const { getVideoSources } = require('../main-process/render')
-const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, decompressProject, openFolder,
+const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, /*decompressProject,*/ openFolder,
         openFileContent, openTrajectoryContent, createHDFolder, saveImage, 
-        saveImageHD, saveVideo, saveGIF, checkDirectory, createArrayOfImages, saveProject } = require('../main-process/fs-module')
+        saveImageHD, saveVideo, saveGIF, /*checkDirectory,*/ createArrayOfImages, saveProject } = require('../main-process/fs-module')
 const { openMainWindow, resizeWindow, onWindowClose, onNewWindow } = require('../main-process/windows-module')
 const { loadRoute } = require('../main-process/routing')
 const { checkVersion, removeTmpFolder } = require('../main-process/common');
