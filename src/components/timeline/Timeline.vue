@@ -198,9 +198,9 @@ export default {
       }
 
       // init timeline with options and models
-      timeline.initialize(customOptions)
+      timeline.object.initialize(customOptions)
       //console.log(cmodel.value)
-      timeline.setModel(cmodel.value);
+      timeline.object.setModel(cmodel.value);
 
       // returns type of frame: keyframe (kf), frame (fr) or blank (bk)
       const moment = computed(() => checkTimer(timer.value))
@@ -209,10 +209,10 @@ export default {
 
       // TIMELINE EVENTS
       // on time change (wether via player or ticker)
-      timeline.onTimeChanged((event) => onTimeChanged(event, timeline, stage, moment, momentC, timer, currRepr));
+      timeline.object.onTimeChanged((event) => onTimeChanged(event, timeline, stage, moment, momentC, timer, currRepr));
 
       // custom when opening existing project????
-      timeline.setTime(0)
+      timeline.object.setTime(0)
       // select first kf according to model
       const firstKFSelected = getFirstKeyframe()
       setKeyframe(firstKFSelected)
@@ -222,28 +222,28 @@ export default {
         var init_orientation = timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes
                                     .filter(item => item.id === firstKFSelected)[0].orientation
         setStageOrientation(stage, init_orientation)
-        //timeline.redraw()
+        //timeline.object.redraw()
         
         // dirty trick for "resetting" the timeline and avoid to load all the captions at the same time
-        timeline.setTime(1)
-        setTimeout(() => timeline.setTime(0), 1 )
+        timeline.object.setTime(1)
+        setTimeout(() => timeline.object.setTime(0), 1 )
       }
 
       // click on a frame of the timeline
-      timeline.onSelected((obj) => onSelected(obj, timeline, stage, moment, timer))
+      timeline.object.onSelected((obj) => onSelected(obj, timeline, stage, moment, timer))
 
-      timeline.onMouseDown((obj) => onMouseDown(obj, timeline, stage, moment, timer))
+      timeline.object.onMouseDown((obj) => onMouseDown(obj, timeline, stage, moment, timer))
 
-      timeline.onDrag((obj) => onDrag(obj, stage, moment, momentC, timer, currKF, currRepr))
+      timeline.object.onDrag((obj) => onDrag(obj, stage, moment, momentC, timer, currKF, currRepr))
 
       // NOT WORKING (ALWAYS SELECTION BY DEFAULT)
-      timeline.setInteractionMode(null);
+      timeline.object.setInteractionMode(null);
 
       // init timeline vars
-      init_zoom = timeline.getZoom()
+      init_zoom = timeline.object.getZoom()
 
       // create rows (outline block)
-      const options = timeline.getOptions();
+      const options = timeline.object.getOptions();
       const outlineContainer = document.getElementById('tml-outline-container');
       const headerElement = document.getElementById('tml-outline-header');
       createRows(options, outlineContainer, headerElement, cmodel)
@@ -276,39 +276,39 @@ export default {
       panning.value = false
       picking.value = false
       zooming.value = false
-      //timeline.setScrollLeft(0)
-      timeline.scrollLeft = 0
-      timeline.setTime(timer.value)
-      timeline.setZoom(init_zoom)
-      timeline.setInteractionMode(null)
+      //timeline.object.setScrollLeft(0)
+      timeline.object.scrollLeft = 0
+      timeline.object.setTime(timer.value)
+      timeline.object.setZoom(init_zoom)
+      timeline.object.setInteractionMode(null)
     }
 
     // drag and drop timeline
     const panTimeline = () => {
-      if (timeline) {
+      if (timeline.object) {
         // NULL NOT WORKING (ALWAYS SELECTION BY DEFAULT)
         // TODO: CHANGE WHEN ANIMATION TIMELINE 2.3.0
         //const int_mode = panning.value ? null : 'nonInteractivePan'
         const int_mode = panning.value ? null : 'pan'
         panning.value = !panning.value
-        timeline.setInteractionMode(int_mode);
+        timeline.object.setInteractionMode(int_mode);
       }
     }
 
     const zoomTimeline = () => {
-      if (timeline) {
+      if (timeline.object) {
         const int_mode = zooming.value ? null : 'zoom'
         zooming.value = !zooming.value
-        timeline.setInteractionMode(int_mode);
+        timeline.object.setInteractionMode(int_mode);
       }
     }
 
     // TODO: ENABLE WHEN ANIMATION TIMELINE 2.3.0
     const selectKeyframes = () => {
-      if (timeline) {
+      if (timeline.object) {
         const int_mode = picking.value ? null : 'pan'
         picking.value = !picking.value
-        timeline.setInteractionMode(int_mode);
+        timeline.object.setInteractionMode(int_mode);
       }
     }
 
@@ -316,7 +316,7 @@ export default {
     let interval
     const toolbarTimer = computed(() => convertMsToMinutesSecondsMs(timer.value))
     const playTimeline = () => {
-      if (timeline) {
+      if (timeline.object) {
         if(!playing.value) {
           playing.value = true
           playerStatus.playing = true
@@ -325,7 +325,7 @@ export default {
               //timer.value += settingsTml.step
               // *******************
               timer.value += snapStep.value
-              timeline.setTime(timer.value)
+              timeline.object.setTime(timer.value)
               // check if cursor reaches timeline bounds
               moveTimelineIntoTheBounds(timeline)
 
@@ -342,7 +342,7 @@ export default {
 
               //toolbarTimer.value = convertMsToMinutesSecondsMs(timer)
 
-              /*var currentTime = timeline.getTime()
+              /*var currentTime = timeline.object.getTime()
               row1_kfs.filter(item => {
                   if(item.val === currentTime) {
                       console.log(`Frame ${item.id} entered on time ${item.val}, launching action!`)
@@ -375,7 +375,7 @@ export default {
 
     // move one step 
     const stepTimeline = (dir) => {
-      if (timeline && timer.value >= 0) {
+      if (timeline.object && timer.value >= 0) {
         if(playing.value) {
           playing.value = false
           clearInterval(interval)
@@ -385,7 +385,7 @@ export default {
         //timer.value += settingsTml.step*dir
         timer.value += snapStep.value*dir
         // *******************
-        timeline.setTime(timer.value)
+        timeline.object.setTime(timer.value)
         // correct if timer < 0
         timer.value = (timer.value < 0) ? 0 : timer.value
         // check if cursor reaches timeline bounds
@@ -402,17 +402,17 @@ export default {
       }
       if(dir  === -1) {
         // back to initial position and reset timer to 0
-        //timeline.setScrollLeft(0)
-        timeline.scrollLeft = 0
+        //timeline.object.setScrollLeft(0)
+        timeline.object.scrollLeft = 0
         timer.value = 0
-        timeline.setTime(timer.value)
+        timeline.object.setTime(timer.value)
       } else {
         // get last keyframe
         var lastkf = getLastKeyframe()
-        //timeline.setScrollLeft(lastkf)
-        timeline.scrollLeft = lastkf
+        //timeline.object.setScrollLeft(lastkf)
+        timeline.object.scrollLeft = lastkf
         timer.value = lastkf
-        timeline.setTime(timer.value)
+        timeline.object.setTime(timer.value)
       }
     }
 
@@ -432,11 +432,11 @@ export default {
       console.log(customOptions.snapStep)
       // modify and set timeline options with new snapStep
       customOptions.snapStep = frameRate.value.value
-      timeline.setOptions(customOptions)
+      timeline.object.setOptions(customOptions)
       console.log(customOptions.snapStep)
       // set time to 0 in order to avoid problems with the new step 
-      //timeline.setTime(0)
-      timeline.redraw()
+      //timeline.object.setTime(0)
+      timeline.object.redraw()
       // NOW I MUST RECALCULATE THE DIFFERENCE BETWEEN REPRESENTATIONS WITH THE NEW STEP!!!!!!
 
       // RECALCULATE recalculateMaxMinKF??? I HAVE TO MOVE THE KF's TO THE CLOSER ONE ACCORDING TO NEW snapStep
@@ -476,14 +476,14 @@ export default {
     let interval_auto
     ipcRenderer.on("start-play-timeline", async () => {
       // go to begginning of timeline
-      timeline.setTime(0)
+      timeline.object.setTime(0)
       player_auto.value = true
       playing.value = true
       playerStatus.playing = true
       // start interval
       interval_auto = setInterval(function () {
           timer.value += snapStep.value
-          timeline.setTime(timer.value)
+          timeline.object.setTime(timer.value)
           // check if cursor reaches timeline bounds
           moveTimelineIntoTheBounds(timeline)
 
@@ -510,7 +510,7 @@ export default {
 
     ipcRenderer.on("record-hd", async (w, h, frame) => {
 
-      timeline.setTime(frame * globals.timeline.step)
+      timeline.object.setTime(frame * globals.timeline.step)
 
       await saveRawFrame(w, h, frame)
       
@@ -518,7 +518,7 @@ export default {
 
     ipcRenderer.on("reset-timeline", () => {
 
-      timeline.setTime(0)
+      timeline.object.setTime(0)
 
       console.log("finished, coming back to first frame")
       

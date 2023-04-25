@@ -91,6 +91,8 @@
 import { inject, ref, computed, onMounted } from 'vue'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
+import structureHistory from '@/modules/structure/structureHistory'
+import useTrajectories from '@/modules/ngl/useTrajectories'
 import LoaderProject from '@/components/common/LoaderProject'
 import useFlags from '@/modules/common/useFlags'
 import commonUtils from '@/modules/utils/common'
@@ -102,8 +104,10 @@ export default {
 
     const { setProperty, getProperty, loading, setLoading, getTimeline, getSettings, setStructureSettings, setSaved, resetStructureSettings } = structureSettings()
     const { getStorage, setStructureStorage, resetStructureStorage } = structureStorage()
+    const { resetStructureHistory } = structureHistory()
     const { generateStructure } = commonUtils()
     const { setFlagStatus } = useFlags()
+    const { resetTrajectories } = useTrajectories()
 
     const $router = inject('$router')
     const pckg = inject('$package')
@@ -140,15 +144,20 @@ export default {
 
         resetStructureSettings()
         resetStructureStorage()
+        resetStructureHistory()
+        resetTrajectories()
         //console.warn(str_path.value)
       }
 
     })
 
     // get initial pdb 
-    ipcRenderer.on("file-open", (path_structure, json = null) => {
+    ipcRenderer.on("file-open", async (path_structure, json = null) => {
 
       //ipcRenderer.removeAllListeners("file-open")
+
+      var isTraj = await ipcRenderer.invoke('is-traj')
+      setProperty('isTraj', isTraj)
 
       str_path.value = path_structure
       //console.warn(str_path.value)
@@ -189,7 +198,7 @@ export default {
 
       console.log(`isProject is ${isProject}`)
 
-      $router.push({ name: 'Main', params: { /*file: file,*/ path: path_structure, isProject: isProject } }) 
+      $router.push({ name: 'Main', params: { /*file: file,*/ path: path_structure, isProject: isProject, isTraj: isTraj } }) 
     });
 
     // get name of open file and put it into title

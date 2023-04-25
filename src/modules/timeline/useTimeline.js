@@ -9,6 +9,7 @@ import useRepresentations from '@/modules/representations/useRepresentations'
 import mouseControls from '@/modules/ngl/mouseControls'
 import structureSettings from '@/modules/structure/structureSettings'
 import useCaptions from '@/modules/captions/useCaptions'
+import useTrajectories from '@/modules/ngl/useTrajectories'
 
 /*const removeRepresentation = reactive({
     status: false,
@@ -44,7 +45,9 @@ export default function useTimeline() {
         checkTimer,
         checkTimerC,
         getKFMin,
-        getKFMax
+        getKFMax,
+        getTrajectoryStatus,
+        getTransTrajectoryStatus
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { setStageOrientation } = animationControls()
@@ -54,6 +57,7 @@ export default function useTimeline() {
     const { /*settings,*/ setSaved, timeline, setKeyframe, setKeyframeC, setClip, setCaption, setCurrentClip, setCurrentCaption, unsetClip, unsetCaption, deselectAllKeyFrames, deselectAllKeyFramesC, setProperty, getProperty } = structureSettings()
     const { enableControls, disableControls } = mouseControls()
     const { setCaptionsVisibility } = useCaptions()
+    const { playTrajectory, pauseTrajectory } = useTrajectories()
 
     const clicking = ref(false)
     //const timelineStep = computed(() => settings.timelineStep)
@@ -117,6 +121,22 @@ export default function useTimeline() {
                         // set opacity for all representations of the transition
                         setRepresentationsOpacity(stage, moment.representation, trans_types_kf, opacity_kf, sector_kf)
                       }
+                      if(getProperty('isTraj')) {
+                        if(moment.representation.includes('trans')) {
+                            //var trans_types_kf_trj = getTransitionTypes(moment.representation)
+                            var type_trj_kf = moment.frame.match(globals.timeline.kf_type_regex)[1]
+                            // check if at the init part or at the end part of the transition
+                            var sector_trj_kf = type_trj_kf == 1 ? 'init' : 'end'
+                            //console.log(sector_trj_kf)
+                            var play_trj_kf = getTransTrajectoryStatus(moment.representation, sector_trj_kf)
+                            play_trj_kf ? playTrajectory() : pauseTrajectory()
+                            //console.log(sector_trj_kf, play_trj_kf)
+                        } else {
+                            var play_kf = getTrajectoryStatus(moment.representation)
+                            //console.log(play_kf ? 'play!!' : 'pause!!')
+                            play_kf ? playTrajectory() : pauseTrajectory()
+                        }
+                      }
                       break;
           case 'fr':  // set current component to visible
                       setComponentVisibility(true, stage)
@@ -140,9 +160,23 @@ export default function useTimeline() {
                         // set opacity for all representations of the transition
                         setRepresentationsOpacity(stage, moment.representation, trans_types_f, opacity_f, sector_f)
                       }
+                      if(getProperty('isTraj')) {
+                        if(moment.representation.includes('trans')) {
+                            var sector_trj_f = checkTransitionSector(timer, moment.representation)
+                            //console.log(sector_trj_f)
+                            var play_trj_f = getTransTrajectoryStatus(moment.representation, sector_trj_f)
+                            play_trj_f ? playTrajectory() : pauseTrajectory()
+                        } else {
+                            var play_f = getTrajectoryStatus(moment.representation)
+                            play_f ? playTrajectory() : pauseTrajectory()
+                        }
+                      }
                       break;
           case 'bk':  // set current component to invisible
                       setComponentVisibility(false, stage)
+                      if(getProperty('isTraj')) {
+                        pauseTrajectory()
+                      }
                       break;
             
             
@@ -165,7 +199,7 @@ export default function useTimeline() {
     }
 
     /*const getTimelineKF = (kf) => {
-        const model = timeline.getModel()
+        const model = timeline.object.getModel()
 
         const obj = JSON.parse(JSON.stringify(model.rows.filter(item => item.id === getProperty('currentFile'))[0]
                         .keyframes.filter(item => item.id === kf)[0]))
@@ -182,12 +216,12 @@ export default function useTimeline() {
         disableControls(stage)
         setKeyframe(null)
         setKeyframeC(null)
-        timeline.deselectAll()
+        timeline.object.deselectAll()
         //console.log(event, timeline, stage, moment, timer, currRepr);
         timer.value = event.val
         // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
         //setFrameActions(moment.value, stage, timer.value, currRepr.value)
-        setFrameActions(checkTimer(timeline.getTime()), stage, timer.value, currRepr.value)
+        setFrameActions(checkTimer(timeline.object.getTime()), stage, timer.value, currRepr.value)
         
         if(timer.value >= getLastKeyframe()) {
             playerStatus.playing = false
@@ -195,7 +229,7 @@ export default function useTimeline() {
 
         // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank) - CAPTIONS
         //setFrameActionsC(momentC.value, timer.value)
-        setFrameActionsC(checkTimerC(timeline.getTime()), timer.value)
+        setFrameActionsC(checkTimerC(timeline.object.getTime()), timer.value)
     }
 
     // variable to control if obj.preventDefault() when selecting clip
@@ -274,7 +308,7 @@ export default function useTimeline() {
 
                     //console.log(`Selecting ${obj.selected[0].id} keyframe`)
                     timer.value = obj.selected[0].val
-                    timeline.setTime(timer.value)
+                    timeline.object.setTime(timer.value)
 
                     console.log("selecting caption (1 KF)!!")
 
@@ -349,14 +383,14 @@ export default function useTimeline() {
                     // THIS CALL MAKES THAT THE FUNCION onSelected IS CALLED AGAIN. TAKE A LOOK TO SEE WHAT HAPPENS 
                     // WITH THIS FUNCTION DISABLED
                     // if this function is disabled, when I select a KF, what I'm visualizing does not correspond with the selected KF
-                    timeline.setTime(timer.value)
+                    timeline.object.setTime(timer.value)
                     // ******************************
                     // enable controls only when selected KF belongs to a clip
                     if(!obj.selected[0].id.includes('trans')) enableControls(stage)
                     // AIXÒ DEIXA DE FUNCIONAR EN ALGUN MOMENT!!!!!!!
                     setKeyframe(moment.value.frame)
                     setKeyframeC(null)
-                    //console.log(timeline.getSelectedKeyframes())
+                    //console.log(timeline.object.getSelectedKeyframes())
                     // change current representation
                     var rep = getRepresentationByName(moment.value.representation)
                     setCurrentRepresentation(rep, moment.value.representation)
@@ -427,7 +461,7 @@ export default function useTimeline() {
                 if(!clipSelected) obj.preventDefault()
                 clipSelected = true
                 //console.log(obj.target.keyframes)
-                timeline.select(obj.target.keyframes)
+                timeline.object.select(obj.target.keyframes)
                 //setClip(obj.target.group.group, obj.target.group.keyframes[0].model.id)
                 setClip(obj.target.keyframes[0].clip, obj.target.keyframes[0].id)
                 //var rep = getRepresentationByName(obj.target.group.group)
@@ -442,7 +476,7 @@ export default function useTimeline() {
 
                 //setProperty('kfPair', { kfs: [obj.target.keyframes[0].id, obj.target.keyframes[1].id], gap: true })
 
-                //console.log(timeline)
+                //console.log(timeline.object)
             } else if(obj.target && obj.target.type === 'keyframe') {
                 clipSelected = false
                 unsetClip()
@@ -457,7 +491,7 @@ export default function useTimeline() {
                 captionSelected = true
                 console.log('mouse down Captions group')
                 console.log(obj.target.keyframes[0])
-                timeline.select(obj.target.keyframes)
+                timeline.object.select(obj.target.keyframes)
                 //console.log(obj.target.keyframes)
                 setCaption(obj.target.keyframes[0].caption, obj.target.keyframes[0].id)
             } else if(obj.target && obj.target.type === 'keyframe') {
@@ -495,7 +529,7 @@ export default function useTimeline() {
                 // recalculate max / min after moving keyframe
                 recalculateMaxMinKF(currKF.value, obj.elements[0].val)
                 // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
-                setFrameActions(checkTimer(timeline.getTime()), stage, timer.value, currRepr.value)
+                setFrameActions(checkTimer(timeline.object.getTime()), stage, timer.value, currRepr.value)
                 //setFrameActions(moment.value, stage, timer.value, currRepr.value)
             } else {
                 //console.log(`dragging clip ${obj.target.group.group}`)
@@ -506,7 +540,7 @@ export default function useTimeline() {
                 recalculateMaxMinKF(obj.target.keyframes[0].id, obj.target.keyframes[0].val)
                 recalculateMaxMinKF(obj.target.keyframes[1].id, obj.target.keyframes[1].val)
                 // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
-                setFrameActions(checkTimer(timeline.getTime()), stage, timer.value, currRepr.value)
+                setFrameActions(checkTimer(timeline.object.getTime()), stage, timer.value, currRepr.value)
                 //setFrameActions(moment.value, stage, timer.value, currRepr.value)
             }
 
@@ -527,7 +561,7 @@ export default function useTimeline() {
                 recalculateMaxMinKFC(obj.target.keyframes[0].id, obj.elements[0].val)
                 // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
                 //setFrameActionsC(momentC.value, timer.value)
-                setFrameActionsC(checkTimerC(timeline.getTime()), timer.value)
+                setFrameActionsC(checkTimerC(timeline.object.getTime()), timer.value)
             } else {
                 // change both keyframes
                 setKeyframeValueC(obj.target.keyframes[0].id, obj.target.keyframes[0].val)
@@ -537,7 +571,7 @@ export default function useTimeline() {
                 recalculateMaxMinKFC(obj.target.keyframes[1].id, obj.target.keyframes[1].val)
                 // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
                 //setFrameActionsC(momentC.value, timer.value)
-                setFrameActionsC(checkTimerC(timeline.getTime()), timer.value)
+                setFrameActionsC(checkTimerC(timeline.object.getTime()), timer.value)
             }
 
         }
@@ -545,9 +579,9 @@ export default function useTimeline() {
         // dirty trick for updating frame actions
         /*clearTimeout(timeOutTrick)
         timeOutTrick = setTimeout(() => {
-            var ct = timeline.getTime()
-            timeline.setTime(ct + 1)
-            setTimeout(() => timeline.setTime(ct), 1 )
+            var ct = timeline.object.getTime()
+            timeline.object.setTime(ct + 1)
+            setTimeout(() => timeline.object.setTime(ct), 1 )
         }, 500)*/
         // THIS IS A REALLY DIRTY TRICK, TRY TO FIX THE PROBLEM WITH undo + MOVING IN TIMELINE
     }
@@ -567,18 +601,18 @@ export default function useTimeline() {
 
     // check if cursor reaches timeline bounds
     const moveTimelineIntoTheBounds = (timeline) => {
-        if (timeline) {
-          if (timeline._startPos || timeline._scrollAreaClickOrDragStarted) {
+        if (timeline.object) {
+          if (timeline.object._startPos || timeline.object._scrollAreaClickOrDragStarted) {
             // User is manipulating items, don't move screen in this case.
             return;
           }
-          const fromPx = timeline.scrollLeft;
-            const toPx = timeline.scrollLeft + timeline.getClientWidth();
+          const fromPx = timeline.object.scrollLeft;
+            const toPx = timeline.object.scrollLeft + timeline.object.getClientWidth();
   
-          let positionInPixels = timeline.valToPx(timeline.getTime()) + timeline._leftMargin();
+          let positionInPixels = timeline.object.valToPx(timeline.object.getTime()) + timeline.object._leftMargin();
           // Scroll to timeline position if timeline is out of the bounds:
           if (positionInPixels <= fromPx || positionInPixels >= toPx) {
-            timeline.scrollLeft = positionInPixels;
+            timeline.object.scrollLeft = positionInPixels;
           }
         }
     }
@@ -635,19 +669,19 @@ export default function useTimeline() {
                 // recalculate max / min after moving keyframe
                 recalculateMaxMinKF(kf_id, time_val)
                 // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
-                var moment = checkTimer(timeline.getTime())
-                setFrameActions(moment, stage, timeline.getTime(), null)
+                var moment = checkTimer(timeline.object.getTime())
+                setFrameActions(moment, stage, timeline.object.getTime(), null)
             } else {
                 // update mpKFs & mappedFrames
                 setKeyframeValueC(kf_id, time_val)
                 // recalculate max / min after moving keyframe
                 recalculateMaxMinKFC(kf_id, time_val)
                 // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
-                var momentC = checkTimerC(timeline.getTime())
-                setFrameActionsC(momentC, timeline.getTime())
+                var momentC = checkTimerC(timeline.object.getTime())
+                setFrameActionsC(momentC, timeline.object.getTime())
             }
 
-            timeline.redraw()
+            timeline.object.redraw()
         });
 
     }

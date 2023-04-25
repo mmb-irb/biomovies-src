@@ -13,5 +13,7 @@ module.exports = {
         custom_path: null
     },
     currRepr: null,
-    currPath: null
+    currPath: null,
+    trajPath: null,
+    isTraj: false
 };

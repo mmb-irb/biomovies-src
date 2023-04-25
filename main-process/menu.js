@@ -562,17 +562,8 @@ const template2 = [
                     if(!shared.projectStarted) {
                         console.log("create new project with trajectory")
                         const win = BrowserWindow.getFocusedWindow()
-                        const path = openTrajectoryFiles(win, settings.trajectory_extensions)
-                        /* if not pdb + ONE trajectory, show warning!!!!
-                        dialog.showMessageBox({
-                                title: 'Warning',
-                                buttons: ['Ok'],
-                                type: 'warning',
-                                message: 'For creating a video you must open an existing project or create a new one.',
-                            });*/
-                        /*if(path !== undefined) {
-                            resizeWindow(win)
-                        }*/
+                        const status = openTrajectoryFiles(win, [...settings.structure_extensions, ...settings.trajectory_extensions])
+                        if(status) resizeWindow(win, 1)
                     } else {
                         dialog.showMessageBox({
                             title: 'Warning',

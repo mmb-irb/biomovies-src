@@ -4,7 +4,8 @@ import structureStorage from '@/modules/structure/structureStorage'
 import drawRepresentation from '@/modules/ngl/drawRepresentation'
 import useLabels from '@/modules/structure/useLabels'
 import useMeasurements from '@/modules/structure/useMeasurements'
-//import * as NGL from 'ngl'
+import useStage from '@/modules/ngl/useStage'
+import useTrajectories from '@/modules/ngl/useTrajectories'
 
 let currentComponent = ref(null)
 let currentComponentName = ref(null)
@@ -12,15 +13,16 @@ let currentComponentName = ref(null)
 // Stage interactions
 export default function useComponents() {
 
-    // TO USE FOR TRAJECTORIES?
-    //const ipcRenderer = window.ipcRenderer
+    const ipcRenderer = window.ipcRenderer
 
     const { storeNewRepresentation/*, loadProjectRepresentations*/, getAllRepresentations } = structureStorage()
     const { drawNewRepresentation } = drawRepresentation()
     const { createLabel, addLabel, getLabelById, createLabelInTransition } = useLabels()
     const { createDistance, createAngle, addMeasurement } = useMeasurements()
+    const { createTrajectory, createTrajectoryPlayer } = useStage()
+    const { setTrajectoryPlayer } = useTrajectories()
 
-    const loadFileToStage = (stage, blob, ext, id, repr_name, repr_id, isProject) => {
+    const loadFileToStage = async (stage, blob, ext, id, repr_name, repr_id, isProject, isTraj) => {
         
         let blob_trj
 
@@ -186,6 +188,31 @@ export default function useComponents() {
                 // save current component
                 currentComponent.value = component
                 currentComponentName.value = id
+
+                if(isTraj == 'true') {
+                    console.warn("IT's TRAJ!!!")
+
+                    // get trajectory from FS
+                    let trj
+                    await (async () => {
+                        trj = await ipcRenderer.invoke('traj-content')
+                        blob_trj = new Blob([trj.content], { type: "application/octet-stream" })              
+                    })();
+
+                    // load trajectory to NGL component
+                    const t = await createTrajectory(component, blob_trj, trj.extension)
+
+                    // create trajectory player
+                    const player_settings = globals.representations.trajSettings 
+                    player_settings.range[1] = t.frameCount
+                    let p = createTrajectoryPlayer(t, player_settings)
+
+                    //p.play()
+                    
+                    // save trajectory player
+                    setTrajectoryPlayer(p)
+
+                }
 
                 // **************************************
                 // **************************************

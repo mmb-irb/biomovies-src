@@ -195,9 +195,8 @@ app.on('ready', async () => {
   ipcMain.on('new-project-traj', (event) => {
     console.log("create new project with trajectory")
     const win = BrowserWindow.getFocusedWindow()
-    const path = openTrajectoryFiles(win, settings.trajectory_extensions)
-    // TO DO!!!
-    //if(path !== undefined) resizeWindow(win, 1)
+    const status = openTrajectoryFiles(win, [...settings.structure_extensions, ...settings.trajectory_extensions])
+    if(status) resizeWindow(win, 1)
   })
 
   // open existing project
@@ -254,17 +253,21 @@ app.on('ready', async () => {
   })
 
   // get pdb content
-  ipcMain.handle('file-content', (event, path) => {
-    console.log(`getting content of the file ${path}`)
-    const content = openFileContent(path/*, win*/)
+  ipcMain.handle('file-content', (event, pth) => {
+    console.log(`getting content of the file ${pth}`)
+    const content = openFileContent(pth/*, win*/)
     return content
   })
 
   // get trajectory content
-  ipcMain.handle('traj-content', (event, path) => {
-    console.log(`getting content of the trajectory ${path}`)
-    const content = openTrajectoryContent(path)
-    return content
+  ipcMain.handle('traj-content', (event) => {
+    console.log(`getting content of the trajectory ${shared.trajPath}`)
+    const extension = path.extname(shared.trajPath).substring(1)
+    const content = openTrajectoryContent(shared.trajPath)
+    return {
+      extension: settings.trajectory_equivalences[extension],
+      content: content
+    }
   })
 
   // *************
@@ -274,11 +277,11 @@ app.on('ready', async () => {
 
     //console.log(obj)
 
-    const path = obj.path
+    const pth = obj.path
     const buffer = obj.buffer
 
     //const win = BrowserWindow.getFocusedWindow()
-    saveImage(win, path, buffer)
+    saveImage(win, pth, buffer)
   })
   // *************
   // *************
@@ -483,6 +486,11 @@ app.on('ready', async () => {
     return isMac
   })
 
+  // check if the project has a trajectory
+  ipcMain.handle('is-traj', (event) => {
+    return shared.isTraj
+  })
+
   // save project to .biomovies file
   ipcMain.on('save-project', async(event, obj) => {
     
@@ -566,6 +574,8 @@ app.on('ready', async () => {
           shared.projectStarted = false;
           shared.projectCreated = false;
           shared.currPath = null
+          shared.trajPath = null
+          shared.isTraj = false
 
           if(settings.quitting) app.quit()
 
@@ -580,6 +590,8 @@ app.on('ready', async () => {
           shared.projectStarted = false;
           shared.projectCreated = false;
           shared.currPath = null
+          shared.trajPath = null
+          shared.isTraj = false
           
           /*try{ 
             win.close()
@@ -612,6 +624,9 @@ app.on('ready', async () => {
       shared.projectStarted = false;
       shared.projectCreated = false;
       shared.currPath = null
+      shared.trajPath = null
+      shared.isTraj = false
+
       // if project saved, close window
       // conditional to control if win exists!!!
       /*try{ 
@@ -667,6 +682,8 @@ app.on('ready', async () => {
         shared.projectStarted = false;
         shared.projectCreated = false;
         shared.currPath = null
+        shared.trajPath = null
+        shared.isTraj = false
 
         resizeWindow(win, 2)
         win.webContents.send('project-close')
@@ -681,6 +698,8 @@ app.on('ready', async () => {
         shared.projectStarted = false;
         shared.projectCreated = false;
         shared.currPath = null
+        shared.trajPath = null
+        shared.isTraj = false
 
         // if closing without saving, resize window and send close project to the renderer
 
@@ -703,6 +722,8 @@ app.on('ready', async () => {
       shared.projectStarted = false;
       shared.projectCreated = false;
       shared.currPath = null
+      shared.trajPath = null
+      shared.isTraj = false
 
       resizeWindow(win, 2)
       win.webContents.send('project-close')

@@ -17,13 +17,16 @@
         <div class="controls-repr">
           <Button icon="fa-solid fa-plus" class="p-button-rounded" @click="createNewRepresentation" v-tooltip.bottom="newr" />
         </div>
+
+        <TrajectoryControls v-if="isTraj == 'true'" :parentName="parentName" />
+
     </div>
-    <!--<div class="mt-3" v-else>Please, select a keyframe in the timeline to edit representations</div>-->
+
     <div class="mt-3 px-4 controls-message" v-if="!isKeyFrame && !isKeyFrameCaption">Please, select a keyframe in the timeline to edit representations or descriptions</div>
 
     <div class="mt-3 px-4 controls-message" v-if="isKeyFrame && isTransition && !isKeyFrameCaption">The representations of the transitions can't be edited, please select a keyframe</div>
 
-    <div  v-if="isKeyFrameCaption && currCaption">
+    <div v-if="isKeyFrameCaption && currCaption">
       <Caption :caption="currCaption" />
     </div>
     
@@ -39,14 +42,17 @@ import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import useStructureHistory from '@/modules/structure/useStructureHistory'
 import drawRepresentation from '@/modules/ngl/drawRepresentation'
+import commonUtils from '@/modules/utils/common'
+import structureHistory from '@/modules/structure/structureHistory'
 import globals from '@/globals'
 import DynamicRepresentation from '@/components/controls/DynamicRepresentation'
 import Caption from '@/components/controls/Caption'
-import commonUtils from '@/modules/utils/common'
-import structureHistory from '@/modules/structure/structureHistory'
+import TrajectoryControls from '@/components/controls/TrajectoryControls'
+
 export default {
-  components: { DynamicRepresentation, Caption },
-  setup() {
+  components: { DynamicRepresentation, Caption, TrajectoryControls },
+  props: ["isTraj"],
+  setup(props) {
 
     //const { ipcRenderer } = window.require("electron");
 
@@ -81,8 +87,8 @@ export default {
 
      // dirty trick for "resetting" the timeline and avoid firtst time error when perspective == orthographic
     setTimeout(() => {
-      timeline.setTime(1)
-      timeline.setTime(0)
+      timeline.object.setTime(1)
+      timeline.object.setTime(0)
     }, 100 )
 
     //const isProject = ref(props.isProject)

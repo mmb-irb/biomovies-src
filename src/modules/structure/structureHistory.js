@@ -101,12 +101,21 @@ export default function structureHistory() {
 
     }
 
+    const resetStructureHistory = () => {
+
+        index.value = 0
+        history.stack = []
+        history.structure = []
+
+    }
+
 
     return { 
         history,
         getIndex, setIndex, incIndex, decIndex,
         addItemToHistory,
-        pushToHistory
+        pushToHistory,
+        resetStructureHistory
     }
 
 }
