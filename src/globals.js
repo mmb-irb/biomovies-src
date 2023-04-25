@@ -96,7 +96,12 @@ module.exports = {
       interpolation: "spline",
       loop: false,
       bounce: false
-    }
+    },
+    interpolation: [
+      { name: 'None', id: '' },
+      { name: 'Linear', id: 'linear' },
+      { name: 'Spline', id: 'spline' }
+    ],
   },
   captions: {
     fonts : [
