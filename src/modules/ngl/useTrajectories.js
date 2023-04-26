@@ -41,13 +41,38 @@ export default function useTrajectories() {
         player.object.pause()
     }
 
+    /*const updateCurrentFrame = (f, str) => {
+        player.object.frame = f
+    }
+
+    const setCurrentFrame = (t, f) => {
+        player.object.player.frame = f
+        t.setFrame(f)
+        updateCurrentFrame(f)
+    }*/
+
+    const setCurrentFrame = (f) => {
+        player.object.frame = f
+        //updateCurrentFrame(f)
+    }
+
+    const updatePlayerSetting = (k, v) => {
+        const params = player.object.parameters
+        params[k] = v
+        player.object.setParameters(params)
+        //console.log(player.object)
+    }
+
     return { 
         checkTrajectory,
         setTrajectoryPlayer,
         getTrajectoryPlayer,
         resetTrajectories,
         playTrajectory, 
-        pauseTrajectory
+        pauseTrajectory,
+        //updateCurrentFrame,
+        setCurrentFrame,
+        updatePlayerSetting
     }
 
 }

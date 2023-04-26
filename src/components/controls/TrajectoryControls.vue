@@ -31,7 +31,7 @@
             </div>
             <div class="col-6 slider-value">{{ rangeFrames[0] + 1 }} - {{ rangeFrames[1] + 1 }}</div>
             <div class="col-12">
-                <Slider v-model="rangeFrames" range class="opacity-slider" :min="0" :max="50" :step="1" />
+                <Slider v-model="rangeFrames" range class="opacity-slider" :min="minRange" :max="maxRange" :step="1" />
             </div>
         </div>
         <div class="grid block-trj mt-0 trajectory-controls" v-if="show">
@@ -42,7 +42,7 @@
                 <label class="label-repr">Interpolation</label>
             </div>
             <div class="col-6" id="container-step-frame">
-                <InputNumber inputId="step-frame" v-model="stepFrame" @input="changeStepFrame($event)" showButtons :step="1" :min="1" :max="10" inputStyle="width:100%;" />
+                <InputNumber inputId="step-frame" v-model="stepFrame" showButtons :step="1" :min="1" :max="10" inputStyle="width:100%;" />
             </div>
             <div class="col-6">
                 <Dropdown 
@@ -81,6 +81,7 @@
 
 <script>
 import { ref, reactive, onUpdated, onMounted, computed, toRefs } from 'vue'
+import useStage from '@/modules/ngl/useStage'
 import structureStorage from '@/modules/structure/structureStorage'
 import useTrajectories from '@/modules/ngl/useTrajectories'
 import commonUtils from '@/modules/utils/common'
@@ -89,16 +90,27 @@ export default {
     props: ["parentName"],
     setup(props) {
 
+        const { getStage } = useStage()
         const {
             getClipGroupStyle,
             getTrajectoryClip,
-            setTrajectoryStatus
+            setTrajectoryStatus,
+            setTrajectorySettings
         } = structureStorage()
         const { hex2rgba } = commonUtils()
-        const { playTrajectory, pauseTrajectory } = useTrajectories()
+        const { playTrajectory, pauseTrajectory, updatePlayerSetting, setCurrentFrame } = useTrajectories()
+
+        const stage = getStage()
 
         const trajSettings = computed(() => getTrajectoryClip(props.parentName))
         console.log(trajSettings.value)
+
+        //const currTraj = computed(() => stage.compList.filter(item => item.parameters.name === currStr.value)[0].trajList[0])
+
+        console.log(stage.compList)
+
+        const minRange = ref(0)
+        const maxRange = computed(() => trajSettings.value.settings.frameCount)
         
         onMounted(() => {
             console.log(props.parentName)
@@ -163,6 +175,7 @@ export default {
             }
         })*/
 
+        // NOT SURE WHAT TO DO WITH THAT
         const modelResetFirst = ref(false)
         /*const modelResetFirst = computed({
             get: () => trajSettings.value.status,
@@ -175,32 +188,114 @@ export default {
             }
         })*/
 
-        const rangeFrames = ref([0, 50])
+        // range
 
-        const stepFrame = ref(10)
+        // change loop from switch
+        // const rangeFrames = ref([0, 50])
+        const changeRange = (value) => {
 
-        const changeStepFrame = (e) => {
-            console.log(e.value)
+            /*if(currFr.value < value[0]) setCurrentFrame(currTraj.value, value[0])
+            if(currFr.value > value[1]) setCurrentFrame(currTraj.value, value[1])*/
+
+            //setCurrentFrame(5000)
+
+            updatePlayerSetting('init', value[0])
+            updatePlayerSetting('end', value[1])
+            setTrajectorySettings(props.parentName, 'range', value)
         }
+        const rangeFrames = computed({
+            get: () => trajSettings.value.settings.range,
+            set: val => changeRange(val)
+        })
 
-        const interpolationFrame = ref({ name: 'Linear', id: 'linear' })
+        // step
+
+        // change step from input number
+        const changeStep = (value) => {
+            updatePlayerSetting('step', value)
+            setTrajectorySettings(props.parentName, 'step', value)
+        }
+        const stepFrame = computed({
+            get: () => trajSettings.value.settings.step,
+            set: val => changeStep(val)
+        })
+
+        // interpolation
+
+        // change interpolation from dropdown
+        const changeInterpolation = (value) => {
+            updatePlayerSetting('interpolateType', value)
+            setTrajectorySettings(props.parentName, 'interpolation', value)
+        }
+        const interpolationFrame = computed({
+            get: () => globals.representations.interpolation.filter(item => item.id === trajSettings.value.settings.interpolation)[0],
+            set: val => changeInterpolation(val.id)
+        })
 
         const listInterpolations = globals.representations.interpolation
 
-        const timeoutFrames = ref(10)
+        //const timeoutFrames = ref(10)
+        // timeout
 
-        const modelLoopFrames = ref(false)
+        const logarithmicTimeout = (value, flag) => {
+            // position will be between 0 and 100
+            var minp = 0
+            var maxp = 100
+            // The result should be between 50 an 10000
+            var minv = Math.log(50)
+            var maxv = Math.log(10000)
+            // calculate adjustment factor
+            var scale = (maxv - minv) / (maxp  -minp)
+            // return exponential or logarithm depending on the flag
+            return ( flag ? Math.exp(minv + scale*(value-minp)) : ((Math.log(value)-minv) / scale + minp) )
+        }
 
-        const modelBounceFrames = ref(false)
+        // change loop from switch
+        const changeTimeout = (value) => {
+            updatePlayerSetting('timeout', value)
+            setTrajectorySettings(props.parentName, 'timeout', value)
+
+        }
+        const timeoutFrames = computed({
+            get: () => Math.round(logarithmicTimeout(trajSettings.value.settings.timeout, false)),
+            set: val => changeTimeout(logarithmicTimeout(val, true))
+        })
+
+        // loop
+
+        // change loop from switch
+        const changeLoop = (value) => {
+            const l = value ? "loop": "once"
+            updatePlayerSetting('mode', l)
+            setTrajectorySettings(props.parentName, 'loop', value)
+        }
+        const modelLoopFrames = computed({
+            get: () => trajSettings.value.settings.loop,
+            set: val => changeLoop(val)
+        })
+
+        // direction
+
+        // change direction from switch
+        const changeDirection = (value) => {
+            const l = value ? "bounce": "forward"
+            updatePlayerSetting('direction', l)
+            setTrajectorySettings(props.parentName, 'bounce', value)
+        }
+        const modelBounceFrames = computed({
+            get: () => trajSettings.value.settings.bounce,
+            set: val => changeDirection(val)
+        })
 
         return {
             ...toRefs(tooltips),
+            minRange, maxRange,
             show,
             modelPlayer,
             modelFitFrames,
             modelResetFirst,
             rangeFrames,
-            stepFrame, changeStepFrame,
+            stepFrame,
             interpolationFrame, listInterpolations,
             timeoutFrames,
             modelLoopFrames,

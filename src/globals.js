@@ -93,7 +93,8 @@ module.exports = {
       step: 1,
       timeout: 100,
       range: [0, 0],
-      interpolation: "spline",
+      frameCount: 0,
+      interpolation: "linear",
       loop: false,
       bounce: false
     },
@@ -113,7 +114,6 @@ module.exports = {
       { name: 'Quicksand', id: 'quicksand' }
     ],
     positions : [
-      // TO ADD ICONS
       { name: 'Top Left', id: 'tl', icon: '<i class="fa-solid fa-chevron-left fa-rotate-by" style="--fa-rotate-angle: 45deg;"></i>' },
       { name: 'Top Center', id: 'tc', icon:'<i class="fa-solid fa-t" style="height:10px; overflow:hidden;"></i>' },
       { name: 'Top Right', id: 'tr', icon:'<i class="fa-solid fa-chevron-right fa-rotate-by" style="--fa-rotate-angle: -45deg;"></i>' },

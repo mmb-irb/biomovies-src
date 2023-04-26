@@ -1,6 +1,6 @@
 <template>
   <div id="controls">
-    <div v-if="isKeyFrame && !isTransition && !isKeyFrameCaption">
+    <div style="height:100%;" v-if="isKeyFrame && !isTransition && !isKeyFrameCaption">
 
         <div class="controls-repr">
           <Button :icon="allVisible ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash'" class="p-button-rounded mr-2" @click="toggleVisibility" v-tooltip.bottom="allVisible ? visibility[0] : visibility[1]" />

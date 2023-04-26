@@ -205,12 +205,19 @@ export default function useComponents() {
                     // create trajectory player
                     const player_settings = globals.representations.trajSettings 
                     player_settings.range[1] = t.frameCount
+                    player_settings.frameCount = t.frameCount
                     let p = createTrajectoryPlayer(t, player_settings)
 
                     //p.play()
                     
                     // save trajectory player
                     setTrajectoryPlayer(p)
+
+                    // ****************************
+                    t.signals.frameChanged.add((f) => {
+                        console.log(f)
+                    })
+                    // ****************************
 
                 }
 

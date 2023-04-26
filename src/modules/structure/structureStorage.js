@@ -2407,6 +2407,15 @@ export default function structureStorage() {
         }
     }
 
+    const setTrajectorySettings = (clip, property, value) => {
+        representations.value.filter(item => item.id === clip)[0].trajectory.settings[property] = value
+
+        /*console.log(clip, property, value)
+        console.log(representations.value.filter(item => item.id === clip)[0].trajectory.settings[property])
+        console.log(representations.value)*/
+
+    }
+
     return { 
         storedRepresentations,
         representationNames,
@@ -2506,7 +2515,8 @@ export default function structureStorage() {
         getTrajectoryClip,
         setTrajectoryStatus,
         getTrajectoryStatus,
-        getTransTrajectoryStatus
+        getTransTrajectoryStatus,
+        setTrajectorySettings
     }
 
 }
