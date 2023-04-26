@@ -98,17 +98,16 @@ export default {
             setTrajectorySettings
         } = structureStorage()
         const { hex2rgba } = commonUtils()
-        const { playTrajectory, pauseTrajectory, updatePlayerSetting, setCurrentFrame } = useTrajectories()
+        const { playTrajectory, pauseTrajectory, updatePlayerSetting, setCurrentFrame, getCurrentFrame } = useTrajectories()
 
         const stage = getStage()
 
         const trajSettings = computed(() => getTrajectoryClip(props.parentName))
         console.log(trajSettings.value)
 
-        //const currTraj = computed(() => stage.compList.filter(item => item.parameters.name === currStr.value)[0].trajList[0])
-
-        console.log(stage.compList)
-
+        const currFr = computed(() => getCurrentFrame())
+        const currTraj = computed(() => stage.compList[0].trajList[0])
+    
         const minRange = ref(0)
         const maxRange = computed(() => trajSettings.value.settings.frameCount)
         
@@ -194,12 +193,10 @@ export default {
         // const rangeFrames = ref([0, 50])
         const changeRange = (value) => {
 
-            /*if(currFr.value < value[0]) setCurrentFrame(currTraj.value, value[0])
-            if(currFr.value > value[1]) setCurrentFrame(currTraj.value, value[1])*/
+            if(currFr.value < value[0]) setCurrentFrame(currTraj.value, value[0])
+            if(currFr.value > value[1]) setCurrentFrame(currTraj.value, value[1])
 
-            //setCurrentFrame(5000)
-
-            updatePlayerSetting('init', value[0])
+            updatePlayerSetting('start', value[0])
             updatePlayerSetting('end', value[1])
             setTrajectorySettings(props.parentName, 'range', value)
         }
