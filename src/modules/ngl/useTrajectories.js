@@ -1,7 +1,8 @@
 import { ref, reactive, computed } from 'vue'
 
 const player = reactive({
-    object: null
+    object: null,
+    frame: 0
 })
 // create a different player for each clip??????
 
@@ -23,7 +24,6 @@ export default function useTrajectories() {
 
     const setTrajectoryPlayer = (p) => {
         player.object = p
-        console.log(player.object)
     }
 
     const getTrajectoryPlayer = () => {
@@ -42,18 +42,22 @@ export default function useTrajectories() {
         player.object.pause()
     }
 
-    /*const updateCurrentFrame = (f) => {
-        player.object.frame = f
-    }*/
+    const updateCurrentFrame = (f) => {
+        player.frame = f
+    }
 
     const setCurrentFrame = (t, f) => {
         //player.object.player.frame = f
         t.setFrame(f)
-        //updateCurrentFrame(f)
+        updateCurrentFrame(f)
     }
 
     const getCurrentFrame = () => {
-        return player.object.traj.currentFrame
+        //console.log(player.object)
+        //console.log(player.frame)
+
+        return player.frame
+        //return player.object.traj.currentFrame
         //return currentFrame.value
         //return currentFrame.filter(item => item.str === str)[0].frame
     }
@@ -65,6 +69,7 @@ export default function useTrajectories() {
 
     const updatePlayerSetting = (k, v) => {
         const params = player.object.parameters
+        //console.log(params)
         params[k] = v
         player.object.setParameters(params)
         //console.log(player.object)
@@ -77,7 +82,7 @@ export default function useTrajectories() {
         resetTrajectories,
         playTrajectory, 
         pauseTrajectory,
-        //updateCurrentFrame,
+        updateCurrentFrame,
         setCurrentFrame,
         getCurrentFrame,
         updatePlayerSetting

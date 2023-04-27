@@ -28,7 +28,8 @@ let settings = reactive({
     saved: true,
     projecTitle: null,
     initAsAProject: false,
-    isTraj: false
+    isTraj: false,
+    fitFrames: false
 })
 
 let timelineModel = reactive({

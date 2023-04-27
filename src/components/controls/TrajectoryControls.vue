@@ -11,21 +11,21 @@
                 <Button :icon="show ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" class="p-button-rounded p-button-outlined collapse-button" @click="show = !show" :disabled="!modelPlayer" v-tooltip.bottom="tshow ? tshow[0] : show[1]" />
             </div>
         </div>
-        <div class="grid block-trj mt-0 pt-2 trajectory-controls" v-if="show">
-            <div class="col-6">
-                <label class="label-repr">Fit frames with timeline</label>
-            </div>
-            <div class="col-6">
-                <label class="label-repr">Reset to first frame</label>
+        <div class="grid block-trj mt-0 pt-3 trajectory-controls" v-if="show && !fitFrames">
+            <div class="col-12">
+                <Slider v-model="playerFrames" class="opacity-slider" :min="minPlayer" :max="maxPlayer" :step="1" />
             </div>
             <div class="col-6" style="text-align:left">
-                <InputSwitch v-model="modelFitFrames" style="margin-top: -0.4rem;" />
+                <Button :icon="playing ? 'fa-solid fa-pause' : 'fa-solid fa-play'" class="p-button-outlined btn-player" @click="togglePlayer"  />
             </div>
-            <div class="col-6" style="text-align:left">
-                <InputSwitch v-model="modelResetFirst" style="margin-top: -0.4rem;" />
+            <div class="col-6 player-value">{{ playerFrames }}</div>
+        </div>
+        <div class="grid block-trj mt-0 trajectory-controls" v-if="show && !fitFrames">
+            <div class="col-12">
+                <p>As the trajectory frames are not adjusted with the timeline, it's up to the user to set all the below parameters.</p>
             </div>
         </div>
-        <div class="grid block-trj mt-0 trajectory-controls" v-if="show">
+        <div class="grid block-trj mt-0 trajectory-controls" v-if="show && !fitFrames">
             <div class="col-6">
                 <label class="label-repr">Range</label>
             </div>
@@ -34,7 +34,7 @@
                 <Slider v-model="rangeFrames" range class="opacity-slider" :min="minRange" :max="maxRange" :step="1" />
             </div>
         </div>
-        <div class="grid block-trj mt-0 trajectory-controls" v-if="show">
+        <div class="grid block-trj mt-0 trajectory-controls" v-if="show && !fitFrames">
             <div class="col-6 pb-0">
                 <label class="label-repr">Step</label>
             </div>
@@ -53,7 +53,7 @@
                 />
             </div>
         </div>
-        <div class="grid block-trj mt-0 trajectory-controls" v-if="show">
+        <div class="grid block-trj mt-0 trajectory-controls" v-if="show && !fitFrames">
             <div class="col-6">
                 <label class="label-repr">Timeout</label>
             </div>
@@ -62,7 +62,7 @@
                 <Slider v-model="timeoutFrames" class="opacity-slider" :min="0" :max="100" :step="1" />
             </div>
         </div>
-        <div class="grid block-trj mt-0 pb-2 trajectory-controls" v-if="show">
+        <div class="grid block-trj mt-0 pb-2 trajectory-controls" v-if="show && !fitFrames">
             <div class="col-6">
                 <label class="label-repr">Loop</label>
             </div>
@@ -76,6 +76,21 @@
                 <InputSwitch v-model="modelBounceFrames" style="margin-top: -0.4rem;" />
             </div>
         </div>
+        <div class="grid block-trj mt-0 pt-2 trajectory-controls" v-if="show && fitFrames">
+            <div class="col-12">
+                <p>As the trajectory frames are adjusted with the timeline, only the below settings are available.</p>
+            </div>
+        </div>
+        <div class="grid block-trj mt-0 pt-2 trajectory-controls" v-if="show && fitFrames">
+            <div class="col-6">
+                <label class="label-repr">Reset to frame</label>
+            </div>
+            <div class="col-6"></div>
+            <div class="col-6" style="text-align:left">
+                <InputSwitch v-model="modelResetFirst" style="margin-top: -0.4rem;" />
+            </div>
+            <div class="col-6"></div>
+        </div>
     </div>
 </template>
 
@@ -83,6 +98,7 @@
 import { ref, reactive, onUpdated, onMounted, computed, toRefs } from 'vue'
 import useStage from '@/modules/ngl/useStage'
 import structureStorage from '@/modules/structure/structureStorage'
+import structureSettings from '@/modules/structure/structureSettings'
 import useTrajectories from '@/modules/ngl/useTrajectories'
 import commonUtils from '@/modules/utils/common'
 import globals from '@/globals'
@@ -97,6 +113,7 @@ export default {
             setTrajectoryStatus,
             setTrajectorySettings
         } = structureStorage()
+        const { getProperty } = structureSettings()
         const { hex2rgba } = commonUtils()
         const { playTrajectory, pauseTrajectory, updatePlayerSetting, setCurrentFrame, getCurrentFrame } = useTrajectories()
 
@@ -107,8 +124,11 @@ export default {
 
         const currFr = computed(() => getCurrentFrame())
         const currTraj = computed(() => stage.compList[0].trajList[0])
+        const fitFrames = computed(() => getProperty('fitFrames'))
     
-        const minRange = ref(0)
+        const minPlayer = ref(1)
+        const maxPlayer = ref(trajSettings.value.settings.frameCount)
+        const minRange = ref(1)
         const maxRange = computed(() => trajSettings.value.settings.frameCount)
         
         onMounted(() => {
@@ -150,29 +170,45 @@ export default {
             set: val => {
                 setTrajectoryStatus(props.parentName, val)
 
-                if(val) {
-                    playTrajectory()
-                    show.value = true
+                if(!fitFrames.value) {
+
+                    if(val) {
+                        if(!playing.value) playing.value = true
+                        playTrajectory()
+                        show.value = true
+                    } else {
+                        if(playing.value) playing.value = false
+                        pauseTrajectory()
+                        show.value = false
+                    }
+
                 } else {
-                    pauseTrajectory()
-                    show.value = false
+
+                    //
+
                 }
 
             }
         })
 
-        const modelFitFrames = ref(false)
-        // if disabled, all trajSettings properties available
-        /*const modelFitFrames = computed({
-            get: () => trajSettings.value.status,
-            set: val => {
-                setTrajectoryStatus(props.parentName, val)
+        // player
 
-                if(val) playTrajectory()
-                else pauseTrajectory()
+        const playing = ref(true)
 
-            }
-        })*/
+        const changeFrame = (frame) => {
+            setCurrentFrame(currTraj.value, frame)
+        }
+        const playerFrames = computed({
+            get: () => parseInt(currFr.value) + 1,
+            set: val => changeFrame(val)
+        })
+
+        const togglePlayer = () => {
+            playing.value = !playing.value
+
+            if(playing.value) playTrajectory()
+            else pauseTrajectory()
+        }
 
         // NOT SURE WHAT TO DO WITH THAT
         const modelResetFirst = ref(false)
@@ -190,13 +226,12 @@ export default {
         // range
 
         // change loop from switch
-        // const rangeFrames = ref([0, 50])
         const changeRange = (value) => {
 
             if(currFr.value < value[0]) setCurrentFrame(currTraj.value, value[0])
             if(currFr.value > value[1]) setCurrentFrame(currTraj.value, value[1])
 
-            updatePlayerSetting('start', value[0])
+            //updatePlayerSetting('start', value[0])
             updatePlayerSetting('end', value[1])
             setTrajectorySettings(props.parentName, 'range', value)
         }
@@ -286,10 +321,11 @@ export default {
 
         return {
             ...toRefs(tooltips),
-            minRange, maxRange,
+            minPlayer, maxPlayer, minRange, maxRange,
             show,
+            fitFrames,
             modelPlayer,
-            modelFitFrames,
+            playing, playerFrames, togglePlayer,
             modelResetFirst,
             rangeFrames,
             stepFrame,
@@ -307,6 +343,11 @@ export default {
     .trajectory-controls {
         background: #cae5d9;
     }
+    .trajectory-controls p {
+        text-align: left;
+        font-size: 13px;
+        margin: .25rem .25rem;
+    }
     .main-trj-controls { 
         border-bottom: 1px solid #1e1e1e;
     }
@@ -319,6 +360,14 @@ export default {
         border-top: 5px solid #b8b8b8;
         margin: 10px 3px 0 3px;
     }
+    .btn-player {
+        margin: .2rem .5rem!important;
+        padding: 0 0!important;
+        width: 1.8rem!important;
+        color: #fff!important;
+        border-color: #fff!important;
+    }
+    .player-value { text-align:right; font-weight: 700; padding: 0.5rem 1.3rem!important; font-size: 15px;;}
     .block-trj .col-4, .block-trj .col-6, .block-trj .col-12 { padding-top:0; }
     #container-step-frame .p-inputnumber.p-component { height:33px; }
     .trj-menu { padding-bottom: 0!important; display: flex; justify-content:flex-end; padding-right: .5rem; }

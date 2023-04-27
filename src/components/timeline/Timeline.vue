@@ -32,6 +32,12 @@
         <SelectButton v-model="frameRate" :options="frameOptions"  optionLabel="name" @change="changeFrameRate" />
       </div>-->
 
+      <div id="fit-traj" v-if="isTraj == 'true'">
+        201 (TODO!!!!)
+        <InputSwitch v-model="modelFitFrames" />
+        <label>Fit trajectory&nbsp;<a href="#" target="_blank" style="color:#fff" v-tooltip.left="modelFitFrames ? tfit[1] : tfit[0]"><i class="fa-regular fa-circle-question"></i></a></label>
+      </div>
+
     </div>
     <div id="tml-content">
         <div class="tml-outline">
@@ -66,13 +72,13 @@ import ButtonNew from '@/components/timeline/ButtonNew'
 import useRecorder from '@/modules/videos/useRecorder'
 export default {
   components: { ButtonNew },
-  props: ["isProject"],
+  props: ["isProject", "isTraj"],
   setup(props) {
 
     const ipcRenderer = window.ipcRenderer
 
     const { convertMsToMinutesSecondsMs } = commonUtils()
-    const { storedRepresentations, getRowKeyframes, getLastKeyframe, mapFrames, checkTimer, checkTimerC } = structureStorage()
+    const { /*storedRepresentations,*/ getRowKeyframes, getLastKeyframe, /*mapFrames,*/ checkTimer, checkTimerC } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty, setSaved } = structureSettings()
     const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds, moveFrames/*, moveFramesC*/ } = useTimeline()
@@ -97,7 +103,8 @@ export default {
       previous: `Go to the previous frame`,
       play: [`Play timeline`, `Pause timeline`],
       next: `Go to the next frame`,
-      last: `Go to the last frame`
+      last: `Go to the last frame`,
+      tfit: ["Enable to adjust the trajectory frames to the timeline. Click for more information.", "Disable to mismatch the trajectory frames and the timeline. Click for more information."]
     })
 
     const stage = getStage()
@@ -110,13 +117,14 @@ export default {
     const multKfs = computed(() => getProperty('multipleKFs'))
     const multKfsPush = computed(() => getProperty('multipleKFsPush') ? getProperty('multipleKFsPush') : [])
     const multKfsPushC = computed(() => getProperty('multipleKFsPushC') ? getProperty('multipleKFsPushC') : [])
+    const fitFrames = computed(() => getProperty('fitFrames'))
 
     const isProject = ref(props.isProject)
 
     const settingsTml = globals.timeline
     const settingsRepr = globals.representations
 
-    const frameOptions = globals.frameOptions
+    //const frameOptions = globals.frameOptions
 
     let player_auto = ref(false)
 
@@ -125,7 +133,7 @@ export default {
     let panning = ref(false)
     let zooming = ref(false)
     let picking = ref(false)
-    let frameRate = ref(globals.frameOptions.filter(item => item.value === getProperty('timelineStep'))[0])
+    //let frameRate = ref(globals.frameOptions.filter(item => item.value === getProperty('timelineStep'))[0])
 
     // timeline model
     //const model = settingsTml.model
@@ -416,7 +424,7 @@ export default {
       }
     }
 
-    const changeFrameRate = () => {
+    /*const changeFrameRate = () => {
       // set new frame rate
       setProperty('timelineStep', frameRate.value.value)
       // get total representations
@@ -441,7 +449,7 @@ export default {
 
       // RECALCULATE recalculateMaxMinKF??? I HAVE TO MOVE THE KF's TO THE CLOSER ONE ACCORDING TO NEW snapStep
       // SOMETHING SIMILAR TO editMapKeyframes BUT MODIFYING THE timelineModel AS WELL
-    }
+    }*/
 
     const sameClipReorientation = (type) => {
       //reorientClip(currRepr.value, type)
@@ -472,6 +480,13 @@ export default {
           pushToHistory('timeline', { item_type: 'group', action: 'drag' })
       }, globals.timeOutHistory)
     }
+
+    const modelFitFrames = computed({
+      get: () => fitFrames.value,
+      set: val => {
+        setProperty('fitFrames', val)
+      }
+    })
 
     let interval_auto
     ipcRenderer.on("start-play-timeline", async () => {
@@ -534,7 +549,8 @@ export default {
       stepTimeline, initStepTimeline, endStepTimeline,
       fastTimeline,
       sameClipReorientation, initPushFrames, endPushFrames, pushFrames,
-      changeFrameRate, frameRate, frameOptions
+      //changeFrameRate, frameRate, frameOptions,
+      modelFitFrames
     }
 
   }
@@ -620,6 +636,26 @@ export default {
     align-items: stretch;
     align-content: stretch;
   }
+
+  #fit-traj {
+    position: absolute;
+    right: .5rem;
+    top:.2rem;
+    width: 155px;
+    text-align: left;
+  }
+
+  #fit-traj label {
+    position: absolute;
+    left: 3.5rem;
+    top:.45rem;
+  }
+
+  #fit-traj .p-inputswitch.p-component { left:1rem; }
+  #fit-traj .p-inputswitch .p-inputswitch-slider:before { background:#ced4da; border: 3px solid #fff;width:1rem; height:1rem; margin-top:-.7rem; }
+  #fit-traj .p-inputswitch.p-inputswitch-checked .p-inputswitch-slider { background:#ffffff!important;}
+  #fit-traj .p-inputswitch.p-inputswitch-checked .p-inputswitch-slider:before { background:#6b9080; border-color:#6b9080; }
+
 
   #frame-btn {
     position: absolute;

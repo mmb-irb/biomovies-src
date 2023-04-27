@@ -20,7 +20,7 @@ export default function useComponents() {
     const { createLabel, addLabel, getLabelById, createLabelInTransition } = useLabels()
     const { createDistance, createAngle, addMeasurement } = useMeasurements()
     const { createTrajectory, createTrajectoryPlayer } = useStage()
-    const { setTrajectoryPlayer } = useTrajectories()
+    const { setTrajectoryPlayer, updateCurrentFrame } = useTrajectories()
 
     const loadFileToStage = async (stage, blob, ext, id, repr_name, repr_id, isProject, isTraj) => {
         
@@ -215,7 +215,8 @@ export default function useComponents() {
 
                     // ****************************
                     t.signals.frameChanged.add((f) => {
-                        console.log(f)
+                        //console.log(f)
+                        updateCurrentFrame(f)
                     })
                     // ****************************
 

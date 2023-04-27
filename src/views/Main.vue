@@ -4,7 +4,7 @@
     <Tools v-if="stageLoaded" />
     <Viewport :path="pdb_path" :isProject="is_project" :isTraj="is_traj" />
     <Controls v-if="stageLoaded && timelineLoaded" :isProject="is_project" :isTraj="is_traj" />
-    <Timeline v-if="stageLoaded" :isProject="is_project" />
+    <Timeline v-if="stageLoaded" :isProject="is_project" :isTraj="is_traj" />
 
     <ModalMeasurements v-if="stageLoaded" />
     <ModalLabels v-if="stageLoaded" />
