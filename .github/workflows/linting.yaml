@@ -44,3 +44,24 @@ jobs:
         
       - name: Lint 🐞
         run: npm run lint
+
+      - name: Build 🏗️
+        run: npm run electron:build:linux
+
+      - name: List build folder 🗂️
+        run: ls ${{ github.workspace }}/dist_electron
+
+      - name: Build Succeeded 👍🏼
+        run: |
+          ls -alh dist_electron | grep biomovies && du -sh dist_electron/linux-unpacked || true
+        if: ${{ success() }}
+
+      - name: Test for Electron 📋
+        run: npm run test:gh:linux
+
+      - name: Upload Tracing 📤
+        if: always()
+        uses: actions/upload-artifact@v2
+        with:
+          name: tracing-linux
+          path: tests/tracing/trace.zip
