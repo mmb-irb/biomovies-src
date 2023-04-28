@@ -13,7 +13,7 @@
         </div>
         <div class="grid block-trj mt-0 pt-3 trajectory-controls" v-if="show && !fitFrames">
             <div class="col-12">
-                <Slider v-model="playerFrames" class="opacity-slider" :min="minPlayer" :max="maxPlayer" :step="1" />
+                <Slider v-model="playerFrames" class="opacity-slider" :min="rangeFrames[0]" :max="rangeFrames[1]" :step="1" />
             </div>
             <div class="col-6" style="text-align:left">
                 <Button :icon="playing ? 'fa-solid fa-pause' : 'fa-solid fa-play'" class="p-button-outlined btn-player" @click="togglePlayer"  />
@@ -29,7 +29,7 @@
             <div class="col-6">
                 <label class="label-repr">Range</label>
             </div>
-            <div class="col-6 slider-value">{{ rangeFrames[0] + 1 }} - {{ rangeFrames[1] + 1 }}</div>
+            <div class="col-6 slider-value">{{ rangeFrames[0] }} - {{ rangeFrames[1] }}</div>
             <div class="col-12">
                 <Slider v-model="rangeFrames" range class="opacity-slider" :min="minRange" :max="maxRange" :step="1" />
             </div>
@@ -199,7 +199,7 @@ export default {
             setCurrentFrame(currTraj.value, frame)
         }
         const playerFrames = computed({
-            get: () => parseInt(currFr.value) + 1,
+            get: () => parseInt(currFr.value),
             set: val => changeFrame(val)
         })
 
@@ -228,15 +228,22 @@ export default {
         // change loop from switch
         const changeRange = (value) => {
 
+            // ??????
+            if(value[0] === 0) value[0] = 1
+
             if(currFr.value < value[0]) setCurrentFrame(currTraj.value, value[0])
             if(currFr.value > value[1]) setCurrentFrame(currTraj.value, value[1])
 
-            //updatePlayerSetting('start', value[0])
+            updatePlayerSetting('start', value[0])
             updatePlayerSetting('end', value[1])
             setTrajectorySettings(props.parentName, 'range', value)
         }
         const rangeFrames = computed({
-            get: () => trajSettings.value.settings.range,
+            get: () => {
+                const r = trajSettings.value.settings.range
+                if(r[0] === 0) r[0] = 1
+                return r
+            },
             set: val => changeRange(val)
         })
 

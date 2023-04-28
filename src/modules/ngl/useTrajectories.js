@@ -48,7 +48,10 @@ export default function useTrajectories() {
 
     const setCurrentFrame = (t, f) => {
         //player.object.player.frame = f
-        t.setFrame(f)
+        try { 
+            t.setFrame(f)
+        } catch(e) { console.log(e) }
+        
         updateCurrentFrame(f)
     }
 
