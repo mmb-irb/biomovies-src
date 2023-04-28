@@ -32,10 +32,11 @@
         <SelectButton v-model="frameRate" :options="frameOptions"  optionLabel="name" @change="changeFrameRate" />
       </div>-->
 
+      <div v-if="isTraj == 'true' && modelFitFrames" id="numfr">10000</div>
+
       <div id="fit-traj" v-if="isTraj == 'true'">
-        201 (TODO!!!!)
+        <label><a href="#" target="_blank" style="color:#fff" v-tooltip.top="modelFitFrames ? tfit[1] : tfit[0]"><i class="fa-regular fa-circle-question"></i></a>&nbsp;Fit trajectory</label>
         <InputSwitch v-model="modelFitFrames" />
-        <label>Fit trajectory&nbsp;<a href="#" target="_blank" style="color:#fff" v-tooltip.left="modelFitFrames ? tfit[1] : tfit[0]"><i class="fa-regular fa-circle-question"></i></a></label>
       </div>
 
     </div>
@@ -639,19 +640,27 @@ export default {
 
   #fit-traj {
     position: absolute;
-    right: .5rem;
-    top:.2rem;
-    width: 155px;
-    text-align: left;
+    right: 0;
+    top: 0;
+    width: 160px;
+    padding: 3px .5rem 4px 0;
+    display: flex;
+    justify-content: space-between;
+    background: linear-gradient(90deg, rgba(55,56,55,1) 0%, rgba(152,152,152) 100%);
   }
 
   #fit-traj label {
-    position: absolute;
-    left: 3.5rem;
-    top:.45rem;
+    margin-top:.45rem;
   }
 
-  #fit-traj .p-inputswitch.p-component { left:1rem; }
+  #numfr {
+    position: absolute;
+    right: 175px;
+    margin-top:.65rem;
+    font-weight: 600;
+  }
+
+  /*#fit-traj .p-inputswitch.p-component { right:1rem; }*/
   #fit-traj .p-inputswitch .p-inputswitch-slider:before { background:#ced4da; border: 3px solid #fff;width:1rem; height:1rem; margin-top:-.7rem; }
   #fit-traj .p-inputswitch.p-inputswitch-checked .p-inputswitch-slider { background:#ffffff!important;}
   #fit-traj .p-inputswitch.p-inputswitch-checked .p-inputswitch-slider:before { background:#6b9080; border-color:#6b9080; }
