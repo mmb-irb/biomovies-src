@@ -115,7 +115,7 @@ export default {
         } = structureStorage()
         const { getProperty } = structureSettings()
         const { hex2rgba } = commonUtils()
-        const { playTrajectory, pauseTrajectory, updatePlayerSetting, setCurrentFrame, getCurrentFrame } = useTrajectories()
+        const { player, playTrajectory, pauseTrajectory, updatePlayerSetting, setCurrentFrame, getCurrentFrame } = useTrajectories()
 
         const stage = getStage()
 
@@ -173,11 +173,11 @@ export default {
                 if(!fitFrames.value) {
 
                     if(val) {
-                        if(!playing.value) playing.value = true
+                        //if(!playing.value) playing.value = true
                         playTrajectory()
                         show.value = true
                     } else {
-                        if(playing.value) playing.value = false
+                        //if(playing.value) playing.value = false
                         pauseTrajectory()
                         show.value = false
                     }
@@ -193,7 +193,8 @@ export default {
 
         // player
 
-        const playing = ref(true)
+        //const playing = ref(true)
+        const playing = computed(() => player.playing)
 
         const changeFrame = (frame) => {
             setCurrentFrame(currTraj.value, frame)
@@ -204,9 +205,9 @@ export default {
         })
 
         const togglePlayer = () => {
-            playing.value = !playing.value
+            //playing.value = !playing.value
 
-            if(playing.value) playTrajectory()
+            if(!playing.value) playTrajectory()
             else pauseTrajectory()
         }
 

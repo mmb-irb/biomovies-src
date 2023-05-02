@@ -29,7 +29,11 @@ let settings = reactive({
     projecTitle: null,
     initAsAProject: false,
     isTraj: false,
-    fitFrames: false
+    fitFrames: false,
+    controlFrames: {
+        currentTimelineFrame: 0,
+        currentTrajectoryFrame: 1
+    }
 })
 
 let timelineModel = reactive({
@@ -195,6 +199,16 @@ export default function structureSettings() {
         return settings
     }
 
+    const getControlFrames = (param = null) => {
+        if(!param) return settings.controlFrames
+        else return settings.controlFrames[param]
+    }
+
+    const setControlFrames = (val, param = null) => {
+        if(!param) settings.controlFrames = val
+        else settings.controlFrames[param] = val
+    }
+
     const setStructureSettings = (_settings, _timelineModel, _timelineGroups) => {
 
         // update settings property by property in order to preserve the reactivity of settings object
@@ -311,6 +325,8 @@ export default function structureSettings() {
         getTimeline,
         getSettings,
         setSaved,
+        getControlFrames,
+        setControlFrames,
         setStructureSettings,
         resetStructureSettings
     }

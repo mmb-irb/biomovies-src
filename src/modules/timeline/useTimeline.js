@@ -1,5 +1,6 @@
-import { reactive, ref/*, computed*/ } from 'vue'
+import { reactive, ref, computed } from 'vue'
 import globals from '@/globals'
+import useStage from '@/modules/ngl/useStage'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureHistory from '@/modules/structure/structureHistory'
 import animationControls from '@/modules/ngl/animationControls'
@@ -22,6 +23,7 @@ const playerStatus = reactive({
 
 export default function useTimeline() {
 
+    const { getStage } = useStage()
     const { 
         /*mappedKeyframes, 
         mappedFrames, 
@@ -54,12 +56,17 @@ export default function useTimeline() {
     const { setRepresentationsOpacity } = transitionControls()
     const { setComponentVisibility } = useComponents()
     const { setRepresentationsVisibility, setLabelsVisibility, getRepresentationByName, setCurrentRepresentation } = useRepresentations()
-    const { /*settings,*/ setSaved, timeline, setKeyframe, setKeyframeC, setClip, setCaption, setCurrentClip, setCurrentCaption, unsetClip, unsetCaption, deselectAllKeyFrames, deselectAllKeyFramesC, setProperty, getProperty } = structureSettings()
+    const { /*settings,*/ getControlFrames, setControlFrames, setSaved, timeline, setKeyframe, setKeyframeC, setClip, setCaption, setCurrentClip, setCurrentCaption, unsetClip, unsetCaption, deselectAllKeyFrames, deselectAllKeyFramesC, setProperty, getProperty } = structureSettings()
     const { enableControls, disableControls } = mouseControls()
     const { setCaptionsVisibility } = useCaptions()
-    const { playTrajectory, pauseTrajectory } = useTrajectories()
+    const { playTrajectory, pauseTrajectory, setCurrentFrame } = useTrajectories()
 
+    const stage = getStage()
     const clicking = ref(false)
+    const fitFrames = computed(() => getProperty('fitFrames'))
+    const currTraj = computed(() => stage.compList[0].trajList[0])
+
+
     //const timelineStep = computed(() => settings.timelineStep)
 
     /*const checkTimer = (t) => {
@@ -94,8 +101,22 @@ export default function useTimeline() {
         }
     }*/
 
+    const frameFit = (timer) => {
+        const currTmlFr = (timer / globals.timeline.step) + 1
+        setCurrentFrame(currTraj.value, currTmlFr)
+        // get frameCount and stop updating currentTrajectoryFrame when reached
+        setControlFrames(currTmlFr, 'currentTrajectoryFrame')
+        // check if loop enabled
+
+        // check if bounce (?) enabled and go backwards
+
+        // ...
+    }
+
     const setFrameActions = (moment, stage, timer, currRepr) => {
         let orientation
+        // control frames
+        const ctrlFr = getControlFrames()
         //console.log(moment)
         switch(moment.type) {
           case 'kf':  // set current component to visible
@@ -129,12 +150,26 @@ export default function useTimeline() {
                             var sector_trj_kf = type_trj_kf == 1 ? 'init' : 'end'
                             //console.log(sector_trj_kf)
                             var play_trj_kf = getTransTrajectoryStatus(moment.representation, sector_trj_kf)
-                            play_trj_kf ? playTrajectory() : pauseTrajectory()
+                            if(!fitFrames.value) {
+                                play_trj_kf ? playTrajectory() : pauseTrajectory()
+                            } else {
+                                // FIT FRAMES!!!
+                                if(play_trj_kf) {
+                                    frameFit(timer)
+                                }
+                            }
                             //console.log(sector_trj_kf, play_trj_kf)
                         } else {
                             var play_kf = getTrajectoryStatus(moment.representation)
                             //console.log(play_kf ? 'play!!' : 'pause!!')
-                            play_kf ? playTrajectory() : pauseTrajectory()
+                            if(!fitFrames.value) {
+                                play_kf ? playTrajectory() : pauseTrajectory()
+                            } else {
+                                // FIT FRAMES!!!
+                                if(play_kf) {
+                                    frameFit(timer)
+                                }
+                            }
                         }
                       }
                       break;
@@ -165,18 +200,39 @@ export default function useTimeline() {
                             var sector_trj_f = checkTransitionSector(timer, moment.representation)
                             //console.log(sector_trj_f)
                             var play_trj_f = getTransTrajectoryStatus(moment.representation, sector_trj_f)
-                            play_trj_f ? playTrajectory() : pauseTrajectory()
+                            if(!fitFrames.value) {
+                                play_trj_f ? playTrajectory() : pauseTrajectory()
+                            } else {
+                                // FIT FRAMES!!!
+                                if(play_trj_f) {
+                                    frameFit(timer)
+                                }
+                            }
                         } else {
                             var play_f = getTrajectoryStatus(moment.representation)
-                            play_f ? playTrajectory() : pauseTrajectory()
+                            if(!fitFrames.value) {
+                                play_f ? playTrajectory() : pauseTrajectory()
+                            } else {
+                                // FIT FRAMES!!!
+                                /*setCurrentFrame(currTraj.value, ctrlFr.currentTrajectoryFrame)
+                                ctrlFr.currentTrajectoryFrame ++
+                                console.log(ctrlFr.currentTrajectoryFrame)
+                                const currTmlFr = console.log(timer / globals.timeline.step)
+                                setControlFrames(ctrlFr)*/
+                                if(play_f) {
+                                    frameFit(timer)
+                                }
+                            }
                         }
                       }
                       break;
           case 'bk':  // set current component to invisible
                       setComponentVisibility(false, stage)
-                      if(getProperty('isTraj')) {
+                      if(getProperty('isTraj') && !fitFrames.value) {
                         pauseTrajectory()
-                      }
+                      } else {
+                        // FIT FRAMES?????
+                    }
                       break;
             
             
