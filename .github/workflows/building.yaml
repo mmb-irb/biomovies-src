@@ -1,6 +1,7 @@
 name: building
 
 on: 
+  workflow_dispatch: {}
   push:
     tags:
       - '*'
@@ -9,6 +10,7 @@ on:
       - '.gitignore'
       - 'LICENSE'
       - 'README.md'
+      - .github/ISSUE_TEMPLATE/**
       - 'build/**'
 
 jobs:
@@ -22,13 +24,13 @@ jobs:
 
     name: Install, Lint, Build and Test in Ubuntu
 
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
 
     steps:
       - name: Cleanup files before run 🧼
         run: |
           rm -rf *
-          rm /home/runner/.npm/_logs/*.log || true
+          rm $HOME/.npm/_logs/*.log || true
         if: ${{ always() }}
 
       - name: Check out repository code 📥

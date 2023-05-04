@@ -78,10 +78,10 @@
         </div>
         <div class="grid block-trj mt-0 pt-2 trajectory-controls" v-if="show && fitFrames">
             <div class="col-12">
-                <p>As the trajectory frames are adjusted with the timeline, only the below settings are available.</p>
+                <p>As the trajectory frames are adjusted with the timeline, the user can adjust the size of the clip with the trajectory length clicking the <strong>Fit frames to timeline</strong> button below.</p>
             </div>
         </div>
-        <div class="grid block-trj mt-0 pt-2 trajectory-controls" v-if="show && fitFrames">
+        <!--<div class="grid block-trj mt-0 pt-2 trajectory-controls" v-if="show && fitFrames">
             <div class="col-6">
                 <label class="label-repr">Reset to frame</label>
             </div>
@@ -90,6 +90,26 @@
                 <InputSwitch v-model="modelResetFirst" style="margin-top: -0.4rem;" />
             </div>
             <div class="col-6"></div>
+        </div>-->
+        <!-- 
+            // ***************
+            // ***************
+            TODO:
+            range (frames to reproduce in this clip)
+            loop (start again)
+            bounce (reproduce backwards)
+            timeout (jump a trajectory frame every n timeline frames)
+            AND SAVE ALL IN representations.value.trajectory.settings_fit (WITH ALL NEW DATA INSIDE!!!)
+            // ***************
+            // ***************
+        -->
+        <div class="grid block-trj mt-0 trajectory-controls" v-if="show && fitFrames">
+            <div class="col-7" style="text-align:left;">
+                <Button icon="fa-solid fa-arrows-left-right-to-line" class="p-button-sm btn-fit-tml" label="Fit frames to timeline" @click="fitFramesTimeline"  />
+            </div>
+            <div class="col-5" style="text-align:left; font-size:12px;">
+                * <strong>Note:</strong> as the trajectory has <strong>{{ totalTrjFrames }} frames</strong>, the clip will take <strong>{{ totalTrjMS }}ms</strong>
+            </div>
         </div>
     </div>
 </template>
@@ -100,6 +120,8 @@ import useStage from '@/modules/ngl/useStage'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
 import useTrajectories from '@/modules/ngl/useTrajectories'
+import useTimeline from '@/modules/timeline/useTimeline'
+import structureHistory from '@/modules/structure/structureHistory'
 import commonUtils from '@/modules/utils/common'
 import globals from '@/globals'
 export default {
@@ -113,9 +135,11 @@ export default {
             setTrajectoryStatus,
             setTrajectorySettings
         } = structureStorage()
-        const { getProperty } = structureSettings()
+        const { getProperty, setSaved } = structureSettings()
         const { hex2rgba } = commonUtils()
-        const { player, playTrajectory, pauseTrajectory, updatePlayerSetting, setCurrentFrame, getCurrentFrame } = useTrajectories()
+        const { player, playTrajectory, pauseTrajectory, updatePlayerSetting, setCurrentFrame, getCurrentFrame, getFrameCount } = useTrajectories()
+        const { fitToTimeline } = useTimeline()
+        const { pushToHistory } = structureHistory()
 
         const stage = getStage()
 
@@ -130,9 +154,12 @@ export default {
         const maxPlayer = ref(trajSettings.value.settings.frameCount)
         const minRange = ref(1)
         const maxRange = computed(() => trajSettings.value.settings.frameCount)
+
+        const totalTrjFrames = computed(() => getFrameCount())
+        const totalTrjMS = computed(() => (getFrameCount() - 1) * globals.timeline.step)
         
         onMounted(() => {
-            console.log(props.parentName)
+            //console.log(props.parentName)
             const clipStyle = getClipGroupStyle(props.parentName)
             document.querySelectorAll(".trajectory-controls").forEach(item => item.style.background = hex2rgba(clipStyle.color, .5))
             document.querySelectorAll("#container-step-frame .p-inputnumber-buttons-stacked .p-inputnumber-button-group .p-button.p-inputnumber-button").forEach(item => item.style.background = hex2rgba(clipStyle.color, 1))
@@ -162,6 +189,8 @@ export default {
             get: () => settings.value.show,
             set: val => updateRepresentationList(props.parentName, settings.value.id, 'show', val)
         })*/
+
+        // TRAJECTORY AND TIMELINE NOT FITTED
 
         //const modelPlayer = ref(false)
         // save player status to clip properties!!
@@ -210,19 +239,6 @@ export default {
             if(!playing.value) playTrajectory()
             else pauseTrajectory()
         }
-
-        // NOT SURE WHAT TO DO WITH THAT
-        const modelResetFirst = ref(false)
-        /*const modelResetFirst = computed({
-            get: () => trajSettings.value.status,
-            set: val => {
-                setTrajectoryStatus(props.parentName, val)
-
-                if(val) playTrajectory()
-                else pauseTrajectory()
-
-            }
-        })*/
 
         // range
 
@@ -327,20 +343,46 @@ export default {
             set: val => changeDirection(val)
         })
 
+        // TRAJECTORY AND TIMELINE FITTED
+
+        // NOT SURE WHAT TO DO WITH THAT
+        const modelResetFirst = ref(false)
+        /*const modelResetFirst = computed({
+            get: () => trajSettings.value.status,
+            set: val => {
+                setTrajectoryStatus(props.parentName, val)
+
+                if(val) playTrajectory()
+                else pauseTrajectory()
+
+            }
+        })*/
+
+        // 
+
+        const fitFramesTimeline = () => {
+            fitToTimeline(props.parentName, totalTrjMS.value)
+
+            // set saved to false & update history
+            setSaved(false)
+            pushToHistory('stage', { item_type: 'dist', action: 'modify' })
+        }
+
         return {
             ...toRefs(tooltips),
-            minPlayer, maxPlayer, minRange, maxRange,
+            minPlayer, maxPlayer, minRange, maxRange, totalTrjFrames, totalTrjMS,
             show,
             fitFrames,
             modelPlayer,
             playing, playerFrames, togglePlayer,
-            modelResetFirst,
             rangeFrames,
             stepFrame,
             interpolationFrame, listInterpolations,
             timeoutFrames,
             modelLoopFrames,
-            modelBounceFrames
+            modelBounceFrames,
+            modelResetFirst,
+            fitFramesTimeline
         }
 
     }
@@ -397,5 +439,11 @@ export default {
         margin: 0.1rem 0 0 0.6rem;
         background: transparent;
         border-color: #e5e5e5!important;
+    }
+    .btn-fit-tml {
+        font-size: .75rem!important;
+        color:#6b9080!important;
+        border-color: #fff!important;
+        background: #fff!important;
     }
 </style>

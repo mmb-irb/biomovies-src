@@ -1,4 +1,5 @@
 import { reactive, ref, computed } from 'vue'
+import { useToast } from 'primevue/usetoast'
 import globals from '@/globals'
 import useStage from '@/modules/ngl/useStage'
 import structureStorage from '@/modules/structure/structureStorage'
@@ -49,7 +50,10 @@ export default function useTimeline() {
         getKFMin,
         getKFMax,
         getTrajectoryStatus,
-        getTransTrajectoryStatus
+        getTransTrajectoryStatus,
+        getRowKeyframes,
+        //getNextTimelineGap,
+        getNextTimelineGapSingle
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { setStageOrientation } = animationControls()
@@ -61,6 +65,7 @@ export default function useTimeline() {
     const { setCaptionsVisibility } = useCaptions()
     const { playTrajectory, pauseTrajectory, setCurrentFrame } = useTrajectories()
 
+    const toast = useToast()
     const stage = getStage()
     const clicking = ref(false)
     const fitFrames = computed(() => getProperty('fitFrames'))
@@ -101,7 +106,21 @@ export default function useTimeline() {
         }
     }*/
 
+    // ***************
+    // ***************
     const frameFit = (timer) => {
+
+        console.log(timer)
+
+        setControlFrames(timer / globals.timeline.step, 'currentTimelineFrame')
+
+        console.log(getControlFrames('currentTimelineFrame'))
+
+        // SAVE RANGE FOR EACH CLIP AND ADD THIS TO currentTimelineFrame, SO:
+        // IF currentTimelineFrame == 51 BUT THIS IS THE 1ST FRAME OF A NEW CLIP, currentTrajectoryFrame MUST BE 1
+
+        // REDO ALL THAT. CALCULATE EVERYTHING PROPERLY
+        // UPDATE currentTimelineFrame!!! CALCULATE FROM HERE, ADD currTmlFr
         const currTmlFr = (timer / globals.timeline.step) + 1
         setCurrentFrame(currTraj.value, currTmlFr)
         // get frameCount and stop updating currentTrajectoryFrame when reached
@@ -112,6 +131,8 @@ export default function useTimeline() {
 
         // ...
     }
+    // ***************
+    // ***************
 
     const setFrameActions = (moment, stage, timer, currRepr) => {
         let orientation
@@ -742,6 +763,39 @@ export default function useTimeline() {
 
     }
 
+    const fitToTimeline = (clip, new_duration) => {
+        
+        // get clip KFs
+        const clp_kfs = getRowKeyframes(clip)
+
+        // kf2 val if enough space after clip
+        const ideal_kf2_val = clp_kfs[0].val + new_duration
+
+        // check gap with next clip
+        const nxt_tml_gp = getNextTimelineGapSingle(clp_kfs[1], clp_kfs[1].val - new_duration)
+
+        // new timeline value of the clip's second KF (next_val === 0 means is last KF)
+        const new_kf2_val = nxt_tml_gp.next_val === 0 || nxt_tml_gp.next_val > ideal_kf2_val ? clp_kfs[0].val + new_duration : nxt_tml_gp.next_val - globals.timeline.step
+
+        setKeyframeValue(clp_kfs[1].id, new_kf2_val)
+
+        // warn user if not all traj
+        if(new_kf2_val < ideal_kf2_val) {
+            toast.add({ 
+                severity: 'info', 
+                summary: 'Not enough space', 
+                detail: `There was not enough space between the selected clip and the next one for fitting the whole trajectory.`,
+                group: 'bc',
+                life: 10000
+            });
+        }
+
+        // PUSH HISTORY????
+        
+
+        timeline.object.redraw()
+    }
+
     return { 
         //removeRepresentation,
         playerStatus,
@@ -754,7 +808,8 @@ export default function useTimeline() {
         onDrag,
         createRows,
         moveTimelineIntoTheBounds,
-        moveFrames
+        moveFrames,
+        fitToTimeline
     }
 
 }

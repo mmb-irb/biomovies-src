@@ -435,7 +435,7 @@ export default function useTransitions() {
             return false;
         }
 
-        const next_tml = getNextTimelineGapSingle(cKF)
+        const next_tml = getNextTimelineGapSingle(cKF, globals.representations.t_gap)
         if(!next_tml.hasGap) {
             toast.add({ 
                 severity:'warn', 

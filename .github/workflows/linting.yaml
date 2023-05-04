@@ -1,6 +1,7 @@
 name: linting
 
 on: 
+  workflow_dispatch: {}
   push:
     branches:
       - '*'
@@ -10,6 +11,7 @@ on:
       - '.gitignore'
       - 'LICENSE'
       - 'README.md'
+      - .github/ISSUE_TEMPLATE/**
       - 'build/**'
 
 jobs:
@@ -23,8 +25,8 @@ jobs:
       - name: Cleanup files before run 🧼
         run: |
           rm -rf *
-          rm -rf * /home/gbayarri/actions-runner/_work/_tool/node
-          rm /home/gbayarri/.npm/_logs/*.log || true
+          rm -rf * $HOME/actions-runner/_work/_tool/node
+          rm $HOME/.npm/_logs/*.log || true
         if: ${{ always() }}
 
       - name: Check out repository code 📥

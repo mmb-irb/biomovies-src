@@ -66,6 +66,9 @@ let representations = reactive({
             trajectory: { 
                 status: false,
                 settings: globals.representations.trajSettings
+                // ***************
+                // trajSettingsFit
+                // ***************
             },
             others: [],
             labels: [],
@@ -807,7 +810,7 @@ export default function structureStorage() {
     }
 
     // calculates if next blank gap from the provided keyframe (kf)
-    const getNextTimelineGapSingle = (kf) => {
+    const getNextTimelineGapSingle = (kf, t_gap) => {
 
         let hasGap = true
         let next_kf = null
@@ -830,7 +833,8 @@ export default function structureStorage() {
             // get difference between original kf and prev keyframe
             var diff = arrayTimes[idx + 1] - arrayTimes[idx]
 
-            if(diff <= globals.representations.t_gap + globals.timeline.step) hasGap = false
+            //if(diff <= globals.representations.t_gap + globals.timeline.step) hasGap = false
+            if(diff <= t_gap + globals.timeline.step) hasGap = false
             else {
                 next_kf = mappedKeyframes[arrayTimes[idx + 1]]
                 next_val = arrayTimes[idx + 1]
@@ -1117,6 +1121,9 @@ export default function structureStorage() {
             trajectory: { 
                 status: false,
                 settings: globals.representations.trajSettings
+                // ***************
+                // trajSettingsFit
+                // ***************
             },
             others: [],
             labels: [],
@@ -1760,6 +1767,9 @@ export default function structureStorage() {
             list: new_list,
             // TODO TRAJECTORIES
             trajectory: trajectory,
+            // ***************
+            // trajSettingsFit
+            // ***************
             others: new_others,
             labels: new_labels,
             count: new_list.length
@@ -2283,6 +2293,9 @@ export default function structureStorage() {
             trajectory: { 
                 status: false,
                 settings: globals.representations.trajSettings
+                // ***************
+                // trajSettingsFit
+                // ***************
             },
             others: [],
             labels: [],

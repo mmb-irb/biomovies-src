@@ -98,6 +98,11 @@ module.exports = {
       loop: false,
       bounce: false
     },
+    // ***************
+    // ***************
+    // ADD NEW trajSettingsFit!!!!!
+    // ***************
+    // ***************
     interpolation: [
       { name: 'None', id: '' },
       { name: 'Linear', id: 'linear' },
