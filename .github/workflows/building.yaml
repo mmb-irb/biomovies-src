@@ -64,7 +64,8 @@ jobs:
         if: ${{ success() }}
 
       - name: Test for Electron 📋
-        run: npm run test:gh:linux
+        # run: npm run test:gh:linux
+        run: npm run test:gh:ubuntu
 
       - name: Upload Test Screenshots 📤
         if: always()

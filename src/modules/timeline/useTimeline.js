@@ -53,7 +53,8 @@ export default function useTimeline() {
         getTransTrajectoryStatus,
         getRowKeyframes,
         //getNextTimelineGap,
-        getNextTimelineGapSingle
+        getNextTimelineGapSingle,
+        getTrajectoryClip
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { setStageOrientation } = animationControls()
@@ -108,23 +109,43 @@ export default function useTimeline() {
 
     // ***************
     // ***************
-    const frameFit = (timer) => {
+    const frameFit = (timer, clip) => {
 
-        console.log(timer)
+        //console.log(timer)
 
         setControlFrames(timer / globals.timeline.step, 'currentTimelineFrame')
 
-        console.log(getControlFrames('currentTimelineFrame'))
+        //console.log(getControlFrames('currentTimelineFrame'))
 
-        // SAVE RANGE FOR EACH CLIP AND ADD THIS TO currentTimelineFrame, SO:
-        // IF currentTimelineFrame == 51 BUT THIS IS THE 1ST FRAME OF A NEW CLIP, currentTrajectoryFrame MUST BE 1
+        // KEEP DOING THAT, IT DOES NOT WORK FOR A SECOND CLIP :_____(
+        // TO THE INFINITE AND BEYOND...
+
+        const clp_settings = getTrajectoryClip(clip).settingsFit
+
+        // THE RANGE IS CORRECT WHEN CHANGING CLIP, THE CALCULATIONS NOT YET
+        console.log(clp_settings.range)
+
+        // THIS MUSTN'T BE CALCULATED FROM currentTimelineFrame AT ALL, IT MUST BE CALCULATED APART NO?
+        // IF NOT I'VE PROBLEMS WHEN CALCULATING IN A NEW CLIP????
+        // MAYBE I NEED TO INTRODUCE THE FIRST KF OF THE CLIP VALUE AND SUBSTRACT IT FROM currentTimelineFrame FOR KNOWING WHERE AM I?
+        let currTrjFr = getControlFrames('currentTimelineFrame') + clp_settings.range[0]
+
+        // 
+        if(currTrjFr > clp_settings.range[1]) {
+            if(clp_settings.loop) {
+                currTrjFr = currTrjFr%clp_settings.range[1] + clp_settings.range[0] - 1
+            } else {
+                currTrjFr = clp_settings.range[1]
+            }
+        }
+
 
         // REDO ALL THAT. CALCULATE EVERYTHING PROPERLY
-        // UPDATE currentTimelineFrame!!! CALCULATE FROM HERE, ADD currTmlFr
-        const currTmlFr = (timer / globals.timeline.step) + 1
-        setCurrentFrame(currTraj.value, currTmlFr)
+        // UPDATE currentTimelineFrame!!! CALCULATE FROM HERE, ADD currTrjFr
+        //const currTrjFr = (timer / globals.timeline.step) + 1
+        setCurrentFrame(currTraj.value, currTrjFr)
         // get frameCount and stop updating currentTrajectoryFrame when reached
-        setControlFrames(currTmlFr, 'currentTrajectoryFrame')
+        setControlFrames(currTrjFr, 'currentTrajectoryFrame')
         // check if loop enabled
 
         // check if bounce (?) enabled and go backwards
@@ -176,7 +197,7 @@ export default function useTimeline() {
                             } else {
                                 // FIT FRAMES!!!
                                 if(play_trj_kf) {
-                                    frameFit(timer)
+                                    frameFit(timer, moment.representation)
                                 }
                             }
                             //console.log(sector_trj_kf, play_trj_kf)
@@ -188,7 +209,7 @@ export default function useTimeline() {
                             } else {
                                 // FIT FRAMES!!!
                                 if(play_kf) {
-                                    frameFit(timer)
+                                    frameFit(timer, moment.representation)
                                 }
                             }
                         }
@@ -226,7 +247,7 @@ export default function useTimeline() {
                             } else {
                                 // FIT FRAMES!!!
                                 if(play_trj_f) {
-                                    frameFit(timer)
+                                    frameFit(timer, moment.representation)
                                 }
                             }
                         } else {
@@ -235,13 +256,8 @@ export default function useTimeline() {
                                 play_f ? playTrajectory() : pauseTrajectory()
                             } else {
                                 // FIT FRAMES!!!
-                                /*setCurrentFrame(currTraj.value, ctrlFr.currentTrajectoryFrame)
-                                ctrlFr.currentTrajectoryFrame ++
-                                console.log(ctrlFr.currentTrajectoryFrame)
-                                const currTmlFr = console.log(timer / globals.timeline.step)
-                                setControlFrames(ctrlFr)*/
                                 if(play_f) {
-                                    frameFit(timer)
+                                    frameFit(timer, moment.representation)
                                 }
                             }
                         }

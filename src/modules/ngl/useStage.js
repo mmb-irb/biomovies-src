@@ -1,14 +1,14 @@
 import { reactive } from 'vue'
 //import { Stage, Selection, DatasourceRegistry, MdsrvDatasource, /*setListingDatasource,*/ setTrajectoryDatasource, TrajectoryPlayer } from 'ngl'
 import * as NGL from 'ngl'
-import structureSettings from '@/modules/structure/structureSettings'
+//import structureSettings from '@/modules/structure/structureSettings'
 
 let stage = reactive({})
 let selection = reactive({})
 
 export default function useStage() {
 
-    const { getProperty } = structureSettings()
+    //const { getProperty } = structureSettings()
 
     const createStage = function (layer) {
 

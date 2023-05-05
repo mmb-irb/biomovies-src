@@ -35,7 +35,8 @@ export default function useRepresentations() {
         cleanClipStorage,
         checkRepresentationVisibility,
         getNumberOfOnlyClips,
-        getTransitionInitEnd
+        getTransitionInitEnd,
+        adjustTrajectorySettings
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { settings, timeline, timelineModel, setKeyframe, getProperty, setProperty, setCurrentClip, setSaved } = structureSettings()
@@ -177,6 +178,9 @@ export default function useRepresentations() {
 
         // create new representation in settings
         addFirstRepresentation(new_repr_name)
+
+        // adjust trajectories (tricky)
+        adjustTrajectorySettings(prev_repr_name, new_repr_name)
 
         // set time timeline to first frame of the new clip
         timeline.object.setTime(new_time)

@@ -65,10 +65,8 @@ let representations = reactive({
             ],
             trajectory: { 
                 status: false,
-                settings: globals.representations.trajSettings
-                // ***************
-                // trajSettingsFit
-                // ***************
+                settings: JSON.parse(JSON.stringify(globals.representations.trajSettings)),
+                settingsFit: JSON.parse(JSON.stringify(globals.representations.trajSettingsFit))
             },
             others: [],
             labels: [],
@@ -1120,10 +1118,8 @@ export default function structureStorage() {
             ],
             trajectory: { 
                 status: false,
-                settings: globals.representations.trajSettings
-                // ***************
-                // trajSettingsFit
-                // ***************
+                settings: JSON.parse(JSON.stringify(globals.representations.trajSettings)),
+                settingsFit: JSON.parse(JSON.stringify(globals.representations.trajSettingsFit))
             },
             others: [],
             labels: [],
@@ -1767,9 +1763,6 @@ export default function structureStorage() {
             list: new_list,
             // TODO TRAJECTORIES
             trajectory: trajectory,
-            // ***************
-            // trajSettingsFit
-            // ***************
             others: new_others,
             labels: new_labels,
             count: new_list.length
@@ -2186,7 +2179,7 @@ export default function structureStorage() {
     }
 
     const getStorage = () => {
-        console.log(representations.value)
+        //console.log(representations.value)
         return {
             representations: representations.value,
             storedRepresentations: storedRepresentations, 
@@ -2292,10 +2285,8 @@ export default function structureStorage() {
             ],
             trajectory: { 
                 status: false,
-                settings: globals.representations.trajSettings
-                // ***************
-                // trajSettingsFit
-                // ***************
+                settings: JSON.parse(JSON.stringify(globals.representations.trajSettings)),
+                settingsFit: JSON.parse(JSON.stringify(globals.representations.trajSettingsFit))
             },
             others: [],
             labels: [],
@@ -2420,13 +2411,42 @@ export default function structureStorage() {
         }
     }
 
-    const setTrajectorySettings = (clip, property, value) => {
+    const setTrajectorySettings = (clip, settings) => {
+        representations.value.filter(item => item.id === clip)[0].trajectory.settings = settings
+    }
+
+    const setTrajectorySettingsProp = (clip, property, value) => {
         representations.value.filter(item => item.id === clip)[0].trajectory.settings[property] = value
 
         /*console.log(clip, property, value)
         console.log(representations.value.filter(item => item.id === clip)[0].trajectory.settings[property])
         console.log(representations.value)*/
 
+    }
+
+    const setTrajectorySettingsFit = (clip, settings) => {
+        representations.value.filter(item => item.id === clip)[0].trajectory.settingsFit = settings
+    }
+
+    const setTrajectorySettingsPropFit = (clip, property, value) => {
+        representations.value.filter(item => item.id === clip)[0].trajectory.settingsFit[property] = value
+    }
+
+    // resets trajectory settings for new clip but preserving range & frameCount
+    const adjustTrajectorySettings = (prev_cl, new_cl) => {
+        const prev_traj_settings = JSON.parse(JSON.stringify(representations.value.filter(item => item.id === prev_cl)[0].trajectory))
+        const frameCount = prev_traj_settings.settings.frameCount
+        prev_traj_settings.status = false
+        prev_traj_settings.settings = JSON.parse(JSON.stringify(globals.representations.trajSettings))
+        prev_traj_settings.settings.range = [1, frameCount]
+        prev_traj_settings.settings.frameCount = frameCount
+        prev_traj_settings.settingsFit = JSON.parse(JSON.stringify(globals.representations.trajSettingsFit))
+        prev_traj_settings.settingsFit.range = [1, frameCount]
+        prev_traj_settings.settingsFit.frameCount = frameCount
+
+        representations.value.filter(item => item.id === new_cl)[0].trajectory = prev_traj_settings
+
+        console.log(representations.value)
     }
 
     return { 
@@ -2529,7 +2549,11 @@ export default function structureStorage() {
         setTrajectoryStatus,
         getTrajectoryStatus,
         getTransTrajectoryStatus,
-        setTrajectorySettings
+        setTrajectorySettings,
+        setTrajectorySettingsProp,
+        setTrajectorySettingsFit,
+        setTrajectorySettingsPropFit,
+        adjustTrajectorySettings
     }
 
 }
