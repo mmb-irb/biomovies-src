@@ -26,10 +26,6 @@ export default function useTimeline() {
 
     const { getStage } = useStage()
     const { 
-        /*mappedKeyframes, 
-        mappedFrames, 
-        mappedKeyframesC, 
-        mappedFramesC, */
         mappedKeyframes,
         mappedKeyframesC,
         getLastKeyframe,
@@ -75,60 +71,80 @@ export default function useTimeline() {
 
     //const timelineStep = computed(() => settings.timelineStep)
 
-    /*const checkTimer = (t) => {
-        if(mappedKeyframes[t]) {
-            // CURRENT REPRESENTATION VISIBLE AND ABILITY TO INTERACT WITH THE STAGE
-            //console.log(`time: ${t} / keyframe / repr: ${mappedKeyframes[t].match(globals.timeline.kf_regex)[1]}`)
-            return { type: 'kf', frame: mappedKeyframes[t], representation: mappedKeyframes[t].match(globals.timeline.kf_regex)[1] }
-        } else if(mappedFrames[t]) {
-            // CURRENT REPRESENTATION VISIBLE, BUT NOT ABLE TO INTERACT WITH THE STAGE
-            //console.log(`time: ${t} / frame / repr: ${mappedFrames[t].match(globals.timeline.f_regex)[1]}`)
-            return { type: 'fr', representation: mappedFrames[t].match(globals.timeline.f_regex)[1] }
-        } else { 
-            // ALL REPRESENTATIONS .setVisible(false)
-            //console.log(`time: ${t} / blank`)
-            return { type: 'bk' }
-        }
-    }
-
-    const checkTimerC = (t) => {
-        if(mappedKeyframesC[t]) {
-            // CURRENT CAPTION VISIBLE AND ABILITY TO INTERACT WITH THE STAGE
-            //console.log(`time: ${t} / keyframe / repr: ${mappedKeyframes[t].match(globals.timeline.kf_regex)[1]}`)
-            return { type: 'kf', frame: mappedKeyframesC[t], caption: mappedKeyframesC[t].match(globals.timeline.kf_regex)[1] }
-        } else if(mappedFramesC[t]) {
-            // CURRENT CAPTION VISIBLE, BUT NOT ABLE TO INTERACT WITH THE STAGE
-            //console.log(`time: ${t} / frame / repr: ${mappedFrames[t].match(globals.timeline.f_regex)[1]}`)
-            return { type: 'fr', caption: mappedFramesC[t].match(globals.timeline.f_regex)[1] }
-        } else { 
-            // ALL CAPTIONS .setVisible(false)
-            //console.log(`time: ${t} / blank`)
-            return { type: 'bk' }
-        }
-    }*/
-
     // ***************
     // ***************
-    const frameFit = (timer, clip) => {
+    // define "global" vars for this process
+    let direction = 1
+    let jumping = 1
+    const frameFit = (timer, moment) => {
 
-        //console.log(timer)
+        const clip = moment.representation
+        const next_tml_fr = timer / globals.timeline.step
 
-        setControlFrames(timer / globals.timeline.step, 'currentTimelineFrame')
+        // check direction        
+        if(next_tml_fr > getControlFrames('currentTimelineFrame')) direction = 1
+        if(next_tml_fr < getControlFrames('currentTimelineFrame')) direction = -1
 
-        //console.log(getControlFrames('currentTimelineFrame'))
+        // set current timeline frame
+        setControlFrames(next_tml_fr, 'currentTimelineFrame')
 
-        // KEEP DOING THAT, IT DOES NOT WORK FOR A SECOND CLIP :_____(
-        // TO THE INFINITE AND BEYOND...
-
+        // get current clip settings
         const clp_settings = getTrajectoryClip(clip).settingsFit
 
-        // THE RANGE IS CORRECT WHEN CHANGING CLIP, THE CALCULATIONS NOT YET
-        console.log(clp_settings.range)
+        // get step for this clip
+        const step_fit = clp_settings.step
+
+        // if timeout > 1, start jumping process
+        if(clp_settings.timeout > 1) jumping ++
+
+        //console.log(clp_settings.range)
+        //console.log(moment)
+
+        // calculate current trajectory frame
+        let currTrjFr
+        if(moment.type === 'kf') {
+            let kf_type = moment.frame.match(globals.timeline.kf_type_regex)[1]
+            console.log(direction, kf_type)
+            if(kf_type == '1') {
+                currTrjFr = clp_settings.range[0]
+            }
+            if(kf_type == '2') {
+                // ***************
+                // ***************
+                // NO IF NOT FITTED TO TRAJ!!!!
+                // DO A NEW CACLULATION.... GET THE CLIP LENGTH, ETC, ETC
+                currTrjFr = clp_settings.range[1]
+                // ***************
+                // ***************
+            }
+        } else {
+            currTrjFr = getControlFrames('currentTrajectoryFrame') + step_fit * direction
+        }
+
+        /*if(clp_settings.timeout === 1) {
+            // set trajectory frame 
+            setControlFrames(currTrjFr, 'currentTrajectoryFrame')
+            setCurrentFrame(currTraj.value, currTrjFr)
+        } else if( jumping === clp_settings.timeout) {
+            // set trajectory frame (only every <timeout> frames)
+            setControlFrames(currTrjFr, 'currentTrajectoryFrame')
+            setCurrentFrame(currTraj.value, currTrjFr)
+            jumping = 1
+        }*/
+
+        if(jumping === clp_settings.timeout) {
+            // set trajectory frame (only every <timeout> frames)
+            setControlFrames(currTrjFr, 'currentTrajectoryFrame')
+            setCurrentFrame(currTraj.value, currTrjFr)
+            jumping = 1
+        }
+
+        //let currTrjFr = getControlFrames('currentTimelineFrame') + clp_settings.range[0]
 
         // THIS MUSTN'T BE CALCULATED FROM currentTimelineFrame AT ALL, IT MUST BE CALCULATED APART NO?
         // IF NOT I'VE PROBLEMS WHEN CALCULATING IN A NEW CLIP????
         // MAYBE I NEED TO INTRODUCE THE FIRST KF OF THE CLIP VALUE AND SUBSTRACT IT FROM currentTimelineFrame FOR KNOWING WHERE AM I?
-        let currTrjFr = getControlFrames('currentTimelineFrame') + clp_settings.range[0]
+        /*let currTrjFr = getControlFrames('currentTimelineFrame') + clp_settings.range[0]
 
         // 
         if(currTrjFr > clp_settings.range[1]) {
@@ -151,6 +167,7 @@ export default function useTimeline() {
         // check if bounce (?) enabled and go backwards
 
         // ...
+        */
     }
     // ***************
     // ***************
@@ -197,7 +214,7 @@ export default function useTimeline() {
                             } else {
                                 // FIT FRAMES!!!
                                 if(play_trj_kf) {
-                                    frameFit(timer, moment.representation)
+                                    frameFit(timer, moment)
                                 }
                             }
                             //console.log(sector_trj_kf, play_trj_kf)
@@ -209,7 +226,7 @@ export default function useTimeline() {
                             } else {
                                 // FIT FRAMES!!!
                                 if(play_kf) {
-                                    frameFit(timer, moment.representation)
+                                    frameFit(timer, moment)
                                 }
                             }
                         }
@@ -247,7 +264,7 @@ export default function useTimeline() {
                             } else {
                                 // FIT FRAMES!!!
                                 if(play_trj_f) {
-                                    frameFit(timer, moment.representation)
+                                    frameFit(timer, moment)
                                 }
                             }
                         } else {
@@ -257,7 +274,7 @@ export default function useTimeline() {
                             } else {
                                 // FIT FRAMES!!!
                                 if(play_f) {
-                                    frameFit(timer, moment.representation)
+                                    frameFit(timer, moment)
                                 }
                             }
                         }

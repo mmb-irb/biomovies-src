@@ -29,7 +29,7 @@ let settings = reactive({
     projecTitle: null,
     initAsAProject: false,
     isTraj: false,
-    fitFrames: false,
+    fitFrames: true,
     controlFrames: {
         currentTimelineFrame: 0,
         currentTrajectoryFrame: 1

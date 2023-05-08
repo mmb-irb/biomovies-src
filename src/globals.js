@@ -100,7 +100,8 @@ module.exports = {
     },
     trajSettingsFit: {
       step: 1,
-      range: [0, 0],
+      timeout: 1,
+      range: [1, 0],
       frameCount: 0,
       loop: false,
       bounce: false
