@@ -2357,6 +2357,10 @@ export default function structureStorage() {
         }
     }
 
+    const getClipSettings = (clip) => {
+        return representations.value.filter(item => item.id === clip)[0]
+    }
+
     const checkIfTimerInClip = (kf, time) => {
         var clip = kf.match(globals.timeline.kf_regex)[1]
         var t1 = Object.keys(mappedKeyframes).find(key => mappedKeyframes[key] === `kf_${clip}_1`)
@@ -2541,6 +2545,7 @@ export default function structureStorage() {
         getFirstClip,
         getFirstRepresentation,
         getTransitionInitEnd,
+        getClipSettings,
         checkIfTimerInClip,
         setKFTime,
         getKFMin,

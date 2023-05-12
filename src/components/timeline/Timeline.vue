@@ -646,6 +646,7 @@ export default {
   }
 
   #fit-traj {
+    user-select: none; 
     position: absolute;
     right: 0;
     top: 0;
@@ -661,6 +662,7 @@ export default {
   }
 
   #numfr {
+    user-select: none; 
     position: absolute;
     right: 175px;
     margin-top:.65rem;

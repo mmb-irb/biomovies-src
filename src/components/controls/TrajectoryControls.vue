@@ -94,15 +94,19 @@
             <div class="col-6 pb-0">
                 <label class="label-repr">Step</label>
             </div>
-            <div class="col-6 pb-0">
+            <!-- NOT WORKING!!! -->
+            <!--<div class="col-6 pb-0">
                 <label class="label-repr">Timeout</label>
-            </div>
+            </div>-->
+            <div class="col-6 pb-0"></div>
             <div class="col-6 container-step-frame">
                 <InputNumber inputId="step-frame" v-model="stepFrameFit" showButtons :step="1" :min="1" :max="10" inputStyle="width:100%;" />
             </div>
-            <div class="col-6 container-step-frame">
+            <!-- NOT WORKING!!! -->
+            <!--<div class="col-6 container-step-frame">
                 <InputNumber inputId="step-frame" v-model="timeoutFit" showButtons :step="1" :min="1" :max="10" inputStyle="width:100%;" />
-            </div>
+            </div>-->
+            <div class="col-6 container-step-frame"></div>
         </div>
         <div class="grid block-trj mt-0 pb-2 trajectory-controls" v-if="show && fitFrames">
             <div class="col-6">
@@ -134,7 +138,7 @@
             <div class="col-7" style="text-align:left;">
                 <Button icon="fa-solid fa-arrows-left-right-to-line" class="p-button-sm btn-fit-tml" label="Fit frames to timeline" @click="fitFramesTimeline"  />
             </div>
-            <div class="col-5" style="text-align:left; font-size:12px;">
+            <div class="col-5" style="text-align:left; font-size:12px;user-select:none;">
                 * <strong>Note:</strong> as the trajectory has <strong>{{ totalTrjFrames }} frames</strong> and the step is <strong>{{ stepFrameFit }}</strong>, the clip will take <strong>{{ totalTrjMS }}ms</strong>
             </div>
         </div>
@@ -188,7 +192,7 @@ export default {
         //const totalTrjFrames = computed(() => getFrameCount())
         const totalTrjFrames = computed(() => rangeFramesFit.value[1] - rangeFramesFit.value[0] + 1)
         const totalTrjMS = computed(() => {
-            const val = ((rangeFramesFit.value[1] - rangeFramesFit.value[0]) * globals.timeline.step) / stepFrameFit.value
+            const val = ((rangeFramesFit.value[1] - rangeFramesFit.value[0]) * globals.timeline.step * timeoutFit.value) / stepFrameFit.value
             // round to multiple of globals.timeline.step
             return globals.timeline.step * (Math.round(val / globals.timeline.step))
         })
@@ -250,7 +254,7 @@ export default {
 
                 } else {
 
-                    //
+                    show.value  = val
 
                 }
 
@@ -529,6 +533,7 @@ export default {
     }
     .player-value { text-align:right; font-weight: 700; padding: 0.5rem 1.3rem!important; font-size: 15px;;}
     .block-trj .col-4, .block-trj .col-6, .block-trj .col-12 { padding-top:0; }
+    .block-trj p { user-select: none;}
     .container-step-frame .p-inputnumber.p-component { height:33px; }
     .trj-menu { padding-bottom: 0!important; display: flex; justify-content:flex-end; padding-right: .5rem; }
     .trj-menu .repr-button {

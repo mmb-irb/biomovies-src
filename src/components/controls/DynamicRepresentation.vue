@@ -752,5 +752,5 @@ export default {
     .opacity-slider.p-slider .p-slider-range { background: #fff; }
     .opacity-slider.p-slider .p-slider-handle { border-color: #96a499; }
     .opacity-slider.p-slider:not(.p-disabled) .p-slider-handle:hover { background: #6fa981;  border-color: #fff; }
-    .slider-value { text-align:right; font-weight: 700; font-size: .8rem;}
+    .slider-value { user-select: none; text-align:right; font-weight: 700; font-size: .8rem;}
 </style>

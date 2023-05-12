@@ -50,14 +50,15 @@ export default function useTimeline() {
         getRowKeyframes,
         //getNextTimelineGap,
         getNextTimelineGapSingle,
-        getTrajectoryClip
+        getTrajectoryClip,
+        setTrajectorySettingsPropFit
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { setStageOrientation } = animationControls()
     const { setRepresentationsOpacity } = transitionControls()
     const { setComponentVisibility } = useComponents()
     const { setRepresentationsVisibility, setLabelsVisibility, getRepresentationByName, setCurrentRepresentation } = useRepresentations()
-    const { /*settings,*/ getControlFrames, setControlFrames, setSaved, timeline, setKeyframe, setKeyframeC, setClip, setCaption, setCurrentClip, setCurrentCaption, unsetClip, unsetCaption, deselectAllKeyFrames, deselectAllKeyFramesC, setProperty, getProperty } = structureSettings()
+    const { timelineModel, /*settings,*/ getControlFrames, setControlFrames, setSaved, timeline, setKeyframe, setKeyframeC, setClip, setCaption, setCurrentClip, setCurrentCaption, unsetClip, unsetCaption, deselectAllKeyFrames, deselectAllKeyFramesC, setProperty, getProperty } = structureSettings()
     const { enableControls, disableControls } = mouseControls()
     const { setCaptionsVisibility } = useCaptions()
     const { playTrajectory, pauseTrajectory, setCurrentFrame } = useTrajectories()
@@ -75,50 +76,77 @@ export default function useTimeline() {
     // ***************
     // define "global" vars for this process
     let direction = 1
-    let jumping = 1
+    //let jumping = 1
     const frameFit = (timer, moment) => {
 
+        // current clip
         const clip = moment.representation
+        // current timeline frame
+        const curr_tml_fr = getControlFrames('currentTimelineFrame')
+        // next timeline frame
         const next_tml_fr = timer / globals.timeline.step
+        // current clip keyframes
+        const clip_kfs = timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
+                        .keyframes.filter(item => item.clip === clip)
+
+        //console.log(clip_kfs)
+
+        // absolute clip range in frames
+        const abs_clip_range = [clip_kfs[0].val / globals.timeline.step, clip_kfs[1].val / globals.timeline.step]
+        // relative clip range in frames
+        const rel_clip_range = [0, abs_clip_range[1] - abs_clip_range[0]]
+
+        //console.log(abs_clip_range, rel_clip_range)
 
         // check direction        
-        if(next_tml_fr > getControlFrames('currentTimelineFrame')) direction = 1
-        if(next_tml_fr < getControlFrames('currentTimelineFrame')) direction = -1
+        if(next_tml_fr > curr_tml_fr) direction = 1
+        if(next_tml_fr < curr_tml_fr) direction = -1
 
         // set current timeline frame
         setControlFrames(next_tml_fr, 'currentTimelineFrame')
 
-        // get current clip settings
+        // get current clip settings for trajectory fitted
         const clp_settings = getTrajectoryClip(clip).settingsFit
 
         // get step for this clip
         const step_fit = clp_settings.step
 
+        // TIMEOUT: IDK HOW TO DO IT!!!
         // if timeout > 1, start jumping process
-        if(clp_settings.timeout > 1) jumping ++
+        // get jump
+        //let jump = clp_settings.jump
+        //if(clp_settings.timeout > 1) jumping ++
+        /*if(clp_settings.timeout > 1) jump ++ 
+        setTrajectorySettingsPropFit(clip, 'jump', jump)*/
 
-        //console.log(clp_settings.range)
+        //console.log(clp_settings.timeout, jumping)
         //console.log(moment)
 
         // calculate current trajectory frame
         let currTrjFr
         if(moment.type === 'kf') {
             let kf_type = moment.frame.match(globals.timeline.kf_type_regex)[1]
-            console.log(direction, kf_type)
+            //console.log(direction, kf_type)
+            // go to first keyframe
             if(kf_type == '1') {
-                currTrjFr = clp_settings.range[0]
+                //currTrjFr = clp_settings.range[0]
+                currTrjFr = rel_clip_range[0] + clp_settings.range[0]
             }
+            // go to last keyframe
             if(kf_type == '2') {
-                // ***************
-                // ***************
-                // NO IF NOT FITTED TO TRAJ!!!!
-                // DO A NEW CACLULATION.... GET THE CLIP LENGTH, ETC, ETC
-                currTrjFr = clp_settings.range[1]
-                // ***************
-                // ***************
+                //currTrjFr = clp_settings.range[1]
+                currTrjFr = rel_clip_range[1] + clp_settings.range[0]
             }
         } else {
-            currTrjFr = getControlFrames('currentTrajectoryFrame') + step_fit * direction
+            //console.log(next_tml_fr,abs_clip_range[0])
+            //currTrjFr = getControlFrames('currentTrajectoryFrame') + step_fit * direction
+            // new frame from timeline and (absolute) clip range
+            
+            // NOT WORKING WITH STEP_FIT :_______(
+            const new_fr = (next_tml_fr - abs_clip_range[0]) < 0 ? 0 : next_tml_fr - abs_clip_range[0]
+            // go to frame (taking into account step, directio and settings range), last "- direction" compensates that traj starts at 1 and timeline at 0
+            currTrjFr = new_fr + (step_fit * direction) + clp_settings.range[0] - direction
+            console.log(new_fr + (step_fit * direction))
         }
 
         /*if(clp_settings.timeout === 1) {
@@ -132,12 +160,10 @@ export default function useTimeline() {
             jumping = 1
         }*/
 
-        if(jumping === clp_settings.timeout) {
-            // set trajectory frame (only every <timeout> frames)
-            setControlFrames(currTrjFr, 'currentTrajectoryFrame')
-            setCurrentFrame(currTraj.value, currTrjFr)
-            jumping = 1
-        }
+        
+        // set trajectory frame (only every <timeout> frames TODO?)
+        setControlFrames(currTrjFr, 'currentTrajectoryFrame')
+        setCurrentFrame(currTraj.value, currTrjFr)
 
         //let currTrjFr = getControlFrames('currentTimelineFrame') + clp_settings.range[0]
 
