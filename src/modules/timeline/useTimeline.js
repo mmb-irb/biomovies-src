@@ -76,6 +76,7 @@ export default function useTimeline() {
     // ***************
     // define "global" vars for this process
     let direction = 1
+    let prevTrjFr = 0
     //let jumping = 1
     const frameFit = (timer, moment) => {
 
@@ -130,25 +131,46 @@ export default function useTimeline() {
             // go to first keyframe
             if(kf_type == '1') {
                 //currTrjFr = clp_settings.range[0]
-                currTrjFr = rel_clip_range[0] + clp_settings.range[0]
+                currTrjFr = (rel_clip_range[0] + clp_settings.range[0])*clp_settings.timeout
             }
             // go to last keyframe
             if(kf_type == '2') {
                 //currTrjFr = clp_settings.range[1]
                 currTrjFr = rel_clip_range[1]*step_fit + clp_settings.range[0]
-                currTrjFr = currTrjFr > clp_settings.range[1] ? clp_settings.range[1] : currTrjFr
+                console.log(currTrjFr, clp_settings.range[1])
+                currTrjFr = currTrjFr > clp_settings.range[1] ? clp_settings.range[1]*clp_settings.timeout : currTrjFr + clp_settings.range[0]
             }
         } else {
+            // CHANGE RANGE ACCORDING TO TIMEOUT??????
             //console.log(next_tml_fr,abs_clip_range[0])
             //currTrjFr = getControlFrames('currentTrajectoryFrame') + step_fit * direction
             // new frame from timeline and (absolute) clip range
-            let new_fr = (next_tml_fr - abs_clip_range[0]) < 0 ? 0 : next_tml_fr - abs_clip_range[0]
+            let new_fr = next_tml_fr - abs_clip_range[0] < 0 ? 0 : next_tml_fr - abs_clip_range[0]
             // adjust to step_fit
             new_fr *= step_fit
             // go to frame (taking into account step, directio and settings range), last "- direction" compensates that traj starts at 1 and timeline at 0
-            currTrjFr = new_fr + direction + (clp_settings.range[0] - direction)           
-            
+            currTrjFr = new_fr + direction + (clp_settings.range[0]*clp_settings.timeout - direction)
         }
+
+        // normalize accordint to timeout, max value clp_settings.range[1]
+        currTrjFr = Math.round(currTrjFr/clp_settings.timeout) < clp_settings.range[1] ? Math.round(currTrjFr/clp_settings.timeout) : clp_settings.range[1]
+
+        
+        /*if(next_tml_fr%clp_settings.timeout !== 0) {
+            //console.log(prevTrjFr)
+            //currTrjFr = prevTrjFr
+            //currTrjFr = currTrjFr - clp_settings.timeout*direction
+            currTrjFr = Math.round(currTrjFr/clp_settings.timeout)
+            //console.log("nop", currTrjFr/clp_settings.timeout, Math.round(currTrjFr/clp_settings.timeout))
+        } else {
+            currTrjFr = Math.round(currTrjFr/clp_settings.timeout)
+            //console.log("yep", currTrjFr/clp_settings.timeout, Math.round(currTrjFr/clp_settings.timeout))
+
+            //prevTrjFr = currTrjFr
+        }*/
+
+        setControlFrames(currTrjFr, 'currentTrajectoryFrame')
+        setCurrentFrame(currTraj.value, currTrjFr)
 
         /*if(clp_settings.timeout === 1) {
             // set trajectory frame 
@@ -163,8 +185,11 @@ export default function useTimeline() {
 
         
         // set trajectory frame (only every <timeout> frames TODO?)
-        setControlFrames(currTrjFr, 'currentTrajectoryFrame')
-        setCurrentFrame(currTraj.value, currTrjFr)
+        //if(next_tml_fr%clp_settings.timeout === 0) {
+            
+        //}
+
+        
 
         //let currTrjFr = getControlFrames('currentTimelineFrame') + clp_settings.range[0]
 

@@ -95,18 +95,18 @@
                 <label class="label-repr">Step</label>
             </div>
             <!-- NOT WORKING!!! -->
-            <!--<div class="col-6 pb-0">
+            <div class="col-6 pb-0">
                 <label class="label-repr">Timeout</label>
-            </div>-->
-            <div class="col-6 pb-0"></div>
+            </div>
+            <!--<div class="col-6 pb-0"></div>-->
             <div class="col-6 container-step-frame">
                 <InputNumber inputId="step-frame" v-model="stepFrameFit" showButtons :step="1" :min="1" :max="10" inputStyle="width:100%;" />
             </div>
             <!-- NOT WORKING!!! -->
-            <!--<div class="col-6 container-step-frame">
+            <div class="col-6 container-step-frame">
                 <InputNumber inputId="step-frame" v-model="timeoutFit" showButtons :step="1" :min="1" :max="10" inputStyle="width:100%;" />
-            </div>-->
-            <div class="col-6 container-step-frame"></div>
+            </div>
+            <!--<div class="col-6 container-step-frame"></div>-->
         </div>
         <div class="grid block-trj mt-0 pb-2 trajectory-controls" v-if="show && fitFrames">
             <div class="col-6">
@@ -393,7 +393,10 @@ export default {
 
             //console.log(value)
 
-            setTrajectorySettingsPropFit(props.parentName, 'range', value)
+            // avoid decimals
+            const r = [ Math.round(value[0]), Math.round(value[1]) ]
+
+            setTrajectorySettingsPropFit(props.parentName, 'range', r)
 
             // ??????
             /*if(value[0] === 0) value[0] = 1
