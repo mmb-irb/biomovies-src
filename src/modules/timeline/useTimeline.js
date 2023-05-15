@@ -135,18 +135,19 @@ export default function useTimeline() {
             // go to last keyframe
             if(kf_type == '2') {
                 //currTrjFr = clp_settings.range[1]
-                currTrjFr = rel_clip_range[1] + clp_settings.range[0]
+                currTrjFr = rel_clip_range[1]*step_fit + clp_settings.range[0]
+                currTrjFr = currTrjFr > clp_settings.range[1] ? clp_settings.range[1] : currTrjFr
             }
         } else {
             //console.log(next_tml_fr,abs_clip_range[0])
             //currTrjFr = getControlFrames('currentTrajectoryFrame') + step_fit * direction
             // new frame from timeline and (absolute) clip range
-            
-            // NOT WORKING WITH STEP_FIT :_______(
-            const new_fr = (next_tml_fr - abs_clip_range[0]) < 0 ? 0 : next_tml_fr - abs_clip_range[0]
+            let new_fr = (next_tml_fr - abs_clip_range[0]) < 0 ? 0 : next_tml_fr - abs_clip_range[0]
+            // adjust to step_fit
+            new_fr *= step_fit
             // go to frame (taking into account step, directio and settings range), last "- direction" compensates that traj starts at 1 and timeline at 0
-            currTrjFr = new_fr + (step_fit * direction) + clp_settings.range[0] - direction
-            console.log(new_fr + (step_fit * direction))
+            currTrjFr = new_fr + direction + (clp_settings.range[0] - direction)           
+            
         }
 
         /*if(clp_settings.timeout === 1) {
