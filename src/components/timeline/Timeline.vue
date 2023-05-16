@@ -34,10 +34,10 @@
 
       <div v-if="isTraj == 'true' && modelFitFrames" id="numfr">{{ currTrjFrame }} / {{ totalTrjFrames }}</div>
 
-      <div id="fit-traj" v-if="isTraj == 'true'">
+      <!--<div id="fit-traj" v-if="isTraj == 'true'">
         <label><a href="#" target="_blank" style="color:#fff" v-tooltip.top="modelFitFrames ? tfit[1] : tfit[0]"><i class="fa-regular fa-circle-question"></i></a>&nbsp;Fit trajectory</label>
         <InputSwitch v-model="modelFitFrames" />
-      </div>
+      </div>-->
 
     </div>
     <div id="tml-content">
@@ -664,7 +664,7 @@ export default {
   #numfr {
     user-select: none; 
     position: absolute;
-    right: 175px;
+    right: 0.5rem;
     margin-top:.65rem;
     font-weight: 600;
   }

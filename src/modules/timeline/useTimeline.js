@@ -72,12 +72,9 @@ export default function useTimeline() {
 
     //const timelineStep = computed(() => settings.timelineStep)
 
-    // ***************
-    // ***************
     // define "global" vars for this process
     let direction = 1
-    let prevTrjFr = 0
-    //let jumping = 1
+    //let prevTrjFr = 0
     const frameFit = (timer, moment) => {
 
         // current clip
@@ -112,17 +109,6 @@ export default function useTimeline() {
         // get step for this clip
         const step_fit = clp_settings.step
 
-        // TIMEOUT: IDK HOW TO DO IT!!!
-        // if timeout > 1, start jumping process
-        // get jump
-        //let jump = clp_settings.jump
-        //if(clp_settings.timeout > 1) jumping ++
-        /*if(clp_settings.timeout > 1) jump ++ 
-        setTrajectorySettingsPropFit(clip, 'jump', jump)*/
-
-        //console.log(clp_settings.timeout, jumping)
-        //console.log(moment)
-
         // calculate current trajectory frame
         let currTrjFr
         if(moment.type === 'kf') {
@@ -134,14 +120,20 @@ export default function useTimeline() {
                 currTrjFr = (rel_clip_range[0] + clp_settings.range[0])*clp_settings.timeout
             }
             // go to last keyframe
-            if(kf_type == '2') {
+            /*if(kf_type == '2') {
                 //currTrjFr = clp_settings.range[1]
                 currTrjFr = rel_clip_range[1]*step_fit + clp_settings.range[0]
-                console.log(currTrjFr, clp_settings.range[1])
+                //console.log(currTrjFr, clp_settings.range[1])
                 currTrjFr = currTrjFr > clp_settings.range[1] ? clp_settings.range[1]*clp_settings.timeout : currTrjFr + clp_settings.range[0]
+            }*/
+            if(kf_type == '2') {
+                let new_fr = next_tml_fr - abs_clip_range[0] < 0 ? 0 : next_tml_fr - abs_clip_range[0]
+                // adjust to step_fit
+                new_fr *= step_fit
+                // go to frame (taking into account step, directio and settings range), last "- direction" compensates that traj starts at 1 and timeline at 0
+                currTrjFr = new_fr + direction + (clp_settings.range[0]*clp_settings.timeout - direction)
             }
         } else {
-            // CHANGE RANGE ACCORDING TO TIMEOUT??????
             //console.log(next_tml_fr,abs_clip_range[0])
             //currTrjFr = getControlFrames('currentTrajectoryFrame') + step_fit * direction
             // new frame from timeline and (absolute) clip range
@@ -152,74 +144,44 @@ export default function useTimeline() {
             currTrjFr = new_fr + direction + (clp_settings.range[0]*clp_settings.timeout - direction)
         }
 
-        // normalize accordint to timeout, max value clp_settings.range[1]
         currTrjFr = Math.round(currTrjFr/clp_settings.timeout) < clp_settings.range[1] ? Math.round(currTrjFr/clp_settings.timeout) : clp_settings.range[1]
 
-        
-        /*if(next_tml_fr%clp_settings.timeout !== 0) {
-            //console.log(prevTrjFr)
-            //currTrjFr = prevTrjFr
-            //currTrjFr = currTrjFr - clp_settings.timeout*direction
-            currTrjFr = Math.round(currTrjFr/clp_settings.timeout)
-            //console.log("nop", currTrjFr/clp_settings.timeout, Math.round(currTrjFr/clp_settings.timeout))
-        } else {
-            currTrjFr = Math.round(currTrjFr/clp_settings.timeout)
-            //console.log("yep", currTrjFr/clp_settings.timeout, Math.round(currTrjFr/clp_settings.timeout))
-
-            //prevTrjFr = currTrjFr
-        }*/
-
-        setControlFrames(currTrjFr, 'currentTrajectoryFrame')
-        setCurrentFrame(currTraj.value, currTrjFr)
-
-        /*if(clp_settings.timeout === 1) {
-            // set trajectory frame 
-            setControlFrames(currTrjFr, 'currentTrajectoryFrame')
-            setCurrentFrame(currTraj.value, currTrjFr)
-        } else if( jumping === clp_settings.timeout) {
-            // set trajectory frame (only every <timeout> frames)
-            setControlFrames(currTrjFr, 'currentTrajectoryFrame')
-            setCurrentFrame(currTraj.value, currTrjFr)
-            jumping = 1
-        }*/
-
-        
-        // set trajectory frame (only every <timeout> frames TODO?)
-        //if(next_tml_fr%clp_settings.timeout === 0) {
-            
-        //}
-
-        
-
-        //let currTrjFr = getControlFrames('currentTimelineFrame') + clp_settings.range[0]
-
-        // THIS MUSTN'T BE CALCULATED FROM currentTimelineFrame AT ALL, IT MUST BE CALCULATED APART NO?
-        // IF NOT I'VE PROBLEMS WHEN CALCULATING IN A NEW CLIP????
-        // MAYBE I NEED TO INTRODUCE THE FIRST KF OF THE CLIP VALUE AND SUBSTRACT IT FROM currentTimelineFrame FOR KNOWING WHERE AM I?
-        /*let currTrjFr = getControlFrames('currentTimelineFrame') + clp_settings.range[0]
-
-        // 
-        if(currTrjFr > clp_settings.range[1]) {
-            if(clp_settings.loop) {
-                currTrjFr = currTrjFr%clp_settings.range[1] + clp_settings.range[0] - 1
-            } else {
-                currTrjFr = clp_settings.range[1]
-            }
+        if(clp_settings.bounce) {
+            //currTrjFr = clp_settings.range[1] - currTrjFr + 1
+            //console.log(currTrjFr , (clp_settings.range[1] - clp_settings.range[0]))
+            //console.log(clp_settings.range[1] + (clp_settings.range[1] - (currTrjFr + (clp_settings.range[1] - clp_settings.range[0]))))
+            currTrjFr = clp_settings.range[1] + (clp_settings.range[1] - (currTrjFr + (clp_settings.range[1] - clp_settings.range[0])))
         }
 
+        // TODO: UPDATE Timeline.vue CURRENT FRAME WHEN CHANGING SOMETHING IN TRAJECTORY CONTROLS???
 
-        // REDO ALL THAT. CALCULATE EVERYTHING PROPERLY
-        // UPDATE currentTimelineFrame!!! CALCULATE FROM HERE, ADD currTrjFr
-        //const currTrjFr = (timer / globals.timeline.step) + 1
-        setCurrentFrame(currTraj.value, currTrjFr)
-        // get frameCount and stop updating currentTrajectoryFrame when reached
+        // normalize according to timeout, max value clp_settings.range[1]
+        // OK EXCEPT RANGES // DISABLE AND DO IT MANUALLY WITH MULTIPLE FRAMES??????
+        /*if(Math.round(currTrjFr/clp_settings.timeout) < clp_settings.range[1]) {
+            currTrjFr = Math.round(currTrjFr/clp_settings.timeout)
+        } else {
+            if(clp_settings.loop && clp_settings.iterations > 1) {
+                if(Math.round(currTrjFr/clp_settings.timeout) < clp_settings.range[1]*clp_settings.iterations) {
+                    //console.log(Math.round(currTrjFr/clp_settings.timeout) % clp_settings.range[1] + 1)
+                    //console.log(Math.round(currTrjFr/clp_settings.timeout) - clp_settings.range[1]*(clp_settings.iterations - 1))
+                    console.log((Math.round(currTrjFr/clp_settings.timeout) % clp_settings.range[1] + 1) /clp_settings.iterations  + clp_settings.range[0])
+                    //console.log((Math.ceil(currTrjFr/clp_settings.timeout) % clp_settings.range[1] + 1), (Math.ceil(currTrjFr/clp_settings.timeout) % (clp_settings.range[1] - clp_settings.range[0])) + 1)
+                    currTrjFr = (Math.round(currTrjFr/clp_settings.timeout) % clp_settings.range[1] + 1)
+                } else
+                    currTrjFr = clp_settings.range[1]
+            } else{
+                currTrjFr = clp_settings.range[1]
+            }
+        }*/
+        
+        //currTrjFr = Math.round(currTrjFr/clp_settings.timeout) < clp_settings.range[1] ? Math.round(currTrjFr/clp_settings.timeout) : clp_settings.range[1]
+
         setControlFrames(currTrjFr, 'currentTrajectoryFrame')
-        // check if loop enabled
+        setCurrentFrame(currTraj.value, currTrjFr)
+        
+        // USEFUL FOR BOUNCE ?????
+        //console.log(clp_settings.range[1]*clp_settings.iterations - Math.round(currTrjFr/clp_settings.timeout))
 
-        // check if bounce (?) enabled and go backwards
-
-        // ...
-        */
     }
     // ***************
     // ***************

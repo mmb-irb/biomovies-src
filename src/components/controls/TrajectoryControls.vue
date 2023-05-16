@@ -11,7 +11,7 @@
                 <Button :icon="show ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" class="p-button-rounded p-button-outlined collapse-button" @click="show = !show" :disabled="!modelPlayer" v-tooltip.bottom="tshow ? tshow[0] : show[1]" />
             </div>
         </div>
-        <div class="grid block-trj mt-0 pt-3 trajectory-controls" v-if="show && !fitFrames">
+        <!--<div class="grid block-trj mt-0 pt-3 trajectory-controls" v-if="show && !fitFrames">
             <div class="col-12">
                 <Slider v-model="playerFrames" class="opacity-slider" :min="rangeFrames[0]" :max="rangeFrames[1]" :step="1" />
             </div>
@@ -75,10 +75,10 @@
             <div class="col-6" style="text-align:left">
                 <InputSwitch v-model="modelBounceFrames" style="margin-top: -0.4rem;" />
             </div>
-        </div>
+        </div>-->
         <div class="grid block-trj mt-0 pt-2 trajectory-controls" v-if="show && fitFrames">
             <div class="col-12">
-                <p>As the trajectory frames are adjusted with the timeline, after setting the parameters, the user can adjust the size of the clip with the trajectory length clicking the <strong>Fit frames to timeline</strong> button below.</p>
+                <p>As the trajectory frames are adjusted with the timeline, after setting the parameters, the user can adjust the size of the clip with the trajectory length clicking the <strong>Fit clip</strong> button below.</p>
             </div>
         </div>
         <div class="grid block-trj mt-0 trajectory-controls" v-if="show && fitFrames">
@@ -94,52 +94,52 @@
             <div class="col-6 pb-0">
                 <label class="label-repr">Step</label>
             </div>
-            <!-- NOT WORKING!!! -->
             <div class="col-6 pb-0">
                 <label class="label-repr">Timeout</label>
             </div>
-            <!--<div class="col-6 pb-0"></div>-->
             <div class="col-6 container-step-frame">
                 <InputNumber inputId="step-frame" v-model="stepFrameFit" showButtons :step="1" :min="1" :max="10" inputStyle="width:100%;" />
             </div>
-            <!-- NOT WORKING!!! -->
             <div class="col-6 container-step-frame">
                 <InputNumber inputId="step-frame" v-model="timeoutFit" showButtons :step="1" :min="1" :max="10" inputStyle="width:100%;" />
             </div>
-            <!--<div class="col-6 container-step-frame"></div>-->
         </div>
         <div class="grid block-trj mt-0 pb-2 trajectory-controls" v-if="show && fitFrames">
-            <div class="col-6">
+
+            <div class="col-12">
+                <label class="label-repr">Play in reverse</label>
+            </div>
+            <div class="col-12" style="text-align:left">
+                <InputSwitch v-model="modelBounceFramesFit" />
+            </div>
+
+            <!--<div class="col-4">
                 <label class="label-repr">Loop</label>
             </div>
-            <div class="col-6">
+            <div class="col-4">
                 <label class="label-repr">Bounce / Rock</label>
             </div>
-            <div class="col-6" style="text-align:left">
-                <InputSwitch v-model="modelLoopFramesFit" style="margin-top: -0.4rem;" />
+            <div class="col-4" style="text-align:left" v-if="modelLoopFramesFit">
+                <label class="label-repr">Iterations</label>
             </div>
-            <div class="col-6" style="text-align:left">
-                <InputSwitch v-model="modelBounceFramesFit" style="margin-top: -0.4rem;" />
+            <div class="col-4" v-else></div>
+            <div class="col-4" style="text-align:left; height:50px;">
+                <InputSwitch v-model="modelLoopFramesFit" />
             </div>
+            <div class="col-4" style="text-align:left">
+                <InputSwitch v-model="modelBounceFramesFit" />
+            </div>
+            <div class="col-4 container-step-frame" v-if="modelLoopFramesFit">
+                <InputNumber inputId="step-frame" v-model="iterationsFit" showButtons :step="1" :min="1" :max="10" inputStyle="width:100%;" />
+            </div>
+            <div class="col-4" v-else></div>-->
         </div>
-        <!-- 
-            // ***************
-            // ***************
-            TODO:
-            range (frames to reproduce in this clip)
-            loop (start again)
-            bounce (reproduce backwards)
-            step (jump a trajectory frame every n timeline frames)
-            AND SAVE ALL IN representations.value.trajectory.settings_fit (WITH ALL NEW DATA INSIDE!!!)
-            // ***************
-            // ***************
-        -->
         <div class="grid block-trj mt-0 trajectory-controls" v-if="show && fitFrames">
-            <div class="col-7" style="text-align:left;">
-                <Button icon="fa-solid fa-arrows-left-right-to-line" class="p-button-sm btn-fit-tml" label="Fit frames to timeline" @click="fitFramesTimeline"  />
+            <div class="col-4" style="text-align:left;">
+                <Button icon="fa-solid fa-arrows-left-right-to-line" class="p-button-sm btn-fit-tml" label="Fit clip" @click="fitFramesTimeline"  />
             </div>
-            <div class="col-5" style="text-align:left; font-size:12px;user-select:none;">
-                * <strong>Note:</strong> as the trajectory has <strong>{{ totalTrjFrames }} frames</strong> and the step is <strong>{{ stepFrameFit }}</strong>, the clip will take <strong>{{ totalTrjMS }}ms</strong>
+            <div class="col-8" style="text-align:left; font-size:12px;user-select:none;">
+                * <strong>Note:</strong> as the trajectory has <strong>{{ totalTrjFrames }} frames</strong>, and according to the rest of parameters, the clip will take <strong>{{ totalTrjMS }}ms</strong>
             </div>
         </div>
     </div>
@@ -192,7 +192,7 @@ export default {
         //const totalTrjFrames = computed(() => getFrameCount())
         const totalTrjFrames = computed(() => rangeFramesFit.value[1] - rangeFramesFit.value[0] + 1)
         const totalTrjMS = computed(() => {
-            const val = ((rangeFramesFit.value[1] - rangeFramesFit.value[0]) * globals.timeline.step * timeoutFit.value) / stepFrameFit.value
+            const val = (((rangeFramesFit.value[1] - rangeFramesFit.value[0]) * globals.timeline.step * timeoutFit.value) / stepFrameFit.value) * iterationsFit.value
             // round to multiple of globals.timeline.step
             return globals.timeline.step * (Math.round(val / globals.timeline.step))
         })
@@ -426,7 +426,7 @@ export default {
             set: val => changeStepFit(val)
         })
         
-        // step
+        // timeout
 
         // change step from input number
         const changeTimeoutFit = (value) => {
@@ -443,11 +443,23 @@ export default {
         const changeLoopFit = (value) => {
             /*const l = value ? "loop": "once"
             updatePlayerSetting('mode', l)*/
+            if(!value) iterationsFit.value = 1
             setTrajectorySettingsPropFit(props.parentName, 'loop', value)
         }
         const modelLoopFramesFit = computed({
             get: () => trajSettings.value.settingsFit.loop,
             set: val => changeLoopFit(val)
+        })
+
+        // iterations
+
+        // change step from input number
+        const changeIterationsFit = (value) => {
+            setTrajectorySettingsPropFit(props.parentName, 'iterations', value)
+        }
+        const iterationsFit = computed({
+            get: () => trajSettings.value.settingsFit.iterations,
+            set: val => changeIterationsFit(val)
         })
 
         // direction
@@ -498,6 +510,7 @@ export default {
             stepFrameFit,
             timeoutFit,
             modelLoopFramesFit,
+            iterationsFit,
             modelBounceFramesFit,
             fitFramesTimeline
         }
@@ -535,7 +548,7 @@ export default {
         border-color: #fff!important;
     }
     .player-value { text-align:right; font-weight: 700; padding: 0.5rem 1.3rem!important; font-size: 15px;;}
-    .block-trj .col-4, .block-trj .col-6, .block-trj .col-12 { padding-top:0; }
+    .block-trj .col-4, .block-trj .col-6, .block-trj .col-8, .block-trj .col-12 { padding-top:0; }
     .block-trj p { user-select: none;}
     .container-step-frame .p-inputnumber.p-component { height:33px; }
     .trj-menu { padding-bottom: 0!important; display: flex; justify-content:flex-end; padding-right: .5rem; }
