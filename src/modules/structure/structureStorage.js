@@ -2436,6 +2436,10 @@ export default function structureStorage() {
         representations.value.filter(item => item.id === clip)[0].trajectory.settingsFit[property] = value
     }
 
+    const getTrajectorySettingsPropFit = (clip, property) => {
+        return representations.value.filter(item => item.id === clip)[0].trajectory.settingsFit[property]
+    }
+
     // resets trajectory settings for new clip but preserving range & frameCount
     const adjustTrajectorySettings = (prev_cl, new_cl) => {
         const prev_traj_settings = JSON.parse(JSON.stringify(representations.value.filter(item => item.id === prev_cl)[0].trajectory))
@@ -2558,6 +2562,7 @@ export default function structureStorage() {
         setTrajectorySettingsProp,
         setTrajectorySettingsFit,
         setTrajectorySettingsPropFit,
+        getTrajectorySettingsPropFit,
         adjustTrajectorySettings
     }
 

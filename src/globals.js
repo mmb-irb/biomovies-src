@@ -106,7 +106,8 @@ module.exports = {
       frameCount: 0,
       loop: false,
       iterations: 1,
-      bounce: false
+      bounce: false,
+      fit: false
     },
     interpolation: [
       { name: 'None', id: '' },

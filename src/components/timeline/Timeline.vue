@@ -32,7 +32,9 @@
         <SelectButton v-model="frameRate" :options="frameOptions"  optionLabel="name" @change="changeFrameRate" />
       </div>-->
 
-      <div v-if="isTraj == 'true' && modelFitFrames" id="numfr">{{ currTrjFrame }} / {{ totalTrjFrames }}</div>
+      <div v-if="isTraj == 'true' && modelFitFrames && trjIsActive" class="numfr">{{ currTrjFrame }} / {{ totalTrjFrames }} <span>[ {{ trjRange[0] }} - {{ trjRange[1]}} ]</span></div>
+
+      <div v-if="isTraj == 'true' && modelFitFrames && !trjIsActive" class="numfr numfr-disabled">{{ currTrjFrame }} / {{ totalTrjFrames }} </div>
 
       <!--<div id="fit-traj" v-if="isTraj == 'true'">
         <label><a href="#" target="_blank" style="color:#fff" v-tooltip.top="modelFitFrames ? tfit[1] : tfit[0]"><i class="fa-regular fa-circle-question"></i></a>&nbsp;Fit trajectory</label>
@@ -80,7 +82,7 @@ export default {
     const ipcRenderer = window.ipcRenderer
 
     const { convertMsToMinutesSecondsMs } = commonUtils()
-    const { /*storedRepresentations,*/ getRowKeyframes, getLastKeyframe, /*mapFrames,*/ checkTimer, checkTimerC } = structureStorage()
+    const { /*storedRepresentations,*/ getRowKeyframes, getLastKeyframe, /*mapFrames,*/ checkTimer, checkTimerC, getTrajectoryStatus, getTrajectorySettingsPropFit } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty, setSaved, getControlFrames } = structureSettings()
     const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds, moveFrames/*, moveFramesC*/ } = useTimeline()
@@ -122,7 +124,21 @@ export default {
     const multKfsPushC = computed(() => getProperty('multipleKFsPushC') ? getProperty('multipleKFsPushC') : [])
     const fitFrames = computed(() => getProperty('fitFrames'))
     const currTrjFrame = computed(() => getControlFrames('currentTrajectoryFrame'))
+    const trjRange = computed(() => {
+      //getControlFrames('currentTrajectoryRange')
+      const clp = currTimelineClip.value ? currTimelineClip.value : globals.representations.first_name
+      return getTrajectorySettingsPropFit(clp, 'range')
+    })
     const totalTrjFrames = computed(() => getFrameCount())
+    const currTimelineClip = computed(() => getControlFrames('currentTimelineClip'))
+    const trjIsActive = computed(() => {
+      const clp = currTimelineClip.value ? currTimelineClip.value : globals.representations.first_name
+      try {
+        return getTrajectoryStatus(clp)
+      } catch(e) {
+        return false
+      }
+    })
 
     const isProject = ref(props.isProject)
 
@@ -548,7 +564,7 @@ export default {
 
     return {
       ...toRefs(tooltips),
-      currTrjFrame, totalTrjFrames,
+      currTrjFrame, totalTrjFrames, trjRange, currTimelineClip, trjIsActive,
       deleteClip, remClip, remEnabled, multKfs, multKfsPush, multKfsPushC,
       resetTimeline,
       panTimeline, panning, zoomTimeline, zooming,
@@ -661,12 +677,22 @@ export default {
     margin-top:.45rem;
   }
 
-  #numfr {
+  .numfr {
     user-select: none; 
     position: absolute;
     right: 0.5rem;
     margin-top:.65rem;
     font-weight: 600;
+  }
+
+  .numfr span {
+    color:#ccc!important;
+    font-size: 13px;
+    margin-left: .5rem;
+  }
+
+  .numfr-disabled {
+    color:#818181!important;
   }
 
   /*#fit-traj .p-inputswitch.p-component { right:1rem; }*/

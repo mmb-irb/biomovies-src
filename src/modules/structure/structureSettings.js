@@ -32,7 +32,9 @@ let settings = reactive({
     fitFrames: true,
     controlFrames: {
         currentTimelineFrame: 0,
-        currentTrajectoryFrame: 1
+        currentTimelineClip: null,
+        currentTrajectoryFrame: 1,
+        currentTrajectoryRange: [0, 0]
     }
 })
 

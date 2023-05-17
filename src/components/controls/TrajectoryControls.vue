@@ -11,71 +11,6 @@
                 <Button :icon="show ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" class="p-button-rounded p-button-outlined collapse-button" @click="show = !show" :disabled="!modelPlayer" v-tooltip.bottom="tshow ? tshow[0] : show[1]" />
             </div>
         </div>
-        <!--<div class="grid block-trj mt-0 pt-3 trajectory-controls" v-if="show && !fitFrames">
-            <div class="col-12">
-                <Slider v-model="playerFrames" class="opacity-slider" :min="rangeFrames[0]" :max="rangeFrames[1]" :step="1" />
-            </div>
-            <div class="col-6" style="text-align:left">
-                <Button :icon="playing ? 'fa-solid fa-pause' : 'fa-solid fa-play'" class="p-button-outlined btn-player" @click="togglePlayer"  />
-            </div>
-            <div class="col-6 player-value">{{ playerFrames }}</div>
-        </div>
-        <div class="grid block-trj mt-0 trajectory-controls" v-if="show && !fitFrames">
-            <div class="col-12">
-                <p>As the trajectory frames are not adjusted with the timeline, it's up to the user to set all the below parameters.</p>
-            </div>
-        </div>
-        <div class="grid block-trj mt-0 trajectory-controls" v-if="show && !fitFrames">
-            <div class="col-6">
-                <label class="label-repr">Range</label>
-            </div>
-            <div class="col-6 slider-value">{{ rangeFrames[0] }} - {{ rangeFrames[1] }}</div>
-            <div class="col-12">
-                <Slider v-model="rangeFrames" range class="opacity-slider" :min="minRange" :max="maxRange" :step="1" />
-            </div>
-        </div>
-        <div class="grid block-trj mt-0 trajectory-controls" v-if="show && !fitFrames">
-            <div class="col-6 pb-0">
-                <label class="label-repr">Step</label>
-            </div>
-            <div class="col-6 pb-0">
-                <label class="label-repr">Interpolation</label>
-            </div>
-            <div class="col-6 container-step-frame">
-                <InputNumber inputId="step-frame" v-model="stepFrame" showButtons :step="1" :min="1" :max="10" inputStyle="width:100%;" />
-            </div>
-            <div class="col-6">
-                <Dropdown 
-                v-model="interpolationFrame" 
-                :options="listInterpolations" 
-                optionLabel="name"
-                inputClass="p-inputtext-sm"
-                />
-            </div>
-        </div>
-        <div class="grid block-trj mt-0 trajectory-controls" v-if="show && !fitFrames">
-            <div class="col-6">
-                <label class="label-repr">Timeout</label>
-            </div>
-            <div class="col-6 slider-value">{{ timeoutFrames }}</div>
-            <div class="col-12">
-                <Slider v-model="timeoutFrames" class="opacity-slider" :min="0" :max="100" :step="1" />
-            </div>
-        </div>
-        <div class="grid block-trj mt-0 pb-2 trajectory-controls" v-if="show && !fitFrames">
-            <div class="col-6">
-                <label class="label-repr">Loop</label>
-            </div>
-            <div class="col-6">
-                <label class="label-repr">Bounce / Rock</label>
-            </div>
-            <div class="col-6" style="text-align:left">
-                <InputSwitch v-model="modelLoopFrames" style="margin-top: -0.4rem;" />
-            </div>
-            <div class="col-6" style="text-align:left">
-                <InputSwitch v-model="modelBounceFrames" style="margin-top: -0.4rem;" />
-            </div>
-        </div>-->
         <div class="grid block-trj mt-0 pt-2 trajectory-controls" v-if="show && fitFrames">
             <div class="col-12">
                 <p>As the trajectory frames are adjusted with the timeline, after setting the parameters, the user can adjust the size of the clip with the trajectory length clicking the <strong>Fit clip</strong> button below.</p>
@@ -105,40 +40,25 @@
             </div>
         </div>
         <div class="grid block-trj mt-0 pb-2 trajectory-controls" v-if="show && fitFrames">
-
             <div class="col-12">
                 <label class="label-repr">Play in reverse</label>
             </div>
             <div class="col-12" style="text-align:left">
                 <InputSwitch v-model="modelBounceFramesFit" />
             </div>
-
-            <!--<div class="col-4">
-                <label class="label-repr">Loop</label>
-            </div>
-            <div class="col-4">
-                <label class="label-repr">Bounce / Rock</label>
-            </div>
-            <div class="col-4" style="text-align:left" v-if="modelLoopFramesFit">
-                <label class="label-repr">Iterations</label>
-            </div>
-            <div class="col-4" v-else></div>
-            <div class="col-4" style="text-align:left; height:50px;">
-                <InputSwitch v-model="modelLoopFramesFit" />
-            </div>
-            <div class="col-4" style="text-align:left">
-                <InputSwitch v-model="modelBounceFramesFit" />
-            </div>
-            <div class="col-4 container-step-frame" v-if="modelLoopFramesFit">
-                <InputNumber inputId="step-frame" v-model="iterationsFit" showButtons :step="1" :min="1" :max="10" inputStyle="width:100%;" />
-            </div>
-            <div class="col-4" v-else></div>-->
         </div>
         <div class="grid block-trj mt-0 trajectory-controls" v-if="show && fitFrames">
-            <div class="col-4" style="text-align:left;">
-                <Button icon="fa-solid fa-arrows-left-right-to-line" class="p-button-sm btn-fit-tml" label="Fit clip" @click="fitFramesTimeline"  />
+            <div class="col-12">
+                <label class="label-repr">Fit clip in timeline</label>
             </div>
-            <div class="col-8" style="text-align:left; font-size:12px;user-select:none;">
+        </div>
+        <div class="grid block-trj mt-0 trajectory-controls" v-if="show && fitFrames">
+            <div class="col-2" style="text-align:left;">
+                <!-- TODO CHANGE BY CHECK!!! --->
+                <!--<Button icon="fa-solid fa-arrows-left-right-to-line" class="p-button-sm btn-fit-tml" label="Fit clip" @click="fitFramesTimeline"  />-->
+                <InputSwitch v-model="modelFitClip" />
+            </div>
+            <div class="col-10" style="text-align:left; font-size:12px;user-select:none;">
                 * <strong>Note:</strong> as the trajectory has <strong>{{ totalTrjFrames }} frames</strong>, and according to the rest of parameters, the clip will take <strong>{{ totalTrjMS }}ms</strong>
             </div>
         </div>
@@ -167,7 +87,7 @@ export default {
             setTrajectorySettingsProp,
             setTrajectorySettingsPropFit
         } = structureStorage()
-        const { getProperty, setSaved } = structureSettings()
+        const { timeline, getProperty, setSaved, setControlFrames } = structureSettings()
         const { hex2rgba } = commonUtils()
         const { player, playTrajectory, pauseTrajectory, updatePlayerSetting, setCurrentFrame, getCurrentFrame, getFrameCount } = useTrajectories()
         const { fitToTimeline } = useTimeline()
@@ -192,7 +112,8 @@ export default {
         //const totalTrjFrames = computed(() => getFrameCount())
         const totalTrjFrames = computed(() => rangeFramesFit.value[1] - rangeFramesFit.value[0] + 1)
         const totalTrjMS = computed(() => {
-            const val = (((rangeFramesFit.value[1] - rangeFramesFit.value[0]) * globals.timeline.step * timeoutFit.value) / stepFrameFit.value) * iterationsFit.value
+            //const val = (((rangeFramesFit.value[1] - rangeFramesFit.value[0]) * globals.timeline.step * timeoutFit.value) / stepFrameFit.value) * iterationsFit.value
+            const val = (((rangeFramesFit.value[1] - rangeFramesFit.value[0]) * globals.timeline.step * timeoutFit.value) / stepFrameFit.value)
             // round to multiple of globals.timeline.step
             return globals.timeline.step * (Math.round(val / globals.timeline.step))
         })
@@ -240,7 +161,7 @@ export default {
             set: val => {
                 setTrajectoryStatus(props.parentName, val)
 
-                if(!fitFrames.value) {
+                /*if(!fitFrames.value) {
 
                     if(val) {
                         //if(!playing.value) playing.value = true
@@ -252,136 +173,13 @@ export default {
                         show.value = false
                     }
 
-                } else {
+                } else {*/
 
                     show.value  = val
 
-                }
+                //}
 
             }
-        })
-
-        // player
-
-        //const playing = ref(true)
-        const playing = computed(() => player.playing)
-
-        const changeFrame = (frame) => {
-            setCurrentFrame(currTraj.value, frame)
-        }
-        const playerFrames = computed({
-            get: () => parseInt(currFr.value),
-            set: val => changeFrame(val)
-        })
-
-        const togglePlayer = () => {
-            //playing.value = !playing.value
-
-            if(!playing.value) playTrajectory()
-            else pauseTrajectory()
-        }
-
-        // range
-
-        // change range from slider
-        const changeRange = (value) => {
-
-            // ??????
-            if(value[0] === 0) value[0] = 1
-
-            if(currFr.value < value[0]) setCurrentFrame(currTraj.value, value[0])
-            if(currFr.value > value[1]) setCurrentFrame(currTraj.value, value[1])
-
-            updatePlayerSetting('start', value[0])
-            updatePlayerSetting('end', value[1])
-            setTrajectorySettingsProp(props.parentName, 'range', value)
-        }
-        const rangeFrames = computed({
-            get: () => {
-                const r = trajSettings.value.settings.range
-                if(r[0] === 0) r[0] = 1
-                return r
-            },
-            set: val => changeRange(val)
-        })
-
-        // step
-
-        // change step from input number
-        const changeStep = (value) => {
-            updatePlayerSetting('step', value)
-            setTrajectorySettingsProp(props.parentName, 'step', value)
-        }
-        const stepFrame = computed({
-            get: () => trajSettings.value.settings.step,
-            set: val => changeStep(val)
-        })
-
-        // interpolation
-
-        // change interpolation from dropdown
-        const changeInterpolation = (value) => {
-            updatePlayerSetting('interpolateType', value)
-            setTrajectorySettingsProp(props.parentName, 'interpolation', value)
-        }
-        const interpolationFrame = computed({
-            get: () => globals.representations.interpolation.filter(item => item.id === trajSettings.value.settings.interpolation)[0],
-            set: val => changeInterpolation(val.id)
-        })
-
-        const listInterpolations = globals.representations.interpolation
-
-        //const timeoutFrames = ref(10)
-        // timeout
-
-        const logarithmicTimeout = (value, flag) => {
-            // position will be between 0 and 100
-            var minp = 0
-            var maxp = 100
-            // The result should be between 50 an 10000
-            var minv = Math.log(50)
-            var maxv = Math.log(10000)
-            // calculate adjustment factor
-            var scale = (maxv - minv) / (maxp  -minp)
-            // return exponential or logarithm depending on the flag
-            return ( flag ? Math.exp(minv + scale*(value-minp)) : ((Math.log(value)-minv) / scale + minp) )
-        }
-
-        // change loop from switch
-        const changeTimeout = (value) => {
-            updatePlayerSetting('timeout', value)
-            setTrajectorySettingsProp(props.parentName, 'timeout', value)
-
-        }
-        const timeoutFrames = computed({
-            get: () => Math.round(logarithmicTimeout(trajSettings.value.settings.timeout, false)),
-            set: val => changeTimeout(logarithmicTimeout(val, true))
-        })
-
-        // loop
-
-        // change loop from switch
-        const changeLoop = (value) => {
-            const l = value ? "loop": "once"
-            updatePlayerSetting('mode', l)
-            setTrajectorySettingsProp(props.parentName, 'loop', value)
-        }
-        const modelLoopFrames = computed({
-            get: () => trajSettings.value.settings.loop,
-            set: val => changeLoop(val)
-        })
-
-        // direction
-
-        // change direction from switch
-        const changeDirection = (value) => {
-            const l = value ? "bounce": "forward"
-            updatePlayerSetting('direction', l)
-            setTrajectorySettingsProp(props.parentName, 'bounce', value)
-        }
-        const modelBounceFrames = computed({
-            get: () => trajSettings.value.settings.bounce,
-            set: val => changeDirection(val)
         })
 
         // TRAJECTORY AND TIMELINE FITTED
@@ -397,6 +195,9 @@ export default {
             const r = [ Math.round(value[0]), Math.round(value[1]) ]
 
             setTrajectorySettingsPropFit(props.parentName, 'range', r)
+            setControlFrames(r, 'currentTrajectoryRange')
+
+            if(modelFitClip.value) fitFramesTimeline()
 
             // ??????
             /*if(value[0] === 0) value[0] = 1
@@ -420,6 +221,8 @@ export default {
         // change step from input number
         const changeStepFit = (value) => {
             setTrajectorySettingsPropFit(props.parentName, 'step', value)
+
+            if(modelFitClip.value) fitFramesTimeline()
         }
         const stepFrameFit = computed({
             get: () => trajSettings.value.settingsFit.step,
@@ -431,43 +234,18 @@ export default {
         // change step from input number
         const changeTimeoutFit = (value) => {
             setTrajectorySettingsPropFit(props.parentName, 'timeout', value)
+
+            if(modelFitClip.value) fitFramesTimeline()
         }
         const timeoutFit = computed({
             get: () => trajSettings.value.settingsFit.timeout,
             set: val => changeTimeoutFit(val)
         })
 
-        // loop
-
-        // change loop from switch
-        const changeLoopFit = (value) => {
-            /*const l = value ? "loop": "once"
-            updatePlayerSetting('mode', l)*/
-            if(!value) iterationsFit.value = 1
-            setTrajectorySettingsPropFit(props.parentName, 'loop', value)
-        }
-        const modelLoopFramesFit = computed({
-            get: () => trajSettings.value.settingsFit.loop,
-            set: val => changeLoopFit(val)
-        })
-
-        // iterations
-
-        // change step from input number
-        const changeIterationsFit = (value) => {
-            setTrajectorySettingsPropFit(props.parentName, 'iterations', value)
-        }
-        const iterationsFit = computed({
-            get: () => trajSettings.value.settingsFit.iterations,
-            set: val => changeIterationsFit(val)
-        })
-
         // direction
 
         // change direction from switch
         const changeDirectionFit = (value) => {
-            /*const l = value ? "bounce": "forward"
-            updatePlayerSetting('direction', l)*/
             setTrajectorySettingsPropFit(props.parentName, 'bounce', value)
         }
         const modelBounceFramesFit = computed({
@@ -475,7 +253,15 @@ export default {
             set: val => changeDirectionFit(val)
         })
 
-        // 
+        // fit
+
+        const modelFitClip = computed({
+            get: () => trajSettings.value.settingsFit.fit,
+            set: val => {
+                setTrajectorySettingsPropFit(props.parentName, 'fit', val)
+                fitFramesTimeline()
+            }
+        })
 
         const fitFramesTimeline = () => {
             fitToTimeline(props.parentName, totalTrjMS.value)
@@ -499,20 +285,20 @@ export default {
             show,
             fitFrames,
             modelPlayer,
-            playing, playerFrames, togglePlayer,
-            rangeFrames,
-            stepFrame,
-            interpolationFrame, listInterpolations,
-            timeoutFrames,
-            modelLoopFrames,
-            modelBounceFrames,
+            //playing, playerFrames, togglePlayer,
+            //rangeFrames,
+            //stepFrame,
+            //interpolationFrame, listInterpolations,
+            //timeoutFrames,
+            //modelLoopFrames,
+            //modelBounceFrames,
             rangeFramesFit,
             stepFrameFit,
             timeoutFit,
-            modelLoopFramesFit,
-            iterationsFit,
+            //modelLoopFramesFit,
+            //iterationsFit,
             modelBounceFramesFit,
-            fitFramesTimeline
+            modelFitClip
         }
 
     }

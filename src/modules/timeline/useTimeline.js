@@ -75,6 +75,11 @@ export default function useTimeline() {
     // define "global" vars for this process
     let direction = 1
     //let prevTrjFr = 0
+
+    // ****************
+    // STEP AND TIMEOUT NOT WORKING TOGETHER!!!!!!
+    // ****************
+
     const frameFit = (timer, moment) => {
 
         // current clip
@@ -190,6 +195,7 @@ export default function useTimeline() {
         let orientation
         // control frames
         const ctrlFr = getControlFrames()
+        setControlFrames(moment.representation, 'currentTimelineClip')
         //console.log(moment)
         switch(moment.type) {
           case 'kf':  // set current component to visible
