@@ -132,9 +132,9 @@ export default {
     const totalTrjFrames = computed(() => getFrameCount())
     const currTimelineClip = computed(() => getControlFrames('currentTimelineClip'))
     const trjIsActive = computed(() => {
-      const clp = currTimelineClip.value ? currTimelineClip.value : globals.representations.first_name
+      //const clp = currTimelineClip.value ? currTimelineClip.value : globals.representations.first_name
       try {
-        return getTrajectoryStatus(clp)
+        return getTrajectoryStatus(currTimelineClip.value)
       } catch(e) {
         return false
       }

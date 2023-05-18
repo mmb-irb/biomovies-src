@@ -80,6 +80,10 @@ export default function useTimeline() {
     // STEP AND TIMEOUT NOT WORKING TOGETHER!!!!!!
     // ****************
 
+    const frameFitTest = (timer, moment) => {
+
+    }
+
     const frameFit = (timer, moment) => {
 
         // current clip
@@ -816,6 +820,8 @@ export default function useTimeline() {
 
     }
 
+    let intervalToastFit
+    let allowToastFit = true
     const fitToTimeline = (clip, new_duration) => {
         
         // get clip KFs
@@ -834,13 +840,19 @@ export default function useTimeline() {
 
         // warn user if not all traj
         if(new_kf2_val < ideal_kf2_val) {
-            toast.add({ 
-                severity: 'info', 
-                summary: 'Not enough space', 
-                detail: `There was not enough space between the selected clip and the next one for fitting the whole trajectory.`,
-                group: 'bc',
-                life: 10000
-            });
+            if(allowToastFit) {
+                allowToastFit = false
+                clearInterval(intervalToastFit)
+                toast.add({ 
+                    severity: 'warn', 
+                    summary: 'Not enough space', 
+                    detail: `There was not enough space between the selected clip and the next one for fitting the whole trajectory.`,
+                    group: 'bc',
+                    life: 10000
+                });
+
+                intervalToastFit = setInterval(() => allowToastFit = true, 10000)
+            }            
         }
 
         // PUSH HISTORY????
@@ -852,6 +864,7 @@ export default function useTimeline() {
     return { 
         //removeRepresentation,
         playerStatus,
+        frameFit,
         /*checkTimer,
         checkTimerC,*/
         setFrameActions,

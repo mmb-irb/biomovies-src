@@ -81,16 +81,17 @@ export default {
 
         const { getStage } = useStage()
         const {
+            checkTimer,
             getClipGroupStyle,
             getTrajectoryClip,
             setTrajectoryStatus,
-            setTrajectorySettingsProp,
+            //setTrajectorySettingsProp,
             setTrajectorySettingsPropFit
         } = structureStorage()
         const { timeline, getProperty, setSaved, setControlFrames } = structureSettings()
         const { hex2rgba } = commonUtils()
-        const { player, playTrajectory, pauseTrajectory, updatePlayerSetting, setCurrentFrame, getCurrentFrame, getFrameCount } = useTrajectories()
-        const { fitToTimeline } = useTimeline()
+        const { /*player, playTrajectory, pauseTrajectory, updatePlayerSetting, setCurrentFrame, getCurrentFrame, getFrameCount*/ getCurrentFrame } = useTrajectories()
+        const { fitToTimeline, frameFit } = useTimeline()
         const { pushToHistory } = structureHistory()
 
         const stage = getStage()
@@ -177,6 +178,8 @@ export default {
 
                     show.value  = val
 
+                    frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
+
                 //}
 
             }
@@ -198,6 +201,10 @@ export default {
             setControlFrames(r, 'currentTrajectoryRange')
 
             if(modelFitClip.value) fitFramesTimeline()
+
+            
+            frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
+            //frameFitTest()
 
             // ??????
             /*if(value[0] === 0) value[0] = 1
@@ -223,6 +230,8 @@ export default {
             setTrajectorySettingsPropFit(props.parentName, 'step', value)
 
             if(modelFitClip.value) fitFramesTimeline()
+
+            frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
         }
         const stepFrameFit = computed({
             get: () => trajSettings.value.settingsFit.step,
@@ -236,6 +245,8 @@ export default {
             setTrajectorySettingsPropFit(props.parentName, 'timeout', value)
 
             if(modelFitClip.value) fitFramesTimeline()
+
+            frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
         }
         const timeoutFit = computed({
             get: () => trajSettings.value.settingsFit.timeout,
