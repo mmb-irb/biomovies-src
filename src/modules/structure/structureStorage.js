@@ -868,14 +868,17 @@ export default function structureStorage() {
         //console.log(kf, time)
         const repr_id = kf.match(globals.timeline.kf_regex)[1]
         // modify kf in storedRepresentations
-        var kfs_pair = storedRepresentations.filter(item => item.id === repr_id)[0]
-        .keyframes
+        // ***********  
+        // NEED TO STRINGIFY?????
+        // var kfs_pair = JSON.parse(JSON.stringify(storedRepresentations.filter(item => item.id === repr_id)[0].keyframes))  
+        // storedRepresentations.filter(item => item.id === repr_id)[0].keyframes.filter(item => item.id === kf)[0].val = time
+        // ***********  
+        var kfs_pair = storedRepresentations.filter(item => item.id === repr_id)[0].keyframes
         kfs_pair.filter(item => item.id === kf)[0].val = time
         // modify kf in mappedKeyframes
         editMapKeyframes(kf, time)
         // modify kf in mappedFrames
         mapFrames([ { [kfs_pair[0].val]: kfs_pair[0].id }, { [kfs_pair[1].val]: kfs_pair[1].id }], repr_id)
-
     }
 
     const setKeyframeValueC = (kf, time) => {
@@ -2368,7 +2371,7 @@ export default function structureStorage() {
         return (time >= t1 && time <= t2)
     }
 
-    // update keyframe time value with direction
+    // update keyframe time value with direction (moveFrames function)
     const setKFTime = (kf_id, dir, type) => {
         const row = type === 'kfs' ? getProperty('currentFile') : globals.timeline.captions
         var time_val = timelineModel.rows.filter(item => item.id === row)[0]
@@ -2377,6 +2380,12 @@ export default function structureStorage() {
                     .keyframes.filter(item => item.id === kf_id)[0].val = time_val
 
         return time_val
+    }
+
+    // update keyframe time value (fitToTimeline function)
+    const setKFTimeTrj = (kf_id, time_val) => {
+        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
+                    .keyframes.filter(item => item.id === kf_id)[0].val = time_val
     }
 
     const getKFMin = (kf_id, type) => {
@@ -2552,6 +2561,7 @@ export default function structureStorage() {
         getClipSettings,
         checkIfTimerInClip,
         setKFTime,
+        setKFTimeTrj,
         getKFMin,
         getKFMax,
         getTrajectoryClip,

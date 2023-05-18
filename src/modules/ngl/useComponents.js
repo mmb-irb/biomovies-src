@@ -226,10 +226,10 @@ export default function useComponents() {
                     setTrajectoryPlayer(p)
 
                     // ****************************
-                    t.signals.frameChanged.add((f) => {
+                    /*t.signals.frameChanged.add((f) => {
                         //console.log(f)
                         updateCurrentFrame(f)
-                    })
+                    })*/
                     // ****************************
 
                 }

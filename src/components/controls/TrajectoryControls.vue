@@ -13,7 +13,8 @@
         </div>
         <div class="grid block-trj mt-0 pt-2 trajectory-controls" v-if="show && fitFrames">
             <div class="col-12">
-                <p>As the trajectory frames are adjusted with the timeline, after setting the parameters, the user can adjust the size of the clip with the trajectory length clicking the <strong>Fit clip</strong> button below.</p>
+                <p>As the trajectory frames are adjusted with the timeline, after setting the parameters, the user can adjust the size of the clip with the 
+                    trajectory length enabling <strong>Fit clip in timeline</strong> below.</p>
             </div>
         </div>
         <div class="grid block-trj mt-0 trajectory-controls" v-if="show && fitFrames">
@@ -54,7 +55,6 @@
         </div>
         <div class="grid block-trj mt-0 trajectory-controls" v-if="show && fitFrames">
             <div class="col-2" style="text-align:left;">
-                <!-- TODO CHANGE BY CHECK!!! --->
                 <!--<Button icon="fa-solid fa-arrows-left-right-to-line" class="p-button-sm btn-fit-tml" label="Fit clip" @click="fitFramesTimeline"  />-->
                 <InputSwitch v-model="modelFitClip" />
             </div>
@@ -99,8 +99,8 @@ export default {
         const trajSettings = computed(() => getTrajectoryClip(props.parentName))
         //console.log(trajSettings.value)
 
-        const currFr = computed(() => getCurrentFrame())
-        const currTraj = computed(() => stage.compList[0].trajList[0])
+        /*const currFr = computed(() => getCurrentFrame())
+        const currTraj = computed(() => stage.compList[0].trajList[0])*/
         const fitFrames = computed(() => getProperty('fitFrames'))
     
         const minPlayer = ref(1)
@@ -109,6 +109,8 @@ export default {
         const maxRange = computed(() => trajSettings.value.settings.frameCount)
         const minRangeFit = ref(1)
         const maxRangeFit = computed(() => trajSettings.value.settingsFit.frameCount)
+
+        let timeOutTC
 
         //const totalTrjFrames = computed(() => getFrameCount())
         const totalTrjFrames = computed(() => rangeFramesFit.value[1] - rangeFramesFit.value[0] + 1)
@@ -176,9 +178,13 @@ export default {
 
                 } else {*/
 
-                    show.value  = val
+                show.value  = val
 
-                    frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
+                frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
+
+                // set saved to false & update history
+                setSaved(false)
+                pushToHistory('trajectories', { item_type: 'status', action: 'modify' })
 
                 //}
 
@@ -202,17 +208,16 @@ export default {
 
             if(modelFitClip.value) fitFramesTimeline()
 
-            
             frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
             //frameFitTest()
 
-            // ??????
-            /*if(value[0] === 0) value[0] = 1
+            // set saved to false & update history
+            clearTimeout(timeOutTC)
+            timeOutTC = setTimeout(() => {
+                setSaved(false)
+                pushToHistory('trajectories', { item_type: 'range', action: 'modify' })
+            }, globals.timeOutHistory)
 
-            if(currFr.value < value[0]) setCurrentFrame(currTraj.value, value[0])
-            if(currFr.value > value[1]) setCurrentFrame(currTraj.value, value[1])
-
-            setTrajectorySettingsProp(props.parentName, 'range', value)*/
         }
         const rangeFramesFit = computed({
             get: () => {
@@ -232,6 +237,10 @@ export default {
             if(modelFitClip.value) fitFramesTimeline()
 
             frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
+
+            // set saved to false & update history
+            setSaved(false)
+            pushToHistory('trajectories', { item_type: 'step', action: 'modify' })
         }
         const stepFrameFit = computed({
             get: () => trajSettings.value.settingsFit.step,
@@ -247,6 +256,10 @@ export default {
             if(modelFitClip.value) fitFramesTimeline()
 
             frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
+            
+            // set saved to false & update history
+            setSaved(false)
+            pushToHistory('trajectories', { item_type: 'timeout', action: 'modify' })
         }
         const timeoutFit = computed({
             get: () => trajSettings.value.settingsFit.timeout,
@@ -258,6 +271,12 @@ export default {
         // change direction from switch
         const changeDirectionFit = (value) => {
             setTrajectorySettingsPropFit(props.parentName, 'bounce', value)
+
+            // set saved to false & update history
+            setSaved(false)
+            pushToHistory('trajectories', { item_type: 'bounce', action: 'modify' })
+
+            frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
         }
         const modelBounceFramesFit = computed({
             get: () => trajSettings.value.settingsFit.bounce,
@@ -271,23 +290,15 @@ export default {
             set: val => {
                 setTrajectorySettingsPropFit(props.parentName, 'fit', val)
                 fitFramesTimeline()
+
+                // set saved to false & update history
+                setSaved(false)
+                pushToHistory('trajectories', { item_type: 'fit', action: 'modify' })
             }
         })
 
         const fitFramesTimeline = () => {
             fitToTimeline(props.parentName, totalTrjMS.value)
-
-            // set saved to false & update history
-            // *************************
-            // *************************
-            // *************************
-            // TODO FOR ALL 
-            setSaved(false)
-            pushToHistory('stage', { item_type: 'dist', action: 'modify' })
-            // *************************
-            // *************************
-            // *************************
-            // *************************
         }
 
         return {

@@ -445,7 +445,7 @@ const template = [
             {
                 label: 'Report Issue',
                 click() {
-                    shell.openExternal(`${settings.repo}issues/new`)
+                    shell.openExternal(`${settings.repo}issues/new/choose`)
                 }
             },
             {
@@ -688,7 +688,7 @@ const template2 = [
             {
                 label: 'Report Issue',
                 click() {
-                    shell.openExternal(`${settings.repo}issues/new`)
+                    shell.openExternal(`${settings.repo}issues/new/choose`)
                 }
             },
             {

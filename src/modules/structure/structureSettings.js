@@ -241,6 +241,13 @@ export default function structureSettings() {
         settings.projecTitle = _settings.projecTitle
         settings.initAsAProject = false
         settings.isTraj = _settings.isTraj
+        settings.fitFrames = _settings.fitFrames
+        settings.controlFrames = {
+            currentTimelineFrame: _settings.controlFrames.currentTimelineFrame,
+            currentTimelineClip: _settings.controlFrames.currentTimelineClip,
+            currentTrajectoryFrame: _settings.controlFrames.currentTrajectoryFrame,
+            currentTrajectoryRange: _settings.controlFrames.currentTrajectoryRange
+        }
 
         // update _timelineModel with _timelineGroups from JSON file (it must be done because it loses reactivity when loading from JSON)
         Object.keys(_timelineGroups).forEach(key => {
@@ -292,6 +299,13 @@ export default function structureSettings() {
         settings.projecTitle = null
         settings.initAsAProject = false
         settings.isTraj = false
+        settings.fitFrames = true
+        settings.controlFrames = {
+            currentTimelineFrame: 0,
+            currentTimelineClip: null,
+            currentTrajectoryFrame: 1,
+            currentTrajectoryRange: [0, 0]
+        }
 
         // update timeline
         timeline.object = new Timeline()

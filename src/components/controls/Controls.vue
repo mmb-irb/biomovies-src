@@ -104,7 +104,7 @@ export default {
     })
     const isKeyFrame = computed(() => getKeyframe() !== null)
     const isKeyFrameCaption = computed(() => getKeyframeC() !== null)
-    const isTransition = computed(() => getKeyframe().includes('trans'))
+    const isTransition = computed(() => getKeyframe() !== null && getKeyframe() !== undefined && getKeyframe().includes('trans'))
     const currCompName = computed(() => currentComponentName.value)
     const currCaption = computed(() => getProperty('currentCaption'))
 

@@ -41,6 +41,7 @@ export default function useTimeline() {
         getTransitionTypes,
         getNumberOfClips,
         setKFTime,
+        setKFTimeTrj,
         checkTimer,
         checkTimerC,
         getKFMin,
@@ -58,7 +59,7 @@ export default function useTimeline() {
     const { setRepresentationsOpacity } = transitionControls()
     const { setComponentVisibility } = useComponents()
     const { setRepresentationsVisibility, setLabelsVisibility, getRepresentationByName, setCurrentRepresentation } = useRepresentations()
-    const { timelineModel, /*settings,*/ getControlFrames, setControlFrames, setSaved, timeline, setKeyframe, setKeyframeC, setClip, setCaption, setCurrentClip, setCurrentCaption, unsetClip, unsetCaption, deselectAllKeyFrames, deselectAllKeyFramesC, setProperty, getProperty } = structureSettings()
+    const { getKeyframe, timelineModel, /*settings,*/ getControlFrames, setControlFrames, setSaved, timeline, setKeyframe, setKeyframeC, setClip, setCaption, setCurrentClip, setCurrentCaption, unsetClip, unsetCaption, deselectAllKeyFrames, deselectAllKeyFramesC, setProperty, getProperty } = structureSettings()
     const { enableControls, disableControls } = mouseControls()
     const { setCaptionsVisibility } = useCaptions()
     const { playTrajectory, pauseTrajectory, setCurrentFrame } = useTrajectories()
@@ -80,10 +81,6 @@ export default function useTimeline() {
     // STEP AND TIMEOUT NOT WORKING TOGETHER!!!!!!
     // ****************
 
-    const frameFitTest = (timer, moment) => {
-
-    }
-
     const frameFit = (timer, moment) => {
 
         // current clip
@@ -97,6 +94,7 @@ export default function useTimeline() {
                         .keyframes.filter(item => item.clip === clip)
 
         //console.log(clip_kfs)
+        if(clip_kfs.length < 2) return false
 
         // absolute clip range in frames
         const abs_clip_range = [clip_kfs[0].val / globals.timeline.step, clip_kfs[1].val / globals.timeline.step]
@@ -117,30 +115,37 @@ export default function useTimeline() {
 
         // get step for this clip
         const step_fit = clp_settings.step
+        // get timeout for this clip
+        const timeout_fit = clp_settings.timeout
 
         // calculate current trajectory frame
         let currTrjFr
-        if(moment.type === 'kf') {
+        /*if(moment.type === 'kf') {
             let kf_type = moment.frame.match(globals.timeline.kf_type_regex)[1]
             //console.log(direction, kf_type)
             // go to first keyframe
             if(kf_type == '1') {
                 //currTrjFr = clp_settings.range[0]
-                currTrjFr = (rel_clip_range[0] + clp_settings.range[0])*clp_settings.timeout
+                //currTrjFr = (rel_clip_range[0] + clp_settings.range[0])*timeout_fit
+                let new_fr = next_tml_fr - abs_clip_range[0] < 0 ? 0 : next_tml_fr - abs_clip_range[0]
+                // adjust to step_fit
+                new_fr *= step_fit
+                // go to frame (taking into account step, directio and settings range), last "- direction" compensates that traj starts at 1 and timeline at 0
+                currTrjFr = new_fr + direction + (clp_settings.range[0]*timeout_fit - direction)
             }
             // go to last keyframe
-            /*if(kf_type == '2') {
-                //currTrjFr = clp_settings.range[1]
+            if(kf_type == '2') {
+                //******currTrjFr = clp_settings.range[1]
                 currTrjFr = rel_clip_range[1]*step_fit + clp_settings.range[0]
-                //console.log(currTrjFr, clp_settings.range[1])
-                currTrjFr = currTrjFr > clp_settings.range[1] ? clp_settings.range[1]*clp_settings.timeout : currTrjFr + clp_settings.range[0]
-            }*/
+                //******console.log(currTrjFr, clp_settings.range[1])
+                currTrjFr = currTrjFr > clp_settings.range[1] ? clp_settings.range[1]*timeout_fit : currTrjFr + clp_settings.range[0]
+            }
             if(kf_type == '2') {
                 let new_fr = next_tml_fr - abs_clip_range[0] < 0 ? 0 : next_tml_fr - abs_clip_range[0]
                 // adjust to step_fit
                 new_fr *= step_fit
                 // go to frame (taking into account step, directio and settings range), last "- direction" compensates that traj starts at 1 and timeline at 0
-                currTrjFr = new_fr + direction + (clp_settings.range[0]*clp_settings.timeout - direction)
+                currTrjFr = new_fr + direction + (clp_settings.range[0]*timeout_fit - direction)
             }
         } else {
             //console.log(next_tml_fr,abs_clip_range[0])
@@ -149,11 +154,23 @@ export default function useTimeline() {
             let new_fr = next_tml_fr - abs_clip_range[0] < 0 ? 0 : next_tml_fr - abs_clip_range[0]
             // adjust to step_fit
             new_fr *= step_fit
-            // go to frame (taking into account step, directio and settings range), last "- direction" compensates that traj starts at 1 and timeline at 0
-            currTrjFr = new_fr + direction + (clp_settings.range[0]*clp_settings.timeout - direction)
-        }
+            // go to frame (taking into account step, direction and settings range), last "- direction" compensates that traj starts at 1 and timeline at 0
+            currTrjFr = new_fr + direction + (clp_settings.range[0]*timeout_fit - direction)
+        }*/
 
-        currTrjFr = Math.round(currTrjFr/clp_settings.timeout) < clp_settings.range[1] ? Math.round(currTrjFr/clp_settings.timeout) : clp_settings.range[1]
+        // new frame from timeline and (absolute) clip range
+        let new_fr = next_tml_fr - abs_clip_range[0] < 0 ? 0 : next_tml_fr - abs_clip_range[0]
+        // adjust to step_fit
+        //new_fr *= step_fit
+        // go to frame (taking into account step, direction and settings range), last "- direction" compensates that traj starts at 1 and timeline at 0
+        //currTrjFr = new_fr + direction + (clp_settings.range[0]*timeout_fit - direction)
+        currTrjFr = new_fr*step_fit + direction + clp_settings.range[0]*timeout_fit - direction
+
+        // IDK... normalizing according to timeout_fit?
+        currTrjFr = Math.round(currTrjFr/timeout_fit) < clp_settings.range[1] ? Math.round(currTrjFr/timeout_fit) : clp_settings.range[1]
+
+        // trick when timeout & fit
+        if(timeout_fit > 1 && step_fit > 1) currTrjFr = currTrjFr - currTrjFr%step_fit + 1
 
         if(clp_settings.bounce) {
             //currTrjFr = clp_settings.range[1] - currTrjFr + 1
@@ -166,16 +183,16 @@ export default function useTimeline() {
 
         // normalize according to timeout, max value clp_settings.range[1]
         // OK EXCEPT RANGES // DISABLE AND DO IT MANUALLY WITH MULTIPLE FRAMES??????
-        /*if(Math.round(currTrjFr/clp_settings.timeout) < clp_settings.range[1]) {
-            currTrjFr = Math.round(currTrjFr/clp_settings.timeout)
+        /*if(Math.round(currTrjFr/timeout_fit) < clp_settings.range[1]) {
+            currTrjFr = Math.round(currTrjFr/timeout_fit)
         } else {
             if(clp_settings.loop && clp_settings.iterations > 1) {
-                if(Math.round(currTrjFr/clp_settings.timeout) < clp_settings.range[1]*clp_settings.iterations) {
-                    //console.log(Math.round(currTrjFr/clp_settings.timeout) % clp_settings.range[1] + 1)
-                    //console.log(Math.round(currTrjFr/clp_settings.timeout) - clp_settings.range[1]*(clp_settings.iterations - 1))
-                    console.log((Math.round(currTrjFr/clp_settings.timeout) % clp_settings.range[1] + 1) /clp_settings.iterations  + clp_settings.range[0])
-                    //console.log((Math.ceil(currTrjFr/clp_settings.timeout) % clp_settings.range[1] + 1), (Math.ceil(currTrjFr/clp_settings.timeout) % (clp_settings.range[1] - clp_settings.range[0])) + 1)
-                    currTrjFr = (Math.round(currTrjFr/clp_settings.timeout) % clp_settings.range[1] + 1)
+                if(Math.round(currTrjFr/timeout_fit) < clp_settings.range[1]*clp_settings.iterations) {
+                    //console.log(Math.round(currTrjFr/timeout_fit) % clp_settings.range[1] + 1)
+                    //console.log(Math.round(currTrjFr/timeout_fit) - clp_settings.range[1]*(clp_settings.iterations - 1))
+                    console.log((Math.round(currTrjFr/timeout_fit) % clp_settings.range[1] + 1) /clp_settings.iterations  + clp_settings.range[0])
+                    //console.log((Math.ceil(currTrjFr/timeout_fit) % clp_settings.range[1] + 1), (Math.ceil(currTrjFr/timeout_fit) % (clp_settings.range[1] - clp_settings.range[0])) + 1)
+                    currTrjFr = (Math.round(currTrjFr/timeout_fit) % clp_settings.range[1] + 1)
                 } else
                     currTrjFr = clp_settings.range[1]
             } else{
@@ -183,13 +200,13 @@ export default function useTimeline() {
             }
         }*/
         
-        //currTrjFr = Math.round(currTrjFr/clp_settings.timeout) < clp_settings.range[1] ? Math.round(currTrjFr/clp_settings.timeout) : clp_settings.range[1]
+        //currTrjFr = Math.round(currTrjFr/timeout_fit) < clp_settings.range[1] ? Math.round(currTrjFr/timeout_fit) : clp_settings.range[1]
 
         setControlFrames(currTrjFr, 'currentTrajectoryFrame')
         setCurrentFrame(currTraj.value, currTrjFr)
         
         // USEFUL FOR BOUNCE ?????
-        //console.log(clp_settings.range[1]*clp_settings.iterations - Math.round(currTrjFr/clp_settings.timeout))
+        //console.log(clp_settings.range[1]*clp_settings.iterations - Math.round(currTrjFr/timeout_fit))
 
     }
     // ***************
@@ -228,7 +245,7 @@ export default function useTimeline() {
                       if(getProperty('isTraj')) {
                         if(moment.representation.includes('trans')) {
                             //var trans_types_kf_trj = getTransitionTypes(moment.representation)
-                            var type_trj_kf = moment.frame.match(globals.timeline.kf_type_regex)[1]
+                            /*var type_trj_kf = moment.frame.match(globals.timeline.kf_type_regex)[1]
                             // check if at the init part or at the end part of the transition
                             var sector_trj_kf = type_trj_kf == 1 ? 'init' : 'end'
                             //console.log(sector_trj_kf)
@@ -238,9 +255,9 @@ export default function useTimeline() {
                             } else {
                                 // FIT FRAMES!!!
                                 if(play_trj_kf) {
-                                    frameFit(timer, moment)
+                                    //frameFit(timer, moment)
                                 }
-                            }
+                            }*/
                             //console.log(sector_trj_kf, play_trj_kf)
                         } else {
                             var play_kf = getTrajectoryStatus(moment.representation)
@@ -280,7 +297,7 @@ export default function useTimeline() {
                       }
                       if(getProperty('isTraj')) {
                         if(moment.representation.includes('trans')) {
-                            var sector_trj_f = checkTransitionSector(timer, moment.representation)
+                            /*var sector_trj_f = checkTransitionSector(timer, moment.representation)
                             //console.log(sector_trj_f)
                             var play_trj_f = getTransTrajectoryStatus(moment.representation, sector_trj_f)
                             if(!fitFrames.value) {
@@ -288,9 +305,9 @@ export default function useTimeline() {
                             } else {
                                 // FIT FRAMES!!!
                                 if(play_trj_f) {
-                                    frameFit(timer, moment)
+                                    //frameFit(timer, moment)
                                 }
-                            }
+                            }*/
                         } else {
                             var play_f = getTrajectoryStatus(moment.representation)
                             if(!fitFrames.value) {
@@ -310,7 +327,7 @@ export default function useTimeline() {
                         pauseTrajectory()
                       } else {
                         // FIT FRAMES?????
-                    }
+                      }
                       break;
             
             
@@ -523,6 +540,8 @@ export default function useTimeline() {
                     if(!obj.selected[0].id.includes('trans')) enableControls(stage)
                     // AIXÒ DEIXA DE FUNCIONAR EN ALGUN MOMENT!!!!!!!
                     setKeyframe(moment.value.frame)
+                    // UNDEFINED SOME TIMES AFTER UNDO & TRAJECTORIES :_________(
+                    console.log(getKeyframe())
                     setKeyframeC(null)
                     //console.log(timeline.object.getSelectedKeyframes())
                     // change current representation
@@ -823,7 +842,7 @@ export default function useTimeline() {
     let intervalToastFit
     let allowToastFit = true
     const fitToTimeline = (clip, new_duration) => {
-        
+
         // get clip KFs
         const clp_kfs = getRowKeyframes(clip)
 
@@ -836,7 +855,18 @@ export default function useTimeline() {
         // new timeline value of the clip's second KF (next_val === 0 means is last KF)
         const new_kf2_val = nxt_tml_gp.next_val === 0 || nxt_tml_gp.next_val > ideal_kf2_val ? clp_kfs[0].val + new_duration : nxt_tml_gp.next_val - globals.timeline.step
 
+        // set kf2 to new value in timeline
+        setKFTimeTrj(clp_kfs[1].id, new_kf2_val)
+
+        // BEWARE: THERE IS SOMETHING WEIRD HERE, IT SEEMS THAT storedRepresentations AND timelineModel ARE LINKED BEFORE DOING SOME UNDO
+        // TRY TO INVESTIGATE
+        // modify storedRepresentations, mappedFrames & mamappedKeyframes
         setKeyframeValue(clp_kfs[1].id, new_kf2_val)
+
+        //console.log(clp_kfs[1].id, new_kf2_val)
+
+        // recalculate max / min after moving keyframe
+        recalculateMaxMinKF(clp_kfs[1].id, new_kf2_val)
 
         // warn user if not all traj
         if(new_kf2_val < ideal_kf2_val) {
@@ -854,9 +884,6 @@ export default function useTimeline() {
                 intervalToastFit = setInterval(() => allowToastFit = true, 10000)
             }            
         }
-
-        // PUSH HISTORY????
-        
 
         timeline.object.redraw()
     }
