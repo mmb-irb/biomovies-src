@@ -704,9 +704,11 @@ export default function structureStorage() {
         arrayTimes = arrayTimes.map((item) => parseInt(item))
         var max_kf = Math.max(...arrayTimes)
 
+        var old_length = kfs[1].val - kfs[0].val
+
         // if original kf2 > mappedKeyframes maximum, then put new clip next to the last KF
         if(kfs[1].val >= max_kf) {
-            new_keyframes = [kfs[1].val + timelineStep.value, kfs[1].val + timelineStep.value + globals.representations.kf_gap]
+            new_keyframes = [kfs[1].val + timelineStep.value, kfs[1].val + timelineStep.value + old_length]
         } else {
             // else, check if there enough room between keyframes, if not, put new clip next to the last KF
             // find original kf2 in arrayTimes
@@ -718,13 +720,13 @@ export default function structureStorage() {
 
             // if diff > globals.representations.t_gap, put new clip in the gap, if not, put new clip next to the last KF
             if(diff > globals.representations.t_gap) {
-                var gap = diff <= globals.representations.kf_gap + timelineStep.value ? diff - timelineStep.value : globals.representations.kf_gap + timelineStep.value
+                var gap = diff <= old_length + timelineStep.value ? diff - timelineStep.value : old_length + timelineStep.value
                 new_keyframes = [arrayTimes[idx] + timelineStep.value, arrayTimes[idx] + gap]
                 limits.limit_new = arrayTimes[idx + 1] - timelineStep.value
                 limits.limit_next = arrayTimes[idx] + gap + timelineStep.value
                 limits.next_clip = mappedKeyframes[arrayTimes[idx + 1]]
             } else {
-                new_keyframes = [max_kf + timelineStep.value, max_kf + timelineStep.value + globals.representations.kf_gap]
+                new_keyframes = [max_kf + timelineStep.value, max_kf + timelineStep.value + old_length]
             }
 
         }
