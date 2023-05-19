@@ -1,6 +1,7 @@
 import { app, protocol, BrowserWindow, ipcMain, Menu, Notification, dialog/*, globalShortcut*/ } from 'electron'
 //import { createProtocol } from 'vue-cli-plugin-electron-builder/lib'
 import installExtension, { VUEJS3_DEVTOOLS } from 'electron-devtools-installer'
+import sharedVars from '../main-process/shared-vars';
 const isDevelopment = process.env.NODE_ENV !== 'production'
 
 const path = require('path');
@@ -488,14 +489,20 @@ app.on('ready', async () => {
 
   // check if the project has a trajectory
   ipcMain.handle('is-traj', (event) => {
-    return shared.isTraj
+    //return shared.isTraj
+    return {
+      isTraj: shared.isTraj,
+      trj_path: sharedVars.trajPath
+    }
+
   })
 
   // save project to .biomovies file
-  ipcMain.on('save-project', async(event, obj) => {
+  ipcMain.handle('save-project', async(event, obj) => {
     
     const prj_path = obj.prj_path
     const str_path = obj.str_path
+    const trj_path = obj.trj_path
     const jsonData = obj.jsonData
     const type = obj.type
 
@@ -518,6 +525,9 @@ app.on('ready', async () => {
       // add pdb
       zip.addLocalFile(str_path);
 
+      // add trajectory
+      if(sharedVars.isTraj && trj_path) zip.addLocalFile(trj_path);
+
     }
 
     // write everything to disk
@@ -525,8 +535,12 @@ app.on('ready', async () => {
 
     console.log(`saving current project to ${prj_path}`)
 
+    // SEND MESSAGE TO FRONT-END (SPECIALLY IN CASE OF TRAJECTORIES)
+
     shared.currPath = prj_path
     shared.projectCreated = true
+
+    return true
 
   })
 

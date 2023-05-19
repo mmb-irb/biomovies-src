@@ -8,6 +8,7 @@
 
     <ModalMeasurements v-if="stageLoaded" />
     <ModalLabels v-if="stageLoaded" />
+    <ModalBlock />
 
     <CustomToast position="top-left" group="tl" />
     <CustomToast position="top-center" group="tc" />
@@ -47,8 +48,9 @@ import Tools from '@/components/representation/Tools'
 import LoaderProject from '@/components/common/LoaderProject'
 import ModalMeasurements from '@/components/representation/modals/ModalMeasurements'
 import ModalLabels from '@/components/representation/modals/ModalLabels'
+import ModalBlock from '@/components/representation/modals/ModalBlock'
 export default {
-  components: { Viewport, Tools, Controls, Timeline, LoaderProject, ModalMeasurements, ModalLabels },
+  components: { Viewport, Tools, Controls, Timeline, LoaderProject, ModalMeasurements, ModalLabels, ModalBlock },
   props: ["path", "isProject", "isTraj"],
   setup(props) {
 

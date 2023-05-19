@@ -2,46 +2,22 @@ import { reactive, ref } from 'vue'
 
 const dialog = reactive({
   measurements: false,
-  labels: false
+  labels: false,
+  block: false
 })
 
-/*const blockProperties = [
+const blockProperties = [
   {
-    status: 'upload_pdb',
-    header: 'Uploading data',
-    message: 'The requested PDB structures are being loaded to the server, please don\'t close the tab.'
+    status: 'save_file',
+    header: 'Saving file',
+    message: (fn) => `Saving <strong>${fn}</strong> file, please wait.`
   },
   {
-    status: 'upload_files',
-    header: 'Uploading data',
-    message: 'The structures are being loaded to the server, please don\'t close the tab.'
-  },
-  {
-    status: 'load',
-    header: 'Loading structures',
-    message: 'The structures are being downloaded from the server, please don\'t close the tab.'
-  },
-  {
-    status: 'update',
-    header: 'Updating data',
-    message: 'The project data is being loaded, please don\'t close the tab.'
-  },
-  {
-    status: 'traj',
-    header: 'Loading trajectory',
-    message: 'The new trajectory is being loaded to the server, please don\'t close the tab.'
-  },
-  {
-    status: 'fork',
-    header: 'Forking project',
-    message: 'The new project is being created, please don\'t close the tab.'
-  },
-  {
-    status: 'picture',
-    header: 'Taking picture',
-    message: 'Taking a picture from stage, this process can take a few seconds. While the picture is taken the stage will move, but once the process is finished it will come back to the original position.'
+    status: 'save_file_trj',
+    header: 'Saving file',
+    message: (fn) => `Saving <strong>${fn}</strong> file, depending on the trajectory size, this process can take a while.`
   }
-]*/
+]
 
 const blockUI = reactive({
   header: '',
@@ -58,13 +34,13 @@ export default function useModals() {
     dialog[label] = false
   }
 
-  /*const setBlockUI = function(status) {
+  const setBlockUI = function(status, fn) {
     const bps = blockProperties.filter(item => item.status === status)[0]
     blockUI.header =  bps.header
-    blockUI.message =  bps.message
-  }*/
+    blockUI.message = bps.message(fn) 
+  }
   
 
-  return { dialog, blockUI, openModal, closeModal/*, setBlockUI*/ }
+  return { dialog, blockUI, openModal, closeModal, setBlockUI }
 
 }

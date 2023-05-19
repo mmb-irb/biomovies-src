@@ -155,9 +155,10 @@ body, html { scrollbar-color: #858f98 #f1f1f1; scrollbar-width: thin; }
 
 /* dialogs */
 .p-dialog .p-dialog-header { justify-content: unset; color: #6c757d!important; padding: 0.5rem 1.5rem; }
-.p-dialog .p-dialog-header h3 { margin-left: 0.5rem; font-weight: 600;  }
+.p-dialog .p-dialog-header h3 { margin-left: 0.5rem; font-weight: 600; user-select: none;  }
 .p-dialog .p-dialog-header .p-dialog-header-icon { position: absolute; right: 20px; }
 .p-dialog .p-dialog-header .p-dialog-header-icon:focus { box-shadow: none; }
+.p-dialog .p-dialog-content p { user-select: none;  }
 
 /* tab panels */
 .p-tabview .p-tabview-nav li .p-tabview-nav-link:not(.p-disabled):focus {

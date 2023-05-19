@@ -95,6 +95,7 @@ import structureHistory from '@/modules/structure/structureHistory'
 import useTrajectories from '@/modules/ngl/useTrajectories'
 import LoaderProject from '@/components/common/LoaderProject'
 import useFlags from '@/modules/common/useFlags'
+import useModals from '@/modules/common/useModals'
 import commonUtils from '@/modules/utils/common'
 
 export default {
@@ -107,6 +108,7 @@ export default {
     const { resetStructureHistory } = structureHistory()
     const { generateStructure } = commonUtils()
     const { setFlagStatus } = useFlags()
+    const { openModal, closeModal, setBlockUI } = useModals()
     const { resetTrajectories } = useTrajectories()
 
     const $router = inject('$router')
@@ -119,6 +121,7 @@ export default {
     //const fileSaved = computed(() => getProperty('saved') ? '' : '   ●')
 
     let str_path = ref(null)
+    let trj_path = ref(null)
 
     let ctrl_cmd = ref('')
     onMounted(async () => {
@@ -156,8 +159,10 @@ export default {
 
       //ipcRenderer.removeAllListeners("file-open")
 
-      var isTraj = await ipcRenderer.invoke('is-traj')
+      var trj_settings = await ipcRenderer.invoke('is-traj')
+      var isTraj = trj_settings.isTraj
       setProperty('isTraj', isTraj)
+      trj_path.value = trj_settings.trj_path
 
       str_path.value = path_structure
       //console.warn(str_path.value)
@@ -209,17 +214,25 @@ export default {
     });
 
     // save file
-    ipcRenderer.on("get-project-data", (type, prj_path) => {
+    ipcRenderer.on("get-project-data", async (type, prj_path) => {
 
       if(!getProperty('saved')) {
 
-        // TODO: TRAJECTORIES????
         const jsonData = generateStructure(getStorage(), getTimeline(), getSettings())
         jsonData.structure = str_path.value.replace(/^.*[\\/]/, '') // only filename
+        if(getProperty('isTraj')) jsonData.trajectory = trj_path.value.replace(/^.*[\\/]/, '') // only filename
         jsonData.version = pckg.version // only filename
 
-        console.log(prj_path, str_path.value, jsonData, type)
-        ipcRenderer.send("save-project", { prj_path: prj_path, str_path: str_path.value, jsonData: jsonData, type: type })
+        // show saving file modal
+        var block_ui_status = getProperty('isTraj') ? 'save_file_trj' : 'save_file'
+        setBlockUI(block_ui_status, prj_path ? prj_path.replace(/^.*[\\/]/, '') : `.${pckg.name}`)
+        openModal('block')
+
+        console.log(prj_path, str_path.value, trj_path.value, jsonData, type)
+        var prj_created = await ipcRenderer.invoke("save-project", { prj_path: prj_path, str_path: str_path.value, trj_path: trj_path.value, jsonData: jsonData, type: type })
+
+        if(prj_created) closeModal('block')
+        // WHAT IF ERROR???
 
         setProperty('projecTitle', `${pckg.name} - ${prj_path ? prj_path.replace(/^.*[\\/]/, '') : str_path.value.replace(/^.*[\\/]/, '')}`)
         setSaved(true)
