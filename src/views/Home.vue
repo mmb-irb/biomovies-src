@@ -155,7 +155,7 @@ export default {
     })
 
     // get initial pdb 
-    ipcRenderer.on("file-open", async (path_structure, json = null) => {
+    ipcRenderer.on("file-open", async (path_structure, /*path_trajectory = null,*/ json = null) => {
 
       //ipcRenderer.removeAllListeners("file-open")
 
@@ -163,6 +163,8 @@ export default {
       var isTraj = trj_settings.isTraj
       setProperty('isTraj', isTraj)
       trj_path.value = trj_settings.trj_path
+
+      //console.log(path_structure,trj_path.value)
 
       str_path.value = path_structure
       //console.warn(str_path.value)
@@ -175,6 +177,8 @@ export default {
         console.warn("RECEIVING JSOOOOON")
         // do magic here with strutureStorage and structureSettings...
         console.log(json)
+        //console.log(json.representations[0].trajectory.status)
+        //console.log(json.representations[0].trajectory.settingsFit.range)
         setStructureSettings(json.settings, json.timeline, json.timelineGroups)
         setStructureStorage(
           json.representations, 

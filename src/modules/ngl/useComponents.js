@@ -15,7 +15,7 @@ export default function useComponents() {
 
     const ipcRenderer = window.ipcRenderer
 
-    const { storeNewRepresentation/*, loadProjectRepresentations*/, getAllRepresentations, setTrajectorySettingsProp, setTrajectorySettingsPropFit } = structureStorage()
+    const { storeNewRepresentation/*, loadProjectRepresentations*/, getAllRepresentations, setTrajectorySettingsProp, setTrajectorySettingsFit, setTrajectorySettingsPropFit } = structureStorage()
     const { drawNewRepresentation } = drawRepresentation()
     const { createLabel, addLabel, getLabelById, createLabelInTransition } = useLabels()
     const { createDistance, createAngle, addMeasurement } = useMeasurements()
@@ -209,16 +209,44 @@ export default function useComponents() {
                     const t = await createTrajectory(component, blob_trj, trj.extension)
 
                     // create trajectory player
+                    // *******************
+                    // *******************
+                    // CHECK IF PROJECT AND PASS CORRECT DATA
                     const player_settings = JSON.parse(JSON.stringify(globals.representations.trajSettings))
+                    // *******************
+                    // *******************
                     player_settings.range[1] = t.frameCount
                     player_settings.frameCount = t.frameCount
                     let p = createTrajectoryPlayer(t, player_settings)
 
                     // update properties in representations
-                    setTrajectorySettingsProp(repr_name, 'range', player_settings.range)
-                    setTrajectorySettingsProp(repr_name, 'frameCount', player_settings.frameCount)
-                    setTrajectorySettingsPropFit(repr_name, 'range', player_settings.range)
-                    setTrajectorySettingsPropFit(repr_name, 'frameCount', player_settings.frameCount)
+                    //setTrajectorySettingsProp(repr_name, 'range', player_settings.range)
+                    //setTrajectorySettingsProp(repr_name, 'frameCount', player_settings.frameCount)
+
+                    if(isProject == 'true') {
+                        const project_representations = getAllRepresentations()
+    
+                        // for each clip / transition
+                        // DRAW REPRESENTATIONS & GET MEASUREMENTS / LABELS
+                        project_representations.forEach(clp => {
+
+                            var clip_id = clp.id
+
+                            if(clip_id.includes('repr')) {
+                                setTrajectorySettingsFit(clip_id, clp.trajectory.settingsFit)
+                            }
+
+                        })
+
+                    } else {
+
+                        setTrajectorySettingsPropFit(repr_name, 'range', player_settings.range)
+                        setTrajectorySettingsPropFit(repr_name, 'frameCount', player_settings.frameCount)
+
+                    }
+
+                    // TODO FOR ALL SETTINGS AND ALL CLIPS
+                    
 
                     //p.play()
                     

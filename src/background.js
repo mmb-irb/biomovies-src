@@ -223,7 +223,7 @@ app.on('ready', async () => {
         }
 
         // send structure file path and json object
-        win.webContents.send('file-open', status.files.structure, status.files.json)
+        win.webContents.send('file-open', status.files.structure, /*status.files.trajectory,*/ status.files.json)
         // send file name for putting it into window's title
         win.webContents.send('file-path', path.basename(status.path))
 
@@ -241,11 +241,12 @@ app.on('ready', async () => {
   })
 
   // mock 'open-project' for test purpose
+  // TRAJECOTRY!!!!
   ipcMain.on('open-project-test', (event, filePath, structure, json) => {
     //const status = decompressProject(filePath)
     const win = BrowserWindow.getFocusedWindow()
     // send structure file path and json object
-    win.webContents.send('file-open', structure, json)
+    win.webContents.send('file-open', structure, /*null,*/ json)
     // send file name for putting it into window's title
     win.webContents.send('file-path', path.basename(filePath))
     shared.projectStarted = true

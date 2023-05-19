@@ -601,7 +601,7 @@ const template2 = [
                                   }
                             
                                 // send structure file path and json object
-                                win.webContents.send('file-open', status.files.structure, status.files.json)
+                                win.webContents.send('file-open', status.files.structure, /*status.files.trajectory,*/ status.files.json)
                                 // send file name for putting it into window's title
                                 win.webContents.send('file-path', path.basename(status.path))
 

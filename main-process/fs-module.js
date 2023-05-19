@@ -63,8 +63,27 @@ decompressProject = (pth) => {
         }
     }
 
-    // get tructure file name
+    // get structure file name
     const structure_file = files[files.indexOf(has_structure)]
+
+    // check if it's a trajectory file
+    let trajectory_file = null
+    if(json_obj.trajectory) {
+        // check if structure file has the same name than in json
+        const has_trajectory = files.find(item => item.includes(json_obj.trajectory));
+        if(has_trajectory === undefined) {
+            return {
+                error: true,
+                msg: 'Malformed project file'
+            }
+        }
+
+        // get trajectory file name
+        trajectory_file = files[files.indexOf(has_trajectory)]
+
+        shared.isTraj = true
+        shared.trajPath = path.join(tmp_path, trajectory_file)
+    }
 
     settings.tmpPath = tmp_path;
 
@@ -74,7 +93,8 @@ decompressProject = (pth) => {
         tmp_path: tmp_path, 
         files: {
             json: json_obj,
-            structure: path.join(tmp_path, structure_file)
+            structure: path.join(tmp_path, structure_file),
+            trajectory: trajectory_file ? path.join(tmp_path, trajectory_file) : null
         }
     }
 
