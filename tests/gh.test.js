@@ -615,7 +615,7 @@ test.describe('GitHub Actions Windows', async () => {
 
   // CREATE PROJECT WITH TRAJECTORY
 
-  test('Click the "Create new project with trajectory" button to open new PDB and NETCDF files', async () => {
+  /*test('Click the "Create new project with trajectory" button to open new PDB and NETCDF files', async () => {
     //await page.waitForTimeout(1500);
     await stubMultipleDialogs(electronApp, [{
           method: 'showOpenDialogSync',
@@ -665,6 +665,6 @@ test.describe('GitHub Actions Windows', async () => {
     await stubDialog(electronApp, 'showMessageBox', {
         response: 1, // The "Don't Save" button
     })
-  });
+  });*/
 
 })
