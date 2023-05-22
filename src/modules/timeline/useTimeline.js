@@ -75,12 +75,6 @@ export default function useTimeline() {
 
     // define "global" vars for this process
     let direction = 1
-    //let prevTrjFr = 0
-
-    // ****************
-    // STEP AND TIMEOUT NOT WORKING TOGETHER!!!!!!
-    // ****************
-
     const frameFit = (timer, moment) => {
 
         // current clip
@@ -514,7 +508,7 @@ export default function useTimeline() {
                 } else if (obj.selected.length === 1) {
                     // leaving this empty disables the option of selecting more than one keyframe via ctrl + click
 
-                    console.log(obj.selected)
+                    //console.log(obj.selected)
 
                     setProperty('selectedKeyframe', { id: obj.selected[0].id, clip: obj.selected[0].clip, val: obj.selected[0].val, orientation: obj.selected[0].orientation })
 

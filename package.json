@@ -18,15 +18,12 @@
   "scripts": {
     "lint": "vue-cli-service lint",
     "test": "npx playwright test tests/local.test.js --update-snapshots",
-    "test:gh:linux": "xvfb-run npx playwright test tests/gh.test.js -g \"GitHub Actions Linux\"",
     "test:gh:ubuntu": "xvfb-run --auto-servernum npx playwright test tests/gh.test.js -g \"GitHub Actions Linux\"",
     "test:gh:win": "npx playwright test tests/gh.test.js -g \"GitHub Actions Windows\"",
     "electron:serve": "DEBUG=true vue-cli-service electron:serve",
     "electron:build:mac": "vue-cli-service electron:build --mac",
     "electron:build:linux": "vue-cli-service electron:build --linux",
-    "electron:build:win": "vue-cli-service electron:build --win",
-    "postinstall-NO": "electron-builder install-app-deps",
-    "postuninstall-NO": "electron-builder install-app-deps"
+    "electron:build:win": "vue-cli-service electron:build --win"
   },
   "main": "background.js",
   "dependencies": {
@@ -41,7 +38,7 @@
     "ngl": "2.0.0-dev.36",
     "primeflex": "^3.1.2",
     "primeicons": "^5.0.0",
-    "primevue": "^3.11.1",
+    "primevue": "^3.23.0",
     "three": "^0.145.0",
     "vue": "^3.0.0",
     "vue-router": "~4.0.0-0"

@@ -1545,7 +1545,7 @@ export default function structureStorage() {
             t_out = representations.value.filter(item => item.id === trans_out)[0].list.filter(item => item.copy_of === repr)[0].id
         }
 
-        console.log(representations.value)
+        //console.log(representations.value)
 
         return { 
             in: t_in, 

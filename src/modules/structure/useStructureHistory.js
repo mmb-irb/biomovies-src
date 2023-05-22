@@ -25,7 +25,7 @@ export default function useStructureHistory() {
 
     const initHistory = (structure) => {
         addItemToHistory(structure, 'first', {})
-        console.log(history)
+        //console.log(history)
     }
 
     const getCurrent = () => {

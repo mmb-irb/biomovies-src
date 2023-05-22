@@ -193,7 +193,7 @@ export default function structureSettings() {
     })*/
 
     const getTimeline = () => {
-        console.log(timelineModel)
+        //console.log(timelineModel)
         return timelineModel
     }
 

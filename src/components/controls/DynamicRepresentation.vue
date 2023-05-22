@@ -166,7 +166,7 @@ export default {
 
         // change block style according to current clip color
         onMounted(() => {
-            console.log(props.parentName)
+            //console.log(props.parentName)
             const clipStyle = getClipGroupStyle(props.parentName)
             document.querySelectorAll(".block-repr").forEach(item => item.style.background = hex2rgba(clipStyle.color, .2))
             document.querySelectorAll(".switch-sel").forEach(item => {

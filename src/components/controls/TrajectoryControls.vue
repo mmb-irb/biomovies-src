@@ -55,7 +55,6 @@
         </div>
         <div class="grid block-trj mt-0 trajectory-controls" v-if="show && fitFrames">
             <div class="col-2" style="text-align:left;">
-                <!--<Button icon="fa-solid fa-arrows-left-right-to-line" class="p-button-sm btn-fit-tml" label="Fit clip" @click="fitFramesTimeline"  />-->
                 <InputSwitch v-model="modelFitClip" />
             </div>
             <div class="col-10" style="text-align:left; font-size:12px;user-select:none;">
@@ -70,7 +69,7 @@ import { ref, reactive, onUpdated, onMounted, computed, toRefs } from 'vue'
 import useStage from '@/modules/ngl/useStage'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
-import useTrajectories from '@/modules/ngl/useTrajectories'
+//import useTrajectories from '@/modules/ngl/useTrajectories'
 import useTimeline from '@/modules/timeline/useTimeline'
 import structureHistory from '@/modules/structure/structureHistory'
 import commonUtils from '@/modules/utils/common'
@@ -90,8 +89,8 @@ export default {
         } = structureStorage()
         const { timeline, getProperty, setSaved, setControlFrames } = structureSettings()
         const { hex2rgba } = commonUtils()
-        const { /*player, playTrajectory, pauseTrajectory, updatePlayerSetting, setCurrentFrame, getCurrentFrame, getFrameCount*/ getCurrentFrame } = useTrajectories()
-        const { fitToTimeline, frameFit } = useTimeline()
+        //const { /*player, playTrajectory, pauseTrajectory, updatePlayerSetting, setCurrentFrame, getFrameCount*/ getCurrentFrame } = useTrajectories()
+        const { fitToTimeline, frameFit, setFrameActions } = useTimeline()
         const { pushToHistory } = structureHistory()
 
         const stage = getStage()
@@ -180,7 +179,8 @@ export default {
 
                 show.value  = val
 
-                frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
+                //frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
+                setFrameActions(checkTimer(timeline.object.getTime()), stage, timeline.object.getTime())
 
                 // set saved to false & update history
                 setSaved(false)
@@ -208,8 +208,8 @@ export default {
 
             if(modelFitClip.value) fitFramesTimeline()
 
-            frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
-            //frameFitTest()
+            //frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
+            setFrameActions(checkTimer(timeline.object.getTime()), stage, timeline.object.getTime())
 
             // set saved to false & update history
             clearTimeout(timeOutTC)
@@ -236,7 +236,8 @@ export default {
 
             if(modelFitClip.value) fitFramesTimeline()
 
-            frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
+            //frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
+            setFrameActions(checkTimer(timeline.object.getTime()), stage, timeline.object.getTime())
 
             // set saved to false & update history
             setSaved(false)
@@ -255,7 +256,8 @@ export default {
 
             if(modelFitClip.value) fitFramesTimeline()
 
-            frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
+            //frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
+            setFrameActions(checkTimer(timeline.object.getTime()), stage, timeline.object.getTime())
             
             // set saved to false & update history
             setSaved(false)
@@ -276,7 +278,8 @@ export default {
             setSaved(false)
             pushToHistory('trajectories', { item_type: 'bounce', action: 'modify' })
 
-            frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
+            //frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
+            setFrameActions(checkTimer(timeline.object.getTime()), stage, timeline.object.getTime())
         }
         const modelBounceFramesFit = computed({
             get: () => trajSettings.value.settingsFit.bounce,
@@ -289,7 +292,12 @@ export default {
             get: () => trajSettings.value.settingsFit.fit,
             set: val => {
                 setTrajectorySettingsPropFit(props.parentName, 'fit', val)
-                fitFramesTimeline()
+                
+                if(val) {
+                    fitFramesTimeline()
+                    //frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
+                    setFrameActions(checkTimer(timeline.object.getTime()), stage, timeline.object.getTime())
+                }
 
                 // set saved to false & update history
                 setSaved(false)
