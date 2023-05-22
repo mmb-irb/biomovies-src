@@ -34,10 +34,10 @@
                 <label class="label-repr">Timeout</label>
             </div>
             <div class="col-6 container-step-frame">
-                <InputNumber inputId="step-frame" v-model="stepFrameFit" showButtons :step="1" :min="1" :max="10" inputStyle="width:100%;" />
+                <InputNumber inputId="step-frame" v-model="stepFrameFit" showButtons :step="1" :min="1" :max="500" inputStyle="width:100%;" />
             </div>
             <div class="col-6 container-step-frame">
-                <InputNumber inputId="step-frame" v-model="timeoutFit" showButtons :step="1" :min="1" :max="10" inputStyle="width:100%;" />
+                <InputNumber inputId="step-frame" v-model="timeoutFit" showButtons :step="1" :min="1" :max="500" inputStyle="width:100%;" />
             </div>
         </div>
         <div class="grid block-trj mt-0 pb-2 trajectory-controls" v-if="show && fitFrames">

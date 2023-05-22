@@ -200,6 +200,19 @@ app.on('ready', async () => {
     if(status) resizeWindow(win, 1)
   })
 
+  // mock 'new-project-traj' for test purpose
+  ipcMain.on('new-project-traj-test', (event, filePath, trajPath) => {
+    const win = BrowserWindow.getFocusedWindow()
+    // send file path (not content for now)
+    win.webContents.send('file-open', filePath)
+    // send file name for putting it into window's title
+    win.webContents.send('file-path', path.basename(filePath))
+    shared.projectStarted = true
+    shared.isTraj = true
+    shared.trajPath = trajPath
+    resizeWindow(win, 1)
+  })
+
   // open existing project
   ipcMain.on('open-project', (event/*, message*/) => {
     

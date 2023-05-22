@@ -6,6 +6,7 @@ const {
   clickMenuItemById, 
   clickMenuItem,
   stubDialog, 
+  stubMultipleDialogs,
   ipcMainInvokeHandler, 
   getApplicationMenu,
   findMenuItem,
@@ -209,7 +210,7 @@ test.describe('Check Application', async () => {
 
   // CLOSE PROJECT
 
-  test('Close project', async () => {
+  test('Close project 1', async () => {
     await stubDialog(electronApp, 'showMessageBox', {
         response: 1, // The "Don't Save" button
     })
@@ -217,6 +218,7 @@ test.describe('Check Application', async () => {
   });
 
   // OPEN PROJECT
+  // TO REDO test.biomovies AND project.json FOR NEW VERSIONS
 
   test('Click the "Open project" button to open new biomovies file', async () => {
     await stubDialog(electronApp, 'showOpenDialogSync', {
@@ -279,11 +281,58 @@ test.describe('Check Application', async () => {
     expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_prj2.png');
   });
 
-  // TODO FOR TRAJECTORIES AND THEN, CLOSE APP
+  // CLOSE PROJECT
+
+  test('Close project 2', async () => {
+    await stubDialog(electronApp, 'showMessageBox', {
+        response: 1, // The "Don't Save" button
+    })
+    await clickMenuItemById(electronApp, 'close-project')
+  });
+
+  // CREATE PROJECT WITH TRAJECTORY
+
+  test('Click the "Create new project with trajectory" button to open new PDB and NETCDF files', async () => {
+    //await page.waitForTimeout(1500);
+    await stubMultipleDialogs(electronApp, [{
+          method: 'showOpenDialogSync',
+          value: {
+            filePaths: ['tests/files/top.pdb', 'tests/files/traj.netcdf'],
+            canceled: false,
+          },
+        },
+        {
+           method: 'showMessageBox',
+           response: 0
+        },
+    ])
+    // open a file (and call the mocked dialog)
+    await page.click('#btn-new-trajectory')
+    // open new mock project
+    ipcMainEmit(electronApp, 'new-project-traj-test', 'tests/files/top.pdb', 'tests/files/traj.netcdf')
+  })
+
+  test('Check main page with trajectory sections', async () => {
+    // avoid loader
+    await page.waitForTimeout(1500);
+
+    // check main sections
+    expect(await page.$('#tools')).toBeTruthy()
+    expect(await page.$('#controls')).toBeTruthy()
+    expect(await page.$('#stage')).toBeTruthy()
+    expect(await page.$('#timeline')).toBeTruthy()
+    expect(await page.$('#timeline .numfr')).toBeTruthy()
+
+  })
+
+  test('Check new project with trajectory UI', async () => {
+    //await page.screenshot({ path: 'tests/screenshots/main_new.png', fullPage: false });
+    expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_new_traj.png');
+  });
 
   // CLOSE APP
 
-  /*test('Check cancel close', async () => {
+  test('Check cancel close', async () => {
     await stubDialog(electronApp, 'showMessageBox', {
         response: 2, // The "Cancel" button
     })
@@ -293,6 +342,6 @@ test.describe('Check Application', async () => {
     await stubDialog(electronApp, 'showMessageBox', {
         response: 1, // The "Don't Save" button
     })
-  });*/
+  });
 
 })
