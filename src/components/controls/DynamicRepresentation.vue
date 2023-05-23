@@ -12,11 +12,11 @@
         <Button icon="fa-solid fa-clone" class="p-button-rounded p-button-outlined repr-button" :disabled="!visible" @click="cloneCurrentRepresentation" v-tooltip.bottom="tclone" />
         <Button icon="fa-solid fa-bullseye" class="p-button-rounded p-button-outlined repr-button" :disabled="!visible" @click="centerInRepresentation" v-tooltip.bottom="tcenter" />
         <Button icon="fa-solid fa-trash-can" class="p-button-rounded p-button-outlined repr-button danger" @click="removeRepresentation" :disabled="!canRemove" v-tooltip.bottom="tremove" />
-        <Button :icon="show ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" class="p-button-rounded p-button-outlined collapse-button" @click="show = !show" :disabled="!visible" v-tooltip.bottom="tshow ? tshow[0] : show[1]" />
+        <Button :icon="show ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" class="p-button-rounded p-button-outlined collapse-button" @click="show = !show" :disabled="!visible" v-tooltip.bottom="show ? tshow[0] : tshow[1]" />
     </div>
     <div class="grid mt-1" v-if="show">
         <div class="col-12">
-            <label class="label-repr">Selection&nbsp;<a v-if="customSelection" href="https://nglviewer.org/ngl/api/manual/usage/selection-language.html" target="_blank" style="color:#fff" v-tooltip.bottom="tselection"><i class="fa-regular fa-circle-question"></i></a></label>
+            <label class="label-repr">Selection&nbsp;<a v-if="customSelection" href="https://nglviewer.org/ngl/api/manual/usage/selection-language.html" target="_blank" style="color:#fff" v-tooltip.bottom="tselection[1]"><i class="fa-regular fa-circle-question"></i></a><i v-else v-tooltip.bottom="tselection[0]" class="fa-regular fa-circle-question"></i></label>
             <Dropdown 
             v-if="!customSelection"
             v-model="modelSelection" 
@@ -42,8 +42,8 @@
         </div>
 
         <!-- only for distance-based selection -->
-        <div class="col-4" v-if="distBased && customSelection"><label class="label-repr">Whole residues</label></div>
-        <div class="col-4" v-if="distBased && customSelection"><label class="label-repr">Distance</label></div>
+        <div class="col-4" v-if="distBased && customSelection"><label class="label-repr">Whole residues&nbsp;<i class="fa-regular fa-circle-question" v-tooltip.bottom="modelResidues ? twhole[1]: twhole[0]"></i></label></div>
+        <div class="col-4" v-if="distBased && customSelection"><label class="label-repr">Distance&nbsp;<i class="fa-regular fa-circle-question" v-tooltip.bottom="tdistance"></i></label></div>
         <div class="col-4 slider-value" v-if="distBased && customSelection">{{ distance }}Å</div>
         <div class="col-4" v-if="distBased && customSelection" style="text-align:left">
             <InputSwitch v-model="modelResidues" style="margin-top: -0.8rem;" />
@@ -53,13 +53,13 @@
         </div>
         <!-- only for distance-based selection -->
 
-        <div class="col-6"><label class="label-repr">Opacity</label></div>
+        <div class="col-6"><label class="label-repr">Opacity&nbsp;<i class="fa-regular fa-circle-question" v-tooltip.bottom="topacity"></i></label></div>
         <div class="col-6 slider-value">{{ opacity }}</div>
         <div class="col-12">
             <Slider v-model="opacity" class="opacity-slider" :min="0" :max="100" :step="1" />
         </div>
-        <div class="col-6">
-            <label class="label-repr">Mol. Representation</label>
+        <div class="col-6 pt-1">
+            <label class="label-repr pb-1">Mol. Representation&nbsp;<i class="fa-regular fa-circle-question" v-tooltip.bottom="tmolrepr"></i></label>
             <Dropdown 
             v-model="modelStyle" 
             :options="listStyle" 
@@ -67,8 +67,8 @@
             inputClass="p-inputtext-sm"
             />
         </div>
-        <div class="col-6">
-            <label class="label-repr">Color</label>
+        <div class="col-6 pt-1">
+            <label class="label-repr pb-1">Color&nbsp;<i class="fa-regular fa-circle-question" v-tooltip.bottom="tcolor"></i></label>
 
             <div style="display:flex;">
             <Dropdown 
@@ -83,7 +83,7 @@
             </div>
             </div>
         </div>
-        <div class="col-6" v-if="hasRadius"><label class="label-repr">Radius</label></div>
+        <div class="col-6 pt-1" v-if="hasRadius"><label class="label-repr pb-1">Radius&nbsp;<i class="fa-regular fa-circle-question" v-tooltip.bottom="tradius"></i></label></div>
         <div class="col-6 slider-value" v-if="hasRadius">{{ radius }}</div>
         <div class="col-12" v-if="hasRadius">
             <Slider v-model="radius" class="opacity-slider" :min="min_radius" :max="max_radius" :step="1" />
@@ -151,9 +151,15 @@ export default {
             tclone: 'Clone representation',
             tcenter: 'Center in this representation',
             tremove: 'Remove representation',
-            tselection: 'NGL selection language help',
+            tselection: ['Predefined structure selection', 'Custom structure selection. Click to visit NGL viewer selection language help'],
             ssel: 'Go back to standard selection',
-            dsel: ['Distance-based selection', 'Common selection']
+            dsel: ['Distance-based selection: gets the atoms that are within a certain distance of the selection', 'Common selection: gets the atoms indicated in the selection'],
+            twhole: ['Enable to select the whole residue for all the selected atoms', 'Disable to elect only the selected atoms'],
+            tdistance: 'Distance from selection in Ångströms',
+            topacity: 'Percentage of opacity for\nthe current representation',
+            tmolrepr: 'Appearance of\nthe representation',
+            tcolor: 'Color scheme for\nthe representation',
+            tradius: 'Radius of the\nmolecular representation'
         })
 
         // settings of this representation 

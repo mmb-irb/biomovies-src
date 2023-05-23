@@ -8,7 +8,7 @@
                 <label class="label-repr">Play trajectory for this clip</label>
             </div>
             <div class="col-4 pt-0 trj-menu" style="text-align:right;">
-                <Button :icon="show ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" class="p-button-rounded p-button-outlined collapse-button" @click="show = !show" :disabled="!modelPlayer" v-tooltip.bottom="tshow ? tshow[0] : show[1]" />
+                <Button :icon="show ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" class="p-button-rounded p-button-outlined collapse-button" @click="show = !show" :disabled="!modelPlayer" v-tooltip.bottom="show ? tshow[0] : tshow[1]" />
             </div>
         </div>
         <div class="grid block-trj mt-0 pt-2 trajectory-controls" v-if="show && fitFrames">
@@ -49,7 +49,7 @@
             </div>
         </div>
         <div class="grid block-trj mt-0 trajectory-controls" v-if="show && fitFrames">
-            <div class="col-12">
+            <div class="col-12 pb-0">
                 <label class="label-repr">Fit clip in timeline&nbsp;<i class="fa-regular fa-circle-question" v-tooltip.bottom="modelFitClip ? tfit[1] : tfit[0]"></i></label>
             </div>
         </div>
@@ -176,9 +176,9 @@ export default {
         const tooltips = reactive({
             tshow: ['Collapse', 'Expand'],
             trange: computed(() => `The range of frames with which the trajectory will be played. Tips: ${ctrl_cmd.value}+${alt_cmd.value}+1 decreases initial frame, ${ctrl_cmd.value}+${alt_cmd.value}+2 increases initial frame, ${ctrl_cmd.value}+${alt_cmd.value}+3 decreases final frame, ${ctrl_cmd.value}+${alt_cmd.value}+4 increases final frame`),
-            tstep: 'It defines the number of frames between playing steps',
-            ttimeout: 'It defines the timeout between playing frames (40ms per unit)',
-            tbounce: ['Enable for playing the trajectory in reverse direction', 'Disable for playing the trajectory in forward direction'],
+            tstep: 'Number of frames\nbetween playing steps',
+            ttimeout: 'Timeout between playing\nframes (40ms per unit)',
+            tbounce: ['Enable for playing the\ntrajectory in reverse direction', 'Disable for playing the trajectory in forward direction'],
             tfit: ['Enable to adjust the timeline clip size with the trajectory length', 'Disable to stop reactivity between parameters and clip size in the timeline'],
         })
 

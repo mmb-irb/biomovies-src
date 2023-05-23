@@ -201,6 +201,7 @@ export default {
       ipcRenderer.removeAllListeners("get-timeline-length")
       ipcRenderer.removeAllListeners("progress-video")
       ipcRenderer.removeAllListeners("progress-rendering")
+      ipcRenderer.removeAllListeners("traj-range")
 
       mediaRecorder = null
 
