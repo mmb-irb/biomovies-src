@@ -392,7 +392,19 @@ const template = [
                         });
                     }
                 }
-            }     
+            },
+            {
+                type: 'separator'
+            },
+            {
+                id: 'close-movie-win',
+                label: 'Close Movie Window',
+                accelerator: 'CommandOrControl+Shift+W',
+                click() {
+                    // close video window (if opened)
+                    if(shared.projectStarted && shared.videowin) shared.videowin.close()
+                }
+            }
         ]
     },
     {
