@@ -19,19 +19,19 @@
         </div>
         <div class="grid block-trj mt-0 trajectory-controls" v-if="show && fitFrames">
             <div class="col-6">
-                <label class="label-repr">Range</label>
+                <label class="label-repr">Range&nbsp;<i class="fa-regular fa-circle-question" v-tooltip.bottom="trange"></i></label>
             </div>
             <div class="col-6 slider-value">{{ rangeFramesFit[0] }} - {{ rangeFramesFit[1] }}</div>
             <div class="col-12">
                 <Slider v-model="rangeFramesFit" range class="opacity-slider" :min="minRangeFit" :max="maxRangeFit" :step="1" />
             </div>
         </div>
-        <div class="grid block-trj mt-0 trajectory-controls" v-if="show && fitFrames">
-            <div class="col-6 pb-0">
-                <label class="label-repr">Step</label>
+        <div class="grid block-trj mt-0 pt-2 trajectory-controls" v-if="show && fitFrames">
+            <div class="col-6 pb-1">
+                <label class="label-repr">Step&nbsp;<i class="fa-regular fa-circle-question" v-tooltip.bottom="tstep"></i></label>
             </div>
-            <div class="col-6 pb-0">
-                <label class="label-repr">Timeout</label>
+            <div class="col-6 pb-1">
+                <label class="label-repr">Timeout&nbsp;<i class="fa-regular fa-circle-question" v-tooltip.bottom="ttimeout"></i></label>
             </div>
             <div class="col-6 container-step-frame">
                 <InputNumber inputId="step-frame" v-model="stepFrameFit" showButtons :step="1" :min="1" :max="500" inputStyle="width:100%;" />
@@ -42,7 +42,7 @@
         </div>
         <div class="grid block-trj mt-0 pb-2 trajectory-controls" v-if="show && fitFrames">
             <div class="col-12">
-                <label class="label-repr">Play in reverse</label>
+                <label class="label-repr">Play in reverse&nbsp;<i class="fa-regular fa-circle-question" v-tooltip.bottom="modelBounceFramesFit ? tbounce[1]: tbounce[0]"></i></label>
             </div>
             <div class="col-12" style="text-align:left">
                 <InputSwitch v-model="modelBounceFramesFit" />
@@ -50,7 +50,7 @@
         </div>
         <div class="grid block-trj mt-0 trajectory-controls" v-if="show && fitFrames">
             <div class="col-12">
-                <label class="label-repr">Fit clip in timeline</label>
+                <label class="label-repr">Fit clip in timeline&nbsp;<i class="fa-regular fa-circle-question" v-tooltip.bottom="modelFitClip ? tfit[1] : tfit[0]"></i></label>
             </div>
         </div>
         <div class="grid block-trj mt-0 trajectory-controls" v-if="show && fitFrames">
@@ -65,7 +65,7 @@
 </template>
 
 <script>
-import { ref, reactive, onUpdated, onMounted, computed, toRefs } from 'vue'
+import { ref, reactive, onUpdated, onMounted, onUnmounted, onBeforeMount, computed, toRefs } from 'vue'
 import useStage from '@/modules/ngl/useStage'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
@@ -77,6 +77,8 @@ import globals from '@/globals'
 export default {
     props: ["parentName"],
     setup(props) {
+
+        const ipcRenderer = window.ipcRenderer
 
         const { getStage } = useStage()
         const {
@@ -120,7 +122,20 @@ export default {
             return globals.timeline.step * (Math.round(val / globals.timeline.step))
         })
         
-        onMounted(() => {
+        // shortcuts for changing range via keyboard
+        const shortcuts_range = ref(false)
+        ipcRenderer.on("traj-range", (type, inc) => {
+            if(shortcuts_range.value && show.value && modelPlayer.value) {
+                const t = type === 'i' ? 0 : 1
+                const r = rangeFramesFit.value
+                r[t] += inc
+                changeRangeFit(r)
+            }
+        })
+
+        let ctrl_cmd = ref('')
+        let alt_cmd = ref('')
+        onMounted(async() => {
             //console.log(props.parentName)
             const clipStyle = getClipGroupStyle(props.parentName)
             document.querySelectorAll(".trajectory-controls").forEach(item => item.style.background = hex2rgba(clipStyle.color, .5))
@@ -129,9 +144,19 @@ export default {
                 item.style.background = clipStyle.color
                 item.style.borderColor = clipStyle.color
             })*/
+            //console.log(`mounted ${props.parentName}`)
+            shortcuts_range.value = true
+            var isMac = await ipcRenderer.invoke('platform')
+            ctrl_cmd.value = isMac ? '⌘' : 'Ctrl'
+            alt_cmd.value = isMac ? '⌥' : 'Alt'
         })
 
-        onUpdated(() => {
+        onUnmounted(() => {
+            //console.log(`unmounted ${props.parentName}`)
+            shortcuts_range.value = false
+        })
+
+        onUpdated(async () => {
             const clipStyle = getClipGroupStyle(props.parentName)
             document.querySelectorAll(".trajectory-controls").forEach(item => item.style.background = hex2rgba(clipStyle.color, .5))
             document.querySelectorAll(".container-step-frame .p-inputnumber-buttons-stacked .p-inputnumber-button-group .p-button.p-inputnumber-button").forEach(item => item.style.background = hex2rgba(clipStyle.color, 1))
@@ -141,10 +166,20 @@ export default {
             })*/
             //console.log(props.parentName)
             //console.log(trajSettings.value.settingsFit)
+            //console.log(`mounted ${props.parentName}`)
+            shortcuts_range.value = true
+            var isMac = await ipcRenderer.invoke('platform')
+            ctrl_cmd.value = isMac ? '⌘' : 'Ctrl'
+            alt_cmd.value = isMac ? '⌥' : 'Alt'
         })
 
         const tooltips = reactive({
-            tshow: ['Collapse', 'Expand']
+            tshow: ['Collapse', 'Expand'],
+            trange: computed(() => `The range of frames with which the trajectory will be played. Tips: ${ctrl_cmd.value}+${alt_cmd.value}+1 decreases initial frame, ${ctrl_cmd.value}+${alt_cmd.value}+2 increases initial frame, ${ctrl_cmd.value}+${alt_cmd.value}+3 decreases final frame, ${ctrl_cmd.value}+${alt_cmd.value}+4 increases final frame`),
+            tstep: 'It defines the number of frames between playing steps',
+            ttimeout: 'It defines the timeout between playing frames (40ms per unit)',
+            tbounce: ['Enable for playing the trajectory in reverse direction', 'Disable for playing the trajectory in forward direction'],
+            tfit: ['Enable to adjust the timeline clip size with the trajectory length', 'Disable to stop reactivity between parameters and clip size in the timeline'],
         })
 
         // controls if representation is collapsed or not
@@ -223,6 +258,7 @@ export default {
             get: () => {
                 const r = trajSettings.value.settingsFit.range
                 if(r[0] === 0) r[0] = 1
+                if(r[1] > maxRangeFit.value) r[1] = maxRangeFit.value
                 return r
             },
             set: val => changeRangeFit(val)

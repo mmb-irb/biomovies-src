@@ -1,4 +1,4 @@
-import { app, protocol, BrowserWindow, ipcMain, Menu, Notification, dialog/*, globalShortcut*/ } from 'electron'
+import { app, protocol, BrowserWindow, ipcMain, Menu, Notification, dialog, globalShortcut } from 'electron'
 //import { createProtocol } from 'vue-cli-plugin-electron-builder/lib'
 import installExtension, { VUEJS3_DEVTOOLS } from 'electron-devtools-installer'
 import sharedVars from '../main-process/shared-vars';
@@ -149,10 +149,19 @@ app.on('activate', async () => {
 // Some APIs can only be used after this event occurs.
 app.on('ready', async () => {
 
-  // defining global shorcuts (out of menu) for new clip, transition, etc
-  /*globalShortcut.register('CommandOrControl+Shift+C', () => {
-    if(shared.projectStarted) win.webContents.send('shortcut', 'new-clip')
-  })*/
+  // global shorcuts (out of menu) for changing trajectory range via keyboard
+  globalShortcut.register('CommandOrControl+Alt+1', () => {
+    if(shared.projectStarted) win.webContents.send('traj-range', 'i', -1)
+  })
+  globalShortcut.register('CommandOrControl+Alt+2', () => {
+    if(shared.projectStarted) win.webContents.send('traj-range', 'i', 1)
+  })
+  globalShortcut.register('CommandOrControl+Alt+3', () => {
+    if(shared.projectStarted) win.webContents.send('traj-range', 'e', -1)
+  })
+  globalShortcut.register('CommandOrControl+Alt+4', () => {
+    if(shared.projectStarted) win.webContents.send('traj-range', 'e', 1)
+  })
 
   // set menu here or the open recent is disabled
   Menu.setApplicationMenu(menu_init)
