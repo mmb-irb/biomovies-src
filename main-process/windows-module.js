@@ -130,6 +130,7 @@ module.exports.openLowResVideo = async (parent) => {
       shared.typeVideoWin = null
       parent.setFullScreen(false)
       parent.webContents.send('full-screen', false, 'low');
+      Menu.getApplicationMenu().getMenuItemById('close-movie-win').enabled = false;
   });
 
   return lowreswin
@@ -180,6 +181,7 @@ module.exports.openGIFVideo = async (parent) => {
       shared.typeVideoWin = null
       parent.setFullScreen(false)
       parent.webContents.send('full-screen', false, 'gif');
+      Menu.getApplicationMenu().getMenuItemById('close-movie-win').enabled = false;
   });
 
   return gifwin
@@ -237,6 +239,8 @@ module.exports.openHDVideo = async (parent) => {
       shared.hd.frames = null
       shared.hd.current = null
       shared.hd.path = null
+
+      Menu.getApplicationMenu().getMenuItemById('close-movie-win').enabled = false;
   });
 
   return hdwin

@@ -35,6 +35,8 @@
     "core-js": "^3.6.5",
     "dotenv": "^16.0.0",
     "electron-db": "^0.15.7",
+    "electron-unhandled": "^4.0.1",
+    "electron-util": "^0.17.2",
     "ngl": "2.0.0-dev.36",
     "primeflex": "^3.1.2",
     "primeicons": "^5.0.0",

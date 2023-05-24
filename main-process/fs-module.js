@@ -4,10 +4,17 @@ const path = require('path');
 const AdmZip = require('adm-zip');
 const settings = require('./settings');
 const shared = require('./shared-vars');
+const { logToRenderer } = require('./logger')
 
 decompressProject = (pth) => {
 
     console.log(`opening ${pth} project`)
+
+    const log = {
+        msg: 'Opening project',
+        filePath: pth
+    }
+    logToRenderer(log)
 
     // open .biomovies file
     try{
@@ -134,6 +141,13 @@ module.exports.openSingleFile = (win, extensions) => {
 
     if(paths && paths.length > 0) {
         console.log(`opening ${paths[0]}`)
+
+        // test for bg log
+        const log = {
+            msg: 'Opening structure file',
+            filePath: paths[0]
+        }
+        logToRenderer(log)
 
         //const content = fs.readFileSync(paths[0]).toString()
         

@@ -1,15 +1,14 @@
-const { ipcMain, Menu, shell, BrowserWindow, dialog, app } = require('electron');
+const { /*ipcMain,*/ Menu, shell, BrowserWindow, dialog, app } = require('electron');
 const { openSingleFile, openTrajectoryFiles, openProject, saveProject, saveProjectAs } = require('./fs-module');
-const { openMainWindow, resizeWindow, openLowResVideo, openGIFVideo, openHDVideo } = require('./windows-module');
+const { /*openMainWindow,*/ resizeWindow, openLowResVideo, openGIFVideo, openHDVideo } = require('./windows-module');
 const { checkVersion, removeTmpFolder } = require('./common');
 const shared = require('./shared-vars');
 const settings = require('../main-process/settings');
-const { loadRoute } = require('../main-process/routing')
+//const { loadRoute } = require('../main-process/routing')
 const { name } = require('../package.json');
 const isMac = process.platform === 'darwin';
 
 const path = require('path');
-
 
 const template = [
     // { role: 'appMenu' }
@@ -297,6 +296,7 @@ const template = [
                 click: async ()  => {
                     // ONLY IF PROJECT STARTED
                     if(shared.projectStarted) {
+                        Menu.getApplicationMenu().getMenuItemById('close-movie-win').enabled = true;
                         // if videowin exists and is different that this one, show dialog
                         if(shared.videowin && shared.typeVideoWin !== 'Fast Video') {
                             console.log("warning, video window already open")
@@ -331,6 +331,7 @@ const template = [
                 click: async () => {
                     // ONLY IF PROJECT STARTED
                     if(shared.projectStarted) {
+                        Menu.getApplicationMenu().getMenuItemById('close-movie-win').enabled = true;
                         // if videowin exists and is different that this one, show dialog
                         if(shared.videowin && shared.typeVideoWin !== 'HD Video') {
                             console.log("warning, video window already open")
@@ -365,6 +366,7 @@ const template = [
                 click: async () => {
                     // ONLY IF PROJECT STARTED
                     if(shared.projectStarted) {
+                        Menu.getApplicationMenu().getMenuItemById('close-movie-win').enabled = true;
                         // if videowin exists and is different that this one, show dialog
                         if(shared.videowin && shared.typeVideoWin !== 'Animated GIF') {
                             console.log("warning, video window already open")
@@ -400,9 +402,13 @@ const template = [
                 id: 'close-movie-win',
                 label: 'Close Movie Window',
                 accelerator: 'CommandOrControl+Shift+W',
+                enabled: false,
                 click() {
                     // close video window (if opened)
-                    if(shared.projectStarted && shared.videowin) shared.videowin.close()
+                    if(shared.projectStarted && shared.videowin) {
+                        shared.videowin.close();
+                        Menu.getApplicationMenu().getMenuItemById('close-movie-win').enabled = false;
+                    }
                 }
             }
         ]
@@ -475,6 +481,7 @@ const template = [
 // ***************
 // ***************
 // TO REMOVE WHEN FINISHING TESTS!!!!
+// REMOVE win.webContents.openDevTools() FROM background.js AS WELL
 // ***************
 // ***************
 // ***************
@@ -485,6 +492,12 @@ const template = [
             submenu: [
                 {
                     role: 'toggledevtools'
+                },
+                {
+                    label: 'Throw error',
+                    click() {
+                        throw new Error('THIS IS AN ERROR IN THE BG');
+                    }
                 }/*,
                 {
                     role: 'reload'
@@ -718,16 +731,23 @@ const template2 = [
 // ***************
 // ***************
 // TO REMOVE WHEN FINISHING TESTS!!!!
+// REMOVE win.webContents.openDevTools() FROM background.js AS WELL
 // ***************
 // ***************
 // ***************
-if (process.env.DEBUG) {
+//if (process.env.DEBUG) {
     template2.push(
         {
             label: 'Debugging',
             submenu: [
                 {
                     role: 'toggledevtools'
+                },
+                {
+                    label: 'Throw error',
+                    click() {
+                        throw new Error('THIS IS AN ERROR IN THE BG');
+                    }
                 }/*,
                 {
                     role: 'reload'
@@ -735,7 +755,7 @@ if (process.env.DEBUG) {
             ]
         }
     )
-}
+//}
 
 /*const menu_init = Menu.buildFromTemplate(template2)
 module.exports = menu_init*/

@@ -1,6 +1,10 @@
 import { app, protocol, BrowserWindow, ipcMain, Menu, Notification, dialog, globalShortcut } from 'electron'
 //import { createProtocol } from 'vue-cli-plugin-electron-builder/lib'
 import installExtension, { VUEJS3_DEVTOOLS } from 'electron-devtools-installer'
+/*const unhandled = require('electron-unhandled');
+const {openNewGitHubIssue, debugInfo} = require('electron-util');*/
+import unhandled from 'electron-unhandled';
+import { openNewGitHubIssue, debugInfo } from 'electron-util';
 import sharedVars from '../main-process/shared-vars';
 const isDevelopment = process.env.NODE_ENV !== 'production'
 
@@ -18,6 +22,7 @@ const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, /*deco
 const { openMainWindow, resizeWindow, onWindowClose, onNewWindow } = require('../main-process/windows-module')
 const { loadRoute } = require('../main-process/routing')
 const { checkVersion, removeTmpFolder } = require('../main-process/common');
+const { logToRenderer } = require('../main-process/logger');
 const { name, version, contributors, copyright, versionName, website } = require('../package.json')
 
 // Scheme must be registered before the app is ready
@@ -27,6 +32,21 @@ protocol.registerSchemesAsPrivileged([
 
 process.env['ELECTRON_DISABLE_SECURITY_WARNINGS'] = true;
 process.setMaxListeners(0);
+
+unhandled({
+  logger: () => {
+      console.error('throwing error');
+  },
+  showDialog: true,
+  reportButton: (error) => {
+    const repo = settings.repo.split('/')
+    openNewGitHubIssue({
+      user: repo[3],
+      repo: repo[4],
+      body: `\`\`\`\n${error.stack}\n\`\`\`\n\n---\n\n${debugInfo()}`
+    });
+  }
+});
 
 let win = null
 //let allowDialogConfirmation = false
@@ -76,6 +96,12 @@ app.on('open-file', async (event, filePath) => {
       dialog.showErrorBox('Error',`Error: ${status.msg}` )
 
     } else {
+
+      const log = {
+        msg: 'Opening recent',
+        filePath: status.tmp_path
+      }
+      logToRenderer(log)
 
       console.log(`open ${status.tmp_path}`)
 
@@ -176,6 +202,14 @@ app.on('ready', async () => {
   }
 
   createWindow()
+
+  //************** */
+  //************** */
+  //************** */
+  win.webContents.openDevTools()
+  //************** */
+  //************** */
+  //************** */
 
   // open notification on the background (not necessarily sending an order from the renderer)
   ipcMain.on('notification', (event, options) => {

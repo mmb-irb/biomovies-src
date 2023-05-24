@@ -54,6 +54,8 @@ export default {
   props: ["path", "isProject", "isTraj"],
   setup(props) {
 
+    const ipcRenderer = window.ipcRenderer
+
     const { loading/*, setLoading, setStructureSettings*/ } = structureSettings()
     const { flags } = useFlags()
 
@@ -64,6 +66,11 @@ export default {
     const loadingProject = computed(() => loading.value)
     const stageLoaded = computed(() => flags.stageLoaded)
     const timelineLoaded = computed(() => flags.timelineLoaded)
+
+    // BACKGROUND LOG
+    ipcRenderer.on("background-log", (log) => {
+      console.warn('background log', log)
+    })
 
     return { 
       loadingProject,

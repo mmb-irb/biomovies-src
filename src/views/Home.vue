@@ -259,6 +259,12 @@ export default {
 
     });
 
+    // BACKGROUND LOG
+    ipcRenderer.on("background-log", (log) => {
+      console.warn('background log', log)
+    })
+
+
     const createProject = (type) => {
       if(type === 1) ipcRenderer.send("new-project")
       else ipcRenderer.send("new-project-traj")
