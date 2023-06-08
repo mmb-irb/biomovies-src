@@ -15,5 +15,6 @@ module.exports = {
     currRepr: null,
     currPath: null,
     trajPath: null,
+    openPath: null,
     isTraj: false
 };

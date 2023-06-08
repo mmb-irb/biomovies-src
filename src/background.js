@@ -62,74 +62,136 @@ const createWindow = async () => {
 
 }
 
+const openDirectProject = async(filePath) => {
+
+      let wndw = BrowserWindow.getFocusedWindow()
+      if(!wndw) wndw = await createWindow()
+
+      // opens all the frontend links with target="_blank" in a browser
+      wndw.webContents.on('new-window', (e, url) => {
+        onNewWindow(e, url)
+      });
+
+      // window on close actions
+      wndw.on('close', async (e) => { 
+
+        if(!shared.projectStarted && !shared.projectCreated) {
+          return false;
+        }
+
+        console.log("window.close 1 (open file)")
+        await onWindowClose(e, wndw)
+      })
+
+      const status = openRecentFile(wndw, filePath);
+      if(status.error) {
+        console.log(`Error: ${status.msg}`)
+        dialog.showErrorBox('Error',`Error: ${status.msg}` )
+
+      } else {
+
+        const log = {
+          msg: 'Opening recent',
+          filePath: status.tmp_path
+        }
+        logToRenderer(log)
+
+        console.log(`open ${status.tmp_path}`)
+
+        const fileExt = path.extname(filePath).substring(1);
+        if(settings.project_extensions.indexOf(fileExt) !== -1 && !checkVersion(status.files.json.version)) {
+          removeTmpFolder()
+          return false;
+        }
+
+        // send structure file path and json object
+        wndw.webContents.send('file-open', status.files.structure, status.files.json)
+        // send file name for putting it into window's title
+        wndw.webContents.send('file-path', path.basename(status.path))
+
+        shared.projectStarted = true
+
+        resizeWindow(wndw, 1)
+
+      }
+}
+
 // when double clicking a .biomovies, dragging a pdb / biomovies to the icon or clicking in open recent
 app.on('open-file', async (event, filePath) => {
 
-  if(!shared.projectStarted) {
+  if(app.isReady()) {
 
-    event.preventDefault();
-    let wndw = BrowserWindow.getFocusedWindow()
-    if(!wndw) wndw = await createWindow()
+    if(!shared.projectStarted) {
 
-    // opens all the frontend links with target="_blank" in a browser
-    wndw.webContents.on('new-window', (e, url) => {
-      onNewWindow(e, url)
-    });
+      event.preventDefault();
 
-    // window on close actions
-    wndw.on('close', async (e) => { 
+      openDirectProject(filePath);
 
-      if(!shared.projectStarted && !shared.projectCreated) {
-        return false;
-      }
+      /*let wndw = BrowserWindow.getFocusedWindow()
+      if(!wndw) wndw = await createWindow()
 
-      console.log("window.close 1 (open file)")
-      await onWindowClose(e, wndw)
-    })
+      // opens all the frontend links with target="_blank" in a browser
+      wndw.webContents.on('new-window', (e, url) => {
+        onNewWindow(e, url)
+      });
 
-    /*const path = openRecentFile(wndw, filePath)
-    if(path !== undefined) resizeWindow(wndw, 1)  */
+      // window on close actions
+      wndw.on('close', async (e) => { 
 
-    const status = openRecentFile(wndw, filePath);
-    if(status.error) {
-      console.log(`Error: ${status.msg}`)
-      dialog.showErrorBox('Error',`Error: ${status.msg}` )
+        if(!shared.projectStarted && !shared.projectCreated) {
+          return false;
+        }
+
+        console.log("window.close 1 (open file)")
+        await onWindowClose(e, wndw)
+      })
+
+      const status = openRecentFile(wndw, filePath);
+      if(status.error) {
+        console.log(`Error: ${status.msg}`)
+        dialog.showErrorBox('Error',`Error: ${status.msg}` )
+
+      } else {
+
+        const log = {
+          msg: 'Opening recent',
+          filePath: status.tmp_path
+        }
+        logToRenderer(log)
+
+        console.log(`open ${status.tmp_path}`)
+
+        const fileExt = path.extname(filePath).substring(1);
+        if(settings.project_extensions.indexOf(fileExt) !== -1 && !checkVersion(status.files.json.version)) {
+          removeTmpFolder()
+          return false;
+        }
+
+        // send structure file path and json object
+        wndw.webContents.send('file-open', status.files.structure, status.files.json)
+        // send file name for putting it into window's title
+        wndw.webContents.send('file-path', path.basename(status.path))
+
+        shared.projectStarted = true
+
+        resizeWindow(wndw, 1)
+
+      }*/
 
     } else {
 
-      const log = {
-        msg: 'Opening recent',
-        filePath: status.tmp_path
-      }
-      logToRenderer(log)
-
-      console.log(`open ${status.tmp_path}`)
-
-      const fileExt = path.extname(filePath).substring(1);
-      if(settings.project_extensions.indexOf(fileExt) !== -1 && !checkVersion(status.files.json.version)) {
-        removeTmpFolder()
-        return false;
-      }
-
-      // send structure file path and json object
-      wndw.webContents.send('file-open', status.files.structure, status.files.json)
-      // send file name for putting it into window's title
-      wndw.webContents.send('file-path', path.basename(status.path))
-
-      shared.projectStarted = true
-
-      resizeWindow(wndw, 1)
+      dialog.showMessageBox({
+          title: 'Warning',
+          buttons: ['Ok'],
+          type: 'warning',
+          message: 'Before creating a new project, please save and close the current one.',
+      });
 
     }
 
   } else {
 
-    dialog.showMessageBox({
-        title: 'Warning',
-        buttons: ['Ok'],
-        type: 'warning',
-        message: 'Before creating a new project, please save and close the current one.',
-    });
+    shared.openPath = filePath
 
   }
 
@@ -173,7 +235,7 @@ app.on('activate', async () => {
 // This method will be called when Electron has finished
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
-app.on('ready', async () => {
+app.on('ready', async (event) => {
 
   // global shorcuts (out of menu) for changing trajectory range via keyboard
   globalShortcut.register('CommandOrControl+Alt+1', () => {
@@ -210,6 +272,15 @@ app.on('ready', async () => {
   //************** */
   //************** */
   //************** */
+
+  if(shared.openPath) {
+    const log = {
+      msg: 'Opening file directly!!',
+      filePath: shared.openPath
+    }
+    setTimeout(() => logToRenderer(log), 500);
+    setTimeout(() => openDirectProject(shared.openPath), 500);
+  }
 
   // open notification on the background (not necessarily sending an order from the renderer)
   ipcMain.on('notification', (event, options) => {
@@ -645,6 +716,7 @@ app.on('ready', async () => {
           shared.projectStarted = false;
           shared.projectCreated = false;
           shared.currPath = null
+          shared.openPath = null
           shared.trajPath = null
           shared.isTraj = false
 
@@ -661,6 +733,7 @@ app.on('ready', async () => {
           shared.projectStarted = false;
           shared.projectCreated = false;
           shared.currPath = null
+          shared.openPath = null
           shared.trajPath = null
           shared.isTraj = false
           
@@ -695,6 +768,7 @@ app.on('ready', async () => {
       shared.projectStarted = false;
       shared.projectCreated = false;
       shared.currPath = null
+      shared.openPath = null
       shared.trajPath = null
       shared.isTraj = false
 
@@ -753,6 +827,7 @@ app.on('ready', async () => {
         shared.projectStarted = false;
         shared.projectCreated = false;
         shared.currPath = null
+        shared.openPath = null
         shared.trajPath = null
         shared.isTraj = false
 
@@ -769,6 +844,7 @@ app.on('ready', async () => {
         shared.projectStarted = false;
         shared.projectCreated = false;
         shared.currPath = null
+        shared.openPath = null
         shared.trajPath = null
         shared.isTraj = false
 
@@ -793,6 +869,7 @@ app.on('ready', async () => {
       shared.projectStarted = false;
       shared.projectCreated = false;
       shared.currPath = null
+      shared.openPath = null
       shared.trajPath = null
       shared.isTraj = false
 
