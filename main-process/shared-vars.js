@@ -10,7 +10,8 @@ module.exports = {
         frames: null,
         current: null,
         path: null,
-        custom_path: null
+        custom_path: null,
+        running: false
     },
     currRepr: null,
     currPath: null,

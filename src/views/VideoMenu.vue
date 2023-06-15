@@ -200,6 +200,30 @@ export default {
           console.log("stop recording gif!!");
           clearInterval(timerIntervalRen);
           ipcRenderer.send("stop-record-low");
+
+          progressRen.value = 0
+          progressGen.value = 0
+          provProgressGen.value = 0
+          showProgress.value = true
+          showGeneration.value = true
+          recording.value = false
+
+          // ****************
+          //ipcRenderer.send('show-menu');
+          // ****************
+
+          // init new interval for rendering. It must be updated every 1s because of a bug in the progress bar element
+          timerIntervalGen = setInterval(() => {
+            //console.log(Math.floor(provProgressGen.value), progressGen.value, showProgress.value)
+            if(Math.floor(provProgressGen.value) !== 100 || progressGen.value !== 0) progressGen.value = Math.floor(provProgressGen.value)
+            if(progressGen.value >= 100 && Math.floor(provProgressGen.value) >= 100) {
+              console.log(Math.floor(provProgressGen.value), progressGen.value)
+              clearInterval(timerIntervalGen)
+              showProgress.value = false
+              showGeneration.value = false
+              recording.value = false
+            }
+          }, 1000);
         }
       } else if (props.type === "hd") {
         if (recording.value) {
@@ -214,8 +238,32 @@ export default {
           }, 1000);
         } else {
           console.log("stop recording HD!!");
-          //clearInterval(timerIntervalRen);
+          clearInterval(timerIntervalRen);
           ipcRenderer.send("stop-record-hd");
+
+          progressRen.value = 0
+          progressGen.value = 0
+          provProgressGen.value = 0
+          showProgress.value = true
+          showGeneration.value = true
+          recording.value = false
+
+          // ****************
+          //ipcRenderer.send('show-menu');
+          // ****************
+
+          // init new interval for rendering. It must be updated every 1s because of a bug in the progress bar element
+          timerIntervalGen = setInterval(() => {
+            //console.log(Math.floor(provProgressGen.value), progressGen.value, showProgress.value)
+            if(Math.floor(provProgressGen.value) !== 100 || progressGen.value !== 0) progressGen.value = Math.floor(provProgressGen.value)
+            if(progressGen.value >= 100 && Math.floor(provProgressGen.value) >= 100) {
+              console.log(Math.floor(provProgressGen.value), progressGen.value)
+              clearInterval(timerIntervalGen)
+              showProgress.value = false
+              showGeneration.value = false
+              recording.value = false
+            }
+          }, 1000);
         }
       }
     };

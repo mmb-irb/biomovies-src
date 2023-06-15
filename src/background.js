@@ -1,8 +1,6 @@
 import { app, protocol, BrowserWindow, ipcMain, Menu, Notification, dialog, globalShortcut } from 'electron'
 //import { createProtocol } from 'vue-cli-plugin-electron-builder/lib'
 import installExtension, { VUEJS3_DEVTOOLS } from 'electron-devtools-installer'
-/*const unhandled = require('electron-unhandled');
-const {openNewGitHubIssue, debugInfo} = require('electron-util');*/
 import unhandled from 'electron-unhandled';
 import { openNewGitHubIssue, debugInfo } from 'electron-util';
 import sharedVars from '../main-process/shared-vars';
@@ -507,6 +505,7 @@ app.on('ready', async (event) => {
     shared.hd.h = resolutionH
     shared.hd.frames = parseInt(frames)
     shared.hd.current = 0
+    shared.hd.running = true
 
     if(!folder) {
 
@@ -542,6 +541,17 @@ app.on('ready', async (event) => {
 
   })
 
+  // stop recording low-res video
+  ipcMain.on('stop-record-hd', async(event) => {
+      
+    //const win = BrowserWindow.getFocusedWindow()
+    win.webContents.send('stop-record-hd');
+    shared.hd.running = false
+
+    //console.log(id)
+
+})
+
   // save HD image to disk
   ipcMain.on('save-image-hd', async (event, obj) => {
 
@@ -556,7 +566,7 @@ app.on('ready', async (event) => {
     //const win = BrowserWindow.getFocusedWindow()
     await saveImageHD(win, fileName, hdImgPth, buffer)
 
-    if(frame <= shared.hd.frames) {
+    if(frame <= shared.hd.frames && shared.hd.running) {
 
       shared.hd.current = frame + 1
 

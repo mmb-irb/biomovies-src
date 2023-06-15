@@ -158,9 +158,15 @@ export default {
 
     // when stopping low res video recording
     ipcRenderer.on("stop-record-low", async () => {
-      console.log("stoping record!!!!")
+      console.log("stopping low-res record!!!!")
 
       mediaRecorder.stop();
+     
+    });
+
+    // when stopping low res video recording
+    ipcRenderer.on("stop-record-hd", async () => {
+      console.log("stopping HD record!!!!")
      
     });
 
