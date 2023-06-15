@@ -457,6 +457,8 @@ module.exports.saveVideo = (win, data) => {
       }
     
     console.log(`saving ${path}`)
+
+    shared.videowin.closable = true
 }
 
 module.exports.saveGIF = (win, data) => {
@@ -493,6 +495,8 @@ module.exports.saveGIF = (win, data) => {
       }
     
     console.log(`saving ${path}`)
+
+    shared.videowin.closable = true
 }
 
 module.exports.removeFolder = (dir) => {

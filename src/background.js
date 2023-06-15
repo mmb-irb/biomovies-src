@@ -450,17 +450,19 @@ app.on('ready', async (event) => {
   // start recording low-res video
   ipcMain.on('start-record-low', async(event, obj) => {
       
-      const resolution = obj.resolution
-      const framerate = obj.framerate
-      const type = obj.type
-      const id = await getVideoSources()
+    shared.videowin.closable = false
 
-      // start recording on viewport
-      win.webContents.send('start-record-low', id, resolution, framerate, type);
-      // start playing on Timeline.vue
-      win.webContents.send('start-play-timeline');
+    const resolution = obj.resolution
+    const framerate = obj.framerate
+    const type = obj.type
+    const id = await getVideoSources()
 
-      console.log(id)
+    // start recording on viewport
+    win.webContents.send('start-record-low', id, resolution, framerate, type);
+    // start playing on Timeline.vue
+    win.webContents.send('start-play-timeline');
+
+    console.log(id)
 
   })
 
@@ -491,6 +493,8 @@ app.on('ready', async (event) => {
   // start recording low-res video
   ipcMain.on('start-record-hd', async(event, obj) => {
       
+    shared.videowin.closable = false
+
     const resolutionW = obj.resolutionW
     const resolutionH = obj.resolutionH
     const frames = obj.frames
