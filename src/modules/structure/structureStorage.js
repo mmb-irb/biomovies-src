@@ -103,15 +103,40 @@ export default function structureStorage() {
 
     // edit keyframes
     const editMapKeyframes = (kf, t) => {
+        //console.log('edit map keyframes!!!', kf, t)
         var k = Object.keys(mappedKeyframes).find(key => mappedKeyframes[key] === kf)
+        // delete kf from mappedKeyframes
         delete mappedKeyframes[k];
+
+        // avoid overwrite new key in mappedKeyframes (if I push to right two consecutive kf's, first one steps on second one)
+        // move existing mappedKeyframes[t] if it exists
+        if(mappedKeyframes[t]) {
+            var diff = t - parseInt(k)
+            var newk = t + diff
+            var kf_to_move = mappedKeyframes[t]
+            mappedKeyframes[newk] = kf_to_move
+        }
+
+        // update mappedKeyframes with new t / kf values
         mappedKeyframes[t] = kf
     }
 
     // edit keyframes - CAPTIONS
     const editMapKeyframesC = (kf, t) => {
         var k = Object.keys(mappedKeyframesC).find(key => mappedKeyframesC[key] === kf)
+        // delete kf from mappedKeyframesC
         delete mappedKeyframesC[k];
+
+        // avoid overwrite new key in mappedKeyframes (if I push to right two consecutive kf's, first one steps on second one)
+        // move existing mappedKeyframes[t] if it exists
+        if(mappedKeyframesC[t]) {
+            var diff = t - parseInt(k)
+            var newk = t + diff
+            var kf_to_move = mappedKeyframesC[t]
+            mappedKeyframesC[newk] = kf_to_move
+        }
+
+        // update mappedKeyframesC with new t / kf values
         mappedKeyframesC[t] = kf
     }
 
@@ -910,6 +935,10 @@ export default function structureStorage() {
         curr_idx = arrayTimes.findIndex(element => element === time)
         prev_time = arrayTimes[curr_idx - 1]
         next_time = arrayTimes[curr_idx + 1]
+
+        //console.log(kf, type, time, prev_time, next_time)
+        //console.log(kf, mappedKeyframes)
+
         // if type == 1, it's an init KF, if type == 2, it's an end KF
         if(type == 1) {
             // check if there is previous frame or it's the first one

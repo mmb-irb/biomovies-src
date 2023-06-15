@@ -672,7 +672,8 @@ export default function useTimeline() {
                 console.log(`dragging keyframe ${currKF.value}`)
                 setProperty('selectedKeyframe', { id: obj.elements[0].keyframe.id, clip: obj.elements[0].keyframe.clip, val: obj.elements[0].keyframe.val, orientation: obj.elements[0].keyframe.orientation })
                 // change current keyframe 
-                if(currKF.value) setKeyframeValue(currKF.value, obj.elements[0].val)
+                // THIS IF GIVES PROBLEMS BECAUSE SOMETIMES currKF.value == undefined
+                /*if(currKF.value)*/ setKeyframeValue(currKF.value, obj.elements[0].val)
                 // recalculate max / min after moving keyframe
                 recalculateMaxMinKF(currKF.value, obj.elements[0].val)
                 // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
@@ -809,7 +810,7 @@ export default function useTimeline() {
             var kf_id = multKfs[key].id
             // get new kf time value
             var time_val = setKFTime(kf_id, dir, type)
-            
+
             if(type === 'kfs') {
                 // update mpKFs & mappedFrames
                 setKeyframeValue(kf_id, time_val)
