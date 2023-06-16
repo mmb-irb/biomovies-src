@@ -31,15 +31,17 @@ const getReleases = async () => {
 module.exports.checkReleases = (win) => {
     setTimeout(async () => {
         const releases = await getReleases(); 
+        const current_version = `v${version}`
         //************** 
         //win.webContents.send('notify-updates', '3.0.1')
         //************** 
-        console.log(`Current version is ${version}`)
+        console.log(`Current version is ${current_version}`)
         if(releases) {
           if(Array.isArray(releases.data) && releases.data.length > 0) {
-            console.log(releases.data)
-            // TODO: parse releases.data
-            //win.webContents.send('notify-updates', '3.0.1')
+            const tags = releases.data.map(item => item.tag_name)
+            tags.sort()
+            const latest = tags[tags.length - 1]
+            if(current_version < latest) win.webContents.send('notify-updates', latest)
           } else {
             const msg = releases.data.message ? releases.data.message : 'No releases yet'
             console.log('Releases', msg)

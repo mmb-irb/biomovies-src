@@ -275,7 +275,7 @@ export default {
     ipcRenderer.on("notify-updates", (version) => {
       console.warn('UPDATE TO', version)
       new_version.value = version
-      release_url.value = `${globals.repo}releases/${version}`
+      release_url.value = `${globals.repo}releases/tag/${version}`
     })
 
     const createProject = (type) => {
