@@ -15,7 +15,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
-[![macos](https://img.shields.io/badge/mac%20os-experimental-orange.svg?&logo=apple)](https://gbayarri.github.io/biomovies/#download)
+[![macos](https://img.shields.io/badge/mac%20os-alpha-yellow.svg?&logo=apple)](https://gbayarri.github.io/biomovies/#download)
 [![ubuntu](https://img.shields.io/badge/ubuntu-not%20yet-cc0000.svg?&logo=ubuntu)](https://gbayarri.github.io/biomovies/#download)
 [![windows](https://img.shields.io/badge/windows-not%20yet-cc0000.svg?&logo=windows)](https://gbayarri.github.io/biomovies/#download)
 
