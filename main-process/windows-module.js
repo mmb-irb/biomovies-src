@@ -3,6 +3,7 @@ const { saveProject, removeFolder } = require('./fs-module')
 const settings = require('./settings')
 const shared = require('./shared-vars')
 const { loadRoute } = require('./routing')
+const { checkReleases } = require('./updates');
 const path = require('path')
 
 const isDevelopment = process.env.NODE_ENV !== 'production'
@@ -50,6 +51,8 @@ module.exports.resizeWindow = (win, type) => {
         }, 100)
 
         Menu.setApplicationMenu(menu_init)
+
+        checkReleases(win);
 
     }
 }

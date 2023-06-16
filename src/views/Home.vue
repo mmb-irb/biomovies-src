@@ -71,7 +71,10 @@
           <div class="grid">
             <div class="col" ><a href="#" target="_blank">License</a></div>
           </div>
-          <div class="text-sm text-black-alpha-40" style="position:absolute;bottom:0;">
+          <div class="text-sm text-black-alpha-40 bg-yellow-200" v-if="new_version" style="position:absolute;bottom:5rem;margin-left:.5rem; padding:1rem!important;">
+            New <span style="color:#666;">{{ new_version }}</span> version available! Please <a :href="release_url" target="_blank">Update</a>.
+          </div>
+          <div class="text-sm text-black-alpha-40" style="position:absolute;bottom:0;padding-left:.5rem;">
             {{ pckg.copyright }}
           </div>
         </div>
@@ -89,6 +92,7 @@
 
 <script>
 import { inject, ref, computed, onMounted } from 'vue'
+import globals from '@/globals'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureHistory from '@/modules/structure/structureHistory'
@@ -117,6 +121,9 @@ export default {
     const ipcRenderer = window.ipcRenderer
 
     const loadingProject = computed(() => loading.value)
+
+    const new_version = ref(null)
+    const release_url = ref(null)
 
     //const fileSaved = computed(() => getProperty('saved') ? '' : '   ●')
 
@@ -265,6 +272,12 @@ export default {
     })
 
 
+    ipcRenderer.on("notify-updates", (version) => {
+      console.warn('UPDATE TO', version)
+      new_version.value = version
+      release_url.value = `${globals.repo}releases/${version}`
+    })
+
     const createProject = (type) => {
       if(type === 1) ipcRenderer.send("new-project")
       else ipcRenderer.send("new-project-traj")
@@ -280,7 +293,8 @@ export default {
       pckg,
       ctrl_cmd,
       createProject,
-      openProject
+      openProject,
+      new_version, release_url
     };
   },
 };

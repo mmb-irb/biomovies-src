@@ -277,5 +277,6 @@ module.exports = {
     low: 'New Movie',
     gif: 'Animated GIF',
     hd: 'New HD Movie',
-  }
+  },
+  repo: 'https://github.com/gbayarri/biomovies-src/'
 }

@@ -21,6 +21,7 @@ const { openMainWindow, resizeWindow, onWindowClose, onNewWindow } = require('..
 const { loadRoute } = require('../main-process/routing')
 const { checkVersion, removeTmpFolder } = require('../main-process/common');
 const { logToRenderer } = require('../main-process/logger');
+const { checkReleases } = require('../main-process/updates');
 const { name, version, contributors, copyright, versionName, website } = require('../package.json')
 
 // Scheme must be registered before the app is ready
@@ -212,6 +213,8 @@ app.on('activate', async () => {
   if (BrowserWindow.getAllWindows().length === 0) {
     /*win = */await createWindow()
 
+    checkReleases(win)
+
     // opens all the frontend links with target="_blank" in a browser
     win.webContents.on('new-window', (e, url) => {
       onNewWindow(e, url)
@@ -262,6 +265,9 @@ app.on('ready', async (event) => {
   }
 
   createWindow()
+
+  // check for new releases
+  checkReleases(win);
 
   //************** */
   //************** */
