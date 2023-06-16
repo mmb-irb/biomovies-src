@@ -431,7 +431,7 @@ app.on('ready', async (event) => {
   // save video
   ipcMain.on('progress-video', async(event, progress) => {
     // send progress to videowin
-    shared.videowin.webContents.send('progress-video', progress);
+    if(shared.videowin) shared.videowin.webContents.send('progress-video', progress);
   })
 
   // save video
@@ -439,12 +439,24 @@ app.on('ready', async (event) => {
         
     //const win = BrowserWindow.getFocusedWindow()
     
+    // if videowin has been closed before, do nothing!
+    if(!shared.videowin) {
+      dialog.showMessageBox({
+        title: 'Error',
+        buttons: ['Ok'],
+        type: 'error',
+        message: 'Closing the record movie window during the rendering process may cause a fatal error to the application.',
+      });
+
+      return false;
+    }
+
     const buffer = obj.data
     const type = obj.type
 
     if(type === 'low' || type === 'hd') saveVideo(win, buffer)
     else if(type === 'gif') saveGIF(win, buffer)
-    
+
   })
 
   // start recording low-res video
@@ -484,7 +496,12 @@ app.on('ready', async (event) => {
     console.log("stop recording video autom background!!");
 
     // sending stop to record window
-    shared.videowin.webContents.send('stop-record-low-timeline');
+    if(shared.videowin) {
+      shared.videowin.webContents.send('stop-record-low-timeline');
+    } else {
+      // if videowin closed before, send stop
+      win.webContents.send('stop-record-low');
+    }
 
     //console.log(id)
 
@@ -558,6 +575,18 @@ app.on('ready', async (event) => {
 
   // save HD image to disk
   ipcMain.on('save-image-hd', async (event, obj) => {
+
+    // if videowin has been closed before, do nothing!
+    if(!shared.videowin) {
+      dialog.showMessageBox({
+        title: 'Error',
+        buttons: ['Ok'],
+        type: 'error',
+        message: 'Closing the record movie window during the rendering process may cause a fatal error to the application.',
+      });
+
+      return false;
+    }
 
     console.log(obj.frame)
 
