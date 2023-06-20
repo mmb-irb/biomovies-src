@@ -489,7 +489,7 @@ export default function useTimeline() {
 
                 }    
 
-            } else{
+            } else {
 
                 // resetting remove representation
                 /*removeRepresentation.status = false
@@ -499,7 +499,7 @@ export default function useTimeline() {
                 // TODO: MOVE FROM HERE WHEN ACCEPTING TRANSTIONS AT THE BEGGINING AND END OF THE TIMELINE (ONLY ONE KF SELECTED AND TRANSITION BEFORE OR AFTER IT)
                 setProperty('kfPair', null)
 
-                //console.log(obj)
+                console.log(obj)
                 
                 if(obj.selected.length === 0) {
                     clipSelected = false
@@ -593,7 +593,7 @@ export default function useTimeline() {
         }
 
     }
-
+    
     const onMouseDown = (obj, timeline, stage, moment, timer) => {
 
         clicking.value = true
@@ -605,7 +605,13 @@ export default function useTimeline() {
                 // TODO (WHEN POSSIBLE): CHANGE GROUP COLOR ON SELECTED
                 //console.log(`Selecting ${obj.target.group.group} clip`)
                 // call to obj.preventDefault() only first time 
-                if(!clipSelected) obj.preventDefault()
+                //if(!clipSelected) obj.preventDefault()
+                // *****************
+                // WITH THAT IT WORKS BUT DRAG DOES NOT WORK!!!!!
+                obj.preventDefault()
+                timeline.object.setTime(obj.target.val)
+                // *****************
+
                 clipSelected = true
                 //console.log(obj.target.keyframes)
                 timeline.object.select(obj.target.keyframes)
@@ -656,7 +662,6 @@ export default function useTimeline() {
     // drag either group or keyframe
     let timeOutDrag, timeOutTrick
     const onDrag = (obj, stage, momentDEPRECATED, momentCDEPRECATED, timer, currKF, currRepr) => {
-        //console.log(obj)
 
         if(obj.target && obj.target.row && obj.target.row.id !== globals.timeline.captions) {
 
