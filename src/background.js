@@ -272,7 +272,7 @@ app.on('ready', async (event) => {
   //************** */
   //************** */
   //************** */
-  win.webContents.openDevTools()
+  // win.webContents.openDevTools()
   //************** */
   //************** */
   //************** */

@@ -77,8 +77,8 @@ test.describe('GitHub Actions Linux', async () => {
         if (!menu) return
         expect(menu).toBeTruthy()
         expect(Array.isArray(menu)).toBeTruthy()
-        // at home, menu only has 3 items
-        expect(menu.length).toBe(3)
+        // at home, menu only has 3 items (FOUR WHEN DEBUGGING ENABLED!!)
+        expect(menu.length).toBe(4)
     })
 
     test('Find a home menu item by id using `findMenuItem()`', async () => {
@@ -403,8 +403,8 @@ test.describe('GitHub Actions Windows', async () => {
       if (!menu) return
       expect(menu).toBeTruthy()
       expect(Array.isArray(menu)).toBeTruthy()
-      // at home, menu only has 3 items
-      expect(menu.length).toBe(3)
+      // at home, menu only has 3 items (FOUR WHEN DEBUGGING ENABLED!!)
+      expect(menu.length).toBe(4)
   })
 
   test('Find a home menu item by id using `findMenuItem()`', async () => {
