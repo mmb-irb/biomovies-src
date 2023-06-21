@@ -48,6 +48,59 @@ jobs:
   #     - name: Lint 🐞
   #       run: npm run lint
 
+  ui-tests-ubuntu:
+
+    name: Install, Lint, Build and Test in Ubuntu
+
+    runs-on: self-hosted
+
+    steps:
+      - name: Cleanup files before run 🧼
+        run: |
+          rm -rf *
+          rm $HOME/.npm/_logs/*.log || true
+        if: ${{ always() }}
+
+      - name: Check out repository code 📥
+        uses: actions/checkout@v3
+
+      - run: echo "Repository -> ${{ github.repository }}" ℹ️
+      - run: echo "Branch -> ${{ github.ref }}" ℹ️
+      - run: echo "Trigger event -> ${{ github.event_name }}" ℹ️
+      - run: echo "Runner OS -> ${{ runner.os }}" ℹ️
+
+      - name: Install Node.js ⚙️
+        uses: actions/setup-node@v3
+        with:
+          node-version: '16.15.0'
+
+      - name: Install dependencies ⚙️
+        run: npm ci
+        
+      - name: Lint 🐞
+        run: npm run lint
+
+      - name: Build 🏗️
+        run: npm run electron:build:linux
+
+      - name: List build folder 🗂️
+        run: ls ${{ github.workspace }}/dist_electron
+
+      - name: Build Succeeded 👍🏼
+        run: |
+          ls -alh dist_electron | grep biomovies && du -sh dist_electron/linux-unpacked || true
+        if: ${{ success() }}
+
+      - name: Test for Electron 📋
+        run: npm run test:gh:ubuntu
+
+      - name: Upload Test Screenshots 📤
+        if: always()
+        uses: actions/upload-artifact@v2
+        with:
+          name: screenshots-linux
+          path: tests/screenshots/**
+
   ui-tests-windows:
 
     name: Install, Lint, Build and Test in Windows
