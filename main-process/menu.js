@@ -1,5 +1,5 @@
 const { /*ipcMain,*/ Menu, shell, BrowserWindow, dialog, app } = require('electron');
-const { openSingleFile, openTrajectoryFiles, openProject, saveProject, saveProjectAs, exportTemplate } = require('./fs-module');
+const { openSingleFile, openTrajectoryFiles, openProject, saveProject, saveProjectAs, exportTemplate, openTemplate } = require('./fs-module');
 const { /*openMainWindow,*/ resizeWindow, openLowResVideo, openGIFVideo, openHDVideo } = require('./windows-module');
 const { checkVersion, removeTmpFolder } = require('./common');
 const shared = require('./shared-vars');
@@ -684,10 +684,38 @@ const template2 = [
                 click() {
                     if(!shared.projectStarted) {
                         console.log("import template")
-                        /*console.log("create new project")
                         const win = BrowserWindow.getFocusedWindow()
-                        const path = openSingleFile(win, settings.structure_extensions)
-                        if(path !== undefined) resizeWindow(win, 1)*/
+                        const status = openTemplate(win, settings.template_extensions, settings.structure_extensions)
+
+                        if(status !== undefined) {
+
+                            if(status.error) {
+                                console.log(`Error: ${status.msg}`)
+                                dialog.showErrorBox('Error',`Error: ${status.msg}` )
+
+                            } else {
+
+                                console.log(`open template from ${status.tmp_path}`)
+
+                                /*if(!checkVersion(status.files.json.version)) {
+                                    removeTmpFolder()
+                                    return false;
+                                }*/
+                            
+                                // send structure file path and json object
+                                /*win.webContents.send('file-open', status.files.structure, status.files.json)
+                                // send file name for putting it into window's title
+                                win.webContents.send('file-path', path.basename(status.path))
+
+                                shared.projectStarted = true
+                                shared.projectCreated = true
+
+                                app.addRecentDocument(status.path)
+
+                                resizeWindow(win, 1)*/
+
+                            }
+                        }
                     } else {
                         dialog.showMessageBox({
                             title: 'Warning',

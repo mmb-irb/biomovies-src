@@ -74,8 +74,8 @@
           <div class="text-sm text-black-alpha-40 bg-yellow-200" v-if="new_version" style="position:absolute;bottom:5rem;margin-left:.5rem; padding:1rem!important;">
             New <span style="color:#666;">{{ new_version }}</span> version available! Please <a :href="release_url" target="_blank">Update</a>.
           </div>
-          <div class="text-sm text-black-alpha-40" style="position:absolute;bottom:0;padding-left:.5rem;">
-            {{ pckg.copyright }}
+          <div class="text-sm text-black-alpha-30" style="position:absolute;bottom:0;padding-left:.5rem;">
+            <span class="text-black-alpha-50">v{{ pckg.version }}</span> <i class="fa-solid fa-ellipsis-vertical text-white-alpha-70"></i> {{ pckg.copyright }} 
           </div>
         </div>
         <div class="absolute bottom-0 right-0 corner-bg" style="width: 49.25vw; height: 49.25vh">
@@ -83,7 +83,7 @@
               <div class="flex align-items-center font-bold border-round" style="width: 100vw;height:25vh;">
                 <Button id="btn-open-project" label="Open project" icon="fa-solid fa-folder-open" class="p-button-lg superbutton text-3xl" @click="openProject" />
               </div>
-              <div class="text-sm text-black-alpha-30" style="position:absolute; bottom:0; left:1.2rem; user-select:none;">v{{ pckg.version }} ({{ pckg.versionName }})</div>
+              <div class="text-sm text-black-alpha-30" style="position:absolute; bottom:0; left:1.2rem; user-select:none;"></div>
           </div>
         </div>
     </div>

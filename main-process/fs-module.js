@@ -107,6 +107,74 @@ decompressProject = (pth) => {
 
 }
 
+decompressTemplate = (pth) => {
+
+    console.log(`opening ${pth} template`)
+
+    const log = {
+        msg: 'Opening template',
+        filePath: pth
+    }
+    logToRenderer(log)
+
+    // open .tbiomovies file
+    try{
+        var zip = new AdmZip(pth);
+    } catch(error) {
+        return {
+            error: true,
+            msg: error.message
+        }
+    }
+
+    // create folder in temp
+    const tmp_folder = app.getPath("temp")
+    const project_folder = (Math.random()*100).toString(36)
+    const tmp_path = path.join(tmp_folder, project_folder)
+    fs.mkdir(tmp_path, (err) => {
+        if (err) {
+            return {
+                error: true,
+                msg: err.message
+            }
+        }
+    });
+
+    // extract files into tmp folder
+    zip.extractAllTo(tmp_path, true);
+
+    // get files inside .biomovies file
+    const zipEntries = zip.getEntries(); 
+    const files = zipEntries.map(item => item.entryName);
+
+    // search json file 
+    const has_json = files.find(item => item.includes('json'));
+    if(has_json === undefined) {
+        return {
+            error: true,
+            msg: 'Malformed project file'
+        }
+    }
+
+    // get json file name
+    const json_file = files[files.indexOf(has_json)]
+    // get json file content and convert to object
+    let json_path = fs.readFileSync(path.join(tmp_path, json_file));
+    let json_obj = JSON.parse(json_path);
+
+    settings.tmpPath = tmp_path;
+
+    return {
+        error: false,
+        path: pth,
+        tmp_path: tmp_path, 
+        files: {
+            json: json_obj
+        }
+    }
+
+}
+
 module.exports.openFileContent = (pth, win) => {
     //console.log(`getting ${pth} content`)
 
@@ -312,6 +380,68 @@ module.exports.openProject = (win, extensions) => {
         shared.currPath = paths[0]
 
         return decompressProject(paths[0])
+
+    } else {
+
+        // closing dialog without selecting
+
+        return undefined
+
+        /*return {
+            error: true,
+            msg: "File not found"
+        }*/
+        
+    }
+    
+}
+
+module.exports.openTemplate = async (win, t_extensions, s_extensions) => {
+    const option = {
+        title: 'Open templates',
+        filters: [
+            {
+                name: 'file',
+                extensions: t_extensions
+            }
+        ]
+    }
+
+    const paths = dialog.showOpenDialogSync(/*win,*/ option)
+
+    //console.log(paths)
+
+    if(paths && paths.length > 0) {
+
+        const status = decompressTemplate(paths[0])
+        if(!status.error) {
+            
+            const { response } = await dialog.showMessageBox({
+                'type': 'info',
+                'title': 'Structure',
+                'message': 'Please choose the structure to load with the selected template.',
+                'buttons': [
+                    'Ok'
+                ]
+              })
+
+            // TODO WITH TRAJECTORIES????
+            const option2 = {
+                title: 'Open files',
+                filters: [
+                    {
+                        name: 'file',
+                        extensions: s_extensions
+                    }
+                ]
+            }
+        
+            const paths2 = dialog.showOpenDialogSync(option2)
+            console.log(paths2)
+
+            // ADD paths2[0] TO STATUS AND COPY IT TO TEMP FOLDER; THEN RETURN ALL TO menu.js
+
+        } else return status
 
     } else {
 
