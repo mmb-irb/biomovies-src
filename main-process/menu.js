@@ -431,7 +431,7 @@ const template = [
                 label: 'Release Notes',
                 click() {
                     // link to read the docs release notes
-                    shell.openExternal(settings.readthedocs)
+                    shell.openExternal(`${settings.readthedocs}en/latest/changelog.html`)
                 }
             },
             {
@@ -681,7 +681,7 @@ const template2 = [
                 label: 'Release Notes',
                 click() {
                     // link to read the docs release notes
-                    shell.openExternal(settings.readthedocs)
+                    shell.openExternal(`${settings.readthedocs}en/latest/changelog.html`)
                 }
             },
             {

@@ -278,5 +278,7 @@ module.exports = {
     gif: 'Animated GIF',
     hd: 'New HD Movie',
   },
-  repo: 'https://github.com/gbayarri/biomovies-src/'
+  web: 'https://gbayarri.github.io/biomovies/',
+  repo: 'https://github.com/gbayarri/biomovies-src/',
+  readthedocs: 'https://biomovies-documentation.readthedocs.io/',
 }

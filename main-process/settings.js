@@ -51,6 +51,6 @@ module.exports = {
     tmpPath: null,
     newWin: null,
     web: 'https://gbayarri.github.io/biomovies/',
-    readthedocs: 'https://biomovies-docs.readthedocs.io/',
+    readthedocs: 'https://biomovies-documentation.readthedocs.io/',
     repo: 'https://github.com/gbayarri/biomovies-src/'
 }
