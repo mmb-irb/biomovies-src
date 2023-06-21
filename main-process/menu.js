@@ -1,5 +1,5 @@
 const { /*ipcMain,*/ Menu, shell, BrowserWindow, dialog, app } = require('electron');
-const { openSingleFile, openTrajectoryFiles, openProject, saveProject, saveProjectAs } = require('./fs-module');
+const { openSingleFile, openTrajectoryFiles, openProject, saveProject, saveProjectAs, exportTemplate } = require('./fs-module');
 const { /*openMainWindow,*/ resizeWindow, openLowResVideo, openGIFVideo, openHDVideo } = require('./windows-module');
 const { checkVersion, removeTmpFolder } = require('./common');
 const shared = require('./shared-vars');
@@ -87,6 +87,20 @@ const template = [
                         // ONLY IF PROJECT STARTED
                         const win = BrowserWindow.getFocusedWindow()
                         saveProjectAs(win, settings.project_extensions)
+                    } 
+                }
+            },
+            {
+                type: 'separator'
+            },
+            {
+                label: 'Export Project As Template',
+                accelerator: 'CommandOrControl+Shift+E',
+                click() {
+                    if(shared.projectStarted) {
+                        // ONLY IF PROJECT STARTED
+                        const win = BrowserWindow.getFocusedWindow()
+                        exportTemplate(win, settings.template_extensions)
                     } 
                 }
             },
@@ -660,7 +674,30 @@ const template2 = [
                     role: 'clearrecentdocuments'
                   }
                 ]
-            }
+            },
+            {
+                type: 'separator'
+            },
+            {
+                label: 'Import Template',
+                accelerator: 'CommandOrControl+Shift+I',
+                click() {
+                    if(!shared.projectStarted) {
+                        console.log("import template")
+                        /*console.log("create new project")
+                        const win = BrowserWindow.getFocusedWindow()
+                        const path = openSingleFile(win, settings.structure_extensions)
+                        if(path !== undefined) resizeWindow(win, 1)*/
+                    } else {
+                        dialog.showMessageBox({
+                            title: 'Warning',
+                            buttons: ['Ok'],
+                            type: 'warning',
+                            message: 'Before import a template, please save and close the current project.',
+                        });
+                    }
+                }
+            },
         ]
     },
     {

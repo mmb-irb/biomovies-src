@@ -395,6 +395,24 @@ module.exports.saveProjectAs = (win, extensions) => {
 
 }
 
+module.exports.exportTemplate = (win, extensions) => {
+
+    const option = {
+        title: 'Save file',
+        filters: [
+            {
+                name: 'file',
+                extensions: extensions
+            }
+        ]
+    }
+
+    const path = dialog.showSaveDialogSync(win, option)
+    
+    if(path !== undefined) win.webContents.send('get-template-data', path)
+
+}
+
 module.exports.saveImage = (win, name, data) => {
     const option = {
         title: 'Save file',

@@ -16,6 +16,11 @@ const blockProperties = [
     status: 'save_file_trj',
     header: 'Saving file',
     message: (fn) => `Saving <strong>${fn}</strong> file, depending on the trajectory size, this process can take a while.`
+  },
+  {
+    status: 'export_template',
+    header: 'Exporting template',
+    message: (fn) => `Exporting <strong>${fn}</strong> template, please wait.`
   }
 ]
 

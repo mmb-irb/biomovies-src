@@ -26,6 +26,12 @@ module.exports = {
               name: 'Biomovies File',
               role: 'Editor',
               icon: 'build/biomovies.icns'
+            },
+            {
+              ext: 'tbiomovies',
+              name: 'Biomovies Template File',
+              role: 'Editor',
+              icon: 'build/tbiomovies.icns'
             }
           ],
           win: {

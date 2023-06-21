@@ -721,6 +721,31 @@ app.on('ready', async (event) => {
 
   })
 
+  // save template to .biomovies file
+  ipcMain.handle('save-template', async(event, obj) => {
+    
+    const temp_path = obj.temp_path
+    const jsonData = obj.jsonData
+
+    var zip
+    zip = new AdmZip();
+    
+    // add only project.json
+    zip.addFile("project.json", Buffer.from(JSON.stringify(jsonData), "utf8"));
+
+    // write everything to disk
+    zip.writeZip(temp_path);
+
+    console.log(`saving current template to ${temp_path}`)
+
+    // SEND MESSAGE TO FRONT-END (SPECIALLY IN CASE OF TRAJECTORIES)
+
+    //shared.currPath = temp_path
+
+    return true
+
+  })
+
   // check from renderer if project has been saved
   ipcMain.on('is-saved-win', async(event, obj) => {
 

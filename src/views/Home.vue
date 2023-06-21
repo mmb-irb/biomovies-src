@@ -254,6 +254,24 @@ export default {
 
     });
 
+    // save template
+    ipcRenderer.on("get-template-data", async (temp_path) => {
+
+      const jsonData = generateStructure(getStorage(), getTimeline(), getSettings())
+      jsonData.version = pckg.version // only filename
+
+      // show saving file modal
+      setBlockUI('export_template', temp_path ? temp_path.replace(/^.*[\\/]/, '') : `.t${pckg.name}`)
+      openModal('block')
+
+      //console.log(temp_path, str_path.value, trj_path.value, jsonData, type)
+      var prj_created = await ipcRenderer.invoke("save-template", { temp_path: temp_path, jsonData: jsonData })
+
+      if(prj_created) closeModal('block')
+      // WHAT IF ERROR???
+
+    });
+
     ipcRenderer.on("get-saved-status", (type) => {
 
       console.log(`check saved for ${type}`)

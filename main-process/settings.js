@@ -40,6 +40,7 @@ module.exports = {
     structure_extensions: ['pdb', 'cif', 'mcif', 'mmcif'],
     trajectory_extensions: ['xtc', 'netcdf', 'nc', 'dcd'],
     project_extensions: ['biomovies'],
+    template_extensions: ['tbiomovies'],
     trajectory_equivalences: {
         xtc: 'xtc',
         netcdf: 'nc',

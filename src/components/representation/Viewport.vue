@@ -192,6 +192,7 @@ export default {
       ipcRenderer.removeAllListeners("file-open")
       ipcRenderer.removeAllListeners("get-saved-status")
       ipcRenderer.removeAllListeners("get-project-data")
+      ipcRenderer.removeAllListeners("get-template-data")
       ipcRenderer.removeAllListeners("undo")
       ipcRenderer.removeAllListeners("redo")
       // TO CHECK ALL BELOW:
