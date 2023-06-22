@@ -399,9 +399,9 @@ module.exports.openProject = (win, extensions) => {
     
 }
 
-module.exports.openTemplate = async (win, t_extensions, s_extensions) => {
+module.exports.openTemplate = async (win, t_extensions, s_extensions, trj_extensions) => {
     const option = {
-        title: 'Open templates',
+        title: 'Open template',
         message: `Please select .${t_extensions[0]} file`,
         filters: [
             {
@@ -418,12 +418,15 @@ module.exports.openTemplate = async (win, t_extensions, s_extensions) => {
     if(paths && paths.length > 0) {
 
         const status = decompressTemplate(paths[0])
+
+        const trj = 'trajectory' in status.files.json
+
         if(!status.error) {
             
             await dialog.showMessageBox({
                 'type': 'info',
                 'title': 'Structure',
-                'message': 'Please choose the structure to load with the selected template.',
+                'message': trj ? 'Please choose the structure and the trajectory to load with the selected template.' : 'Please choose the structure to load with the selected template.',
                 'buttons': [
                     'Ok'
                 ]
@@ -432,18 +435,21 @@ module.exports.openTemplate = async (win, t_extensions, s_extensions) => {
             // TODO WITH TRAJECTORIES????
             const option2 = {
                 title: 'Open files',
-                message: `Please ensure that the input structure is a proper PDB / CIF file`,
+                message: trj ? 'Please ensure that the trajectory fits with the topology file' : 'Please ensure that the input structure is a proper PDB / CIF file',
                 filters: [
                     {
                         name: 'file',
-                        extensions: s_extensions
+                        extensions: trj ? [...s_extensions, ...trj_extensions] : s_extensions
                     }
-                ]
+                ],
+                properties: trj ? ['openFile', 'multiSelections'] : ['openFile']
             }
         
             const paths2 = dialog.showOpenDialogSync(option2)
             
             if(paths2 && paths2.length > 0) {
+
+                // TRY TO PUT THE TRAJECTORY CHECKING IN A FUNCTION AND CALL IT FROM HERE
 
                 status.files.structure = paths2[0];
                 status.files.json.structure = paths2[0].replace(/^.*[\\/]/, '');
@@ -461,14 +467,12 @@ module.exports.openTemplate = async (win, t_extensions, s_extensions) => {
                     title: 'Warning',
                     buttons: ['Ok'],
                     type: 'warning',
-                    message: 'In order to complete the process of inporting a template, you must select a structure (and a trajectory if necessary) after selecting the template file.',
+                    message: trj ? 'In order to complete the process of inporting a template, you must select a structure and a trajectory after selecting the template file.' : 'In order to complete the process of inporting a template, you must select a structure after selecting the template file.',
                 });
 
                 return undefined;
                 
             }
-
-            // ADD paths2[0] TO STATUS AND COPY IT TO TEMP FOLDER; THEN RETURN ALL TO menu.js
 
         } else return status;
 

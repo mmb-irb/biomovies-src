@@ -390,7 +390,7 @@ app.on('ready', async (event) => {
   
     console.log("import template")
     const win = BrowserWindow.getFocusedWindow()
-    const status = await openTemplate(win, settings.template_extensions, settings.structure_extensions)
+    const status = await openTemplate(win, settings.template_extensions, settings.structure_extensions, settings.trajectory_extensions)
 
     if(status !== undefined) {
 

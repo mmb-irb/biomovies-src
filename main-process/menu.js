@@ -686,7 +686,7 @@ const template2 = [
                     if(!shared.projectStarted) {
                         console.log("import template")
                         const win = BrowserWindow.getFocusedWindow()
-                        const status = await openTemplate(win, settings.template_extensions, settings.structure_extensions)
+                        const status = await openTemplate(win, settings.template_extensions, settings.structure_extensions, settings.trajectory_extensions)
 
                         if(status !== undefined) {
 
