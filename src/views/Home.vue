@@ -5,10 +5,14 @@
         <div class="absolute top-0 left-0 font-bold border-round" style="width: 49.25vw; height: 49.25vh">
             <div class="flex align-items-stretch flex-wrap card-container blue-container" style="min-height: 100%">
               <div class="flex align-items-center font-bold text-white border-round " style="width: 100vw;">
-                <Button id="btn-new-project" label="Create new project" icon="fa fa-circle-plus" class="p-button-lg superbutton text-3xl" @click="createProject(1)" />
+                <Button id="btn-new-project" class="p-button-lg superbutton text-3xl" @click="createProject(1)">
+                  <img alt="logo" src="@/assets/home/new-project.png" /> <span style="text-align:left;">Create new project</span>
+                </Button>
               </div>
               <div class="flex align-items-center font-bold text-white border-rouns" style="width: 100vw;margin-top:.3rem;">
-                <Button id="btn-new-trajectory" label="Create new project with trajectory" icon="fa fa-circle-plus" class="p-button-lg superbutton text-3xl" @click="createProject(2)" />
+                <Button id="btn-new-trajectory" class="p-button-lg superbutton text-3xl" @click="createProject(2)">
+                  <img alt="logo" src="@/assets/home/new-project-traj.png" /> <span style="text-align:left;">Create new project with trajectory</span>
+                </Button>
               </div>
           </div>
         </div>
@@ -27,6 +31,10 @@
           <div class="grid">
               <div class="col" style="text-align:right">Open project</div>
               <div class="col" style="text-align:left"><span class="keyboard">⇧</span> <span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">O</span></div>
+          </div>
+          <div class="grid">
+              <div class="col" style="text-align:right">Import template</div>
+              <div class="col" style="text-align:left"><span class="keyboard">⇧</span> <span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">I</span></div>
           </div>
           <div class="grid">
               <div class="col" style="text-align:right">Create Movie</div>
@@ -78,12 +86,19 @@
             <span class="text-black-alpha-50">v{{ pckg.version }}</span> <i class="fa-solid fa-ellipsis-vertical text-white-alpha-70"></i> {{ pckg.copyright }} 
           </div>
         </div>
-        <div class="absolute bottom-0 right-0 corner-bg" style="width: 49.25vw; height: 49.25vh">
+        <div class="absolute bottom-0 right-0 **corner-bg" style="width: 49.25vw; height: 49.25vh">
           <div class="flex align-items-stretch flex-wrap card-container " style="min-height: 100%">
-              <div class="flex align-items-center font-bold border-round" style="width: 100vw;height:25vh;">
-                <Button id="btn-open-project" label="Open project" icon="fa-solid fa-folder-open" class="p-button-lg superbutton text-3xl" @click="openProject" />
+              <div class="flex align-items-center font-bold border-round" style="width: 100vw;">
+                <Button id="btn-open-project" class="p-button-lg superbutton text-3xl" @click="openProject">
+                  <img alt="logo" src="@/assets/home/open-project.png" /> <span style="text-align:left;">Open project</span>
+                </Button>
               </div>
-              <div class="text-sm text-black-alpha-30" style="position:absolute; bottom:0; left:1.2rem; user-select:none;"></div>
+              <div class="flex align-items-center font-bold border-round" style="width: 100vw;margin-top:.3rem;">
+                <Button id="btn-import-template" class="p-button-lg superbutton text-3xl" @click="importTemplate">
+                  <img alt="logo" src="@/assets/home/import-template.png" /> <span style="text-align:left;">Import template</span>
+                </Button>
+              </div>
+              <!--<div class="text-sm text-black-alpha-30" style="position:absolute; bottom:0; left:1.2rem; user-select:none;"></div>-->
           </div>
         </div>
     </div>
@@ -164,7 +179,7 @@ export default {
     })
 
     // get initial pdb 
-    ipcRenderer.on("file-open", async (path_structure, /*path_trajectory = null,*/ json = null) => {
+    ipcRenderer.on("file-open", async (path_structure, /*path_trajectory = null,*/ json = null, template = false) => {
 
       //ipcRenderer.removeAllListeners("file-open")
 
@@ -206,7 +221,7 @@ export default {
         isProject = true
 
         setTimeout(() => {
-          setSaved(true)
+          setSaved(!template)
         }, 100)
       } else {
         isProject = false
@@ -259,6 +274,8 @@ export default {
 
       const jsonData = generateStructure(getStorage(), getTimeline(), getSettings())
       jsonData.version = pckg.version // only filename
+      jsonData.structure = null
+      if(getProperty('isTraj')) jsonData.trajectory = null
 
       // show saving file modal
       setBlockUI('export_template', temp_path ? temp_path.replace(/^.*[\\/]/, '') : `.t${pckg.name}`)
@@ -307,13 +324,17 @@ export default {
       ipcRenderer.send("open-project")
     }
 
+    const importTemplate = () => {
+      ipcRenderer.send("import-template")
+    }
+
 
     return { 
       loadingProject,
       pckg,
       ctrl_cmd,
       createProject,
-      openProject,
+      openProject, importTemplate,
       new_version, release_url, docs_url, web_url
     };
   },
@@ -325,21 +346,23 @@ export default {
   background-color: #c2d8cc;
   user-select: none;
 }
-.superbutton { font-family: Avenir!important; width: 100%; height: 100%; font-weight:500!important; }
+.superbutton { font-family: Avenir!important; width: 100%; height: 100%; font-weight:500!important; text-align: left; }
 /*.superbutton50 { width: 100%; height: 50%; }*/
+.superbutton img { width:5rem; margin-right: 1rem;}
 .superbutton span.p-button-icon/*, .superbutton50 span.p-button-icon*/ { font-size: 80px!important; }
 .superbutton span.p-button-label/*, .superbutton50 span.p-button-label*/ { text-align: left; padding-left: 1rem; }
-.corner-bg { 
+/*.corner-bg { 
   background-image: url('../assets/logo_white.png');
   background-size: 25%;
   background-repeat: no-repeat;
   background-position: right bottom; 
   opacity: 1;
-}
+}*/
 .keyboard {
   background:rgb(135, 135, 135);
   color: #fff;
   padding:.2rem .2rem 0 .2rem;
   border-radius: 3px;
+  min-width:2rem;
 }
 </style>

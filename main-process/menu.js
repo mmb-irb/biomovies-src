@@ -9,6 +9,7 @@ const { name } = require('../package.json');
 const isMac = process.platform === 'darwin';
 
 const path = require('path');
+const { stat } = require('fs');
 
 const template = [
     // { role: 'appMenu' }
@@ -681,11 +682,11 @@ const template2 = [
             {
                 label: 'Import Template',
                 accelerator: 'CommandOrControl+Shift+I',
-                click() {
+                click: async ()  => {
                     if(!shared.projectStarted) {
                         console.log("import template")
                         const win = BrowserWindow.getFocusedWindow()
-                        const status = openTemplate(win, settings.template_extensions, settings.structure_extensions)
+                        const status = await openTemplate(win, settings.template_extensions, settings.structure_extensions)
 
                         if(status !== undefined) {
 
@@ -697,22 +698,22 @@ const template2 = [
 
                                 console.log(`open template from ${status.tmp_path}`)
 
-                                /*if(!checkVersion(status.files.json.version)) {
+                                if(!checkVersion(status.files.json.version)) {
                                     removeTmpFolder()
                                     return false;
-                                }*/
-                            
+                                }
+
                                 // send structure file path and json object
-                                /*win.webContents.send('file-open', status.files.structure, status.files.json)
+                                win.webContents.send('file-open', status.files.structure, status.files.json, true)
                                 // send file name for putting it into window's title
                                 win.webContents.send('file-path', path.basename(status.path))
 
                                 shared.projectStarted = true
-                                shared.projectCreated = true
+                                //shared.projectCreated = true
 
                                 app.addRecentDocument(status.path)
 
-                                resizeWindow(win, 1)*/
+                                resizeWindow(win, 1)
 
                             }
                         }

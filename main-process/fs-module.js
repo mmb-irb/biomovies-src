@@ -169,7 +169,9 @@ decompressTemplate = (pth) => {
         path: pth,
         tmp_path: tmp_path, 
         files: {
-            json: json_obj
+            json: json_obj,
+            structure: null,
+            trajectory: null
         }
     }
 
@@ -362,6 +364,7 @@ module.exports.openTrajectoryFiles = (win, extensions) => {
 module.exports.openProject = (win, extensions) => {
     const option = {
         title: 'Open files',
+        message: `Please select .${extensions[0]} file`,
         filters: [
             {
                 name: 'file',
@@ -399,6 +402,7 @@ module.exports.openProject = (win, extensions) => {
 module.exports.openTemplate = async (win, t_extensions, s_extensions) => {
     const option = {
         title: 'Open templates',
+        message: `Please select .${t_extensions[0]} file`,
         filters: [
             {
                 name: 'file',
@@ -416,7 +420,7 @@ module.exports.openTemplate = async (win, t_extensions, s_extensions) => {
         const status = decompressTemplate(paths[0])
         if(!status.error) {
             
-            const { response } = await dialog.showMessageBox({
+            await dialog.showMessageBox({
                 'type': 'info',
                 'title': 'Structure',
                 'message': 'Please choose the structure to load with the selected template.',
@@ -428,6 +432,7 @@ module.exports.openTemplate = async (win, t_extensions, s_extensions) => {
             // TODO WITH TRAJECTORIES????
             const option2 = {
                 title: 'Open files',
+                message: `Please ensure that the input structure is a proper PDB / CIF file`,
                 filters: [
                     {
                         name: 'file',
@@ -437,17 +442,41 @@ module.exports.openTemplate = async (win, t_extensions, s_extensions) => {
             }
         
             const paths2 = dialog.showOpenDialogSync(option2)
-            console.log(paths2)
+            
+            if(paths2 && paths2.length > 0) {
+
+                status.files.structure = paths2[0];
+                status.files.json.structure = paths2[0].replace(/^.*[\\/]/, '');
+
+                return status;
+
+            } else {
+
+                // closing dialog without selecting structure / trajectory
+                console.log(`removing tmp folder ${settings.tmpPath}`)
+                fs.rmSync(settings.tmpPath, { recursive: true, force: true });
+                settings.tmpPath = null;
+        
+                dialog.showMessageBox({
+                    title: 'Warning',
+                    buttons: ['Ok'],
+                    type: 'warning',
+                    message: 'In order to complete the process of inporting a template, you must select a structure (and a trajectory if necessary) after selecting the template file.',
+                });
+
+                return undefined;
+                
+            }
 
             // ADD paths2[0] TO STATUS AND COPY IT TO TEMP FOLDER; THEN RETURN ALL TO menu.js
 
-        } else return status
+        } else return status;
 
     } else {
 
         // closing dialog without selecting
 
-        return undefined
+        return undefined;
 
         /*return {
             error: true,
