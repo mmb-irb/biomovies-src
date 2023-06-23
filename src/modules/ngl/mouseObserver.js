@@ -15,7 +15,7 @@ export default function mouseObserver() {
 
     const { flags, setFlagStatus } = useFlags()
     const { updateLegend } = useLegend()
-    const { getKeyframe, setSaved } = structureSettings()
+    const { getKeyframe, setSaved, getProperty } = structureSettings()
     const { setKeyframeOrientation, addNewDistance, checkTransAndInsertDist, addStorageLabel, checkTransAndInsertLbl } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { calculateDistance, calculateAngle } = vector3Utils()
@@ -33,7 +33,7 @@ export default function mouseObserver() {
 
     let timeOutOr
 
-    const saveOrientation = function(orientation) {
+    const saveOrientation = (orientation) => {
 
         const kf = getKeyframe()
 
@@ -51,6 +51,18 @@ export default function mouseObserver() {
         }
 
     }
+
+    const saveOrientationMultiple = (orientation) => {
+
+        const kfs = getProperty('multipleKFs').map((item) => (item.id))
+
+        console.log(`saving orientation for ${kfs.toString()}`)
+
+        kfs.forEach(kf => {
+            setKeyframeOrientation(kf, orientation)
+        });
+
+    } 
 
     
     const chainImpostor = (ch) => {
@@ -362,6 +374,7 @@ export default function mouseObserver() {
     return {
         checkMouseSignals,
         saveOrientation,
+        saveOrientationMultiple,
         getDistance,
         getAngle,
         addNewLabel,

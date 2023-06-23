@@ -2497,6 +2497,19 @@ export default function structureStorage() {
         console.log(representations.value)
     }
 
+    const getAllKeyframes = (trans = false) => {
+        let allKFs =  timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
+                    .keyframes.map((item) => ({ 
+                        id: item.id,
+                        val: item.val,
+                        orientation: item.orientation
+                    })).filter(item => !item.id.includes('caption'))
+
+        if(!trans) allKFs = allKFs.filter(item => !item.id.includes('trans'))
+
+        return allKFs
+    } 
+
     return { 
         storedRepresentations,
         representationNames,
@@ -2604,7 +2617,8 @@ export default function structureStorage() {
         setTrajectorySettingsFit,
         setTrajectorySettingsPropFit,
         getTrajectorySettingsPropFit,
-        adjustTrajectorySettings
+        adjustTrajectorySettings,
+        getAllKeyframes
     }
 
 }

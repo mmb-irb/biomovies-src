@@ -177,6 +177,59 @@ decompressTemplate = (pth) => {
 
 }
 
+checkTrajectoryAndStructure = (paths) => {
+    // two files mandatory
+    if(paths.length !== 2) {
+        dialog.showMessageBox({
+            title: 'Error',
+            buttons: ['Ok'],
+            type: 'error',
+            message: 'You must select two files: a topology structure and its corresponding trajectory',
+        });
+        return false;
+    }
+
+    let structure, trajectory
+
+    // check if at least one structure
+    const str = paths.some((item) => {
+        var fileExt = path.extname(item).substring(1);
+        if(settings.structure_extensions.indexOf(fileExt) !== -1) structure = item
+        return settings.structure_extensions.indexOf(fileExt) !== -1;
+    });
+
+    // check if at least one trajectory
+    const trj = paths.some((item) => {
+        var fileExt = path.extname(item).substring(1);
+        if(settings.trajectory_extensions.indexOf(fileExt) !== -1) trajectory = item
+        return settings.trajectory_extensions.indexOf(fileExt) !== -1;
+    });
+
+    // if no structure, return error
+    if(!str) {
+        dialog.showMessageBox({
+            title: 'Error',
+            buttons: ['Ok'],
+            type: 'error',
+            message: `Wrong structure format, it must be one of ${settings.structure_extensions.join(', ')}`,
+        });
+        return false;
+    }
+
+    // if no trajectory, return error
+    if(!trj) {
+        dialog.showMessageBox({
+            title: 'Error',
+            buttons: ['Ok'],
+            type: 'error',
+            message: `Wrong trajectory format, it must be one of ${settings.trajectory_extensions.join(', ')}`,
+        });
+        return false;
+    }
+
+    return {str: structure, trj: trajectory}
+}
+
 module.exports.openFileContent = (pth, win) => {
     //console.log(`getting ${pth} content`)
 
@@ -296,8 +349,15 @@ module.exports.openTrajectoryFiles = (win, extensions) => {
 
     if(paths === undefined) return false;
 
+    obj_chk = checkTrajectoryAndStructure(paths)
+
+    if(!obj_chk) return false;
+
+    const structure = obj_chk.str
+    const trajectory = obj_chk.trj
+
     // two files mandatory
-    if(paths.length !== 2) {
+   /* if(paths.length !== 2) {
         dialog.showMessageBox({
             title: 'Error',
             buttons: ['Ok'],
@@ -343,7 +403,7 @@ module.exports.openTrajectoryFiles = (win, extensions) => {
             message: `Wrong trajectory format, it must be one of ${settings.trajectory_extensions.join(', ')}`,
         });
         return false;
-    }
+    }*/
 
     //console.log(structure, trajectory)
 
@@ -446,13 +506,43 @@ module.exports.openTemplate = async (win, t_extensions, s_extensions, trj_extens
             }
         
             const paths2 = dialog.showOpenDialogSync(option2)
-            
+
             if(paths2 && paths2.length > 0) {
 
                 // TRY TO PUT THE TRAJECTORY CHECKING IN A FUNCTION AND CALL IT FROM HERE
 
-                status.files.structure = paths2[0];
-                status.files.json.structure = paths2[0].replace(/^.*[\\/]/, '');
+                if(!trj) {
+
+                    status.files.structure = paths2[0];
+                    status.files.json.structure = paths2[0].replace(/^.*[\\/]/, '');
+
+                } else {
+                    obj_chk = checkTrajectoryAndStructure(paths2)
+
+                    if(!obj_chk) return false;
+
+                    const structure = obj_chk.str
+                    const trajectory = obj_chk.trj
+
+                    console.log(`opening structure ${structure} & trajectory ${trajectory}`)
+
+                    status.files.structure = structure;
+                    status.files.trajectory = trajectory;
+                    status.files.json.structure = structure.replace(/^.*[\\/]/, '');
+                    status.files.json.trajectory = trajectory.replace(/^.*[\\/]/, '');
+    
+                    shared.isTraj = true
+                    shared.trajPath = trajectory
+
+                    // send file path (not content for now)
+                    /*win.webContents.send('file-open', structure)
+                    // send file name for putting it into window's title
+                    win.webContents.send('file-path', path.basename(structure))
+                    
+                    shared.isTraj = true
+                    shared.trajPath = trajectory
+                    shared.projectStarted = true*/
+                } 
 
                 return status;
 

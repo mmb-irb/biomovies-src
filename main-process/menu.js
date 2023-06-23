@@ -236,6 +236,14 @@ const template = [
                         }
                     },
                     {
+                        label: 'Select all Keyframes',
+                        accelerator: 'CommandOrControl+Shift+K',
+                        click: ()  => {
+                            const win = BrowserWindow.getFocusedWindow()
+                            win.webContents.send('shortcut', 'select-all-kfs')
+                        }
+                    },
+                    {
                         label: 'Move to Left',
                         accelerator: 'CommandOrControl+Shift+Left',
                         click: ()  => {
