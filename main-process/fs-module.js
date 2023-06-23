@@ -509,8 +509,6 @@ module.exports.openTemplate = async (win, t_extensions, s_extensions, trj_extens
 
             if(paths2 && paths2.length > 0) {
 
-                // TRY TO PUT THE TRAJECTORY CHECKING IN A FUNCTION AND CALL IT FROM HERE
-
                 if(!trj) {
 
                     status.files.structure = paths2[0];
@@ -534,14 +532,6 @@ module.exports.openTemplate = async (win, t_extensions, s_extensions, trj_extens
                     shared.isTraj = true
                     shared.trajPath = trajectory
 
-                    // send file path (not content for now)
-                    /*win.webContents.send('file-open', structure)
-                    // send file name for putting it into window's title
-                    win.webContents.send('file-path', path.basename(structure))
-                    
-                    shared.isTraj = true
-                    shared.trajPath = trajectory
-                    shared.projectStarted = true*/
                 } 
 
                 return status;

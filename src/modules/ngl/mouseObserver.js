@@ -10,6 +10,7 @@ import useComponents from '@/modules/ngl/useComponents'
 import useMeasurements from '@/modules/structure/useMeasurements'
 import useLabels from '@/modules/structure/useLabels'
 import useRepresentations from '@/modules/representations/useRepresentations'
+import matrixUtils from '@/modules/utils/matrix'
 
 export default function mouseObserver() {
 
@@ -23,6 +24,7 @@ export default function mouseObserver() {
     const { addMeasurement, createDistance, createAngle } = useMeasurements()
     const { createLabel, addLabel, createLabelInTransition } = useLabels()
     const { currentRepresentationName } = useRepresentations()
+    const { decomposeMatrix4, composeMatrix4 } = matrixUtils()
     
     const currCompName = computed(() => currentComponentName.value)
     const currReprName = computed(() => currentRepresentationName.value)
@@ -54,13 +56,29 @@ export default function mouseObserver() {
 
     const saveOrientationMultiple = (orientation) => {
 
-        const kfs = getProperty('multipleKFs').map((item) => (item.id))
+        //const kfs = getProperty('multipleKFs').map((item) => (item.id))
+        const kfs = getProperty('multipleKFs').map((item) => ({ id: item.id, orientation: item.orientation } ))
 
-        console.log(`saving orientation for ${kfs.toString()}`)
+        console.log(kfs)
+
+        /*console.log(`saving orientation for ${kfs.toString()}`)
+
+        const new_translation = decomposeMatrix4(orientation).translation
+        console.log(new_translation)
 
         kfs.forEach(kf => {
-            setKeyframeOrientation(kf, orientation)
-        });
+
+            // get current frame orientation!!
+            const decomp_or = decomposeMatrix4(kf.orientation)
+
+            console.log(kf.orientation)
+            
+            const new_orientation = composeMatrix4(new_translation, decomp_or.rotation, decomp_or.scale)
+
+            console.log(kf.id, new_orientation)
+
+            setKeyframeOrientation(kf.id, new_orientation)
+        });*/
 
     } 
 
