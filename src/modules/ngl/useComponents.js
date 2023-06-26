@@ -6,6 +6,7 @@ import useLabels from '@/modules/structure/useLabels'
 import useMeasurements from '@/modules/structure/useMeasurements'
 import useStage from '@/modules/ngl/useStage'
 import useTrajectories from '@/modules/ngl/useTrajectories'
+import matrixUtils from '@/modules/utils/matrix'
 
 let currentComponent = ref(null)
 let currentComponentName = ref(null)
@@ -15,14 +16,24 @@ export default function useComponents() {
 
     const ipcRenderer = window.ipcRenderer
 
-    const { storeNewRepresentation/*, loadProjectRepresentations*/, getAllRepresentations, setTrajectorySettingsProp, setTrajectorySettingsFit, setTrajectorySettingsPropFit } = structureStorage()
+    const { 
+        storeNewRepresentation,
+        // loadProjectRepresentations, 
+        getAllRepresentations, 
+        //setTrajectorySettingsProp, 
+        setTrajectorySettingsFit, 
+        setTrajectorySettingsPropFit, 
+        getAllKeyframes,
+        setKeyframeOrientation
+    } = structureStorage()
     const { drawNewRepresentation } = drawRepresentation()
     const { createLabel, addLabel, getLabelById, createLabelInTransition } = useLabels()
     const { createDistance, createAngle, addMeasurement } = useMeasurements()
     const { createTrajectory, createTrajectoryPlayer } = useStage()
     const { setTrajectoryPlayer, updateCurrentFrame } = useTrajectories()
+    const { decomposeMatrix4, composeMatrix4 } = matrixUtils()
 
-    const loadFileToStage = async (stage, blob, ext, id, repr_name, repr_id, isProject, isTraj) => {
+    const loadFileToStage = async (stage, blob, ext, id, repr_name, repr_id, isProject, isTraj, isTemplate) => {
         
         let blob_trj
 
@@ -169,6 +180,32 @@ export default function useComponents() {
 
                     // autoView
                     stage.autoView()
+
+                    if(isTemplate == 'true') {
+                        const allKfs = getAllKeyframes(true)
+                        //saveOrientationMultipleInit(allKfs, stage.viewerControls.getOrientation())
+                        const orientation = stage.viewerControls.getOrientation()
+
+                        const new_translation = decomposeMatrix4(orientation).translation
+                        // DO THAT OPTIONAL????
+                        const new_scale = decomposeMatrix4(orientation).scale
+                        //console.log(new_translation)
+
+                        allKfs.forEach(kf => {
+
+                            // get current frame orientation!!
+                            const decomp_or = decomposeMatrix4(kf.orientation)
+
+                            //console.log(kf.orientation)
+                            
+                            const new_orientation = composeMatrix4(new_translation, decomp_or.rotation, new_scale)
+
+                            //console.log(kf.id, new_orientation)
+
+                            setKeyframeOrientation(kf.id, new_orientation)
+                        });
+
+                    }
 
                 } else {
                     // create 1st representation for this component (in case it's a new project)

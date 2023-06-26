@@ -229,9 +229,9 @@ export default {
         setSaved(false)
       }
 
-      console.log(`isProject is ${isProject}`)
+      console.log(`isProject is ${isProject}, isTemplate is ${template}`)
 
-      $router.push({ name: 'Main', params: { /*file: file,*/ path: path_structure, isProject: isProject, isTraj: isTraj } }) 
+      $router.push({ name: 'Main', params: { /*file: file,*/ path: path_structure, isProject: isProject, isTraj: isTraj, isTemplate: template } }) 
     });
 
     // get name of open file and put it into title

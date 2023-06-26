@@ -394,7 +394,13 @@ export default function useTimeline() {
                             }))
                             .filter(item => !item.id.includes('trans') && !item.id.includes('caption'))
 
+        // *********************************
+        // *********************************
+        // FIX THAT!!!!!
+        // WHEN CHANGING ORIENTATION MODIFY timelineModel.rows AS WELL!!!!!!!
         setProperty('multipleKFs', multKFs)
+        // *********************************
+        // *********************************
 
         const multKFsPush = obj.selected
                             .map((item) => ({ 

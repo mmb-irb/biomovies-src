@@ -56,32 +56,35 @@ export default function mouseObserver() {
 
     const saveOrientationMultiple = (orientation) => {
 
+        //console.log(getProperty('multipleKFs'))
+
         //const kfs = getProperty('multipleKFs').map((item) => (item.id))
         const kfs = getProperty('multipleKFs').map((item) => ({ id: item.id, orientation: item.orientation } ))
 
-        console.log(kfs)
+        //console.log(kfs)
 
-        /*console.log(`saving orientation for ${kfs.toString()}`)
+        //console.log(`saving orientation for ${kfs.toString()}`)
 
         const new_translation = decomposeMatrix4(orientation).translation
-        console.log(new_translation)
+        // DO THAT OPTIONAL????
+        //const new_scale = decomposeMatrix4(orientation).scale
+        //console.log(new_translation)
 
         kfs.forEach(kf => {
 
             // get current frame orientation!!
             const decomp_or = decomposeMatrix4(kf.orientation)
 
-            console.log(kf.orientation)
+            //console.log(kf.orientation)
             
             const new_orientation = composeMatrix4(new_translation, decomp_or.rotation, decomp_or.scale)
 
-            console.log(kf.id, new_orientation)
+            //console.log(kf.id, new_orientation)
 
             setKeyframeOrientation(kf.id, new_orientation)
-        });*/
+        });
 
-    } 
-
+    }
     
     const chainImpostor = (ch) => {
         if(ch === '') {

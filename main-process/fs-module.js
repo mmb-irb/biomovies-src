@@ -486,7 +486,9 @@ module.exports.openTemplate = async (win, t_extensions, s_extensions, trj_extens
             await dialog.showMessageBox({
                 'type': 'info',
                 'title': 'Structure',
-                'message': trj ? 'Please choose the structure and the trajectory to load with the selected template.' : 'Please choose the structure to load with the selected template.',
+                'message': trj ? 
+                            'Please choose the structure and the trajectory to load with the selected template.\n\nBe aware that, if the new trajectory has a number of frames different than the original one with which the template was created, this may result in some issues.' : 
+                            'Please choose the structure to load with the selected template.',
                 'buttons': [
                     'Ok'
                 ]

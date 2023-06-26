@@ -2,7 +2,7 @@
 <LoaderProject v-if="loadingProject" :isTraj="is_traj" />
   <div>
     <Tools v-if="stageLoaded" />
-    <Viewport :path="pdb_path" :isProject="is_project" :isTraj="is_traj" />
+    <Viewport :path="pdb_path" :isProject="is_project" :isTraj="is_traj" :isTemplate="is_temp" />
     <Controls v-if="stageLoaded && timelineLoaded" :isProject="is_project" :isTraj="is_traj" />
     <Timeline v-if="stageLoaded" :isProject="is_project" :isTraj="is_traj" />
 
@@ -51,7 +51,7 @@ import ModalLabels from '@/components/representation/modals/ModalLabels'
 import ModalBlock from '@/components/representation/modals/ModalBlock'
 export default {
   components: { Viewport, Tools, Controls, Timeline, LoaderProject, ModalMeasurements, ModalLabels, ModalBlock },
-  props: ["path", "isProject", "isTraj"],
+  props: ["path", "isProject", "isTraj", "isTemplate"],
   setup(props) {
 
     const ipcRenderer = window.ipcRenderer
@@ -62,6 +62,7 @@ export default {
     const pdb_path = ref(props.path);
     const is_project = ref(props.isProject);
     const is_traj = ref(props.isTraj);
+    const is_temp = ref(props.isTemplate);
 
     const loadingProject = computed(() => loading.value)
     const stageLoaded = computed(() => flags.stageLoaded)
@@ -75,7 +76,7 @@ export default {
     return { 
       loadingProject,
       pdb_path,
-      is_project, is_traj,
+      is_project, is_traj, is_temp,
       stageLoaded, timelineLoaded
     }
 

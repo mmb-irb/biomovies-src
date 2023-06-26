@@ -888,6 +888,8 @@ export default function structureStorage() {
             storedRepresentations.filter(item => item.id === trans)[0]
                 .keyframes.filter(item => item.id === `kf_${trans}_${trans_frame}`)[0].orientation = orientation
         }
+
+        // TODO: UPDATE timelineModel.rows!!!!!!
         
     }
 
@@ -2499,20 +2501,20 @@ export default function structureStorage() {
 
     const getAllKeyframes = (trans = false) => {
 
-        // TODO GET FROM storedRepresentations!!!????!?!?
-        console.log(storedRepresentations)
-        let allKFs =  timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
-                    .keyframes.map((item) => ({ 
-                        id: item.id,
-                        val: item.val,
-                        orientation: item.orientation
-                    })).filter(item => !item.id.includes('caption'))
+        let allKFs = []
+        storedRepresentations.forEach(item => {
+            allKFs.push(...item.keyframes)
+        })
+
+        allKFs = allKFs.map((item) => ({ 
+            id: item.id,
+            val: item.val,
+            orientation: item.orientation
+        }))
 
         if(!trans) allKFs = allKFs.filter(item => !item.id.includes('trans'))
 
-        console.log(timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes[0].orientation.elements, timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes[1].orientation.elements)
-
-        return allKFs
+        return JSON.parse(JSON.stringify(allKFs))
     } 
 
     return { 

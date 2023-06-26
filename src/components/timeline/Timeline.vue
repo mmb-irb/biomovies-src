@@ -518,7 +518,7 @@ export default {
 
     const selectAllKfs = () => {
       console.log("select all keyframes")
-      const allKfs = getAllKeyframes()
+      const allKfs = getAllKeyframes(true)
       setProperty('multipleKFs', allKfs)
       setProperty('selectedKeyframe', null)
       setProperty('currentKeyframe', null)
