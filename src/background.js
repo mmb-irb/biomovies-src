@@ -995,6 +995,16 @@ app.on('ready', async (event) => {
 
   })
 
+  // warning when template and current trajectory number of frames don't fit
+  ipcMain.on('warning-frames', async(event, obj) => {
+    dialog.showMessageBox({
+      title: 'Warning',
+      buttons: ['Ok'],
+      type: 'warning',
+      message: `Warning! The current trajectory is ${obj.current} frames length, while the original one with which the template was created is ${obj.old} frames length, this may result in some issues.`,
+    });
+  })
+
   // opens all the frontend links with target="_blank" in a browser
   win.webContents.on('new-window', function(e, url) {
     onNewWindow(e, url)

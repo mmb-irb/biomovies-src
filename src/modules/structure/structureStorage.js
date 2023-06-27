@@ -2482,6 +2482,16 @@ export default function structureStorage() {
         return representations.value.filter(item => item.id === clip)[0].trajectory.settingsFit[property]
     }
 
+    const setAllFrameCount = (fc) => {
+        representations.value.forEach(rpr => {
+            if('trajectory' in rpr) rpr.trajectory.settingsFit.frameCount = fc
+            
+            if('init_traj' in rpr) rpr.init_traj.settingsFit.frameCount = fc
+            if('end_traj' in rpr) rpr.end_traj.settingsFit.frameCount = fc
+        })
+        //console.log(representations.value)
+    }
+
     // resets trajectory settings for new clip but preserving range & frameCount
     const adjustTrajectorySettings = (prev_cl, new_cl) => {
         const prev_traj_settings = JSON.parse(JSON.stringify(representations.value.filter(item => item.id === prev_cl)[0].trajectory))
@@ -2624,6 +2634,7 @@ export default function structureStorage() {
         setTrajectorySettingsFit,
         setTrajectorySettingsPropFit,
         getTrajectorySettingsPropFit,
+        setAllFrameCount,
         adjustTrajectorySettings,
         getAllKeyframes
     }

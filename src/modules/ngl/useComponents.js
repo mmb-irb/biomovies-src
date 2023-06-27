@@ -8,7 +8,7 @@ import useMeasurements from '@/modules/structure/useMeasurements'
 import useStage from '@/modules/ngl/useStage'
 import useTrajectories from '@/modules/ngl/useTrajectories'
 import matrixUtils from '@/modules/utils/matrix'
-import vector3Utils from '@/modules/utils/vector3'
+//import vector3Utils from '@/modules/utils/vector3'
 
 let currentComponent = ref(null)
 let currentComponentName = ref(null)
@@ -26,16 +26,17 @@ export default function useComponents() {
         setTrajectorySettingsFit, 
         setTrajectorySettingsPropFit, 
         getAllKeyframes,
-        setKeyframeOrientation
+        setKeyframeOrientation,
+        setAllFrameCount
     } = structureStorage()
-    const { setProperty, getProperty } = structureSettings()
+    const { setProperty, getProperty, setControlFrames, getControlFrames } = structureSettings()
     const { drawNewRepresentation } = drawRepresentation()
     const { createLabel, addLabel, getLabelById, createLabelInTransition } = useLabels()
     const { createDistance, createAngle, addMeasurement } = useMeasurements()
     const { createTrajectory, createTrajectoryPlayer } = useStage()
     const { setTrajectoryPlayer, updateCurrentFrame } = useTrajectories()
     const { decomposeMatrix4, composeMatrix4 } = matrixUtils()
-    const { subVector, arrayToVector3 } = vector3Utils()
+    //const { subVector, arrayToVector3 } = vector3Utils()
 
     const loadFileToStage = async (stage, blob, ext, id, repr_name, repr_id, isProject, isTraj, isTemplate) => {
         
@@ -180,6 +181,9 @@ export default function useComponents() {
                     stage.autoView()
 
                     if(isTemplate == 'true') {
+
+                        // if template, fit orientation (camera position changes depending on the structure)
+
                         const allKfs = getAllKeyframes(true)
                         //saveOrientationMultipleInit(allKfs, stage.viewerControls.getOrientation())
                         const orientation = stage.viewerControls.getOrientation()
@@ -258,6 +262,18 @@ export default function useComponents() {
                     player_settings.range[1] = t.frameCount
                     player_settings.frameCount = t.frameCount
                     let p = createTrajectoryPlayer(t, player_settings)
+
+                    // if template & traj, check frameCount
+                    if(isTemplate == 'true') {
+                        // if frameCount doesn't fit, show warning and modify all settingsFit.frameCount in representations.value
+                        if(t.frameCount !== getControlFrames('frameCount')) {
+                            ipcRenderer.send("warning-frames", { current: t.frameCount, old: getControlFrames('frameCount') });
+                            setAllFrameCount(t.frameCount)
+                        }
+                    }
+
+                    // update new frameCount
+                    setControlFrames(t.frameCount, 'frameCount')
 
                     // update properties in representations
                     //setTrajectorySettingsProp(repr_name, 'range', player_settings.range)

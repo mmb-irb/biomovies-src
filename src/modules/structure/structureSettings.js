@@ -32,6 +32,7 @@ let settings = reactive({
     isTraj: false,
     fitFrames: true,
     controlFrames: {
+        frameCount: 0,
         currentTimelineFrame: 0,
         currentTimelineClip: null,
         currentTrajectoryFrame: 1,
@@ -245,6 +246,7 @@ export default function structureSettings() {
         settings.isTraj = _settings.isTraj
         settings.fitFrames = _settings.fitFrames
         settings.controlFrames = {
+            frameCount: _settings.controlFrames.frameCount,
             currentTimelineFrame: _settings.controlFrames.currentTimelineFrame,
             currentTimelineClip: _settings.controlFrames.currentTimelineClip,
             currentTrajectoryFrame: _settings.controlFrames.currentTrajectoryFrame,
@@ -304,6 +306,7 @@ export default function structureSettings() {
         settings.isTraj = false
         settings.fitFrames = true
         settings.controlFrames = {
+            frameCount: 0,
             currentTimelineFrame: 0,
             currentTimelineClip: null,
             currentTrajectoryFrame: 1,
