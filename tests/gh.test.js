@@ -616,7 +616,7 @@ test.describe('GitHub Actions Windows', async () => {
     await page.waitForTimeout(1500);
 
     await page.screenshot({ path: 'tests/screenshots/import_template.png', fullPage: false });
-    //expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('import_template.png');
+    expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('import_template.png');
   });
 
   // CLOSE TEMPLATE

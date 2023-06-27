@@ -15,51 +15,18 @@ on:
       - 'build/**'
 
 jobs:
-  # lint-tests:
+  lint-tests:
 
-  #   name: Install and Lint
+    name: Install and Lint
 
-  #   runs-on: self-hosted
-
-  #   steps:
-  #     - name: Cleanup files before run 🧼
-  #       run: |
-  #         rm -rf *
-  #         rm -rf * $HOME/actions-runner/_work/_tool/node
-  #         rm $HOME/.npm/_logs/*.log || true
-  #       if: ${{ always() }}
-
-  #     - name: Check out repository code 📥
-  #       uses: actions/checkout@v3
-
-  #     - run: echo "Repository -> ${{ github.repository }}" ℹ️
-  #     - run: echo "Branch -> ${{ github.ref }}" ℹ️
-  #     - run: echo "Trigger event -> ${{ github.event_name }}" ℹ️
-  #     - run: echo "Runner OS -> ${{ runner.os }}" ℹ️
-
-  #     - name: Install Node.js ⚙️
-  #       uses: actions/setup-node@v3
-  #       with:
-  #         node-version: '16.15.0'
-
-  #     - name: Install dependencies ⚙️
-  #       run: npm ci
-        
-  #     - name: Lint 🐞
-  #       run: npm run lint
-
-
-
-  ui-tests-windows:
-
-    name: Install, Lint, Build and Test in Windows
-
-    runs-on: windows-latest
+    runs-on: self-hosted
 
     steps:
       - name: Cleanup files before run 🧼
         run: |
-          cmd /r dir
+          rm -rf *
+          rm -rf * $HOME/actions-runner/_work/_tool/node
+          rm $HOME/.npm/_logs/*.log || true
         if: ${{ always() }}
 
       - name: Check out repository code 📥
@@ -77,36 +44,6 @@ jobs:
 
       - name: Install dependencies ⚙️
         run: npm ci
-
+        
       - name: Lint 🐞
         run: npm run lint
-
-      - name: Build 🏗️
-        run: npm run electron:build:win
-        env:
-          GITHUB_TOKEN: ${{ secrets.github_token }}
-
-      - name: List build folder 🗂️
-        run: dir ${{ github.workspace }}/dist_electron
-
-      - name: Build Succeeded 👍🏼
-        run: |
-          cmd /r dir .\dist_electron
-        if: ${{ success() }}
-
-      - name: Test for Electron 📋
-        run: npm run test:gh:win
-
-      - name: Upload Test Screenshots 📤
-        if: always()
-        uses: actions/upload-artifact@v2
-        with:
-          name: screenshots-win32
-          path: tests/screenshots/**
-
-      - name: Upload Tracing 📤
-        if: always()
-        uses: actions/upload-artifact@v2
-        with:
-          name: tracing-win32
-          path: tests/tracing/trace.zip
