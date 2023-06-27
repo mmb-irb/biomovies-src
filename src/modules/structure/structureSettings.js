@@ -5,6 +5,7 @@ import globals from '@/globals'
 const loading = ref(false)
 
 let settings = reactive({
+    initOrientation: null,
     selectedKeyframe: null,
     currentKeyframe: null,
     currentKeyframeC: null,
@@ -217,6 +218,7 @@ export default function structureSettings() {
         /*Object.keys(settings).forEach(key => {
             settings[key] = _settings[key];
         });*/
+        settings.initOrientation = _settings.initOrientation
         settings.selectedKeyframe = null
         settings.currentKeyframe = null
         settings.currentKeyframeC = null
@@ -275,6 +277,7 @@ export default function structureSettings() {
     const resetStructureSettings = () => {
 
         // as settings is a reactive object, it must be resetted property by property
+        settings.initOrientation = null
         settings.selectedKeyframe = null
         settings.currentKeyframe = null
         settings.currentKeyframeC = null

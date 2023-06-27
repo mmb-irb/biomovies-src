@@ -1,12 +1,14 @@
 import { ref } from 'vue'
 import globals from '@/globals'
 import structureStorage from '@/modules/structure/structureStorage'
+import structureSettings from '@/modules/structure/structureSettings'
 import drawRepresentation from '@/modules/ngl/drawRepresentation'
 import useLabels from '@/modules/structure/useLabels'
 import useMeasurements from '@/modules/structure/useMeasurements'
 import useStage from '@/modules/ngl/useStage'
 import useTrajectories from '@/modules/ngl/useTrajectories'
 import matrixUtils from '@/modules/utils/matrix'
+import vector3Utils from '@/modules/utils/vector3'
 
 let currentComponent = ref(null)
 let currentComponentName = ref(null)
@@ -26,12 +28,14 @@ export default function useComponents() {
         getAllKeyframes,
         setKeyframeOrientation
     } = structureStorage()
+    const { setProperty, getProperty } = structureSettings()
     const { drawNewRepresentation } = drawRepresentation()
     const { createLabel, addLabel, getLabelById, createLabelInTransition } = useLabels()
     const { createDistance, createAngle, addMeasurement } = useMeasurements()
     const { createTrajectory, createTrajectoryPlayer } = useStage()
     const { setTrajectoryPlayer, updateCurrentFrame } = useTrajectories()
     const { decomposeMatrix4, composeMatrix4 } = matrixUtils()
+    const { subVector, arrayToVector3 } = vector3Utils()
 
     const loadFileToStage = async (stage, blob, ext, id, repr_name, repr_id, isProject, isTraj, isTemplate) => {
         
@@ -172,12 +176,6 @@ export default function useComponents() {
                         addLabel(nlb)
                     })
 
-                    // ***********************
-                    // ***********************
-                    // TODO TRAJECTORIES
-                    // ***********************
-                    // ***********************
-
                     // autoView
                     stage.autoView()
 
@@ -185,22 +183,26 @@ export default function useComponents() {
                         const allKfs = getAllKeyframes(true)
                         //saveOrientationMultipleInit(allKfs, stage.viewerControls.getOrientation())
                         const orientation = stage.viewerControls.getOrientation()
+                        const init_orientation = getProperty('initOrientation')
 
                         const new_translation = decomposeMatrix4(orientation).translation
+                        
                         // DO THAT OPTIONAL????
                         const new_scale = decomposeMatrix4(orientation).scale
                         //console.log(new_translation)
+                        const init_scale = decomposeMatrix4(init_orientation).scale
+                        
+                        const diff_scale = new_scale.sub(init_scale)
 
                         allKfs.forEach(kf => {
 
                             // get current frame orientation!!
                             const decomp_or = decomposeMatrix4(kf.orientation)
 
-                            //console.log(kf.orientation)
-                            
-                            const new_orientation = composeMatrix4(new_translation, decomp_or.rotation, new_scale)
+                            const nscale = decomp_or.scale
+                            nscale.add(diff_scale)
 
-                            //console.log(kf.id, new_orientation)
+                            const new_orientation = composeMatrix4(new_translation, decomp_or.rotation, nscale)
 
                             setKeyframeOrientation(kf.id, new_orientation)
                         });
@@ -217,6 +219,7 @@ export default function useComponents() {
                     } )
                     // autoView
                     stage.autoView()
+                    setProperty('initOrientation', stage.viewerControls.getOrientation())
 
                     // get default keyframes
                     const kfs_time = [globals.representations.kf_min, globals.representations.kf_gap]
