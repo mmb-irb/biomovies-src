@@ -111,17 +111,20 @@ test.describe('GitHub Actions Linux', async () => {
 
     test('Check home buttons', async () => {
 
-        // check main buttons
-        expect(await page.$('#btn-new-project')).toBeTruthy()
-        const text1 = await page.$eval('#btn-new-project', (el) => el.textContent)
-        expect(text1).toBe("Create new project")
-        expect(await page.$('#btn-new-trajectory')).toBeTruthy()
-        const text2 = await page.$eval('#btn-new-trajectory', (el) => el.textContent)
-        expect(text2).toBe("Create new project with trajectory")
-        expect(await page.$('#btn-open-project')).toBeTruthy()
-        const text3 = await page.$eval('#btn-open-project', (el) => el.textContent)
-        expect(text3).toBe("Open project")
-
+      // check main buttons
+      expect(await page.$('#btn-new-project')).toBeTruthy()
+      const text1 = await page.$eval('#btn-new-project', (el) => el.textContent)
+      expect(text1).toBe(" Create new project")
+      expect(await page.$('#btn-new-trajectory')).toBeTruthy()
+      const text2 = await page.$eval('#btn-new-trajectory', (el) => el.textContent)
+      expect(text2).toBe(" Create new project with trajectory")
+      expect(await page.$('#btn-open-project')).toBeTruthy()
+      const text3 = await page.$eval('#btn-open-project', (el) => el.textContent)
+      expect(text3).toBe(" Open project")
+      expect(await page.$('#btn-import-template')).toBeTruthy()
+      const text4 = await page.$eval('#btn-import-template', (el) => el.textContent)
+      expect(text4).toBe(" Import template")
+  
     })
 
     test('Check home UI', async () => {
@@ -215,7 +218,6 @@ test.describe('GitHub Actions Linux', async () => {
     });
 
     // OPEN PROJECT
-    // TO REDO test.biomovies AND project.json FOR NEW VERSIONS
 
     test('Click the "Open project" button to open new biomovies file', async () => {
         await stubDialog(electronApp, 'showOpenDialogSync', {
@@ -437,16 +439,19 @@ test.describe('GitHub Actions Windows', async () => {
 
   test('Check home buttons', async () => {
 
-      // check main buttons
-      expect(await page.$('#btn-new-project')).toBeTruthy()
-      const text1 = await page.$eval('#btn-new-project', (el) => el.textContent)
-      expect(text1).toBe("Create new project")
-      expect(await page.$('#btn-new-trajectory')).toBeTruthy()
-      const text2 = await page.$eval('#btn-new-trajectory', (el) => el.textContent)
-      expect(text2).toBe("Create new project with trajectory")
-      expect(await page.$('#btn-open-project')).toBeTruthy()
-      const text3 = await page.$eval('#btn-open-project', (el) => el.textContent)
-      expect(text3).toBe("Open project")
+    // check main buttons
+    expect(await page.$('#btn-new-project')).toBeTruthy()
+    const text1 = await page.$eval('#btn-new-project', (el) => el.textContent)
+    expect(text1).toBe(" Create new project")
+    expect(await page.$('#btn-new-trajectory')).toBeTruthy()
+    const text2 = await page.$eval('#btn-new-trajectory', (el) => el.textContent)
+    expect(text2).toBe(" Create new project with trajectory")
+    expect(await page.$('#btn-open-project')).toBeTruthy()
+    const text3 = await page.$eval('#btn-open-project', (el) => el.textContent)
+    expect(text3).toBe(" Open project")
+    expect(await page.$('#btn-import-template')).toBeTruthy()
+    const text4 = await page.$eval('#btn-import-template', (el) => el.textContent)
+    expect(text4).toBe(" Import template")
 
   })
 
@@ -541,7 +546,6 @@ test.describe('GitHub Actions Windows', async () => {
   });
 
   // OPEN PROJECT
-  // TO REDO test.biomovies AND project.json FOR NEW VERSIONS
 
   test('Click the "Open project" button to open new biomovies file', async () => {
     await stubDialog(electronApp, 'showOpenDialogSync', {

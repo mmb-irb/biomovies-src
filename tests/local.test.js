@@ -117,13 +117,16 @@ test.describe('Check Application', async () => {
     // check main buttons
     expect(await page.$('#btn-new-project')).toBeTruthy()
     const text1 = await page.$eval('#btn-new-project', (el) => el.textContent)
-    expect(text1).toBe("Create new project")
+    expect(text1).toBe(" Create new project")
     expect(await page.$('#btn-new-trajectory')).toBeTruthy()
     const text2 = await page.$eval('#btn-new-trajectory', (el) => el.textContent)
-    expect(text2).toBe("Create new project with trajectory")
+    expect(text2).toBe(" Create new project with trajectory")
     expect(await page.$('#btn-open-project')).toBeTruthy()
     const text3 = await page.$eval('#btn-open-project', (el) => el.textContent)
-    expect(text3).toBe("Open project")
+    expect(text3).toBe(" Open project")
+    expect(await page.$('#btn-import-template')).toBeTruthy()
+    const text4 = await page.$eval('#btn-import-template', (el) => el.textContent)
+    expect(text4).toBe(" Import template")
 
   })
 
@@ -218,7 +221,6 @@ test.describe('Check Application', async () => {
   });
 
   // OPEN PROJECT
-  // TO REDO test.biomovies AND project.json FOR NEW VERSIONS
 
   test('Click the "Open project" button to open new biomovies file', async () => {
     await stubDialog(electronApp, 'showOpenDialogSync', {
@@ -284,6 +286,38 @@ test.describe('Check Application', async () => {
   // CLOSE PROJECT
 
   test('Close project 2', async () => {
+    await stubDialog(electronApp, 'showMessageBox', {
+        response: 1, // The "Don't Save" button
+    })
+    await clickMenuItemById(electronApp, 'close-project')
+  });
+
+  // IMPORT TEMPLATE
+
+  test('Click the "Import template" button to import tbiomovies file', async () => {
+    await stubDialog(electronApp, 'showOpenDialogSync', {
+      filePaths: ['tests/files/test.tbiomovies'],
+      canceled: false,
+    })
+    // open a project (and call the mocked dialog)
+    await page.click('#btn-import-template')
+    // open new mock project
+    const jspn_pth = 'tests/files/template.json'
+    const json_obj = fs.readFileSync(jspn_pth)
+    ipcMainEmit(electronApp, 'import-template-test', 'tests/files/test.tbiomovies', 'tests/files/2ci2.pdb', JSON.parse(json_obj))
+  })
+
+  test('Check import template UI', async () => {
+    // avoid loader
+    await page.waitForTimeout(1500);
+
+    //await page.screenshot({ path: 'tests/screenshots/import_template.png', fullPage: false });
+    expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('import_template.png');
+  });
+
+  // CLOSE TEMPLATE
+
+  test('Close template', async () => {
     await stubDialog(electronApp, 'showMessageBox', {
         response: 1, // The "Don't Save" button
     })

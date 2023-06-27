@@ -394,7 +394,6 @@ app.on('ready', async (event) => {
   })
 
   // mock 'open-project' for test purpose
-  // TRAJECOTRY!!!!
   ipcMain.on('open-project-test', (event, filePath, structure, json) => {
     //const status = decompressProject(filePath)
     const win = BrowserWindow.getFocusedWindow()
@@ -444,6 +443,19 @@ app.on('ready', async (event) => {
         }
     }
 
+  })
+
+  // mock 'import-template' for test purpose
+  ipcMain.on('import-template-test', (event, filePath, structure, json) => {
+    //const status = decompressProject(filePath)
+    const win = BrowserWindow.getFocusedWindow()
+    // send structure file path and json object
+    win.webContents.send('file-open', structure, /*null,*/ json)
+    // send file name for putting it into window's title
+    win.webContents.send('file-path', path.basename(filePath))
+    shared.projectStarted = true
+    //shared.projectCreated = true
+    resizeWindow(win, 1)
   })
 
   // get pdb content
