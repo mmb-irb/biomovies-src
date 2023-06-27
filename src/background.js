@@ -124,7 +124,16 @@ app.on('open-file', async (event, filePath) => {
 
       event.preventDefault();
 
-      openDirectProject(filePath);
+      const fileExt = path.extname(filePath).substring(1);
+      if(fileExt === name) openDirectProject(filePath);
+      else {
+        dialog.showMessageBox({
+          title: 'Warning',
+          buttons: ['Ok'],
+          type: 'warning',
+          message: fileExt === `t${name}` ? `For opening a template, please click the "Import template" button` : `Incorrect extension, please try with a .${name} file.`,
+        });
+      }
 
       /*let wndw = BrowserWindow.getFocusedWindow()
       if(!wndw) wndw = await createWindow()
@@ -278,12 +287,25 @@ app.on('ready', async (event) => {
   //************** */
 
   if(shared.openPath) {
-    const log = {
-      msg: 'Opening file directly!!',
-      filePath: shared.openPath
+
+    const fileExt = path.extname(shared.openPath).substring(1);
+    if(fileExt !== name) {
+      dialog.showMessageBox({
+        title: 'Warning',
+        buttons: ['Ok'],
+        type: 'warning',
+        message: fileExt === `t${name}` ? `For opening a template, please click the "Import template" button` : `Incorrect extension, please try with a .${name} file.`,
+      });
+    } else {
+
+      const log = {
+        msg: 'Opening file directly!!',
+        filePath: shared.openPath
+      }
+      setTimeout(() => logToRenderer(log), 500);
+      setTimeout(() => openDirectProject(shared.openPath), 500);
+
     }
-    setTimeout(() => logToRenderer(log), 500);
-    setTimeout(() => openDirectProject(shared.openPath), 500);
   }
 
   // open notification on the background (not necessarily sending an order from the renderer)
@@ -415,7 +437,7 @@ app.on('ready', async (event) => {
             shared.projectStarted = true
             //shared.projectCreated = true
 
-            app.addRecentDocument(status.path)
+            //app.addRecentDocument(status.path)
 
             resizeWindow(win, 1)
 

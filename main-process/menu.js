@@ -719,7 +719,7 @@ const template2 = [
                                 shared.projectStarted = true
                                 //shared.projectCreated = true
 
-                                app.addRecentDocument(status.path)
+                                //app.addRecentDocument(status.path)
 
                                 resizeWindow(win, 1)
 
