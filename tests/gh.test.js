@@ -289,6 +289,38 @@ test.describe('GitHub Actions Linux', async () => {
       await clickMenuItemById(electronApp, 'close-project')
     });
 
+    // IMPORT TEMPLATE
+
+  test('Click the "Import template" button to import tbiomovies file', async () => {
+    await stubDialog(electronApp, 'showOpenDialogSync', {
+      filePaths: ['tests/files/test.tbiomovies'],
+      canceled: false,
+    })
+    // open a project (and call the mocked dialog)
+    await page.click('#btn-import-template')
+    // open new mock project
+    const jspn_pth = 'tests/files/template.json'
+    const json_obj = fs.readFileSync(jspn_pth)
+    ipcMainEmit(electronApp, 'import-template-test', 'tests/files/test.tbiomovies', 'tests/files/2ci2.pdb', JSON.parse(json_obj))
+  })
+
+  test('Check import template UI', async () => {
+    // avoid loader
+    await page.waitForTimeout(1500);
+
+    await page.screenshot({ path: 'tests/screenshots/import_template.png', fullPage: false });
+    //expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('import_template.png');
+  });
+
+  // CLOSE TEMPLATE
+
+  test('Close template', async () => {
+    await stubDialog(electronApp, 'showMessageBox', {
+        response: 1, // The "Don't Save" button
+    })
+    await clickMenuItemById(electronApp, 'close-project')
+  });
+
 })
 
 test.describe('GitHub Actions Windows', async () => {

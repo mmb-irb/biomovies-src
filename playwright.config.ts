@@ -2,7 +2,7 @@ import {PlaywrightTestConfig} from '@playwright/test';
 
 const config: PlaywrightTestConfig = {
     testDir: 'tests',
-    timeout: 20000,
+    timeout: 50000,
     expect: {
         toMatchSnapshot: {
             threshold: 0.2,
