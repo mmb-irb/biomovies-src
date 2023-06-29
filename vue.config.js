@@ -20,6 +20,7 @@ module.exports = {
     pluginOptions: {
       electronBuilder: {
         builderOptions: {
+          appId: "com.biomovies.app",
           fileAssociations: [
             {
               ext: 'biomovies',
@@ -78,7 +79,11 @@ module.exports = {
           mac: {
             // https://www.electron.build/icons#macos
             icon: 'build/icon.icns',
-            //darkModeSupport: true,
+            identity: null,
+            strictVerify: false,
+            type: 'development',
+            // for development!!
+            //compression: 'store'
             // ACTIVATE FOR BUILDING INTEL VERSION
             /*target: {
               target: 'dmg',
