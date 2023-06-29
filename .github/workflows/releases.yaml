@@ -1,13 +1,13 @@
 name: building
 
 on: 
-  workflow_dispatch: {}
+  #workflow_dispatch: {}
   release:
     types: created
 
 jobs:
 
-  ui-tests-ubuntu:
+  ui-release-ubuntu:
 
     name: Build a binary in Ubuntu
 
@@ -57,7 +57,7 @@ jobs:
          name: binary-linux
          path: dist_electron/*.deb
 
-  ui-tests-windows:
+  ui-release-windows:
 
     name: Build a binary in Windows
 
