@@ -5,7 +5,7 @@ on:
     types: created
 
 jobs:
-  lint-tests:
+  release-ubuntu:
 
     name: Create binary in Ubuntu
 
