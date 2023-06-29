@@ -1,22 +1,21 @@
-name: building
+name: linting
 
 on: 
-  #workflow_dispatch: {}
   release:
     types: created
 
 jobs:
+  lint-tests:
 
-  ui-release-ubuntu:
+    name: Install and Lint
 
-    name: Build a binary in Ubuntu
-
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
 
     steps:
       - name: Cleanup files before run 🧼
         run: |
           rm -rf *
+          rm -rf * $HOME/actions-runner/_work/_tool/node
           rm $HOME/.npm/_logs/*.log || true
         if: ${{ always() }}
 
@@ -38,73 +37,3 @@ jobs:
         
       - name: Lint 🐞
         run: npm run lint
-
-      - name: Build 🏗️
-        run: npm run electron:build:linux
-
-      - name: List build folder 🗂️
-        run: ls ${{ github.workspace }}/dist_electron
-
-      - name: Build Succeeded 👍🏼
-        run: |
-          ls -alh dist_electron | grep biomovies && du -sh dist_electron/linux-unpacked || true
-        if: ${{ success() }}
-
-      - name: Upload Binary File 📤
-       if: always()
-       uses: actions/upload-artifact@v2
-       with:
-         name: binary-linux
-         path: dist_electron/*.deb
-
-  ui-release-windows:
-
-    name: Build a binary in Windows
-
-    runs-on: windows-latest
-
-    steps:
-      - name: Cleanup files before run 🧼
-        run: |
-          cmd /r dir
-        if: ${{ always() }}
-
-      - name: Check out repository code 📥
-        uses: actions/checkout@v3
-
-      - run: echo "Repository -> ${{ github.repository }}" ℹ️
-      - run: echo "Branch -> ${{ github.ref }}" ℹ️
-      - run: echo "Trigger event -> ${{ github.event_name }}" ℹ️
-      - run: echo "Runner OS -> ${{ runner.os }}" ℹ️
-
-      - name: Install Node.js ⚙️
-        uses: actions/setup-node@v3
-        with:
-          node-version: '16.15.0'
-
-      - name: Install dependencies ⚙️
-        run: npm ci
-
-      - name: Lint 🐞
-        run: npm run lint
-
-      - name: Build 🏗️
-        run: npm run electron:build:win
-        env:
-          GITHUB_TOKEN: ${{ secrets.github_token }}
-
-      - name: List build folder 🗂️
-        run: dir ${{ github.workspace }}/dist_electron
-
-      - name: Build Succeeded 👍🏼
-        run: |
-          cmd /r dir .\dist_electron
-        if: ${{ success() }}
-
-      - name: Upload Binary File 📤
-       if: always()
-       uses: actions/upload-artifact@v2
-       with:
-         name: binary-win32
-         path: dist_electron/*.exe
-      
