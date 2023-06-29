@@ -49,4 +49,11 @@ jobs:
           ls -alh dist_electron | grep biomovies && du -sh dist_electron/linux-unpacked || true
         if: ${{ success() }}
 
+      - name: Upload Binary File 📤
+        if: always()
+        uses: actions/upload-artifact@v2
+        with:
+          name: binary-linux
+          path: dist_electron/*.deb
+
       
