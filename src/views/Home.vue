@@ -346,7 +346,8 @@ export default {
   background-color: #c2d8cc;
   user-select: none;
 }
-.superbutton { font-family: Avenir!important; width: 100%; height: 100%; font-weight:500!important; text-align: left; }
+.superbutton { font-family: Avenir!important; width: 100%; height: 100%; font-weight:500!important; text-align: left; background:#6b9080!important; border-color: #6b9080!important; }
+.superbutton:hover { background:#8aa596!important; border-color: #8aa596!important; }
 /*.superbutton50 { width: 100%; height: 50%; }*/
 .superbutton img { width:5rem; margin-right: 1rem;}
 .superbutton span.p-button-icon/*, .superbutton50 span.p-button-icon*/ { font-size: 80px!important; }

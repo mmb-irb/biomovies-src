@@ -3,8 +3,13 @@
     <div style="height:100%;" v-if="isKeyFrame && !isTransition && !isKeyFrameCaption">
 
         <div class="controls-repr">
-          <Button :icon="allVisible ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash'" class="p-button-rounded mr-2" @click="toggleVisibility" v-tooltip.bottom="allVisible ? visibility[0] : visibility[1]" />
-          <Button :icon="allShown ? 'fa-solid fa-angles-up' : 'fa-solid fa-angles-down'" class="p-button-rounded" @click="toggleCollapsed" :disabled="!allVisible" v-tooltip.bottom="allShown ? show[0] : show[1]" />
+          <div>
+            <Button icon="fa-solid fa-plus" @click="createNewRepresentation" v-tooltip.bottom="newr" />
+          </div>
+          <div>
+            <Button :icon="allVisible ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash'" class="mr-2" @click="toggleVisibility" v-tooltip.bottom="allVisible ? visibility[0] : visibility[1]" />
+            <Button :icon="allShown ? 'fa-solid fa-angles-up' : 'fa-solid fa-angles-down'" @click="toggleCollapsed" :disabled="!allVisible" v-tooltip.left="allShown ? show[0] : show[1]" />
+          </div>
         </div>
 
         <DynamicRepresentation
@@ -14,9 +19,9 @@
         :parentName="parentName"
         />
 
-        <div class="controls-repr">
+        <!--<div class="controls-repr">
           <Button icon="fa-solid fa-plus" class="p-button-rounded" @click="createNewRepresentation" v-tooltip.bottom="newr" />
-        </div>
+        </div>-->
 
         <TrajectoryControls v-if="isTraj == 'true'" :parentName="parentName" />
 
@@ -74,7 +79,7 @@ export default {
     const tooltips = reactive({
       visibility: ['Hide all', 'Show all'],
       show: ['Collapse all', 'Expand all'],
-      newr: 'Create new'
+      newr: 'Create new representation'
     })
 
     /*ipcRenderer.on("full-screen", async (event, state) => {
@@ -213,9 +218,10 @@ export default {
     overflow-y: auto!important;
   }
   .controls-repr { 
-    padding: 1rem 1rem .3rem 1rem;
+    padding: .5rem;
     display: flex;
-    justify-content: flex-end;
-  }  
+    justify-content: space-between;
+  } 
+  .controls-repr .p-button.p-button-icon-only { padding:.2rem 0; width: 1.8rem; font-size:14px}
   .controls-message { user-select: none; }
 </style>

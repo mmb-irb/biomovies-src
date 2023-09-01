@@ -1,5 +1,5 @@
 <template>
-  <Button icon="fas fa-video" class="p-shadow-2" v-tooltip.right="ttp" @click="handleClick" />
+  <Button :icon="`fas ${cameraType === 'perspective' ? 'fa-camera-retro' : 'fa-camera'}`" class="p-shadow-2" v-tooltip.right="ttp" @click="handleClick" />
 </template>
 
 <script>
@@ -30,7 +30,7 @@ export default {
       pushToHistory('settings', { item_type: 'camera', action: 'modify' })
     }
 
-    return { ttp, handleClick }
+    return { ttp, handleClick, cameraType }
   }
 }
 </script>

@@ -1,5 +1,5 @@
 <template>
-<div class="grid block-repr mt-2">
+<div class="grid block-repr mt-1">
     <div class="col-5">
         <div class="p-inputgroup">
             <!--<InputText type="text" v-model="settings.name" placeholder="Representation name" class="text-selection p-inputtext-sm" />
@@ -174,7 +174,8 @@ export default {
         onMounted(() => {
             //console.log(props.parentName)
             const clipStyle = getClipGroupStyle(props.parentName)
-            document.querySelectorAll(".block-repr").forEach(item => item.style.background = hex2rgba(clipStyle.color, .2))
+            //document.querySelectorAll(".block-repr").forEach(item => item.style.background = hex2rgba(clipStyle.color, .2))
+            document.querySelectorAll(".block-repr").forEach(item => item.style.borderColor = hex2rgba(clipStyle.color, 1))
             document.querySelectorAll(".switch-sel").forEach(item => {
                 item.style.background = clipStyle.color
                 item.style.borderColor = clipStyle.color
@@ -183,7 +184,8 @@ export default {
 
         onUpdated(() => {
             const clipStyle = getClipGroupStyle(props.parentName)
-            document.querySelectorAll(".block-repr").forEach(item => item.style.background = hex2rgba(clipStyle.color, .2))
+            //document.querySelectorAll(".block-repr").forEach(item => item.style.background = hex2rgba(clipStyle.color, .2))
+            document.querySelectorAll(".block-repr").forEach(item => item.style.borderColor = hex2rgba(clipStyle.color, 1))
             document.querySelectorAll(".switch-sel").forEach(item => {
                 item.style.background = clipStyle.color
                 item.style.borderColor = clipStyle.color
@@ -722,8 +724,15 @@ export default {
 </script>
 
 <style>
-    .block-repr { background: #434844; padding: .6rem 0; width: calc(100% - 6px); left:3px; position: relative;border-radius: 3px; }
+    .block-repr { background: #3c3c3c; padding: .3rem 0 .6rem 0; width: calc(100% - 6px); left:3px; position: relative;border-radius: 3px; border-left: 7px solid #7c7c7c; }
     .block-repr .col-6, .block-repr .col-12 { padding-top:0; }
+    .block-repr .p-inputtext.p-inputtext-sm { font-size:.75rem; padding:.2rem; background: #333; border-color: #555; color:#f2f2f2; }
+    .block-repr .p-inputtext:enabled:hover { border-color: #aaa; }
+    .block-repr .p-dropdown { background: #555; border-color:#555; }
+    .block-repr .p-dropdown .p-dropdown-trigger { color:#f3f3f3; }
+    .block-repr .p-dropdown:not(.p-disabled).p-focus { color:#f3f3f3; border-color: #aaa;  }
+    .block-repr .p-dropdown:not(.p-disabled):hover { border-color: #aaa; }
+    .block-repr .p-dropdown .p-dropdown-trigger { width:1.6rem; }
     .repr-menu { padding-bottom: 0!important; display: flex; justify-content: space-evenly; }
     .repr-menu .repr-button {
         color: #fff!important;
@@ -745,7 +754,7 @@ export default {
         background: transparent;
         border-color: #555!important;
     }
-    .label-repr { display: flex; user-select: none; }
+    .label-repr { font-size:.75rem; display: flex; user-select: none; }
     .label-res { position:relative; top:-.55rem; left: .5rem; user-select: none; }
     .text-selection { width: 100%; border:none; }
     .switch-sel { height: 2.2rem; }
@@ -756,7 +765,7 @@ export default {
     /* slider */
     .opacity-slider.p-slider.p-slider-horizontal { width: 90%; margin: 0 5%; background: #ccc; }
     .opacity-slider.p-slider .p-slider-range { background: #fff; }
-    .opacity-slider.p-slider .p-slider-handle { border-color: #96a499; }
-    .opacity-slider.p-slider:not(.p-disabled) .p-slider-handle:hover { background: #6fa981;  border-color: #fff; }
-    .slider-value { user-select: none; text-align:right; font-weight: 700; font-size: .8rem;}
+    .opacity-slider.p-slider .p-slider-handle { border-color: #a6a7a6; }
+    .opacity-slider.p-slider:not(.p-disabled) .p-slider-handle:hover { background: #656565;  border-color: #fff; }
+    .slider-value { user-select: none; text-align:right; font-weight: 700; font-size: .75rem;}
 </style>

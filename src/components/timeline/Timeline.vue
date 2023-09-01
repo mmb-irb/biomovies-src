@@ -103,7 +103,7 @@ export default {
       reset: `Reset timeline`,
       pan: [`Enable pan mode`, `Disable pan mode`],
       zoom: [`Enable zoom`, `Disable zoom`],
-      orient: [`Align last frame of the selection with the first one`, `Align first frame of the selection with the last one`],
+      orient: [`Align last keyframe of the selection with the first one`, `Align first keyframe of the selection with the last one`],
       select_all: 'Select all keyframes',
       push: [`Move selected\nkeyframes to left`, `Move selected\nkeyframes to right`],
       first: `Go to the first frame`,
@@ -635,8 +635,9 @@ export default {
 
   #timer { width:13%; min-width: 150px; color:#fff; font-family: 'Roboto Mono'; font-size:20px; padding-top: .25rem; margin-right: .5rem; user-select: none; }
 
-  .toolbar-button { color:#fff!important; }
-  .toolbar-button:hover { color:#6b9080!important; background: transparent; }
+  .toolbar-button { color:#bdbdbd!important; }
+  .toolbar-button:hover { color:#fff!important; background: transparent!important; }
+  .toolbar-button.p-disabled { color:#666!important; }
   #btn-remove.toolbar-button:hover { color:#b90404!important; }
   .zoom-selected { color:#999!important; }
 
