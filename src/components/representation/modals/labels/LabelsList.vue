@@ -10,15 +10,15 @@
 
     <div v-if="labelsList.length > 0" class="measurements-list">
         <div class="grid margin-bottom-10 bold">
-            <div class="col-2"> Atom position </div>
-            <div class="col-4"> Text </div>
-            <div class="col-2"> Label size </div>
-            <div class="col-1"> Color </div>
-            <div class="col-2"> Background </div>
-            <div class="col-1">  </div>
+            <div class="col-2 dialog-table-header"> Atom position </div>
+            <div class="col-4 dialog-table-header"> Text </div>
+            <div class="col-2 dialog-table-header"> Label size </div>
+            <div class="col-1 dialog-table-header"> Color </div>
+            <div class="col-2 dialog-table-header"> Background </div>
+            <div class="col-1 dialog-table-header">  </div>
         </div>
         <div v-for="(item, index) in labelsList" :key="item.name" :class="'grid ' + ((index % 2 === 0) ? 'even-line' : 'odd-line')">
-            <div class="col-2" style="padding-top:1rem">
+            <div class="col-2" style="font-size:.875rem; padding-top:.6rem; user-select:none; ">
                 {{ item.selection }}
             </div>
             <div class="col-4">
@@ -29,14 +29,14 @@
             <div class="col-2">
                 <InputNumber inputId="label-size" v-model="item.props.size" @input="changeSize(item.name, $event)" showButtons :step="1" :min="10" :max="40" inputStyle="width:100%" />
             </div>
-            <div class="col-1 bg-color" style="padding-top:.8rem">
+            <div class="col-1 *bg-color" style="">
                 <ColorPicker v-model="item.props.color" class="custom-panel" @click="clickPicker(item.name)" />
             </div>
-            <div class="col-2 bg-color" style="padding-top:.4rem">
+            <div class="col-2 bg-color" style="">
                 <ColorPicker v-model="item.props.background" class="custom-panel" @click="clickPicker(item.name)" />
                 <InputSwitch v-model="item.props.opaque" @change="changeTransparency(item.name, item.props.opaque)" />
             </div>
-            <div class="col-1" style="padding-top:1rem">
+            <div class="col-1" style="">
                 <Button 
                     icon="far fa-trash-alt" 
                     class="button-rounded button-outlined repr-button" 
@@ -310,10 +310,13 @@ export default {
 
 <style>
     /* switch TODO */
-    .bg-color .p-inputswitch.p-component { position:relative; top:.5rem; left:1rem; }
-    .bg-color .p-inputswitch .p-inputswitch-slider:before { background:#ced4da; border: 3px solid #fff;width:1rem; height:1rem; margin-top:-.7rem; }
+    .bg-color { padding: 0.26rem!important; }
+    .bg-color .p-inputswitch.p-component { position:relative; top:.35rem; left:1rem; }
+    /*.bg-color .p-inputswitch .p-inputswitch-slider:before { background:#ced4da; border: 3px solid #fff;width:1rem; height:1rem; margin-top:-.7rem; }
     .bg-color .p-inputswitch.p-inputswitch-checked .p-inputswitch-slider { background:#ffffff!important;}
-    .bg-color .p-inputswitch.p-inputswitch-checked .p-inputswitch-slider:before { background:#6b9080; border-color:#6b9080; }
+    .bg-color .p-inputswitch.p-inputswitch-checked .p-inputswitch-slider:before { background:#6b9080; border-color:#6b9080; }*/
+
+    .dialog-table-header { font-size: .875rem; user-select: none; color:#eee; }
 
     #label-size.p-inputtext.p-component.p-inputnumber-input { pointer-events: none; }
 </style>

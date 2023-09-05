@@ -2,13 +2,13 @@
     <div class="base-trj-controls">
         <div class="grid mt-0 pt-2 trajectory-controls main-trj-controls">
             <div class="col-2" style="text-align:left">
-                <InputSwitch v-model="modelPlayer" style="margin-top: -0.4rem;" />
+                <InputSwitch v-model="modelPlayer" style="margin-top: -0.2rem;" />
             </div>
             <div class="col-6">
                 <label class="label-repr">Play trajectory for this clip</label>
             </div>
             <div class="col-4 pt-0 trj-menu" style="text-align:right;">
-                <Button :icon="show ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" class="p-button-rounded p-button-outlined collapse-button" @click="show = !show" :disabled="!modelPlayer" v-tooltip.bottom="show ? tshow[0] : tshow[1]" />
+                <Button :icon="show ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" class="*p-button-rounded *p-button-outlined collapse-button" @click="show = !show" :disabled="!modelPlayer" v-tooltip.bottom="show ? tshow[0] : tshow[1]" />
             </div>
         </div>
         <div class="grid block-trj mt-0 pt-2 trajectory-controls" v-if="show && fitFrames">
@@ -53,7 +53,7 @@
                 <label class="label-repr">Fit clip in timeline&nbsp;<i class="fa-regular fa-circle-question" v-tooltip.bottom="modelFitClip ? tfit[1] : tfit[0]"></i></label>
             </div>
         </div>
-        <div class="grid block-trj mt-0 trajectory-controls" v-if="show && fitFrames">
+        <div class="grid block-trj mt-0 trajectory-controls bottom-trj-controls" v-if="show && fitFrames">
             <div class="col-2" style="text-align:left;">
                 <InputSwitch v-model="modelFitClip" />
             </div>
@@ -138,8 +138,10 @@ export default {
         onMounted(async() => {
             //console.log(props.parentName)
             const clipStyle = getClipGroupStyle(props.parentName)
-            document.querySelectorAll(".trajectory-controls").forEach(item => item.style.background = hex2rgba(clipStyle.color, .5))
-            document.querySelectorAll(".container-step-frame .p-inputnumber-buttons-stacked .p-inputnumber-button-group .p-button.p-inputnumber-button").forEach(item => item.style.background = hex2rgba(clipStyle.color, 1))
+            //document.querySelectorAll(".trajectory-controls").forEach(item => item.style.background = hex2rgba(clipStyle.color, .5))
+            document.querySelectorAll(".trajectory-controls").forEach(item => item.style.borderTopColor = hex2rgba(clipStyle.color, 1))
+            document.querySelectorAll(".trajectory-controls").forEach(item => item.style.borderLeftColor = hex2rgba(clipStyle.color, 1))
+            //document.querySelectorAll(".container-step-frame .p-inputnumber-buttons-stacked .p-inputnumber-button-group .p-button.p-inputnumber-button").forEach(item => item.style.background = hex2rgba(clipStyle.color, 1))
             /*document.querySelectorAll(".switch-sel").forEach(item => {
                 item.style.background = clipStyle.color
                 item.style.borderColor = clipStyle.color
@@ -158,8 +160,10 @@ export default {
 
         onUpdated(async () => {
             const clipStyle = getClipGroupStyle(props.parentName)
-            document.querySelectorAll(".trajectory-controls").forEach(item => item.style.background = hex2rgba(clipStyle.color, .5))
-            document.querySelectorAll(".container-step-frame .p-inputnumber-buttons-stacked .p-inputnumber-button-group .p-button.p-inputnumber-button").forEach(item => item.style.background = hex2rgba(clipStyle.color, 1))
+            //document.querySelectorAll(".trajectory-controls").forEach(item => item.style.background = hex2rgba(clipStyle.color, .5))
+            document.querySelectorAll(".trajectory-controls").forEach(item => item.style.borderTopColor = hex2rgba(clipStyle.color, 1))
+            document.querySelectorAll(".trajectory-controls").forEach(item => item.style.borderLeftColor = hex2rgba(clipStyle.color, 1))
+            //document.querySelectorAll(".container-step-frame .p-inputnumber-buttons-stacked .p-inputnumber-button-group .p-button.p-inputnumber-button").forEach(item => item.style.background = hex2rgba(clipStyle.color, 1))
             /*document.querySelectorAll(".switch-sel").forEach(item => {
                 item.style.background = clipStyle.color
                 item.style.borderColor = clipStyle.color
@@ -373,15 +377,20 @@ export default {
 
 <style>
     .trajectory-controls {
-        background: #cae5d9;
+        background: #3c3c3c;
+        border-left: 7px solid #7c7c7c; 
     }
     .trajectory-controls p {
         text-align: left;
         font-size: 13px;
         margin: .25rem .25rem;
     }
+    .trajectory-controls .p-inputtext { font-size:.75rem; padding:.2rem; background: #333; border-color: #555; color:#f2f2f2; }
     .main-trj-controls { 
         border-bottom: 1px solid #1e1e1e;
+        border-top: 3px solid #7c7c7c; 
+        border-top-left-radius: 5px;
+        border-top-right-radius: 5px;
     }
     .base-trj-controls {
         /*height: 50px;*/
@@ -389,8 +398,12 @@ export default {
         position: sticky;
         bottom:0;
         border-radius: 3px;
-        border-top: 5px solid #b8b8b8;
+        /*border-top: 5px solid #b8b8b8;*/
         margin: 10px 3px 0 3px;
+    }
+    .bottom-trj-controls { 
+        border-bottom-left-radius: 5px;
+        border-bottom-right-radius: 5px;
     }
     .btn-player {
         margin: .2rem .5rem!important;
@@ -402,7 +415,8 @@ export default {
     .player-value { text-align:right; font-weight: 700; padding: 0.5rem 1.3rem!important; font-size: 15px;;}
     .block-trj .col-4, .block-trj .col-6, .block-trj .col-8, .block-trj .col-12 { padding-top:0; }
     .block-trj p { user-select: none;}
-    .container-step-frame .p-inputnumber.p-component { height:33px; }
+    .container-step-frame .p-inputnumber.p-component { height:1.5rem; }
+    .container-step-frame .p-inputnumber-button-group .p-button.p-button-icon-only { width: 1.6rem; }
     .trj-menu { padding-bottom: 0!important; display: flex; justify-content:flex-end; padding-right: .5rem; }
     .trj-menu .repr-button {
         color: #fff!important;
@@ -415,14 +429,15 @@ export default {
     }
     .trj-menu .trj-button:hover { background: #4b584e!important;}
     .trj-menu .collapse-button {
-        color: #e5e5e5!important;
-        height: 2rem!important;
-        width: 2rem!important;
+        color: #ccc!important;
+        height: 1.5rem!important;
+        width: 1.5rem!important;
         font-size: 12px;
-        margin: 0.1rem 0 0 0.6rem;
+        /*margin: 0.1rem 0 0 0.6rem;*/
         background: transparent;
-        border-color: #e5e5e5!important;
+        border-color: #5050505f;
     }
+    .trj-menu .collapse-button:hover { color:#fff!important; background: transparent!important; }
     .btn-fit-tml {
         font-size: .75rem!important;
         color:#6b9080!important;

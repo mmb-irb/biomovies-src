@@ -5,7 +5,7 @@
             :dismissableMask="true" 
             :modal="true" 
             :baseZIndex="2001"
-            :style="{ width: '60vw', opacity:'0.95' }"
+            :style="{ width: '60vw', opacity:'0.98' }"
             id="dialog-labels">
         <template #header>
             <i class="fa-solid fa-tags"></i> <h3>{{ header }}</h3>
@@ -13,9 +13,9 @@
 
         <LabelsList />
 
-        <template #footer>
+        <!--<template #footer>
             <Button :label="labelClose" icon="pi pi-times" class="p-button-outlined" @click="closeThisModal" />
-        </template>
+        </template>-->
     </Dialog>
 </template>
 
@@ -48,15 +48,20 @@ export default {
 </script>
 
 <style>
-    .measurements-list .even-line { background: #f1f1f1; margin-bottom:.5rem!important; }
-    .measurements-list .odd-line { background: #d6e1dc; margin-bottom:.5rem!important; }
+    .p-dialog .p-inputtext { font-size: .75rem; padding: .2rem; background: #333; border-color: #555; color: #f2f2f2;}
+    .p-dialog .p-inputnumber { height: 1.5rem; }
+    .measurements-list .p-inputnumber.p-component { height:1.5rem; }
+    .measurements-list .p-inputnumber-button-group .p-button.p-button-icon-only { width: 1.6rem; }
+    .measurements-list .even-line { background: #2c2c2c; margin-bottom:.5rem!important; }
+    .measurements-list .odd-line { background: #474747; margin-bottom:.5rem!important; }
     .measurements-list .repr-button {
-        color:#546974!important;
+        color:#fff!important;
         height: 1.5rem!important;
         width: 1.5rem!important;
         font-size: 12px;
         background:transparent;
-        border-color:#546974!important;
+        border-color:#6a6a6a!important;
     }
-    .measurements-list .repr-button:hover { background: #c75959!important; border-color:#c75959!important; color:#ffffff!important;}
+    .measurements-list .repr-button:hover { background: #c75959!important; border-color:#c75959!important; color:#ffffff!important; }
+    .measurements-list .p-colorpicker-preview { width:1.3rem; height: 1.3rem; }
 </style>

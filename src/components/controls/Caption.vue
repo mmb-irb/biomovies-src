@@ -46,7 +46,7 @@
                 <div style="text-align:left"><ColorPicker v-model="modelBGColor" /></div>
             </div>
             <div class="col-6">
-                <div style="text-align:left"><InputSwitch v-model="modelBGOpaque" /></div>
+                <div style="text-align:left"><InputSwitch v-model="modelBGOpaque" class="sw-caption" /></div>
             </div>
 
             <div class="col-12 mt-1"> <label class="label-repr">Position</label></div>
@@ -232,4 +232,6 @@ export default {
 
 <style>
     .ta-caption { resize: none; }
+    .block-repr .p-colorpicker-preview { width:1.3rem; height: 1.3rem; }
+    .sw-caption.p-inputswitch .p-inputswitch-slider:before { margin-top: -.5rem; }
 </style>

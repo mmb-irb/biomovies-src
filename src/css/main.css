@@ -129,10 +129,13 @@ body, html { scrollbar-color: #858f98 #f1f1f1; scrollbar-width: thin; }
 .p-dropdown { width:100%; text-align: left; }
 .p-dropdown:not(.p-disabled):hover { border-color: #5e8b77; }
 .p-dropdown:not(.p-disabled).p-focus { border-color: #5e8b77; box-shadow: 0 0 0 0.2rem rgba(94,115,139,0.3); }
-.p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight { background: #dcebe5!important; }
+.p-dropdown-panel .p-dropdown-items { font-size:.75rem; background: #333!important; }
+.p-dropdown-panel .p-dropdown-items .p-dropdown-item { padding:.3rem .2rem!important; color:#bbb; }
+/*.p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight { background: #dcebe5!important; }*/
+.p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight { background: #222!important; color:#eee; }
 
 /* textarea */
-.p-inputtext:enabled:focus { border-color: #5e8b77; box-shadow: 0 0 0 0.2rem rgba(94,115,139,0.3); }
+.p-inputtext:enabled:focus { border-color: #aaa; box-shadow: 0 0 0 0.2rem rgba(94,115,139,0.3); }
 
 /* tooltips */
 .p-tooltip { z-index:10; }
@@ -146,7 +149,7 @@ body, html { scrollbar-color: #858f98 #f1f1f1; scrollbar-width: thin; }
 .p-checkbox .p-checkbox-box.p-highlight { border-color: #6b9080!important; background: #6b9080; }
 
 /* input text */
-.p-inputtext:enabled:hover { border-color: #5e8b77; }
+.p-inputtext:enabled:hover, .p-inputtext:enabled:hover { border-color: #aaa; }
 
 /* splitter */
 .p-splitter .p-splitter-gutter { background: #dce5e1; z-index: 24; }
@@ -154,29 +157,30 @@ body, html { scrollbar-color: #858f98 #f1f1f1; scrollbar-width: thin; }
 .p-splitter .p-splitter-gutter .p-splitter-gutter-handle:focus { box-shadow: 0 0 0 0.2rem #5e8b77; }
 
 /* dialogs */
-.p-dialog .p-dialog-header { justify-content: unset; color: #6c757d!important; padding: 0.5rem 1.5rem; }
+.p-dialog .p-dialog-header { justify-content: unset; color: #eee!important; padding: 0.5rem 1.5rem; background:#3c3c3c; }
 .p-dialog .p-dialog-header h3 { margin-left: 0.5rem; font-weight: 600; user-select: none;  }
 .p-dialog .p-dialog-header .p-dialog-header-icon { position: absolute; right: 20px; }
 .p-dialog .p-dialog-header .p-dialog-header-icon:focus { box-shadow: none; }
-.p-dialog .p-dialog-content p { user-select: none;  }
+.p-dialog .p-dialog-content p { user-select: none; font-size: .875rem;  }
+.p-dialog .p-dialog-content { background:#3c3c3c; color: #eee!important; }
+.p-dialog .p-dialog-footer { background:#3c3c3c; color: #eee!important; }
+.p-dialog .p-dialog-header .p-dialog-header-icon { border-radius: 3px; }
 
 /* tab panels */
-.p-tabview .p-tabview-nav li .p-tabview-nav-link:not(.p-disabled):focus {
-    box-shadow:none!important;
-}
-.p-tabview .p-tabview-nav li.p-highlight .p-tabview-nav-link {
-    color:#669882; 
-    border-color: #669882; 
-}
-.p-tabview .p-tabview-nav li:not(.p-highlight):not(.p-disabled):hover .p-tabview-nav-link {
-    border-color: #95a5a6;
-    color: #95a5a6;
-}
+.p-tabview .p-tabview-nav { border-color: #8b8b8b!important; }
+.p-tabview .p-tabview-nav li .p-tabview-nav-link:not(.p-disabled):focus { box-shadow:none!important; }
+.p-tabview .p-tabview-nav li.p-highlight .p-tabview-nav-link { color:#ffffff;  border-color: #ffffff; }
+.p-tabview .p-tabview-nav li:not(.p-highlight):not(.p-disabled):hover .p-tabview-nav-link { border-color: #cecece!important; color: #cecece!important; background-color: transparent; }
+.p-tabview .p-tabview-nav li .p-tabview-nav-link { border-color: #8b8b8b; }
 
 /* switch */
+.p-inputswitch { width:2.6rem; height: 1.25rem;}
 .p-inputswitch.p-inputswitch-checked .p-inputswitch-slider { background: #7a7a7a; border:1px solid #fff; }
+.p-inputswitch .p-inputswitch-slider { border-radius: 5px;}
 .p-inputswitch.p-inputswitch-checked:not(.p-disabled):hover .p-inputswitch-slider { background: #656565; }
 .p-inputswitch.p-focus .p-inputswitch-slider { box-shadow: none; }
+.p-inputswitch .p-inputswitch-slider:before { width:1rem; height: 1rem; margin-top: -.52rem; border-radius: 5px;}
+.p-inputswitch.p-inputswitch-checked .p-inputswitch-slider:before { transform: translateX(1rem); }
 
 /* badges */
 .p-badge { background: #c9cdd1; }

@@ -10,26 +10,26 @@
 
     <div v-if="anglesList.length > 0" class="measurements-list">
         <div class="grid margin-bottom-10 bold">
-            <div class="col-6"> Atom triple </div>
-            <div class="col-2"> Angle </div>
-            <div class="col-2"> Label size </div>
-            <div class="col-1"> Color </div>
-            <div class="col-1">  </div>
+            <div class="col-6 dialog-table-header"> Atom triple </div>
+            <div class="col-2 dialog-table-header"> Angle </div>
+            <div class="col-2 dialog-table-header"> Label size </div>
+            <div class="col-1 dialog-table-header"> Color </div>
+            <div class="col-1 dialog-table-header">  </div>
         </div>
         <div v-for="(item, index) in anglesList" :key="item.id" :class="'grid ' + ((index % 2 === 0) ? 'even-line' : 'odd-line')">
-            <div class="col-6" style="padding-top:1rem">
+            <div class="col-6" style="font-size:.875rem; padding-top:.6rem; user-select:none; color:#eee; ">
                 {{ item.sele[0] }} <i class="fas fa-long-arrow-alt-left" ></i> {{ item.sele[1] }} <i class="fas fa-long-arrow-alt-right" ></i> {{ item.sele[2] }}
             </div>
-            <div class="col-2" style="padding-top:1rem">
+            <div class="col-2" style="font-size:.875rem; padding-top:.6rem; user-select:none; color:#eee; ">
                 {{ item.angle }}°
             </div>
             <div class="col-2">
                 <InputNumber inputId="angle-size" v-model="item.size" @input="changeSize(item.id, $event)" showButtons :step="1" :min="0" :max="10" inputStyle="width:100%" />
             </div>
-            <div class="col-1" style="padding-top:.8rem">
+            <div class="col-1" style="padding-top:.5rem">
                 <ColorPicker v-model="item.color" class="custom-panel" @click="clickPicker(item.id)" />
             </div>
-            <div class="col-1" style="padding-top:1rem">
+            <div class="col-1" style="">
                 <Button 
                     icon="far fa-trash-alt" 
                     class="button-rounded button-outlined repr-button" 

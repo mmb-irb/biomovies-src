@@ -8,15 +8,19 @@
         </div>
     </div>
     <div class="col-7 repr-menu">
-        <Button :icon="visible ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash'" class="p-button-rounded p-button-outlined repr-button" @click="toggleVisibility" v-tooltip.bottom="visible ? visibility[0] : visibility[1]" />
-        <Button icon="fa-solid fa-clone" class="p-button-rounded p-button-outlined repr-button" :disabled="!visible" @click="cloneCurrentRepresentation" v-tooltip.bottom="tclone" />
-        <Button icon="fa-solid fa-bullseye" class="p-button-rounded p-button-outlined repr-button" :disabled="!visible" @click="centerInRepresentation" v-tooltip.bottom="tcenter" />
-        <Button icon="fa-solid fa-trash-can" class="p-button-rounded p-button-outlined repr-button danger" @click="removeRepresentation" :disabled="!canRemove" v-tooltip.bottom="tremove" />
-        <Button :icon="show ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" class="p-button-rounded p-button-outlined collapse-button" @click="show = !show" :disabled="!visible" v-tooltip.bottom="show ? tshow[0] : tshow[1]" />
+        <div>
+            <Button :icon="visible ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash'" class="*p-button-rounded *p-button-outlined repr-button" @click="toggleVisibility" v-tooltip.bottom="visible ? visibility[0] : visibility[1]" />
+            <Button icon="fa-solid fa-clone" class="*p-button-rounded *p-button-outlined repr-button" :disabled="!visible" @click="cloneCurrentRepresentation" v-tooltip.bottom="tclone" />
+            <Button icon="fa-solid fa-bullseye" class="*p-button-rounded *p-button-outlined repr-button" :disabled="!visible" @click="centerInRepresentation" v-tooltip.bottom="tcenter" />
+            <Button icon="fa-solid fa-trash-can" class="*p-button-rounded *p-button-outlined repr-button danger" @click="removeRepresentation" :disabled="!canRemove" v-tooltip.bottom="tremove" />
+        </div>
+        <div>
+            <Button :icon="show ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" class="*p-button-rounded *p-button-outlined collapse-button" @click="show = !show" :disabled="!visible" v-tooltip.bottom="show ? tshow[0] : tshow[1]" />
+        </div>
     </div>
     <div class="grid mt-1" v-if="show">
         <div class="col-12">
-            <label class="label-repr">Selection&nbsp;<a v-if="customSelection" href="https://nglviewer.org/ngl/api/manual/usage/selection-language.html" target="_blank" style="color:#fff" v-tooltip.bottom="tselection[1]"><i class="fa-regular fa-circle-question"></i></a><i v-else v-tooltip.bottom="tselection[0]" class="fa-regular fa-circle-question"></i></label>
+            <label class="label-repr pb-1">Selection&nbsp;<a v-if="customSelection" href="https://nglviewer.org/ngl/api/manual/usage/selection-language.html" target="_blank" style="color:#fff" v-tooltip.bottom="tselection[1]"><i class="fa-regular fa-circle-question"></i></a><i v-else v-tooltip.bottom="tselection[0]" class="fa-regular fa-circle-question"></i></label>
             <Dropdown 
             v-if="!customSelection"
             v-model="modelSelection" 
@@ -34,7 +38,7 @@
             </Dropdown>
             <div v-else class="cust-sel">
                 <div class="p-inputgroup">
-                    <Button icon="fa-regular fa-rectangle-list" class="switch-sel p-button-secondary" @click="switchSelection" v-tooltip.bottom="ssel" />
+                    <Button icon="fa-regular fa-rectangle-list" class="switch-sel *p-button-secondary" @click="switchSelection" v-tooltip.bottom="ssel" />
                     <InputText type="text" v-model="modelCustomSelection" placeholder="Custom selection" class="text-selection p-inputtext-sm" />
                     <Button :icon="distBased ? 'fa-solid fa-circle' : 'fa-regular fa-circle-dot'" :class="`p-button-sm switch-sel ${distBased ? 'sm-bullet' : 'big-bullet'}`" @click="toggleDistSelection" v-tooltip.left="distBased ? dsel[1] : dsel[0]"/>
                 </div>
@@ -46,7 +50,7 @@
         <div class="col-4" v-if="distBased && customSelection"><label class="label-repr">Distance&nbsp;<i class="fa-regular fa-circle-question" v-tooltip.bottom="tdistance"></i></label></div>
         <div class="col-4 slider-value" v-if="distBased && customSelection">{{ distance }}Å</div>
         <div class="col-4" v-if="distBased && customSelection" style="text-align:left">
-            <InputSwitch v-model="modelResidues" style="margin-top: -0.8rem;" />
+            <InputSwitch v-model="modelResidues" style="margin-top: -1rem;" />
         </div>
         <div class="col-8" v-if="distBased && customSelection">
             <Slider v-model="distance" class="opacity-slider" :min="0" :max="50" :step="1" />
@@ -176,20 +180,20 @@ export default {
             const clipStyle = getClipGroupStyle(props.parentName)
             //document.querySelectorAll(".block-repr").forEach(item => item.style.background = hex2rgba(clipStyle.color, .2))
             document.querySelectorAll(".block-repr").forEach(item => item.style.borderColor = hex2rgba(clipStyle.color, 1))
-            document.querySelectorAll(".switch-sel").forEach(item => {
-                item.style.background = clipStyle.color
-                item.style.borderColor = clipStyle.color
-            })
+            /*document.querySelectorAll(".switch-sel").forEach(item => {
+                item.style.background = hex2rgba(clipStyle.color, .3)
+                item.style.borderColor = hex2rgba(clipStyle.color, .3)
+            })*/
         })
 
         onUpdated(() => {
             const clipStyle = getClipGroupStyle(props.parentName)
             //document.querySelectorAll(".block-repr").forEach(item => item.style.background = hex2rgba(clipStyle.color, .2))
             document.querySelectorAll(".block-repr").forEach(item => item.style.borderColor = hex2rgba(clipStyle.color, 1))
-            document.querySelectorAll(".switch-sel").forEach(item => {
-                item.style.background = clipStyle.color
-                item.style.borderColor = clipStyle.color
-            })
+            /*document.querySelectorAll(".switch-sel").forEach(item => {
+                item.style.background = hex2rgba(clipStyle.color, .3)
+                item.style.borderColor = hex2rgba(clipStyle.color, .3)
+            })*/
         })
 
         /* REPRESENTATION MENU */
@@ -728,44 +732,48 @@ export default {
     .block-repr .col-6, .block-repr .col-12 { padding-top:0; }
     .block-repr .p-inputtext.p-inputtext-sm { font-size:.75rem; padding:.2rem; background: #333; border-color: #555; color:#f2f2f2; }
     .block-repr .p-inputtext:enabled:hover { border-color: #aaa; }
+    .block-repr .p-inputtext:enabled:focus { border-color: #aaa; }
+    .block-repr .p-inputgroup { height:1.5rem; }
     .block-repr .p-dropdown { background: #555; border-color:#555; }
     .block-repr .p-dropdown .p-dropdown-trigger { color:#f3f3f3; }
     .block-repr .p-dropdown:not(.p-disabled).p-focus { color:#f3f3f3; border-color: #aaa;  }
     .block-repr .p-dropdown:not(.p-disabled):hover { border-color: #aaa; }
     .block-repr .p-dropdown .p-dropdown-trigger { width:1.6rem; }
-    .repr-menu { padding-bottom: 0!important; display: flex; justify-content: space-evenly; }
+    .repr-menu { padding-bottom: 0!important; display: flex; justify-content: space-between; }
     .repr-menu .repr-button {
         color: #fff!important;
-        height: 2rem!important;
-        width: 2rem!important;
+        height: 1.5rem!important;
+        width: 1.5rem!important;
         font-size: 12px;
-        margin: 0.1rem 0 0 0;
+        /*margin: 0.1rem 0 0 0;*/
+        margin: 0 .2rem 0 0;
         background: transparent;
-        border-color: #fff!important;
+        border-color: transparent;
     }
-    .repr-menu .repr-button:hover { background: #4b584e!important;}
+    .repr-menu .repr-button:hover { background: #5a5a5a!important; border-color: transparent!important; }
     .repr-menu .repr-button.danger:hover { background: rgb(196, 1, 1)!important;}
     .repr-menu .collapse-button {
         color: #ccc!important;
-        height: 2rem!important;
-        width: 2rem!important;
+        height: 1.5rem!important;
+        width: 1.5rem!important;
         font-size: 12px;
-        margin: 0.1rem 0 0 0.6rem;
+        /*margin: 0.1rem 0 0 0.6rem;*/
         background: transparent;
-        border-color: #555!important;
+        border-color: #505050;
     }
+    .repr-menu .collapse-button:hover { color:#fff!important; background: transparent!important; }
     .label-repr { font-size:.75rem; display: flex; user-select: none; }
     .label-res { position:relative; top:-.55rem; left: .5rem; user-select: none; }
     .text-selection { width: 100%; border:none; }
-    .switch-sel { height: 2.2rem; }
+    .switch-sel { height: auto; font-size:.82rem!important; }
     .sm-bullet span { font-size:.5rem!important; }
-    .big-bullet span { font-size:1.2rem!important; }
+    .big-bullet span { font-size:.82rem!important; }
     .cust-sel { display: flex; }
-    .custom-dropdown { color: #84ab9a; }
+    /*.custom-dropdown { color: #fff;}*/
     /* slider */
-    .opacity-slider.p-slider.p-slider-horizontal { width: 90%; margin: 0 5%; background: #ccc; }
-    .opacity-slider.p-slider .p-slider-range { background: #fff; }
-    .opacity-slider.p-slider .p-slider-handle { border-color: #a6a7a6; }
+    .opacity-slider.p-slider.p-slider-horizontal { width: 90%; margin: 0 5%; background: #ccc; height: 0.186rem; }
+    .opacity-slider.p-slider .p-slider-range { background: #ddd; }
+    .opacity-slider.p-slider .p-slider-handle { border-color: #a6a7a6; width:1rem; height: 1rem; margin-top: -.5rem!important; margin-left: -.5rem!important; }
     .opacity-slider.p-slider:not(.p-disabled) .p-slider-handle:hover { background: #656565;  border-color: #fff; }
     .slider-value { user-select: none; text-align:right; font-weight: 700; font-size: .75rem;}
 </style>

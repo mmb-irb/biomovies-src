@@ -42,10 +42,11 @@ export default {
         border-radius: 4px;
         right: 1%;
         bottom: 1.5%;
-        background-color: rgba(170,182,177,0.95);
+        background-color: rgba(183, 183, 183, 0.95);
         text-align: right;
         color: #fff;
         padding: 10px 15px;
+        border: 1px solid rgba(190, 190, 190, 0.95);
     }
     #legend span { text-transform: uppercase; font-weight: 600; word-break: break-all;}
     #legend span.lowercase-legend { text-transform: lowercase!important;}
