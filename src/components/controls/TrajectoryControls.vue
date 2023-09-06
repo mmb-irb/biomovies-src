@@ -400,6 +400,9 @@ export default {
         border-radius: 3px;
         /*border-top: 5px solid #b8b8b8;*/
         margin: 10px 3px 0 3px;
+        -webkit-box-shadow: 0px -5px 2px 0px rgba(0,0,0,0.75);
+        -moz-box-shadow: 0px -5px 2px 0px rgba(0,0,0,0.75);
+        box-shadow: 0px -5px 2px 0px rgba(0,0,0,0.75);
     }
     .bottom-trj-controls { 
         border-bottom-left-radius: 5px;

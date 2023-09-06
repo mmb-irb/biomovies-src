@@ -553,7 +553,7 @@ export default function structureStorage() {
             group: {
                 style: {
                     //marginTop: 0,
-                    fillColor: hex2rgba(col, .6),
+                    fillColor: hex2rgba(col, .35),
                 }
             }
         }
