@@ -22,15 +22,15 @@
           <Splitter>
               <SplitterPanel class="flex" :size="75" :minSize="60">
                 <Tools v-if="stageLoaded" />
-                <Viewport :path="pdb_path" />
+                <Viewport :path="pdb_path" :isProject="is_project" :isTraj="is_traj" :isTemplate="is_temp" />
               </SplitterPanel>
               <SplitterPanel class="" :size="25" :minSize="15">
-                <Controls v-if="stageLoaded && timelineLoaded" />
+                <Controls v-if="stageLoaded && timelineLoaded" :isProject="is_project" :isTraj="is_traj" />
               </SplitterPanel>
           </Splitter>
       </SplitterPanel>
       <SplitterPanel class="" :size="5" :minSize="10">
-          <Timeline v-if="stageLoaded" />
+          <Timeline v-if="stageLoaded" :isProject="is_project" :isTraj="is_traj" />
       </SplitterPanel>
     </Splitter>-->
 
