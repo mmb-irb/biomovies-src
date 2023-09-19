@@ -1,6 +1,6 @@
 <template>
   <div id="timeline">
-    <div class="tml-toolbar">
+    <!--<div class="tml-toolbar">
 
       <div id="timer">{{ toolbarTimer }}</div>
 
@@ -29,21 +29,21 @@
       <Button icon="fa-solid fa-forward-step" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="next" @click="stepTimeline(1)" @mousedown="initStepTimeline(1)" @mouseup="endStepTimeline" />
       <Button icon="fa-solid fa-forward-fast" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="last" @click="fastTimeline(1)" />
 
-      <!--<div id="frame-btn">
+      !--<div id="frame-btn">
         <SelectButton v-model="frameRate" :options="frameOptions"  optionLabel="name" @change="changeFrameRate" />
-      </div>-->
+      </div>--
 
       <div v-if="isTraj == 'true' && modelFitFrames && trjIsActive" class="numfr">{{ currTrjFrame }} / {{ totalTrjFrames }} <span>[ {{ trjRange[0] }} - {{ trjRange[1]}} ]</span></div>
 
       <div v-if="isTraj == 'true' && modelFitFrames && !trjIsActive" class="numfr numfr-disabled">{{ currTrjFrame }} / {{ totalTrjFrames }} </div>
 
-      <!--<div id="fit-traj" v-if="isTraj == 'true'">
+      !--<div id="fit-traj" v-if="isTraj == 'true'">
         <label><a href="#" target="_blank" style="color:#fff" v-tooltip.top="modelFitFrames ? tfit[1] : tfit[0]"><i class="fa-regular fa-circle-question"></i></a>&nbsp;Fit trajectory</label>
         <InputSwitch v-model="modelFitFrames" />
-      </div>-->
+      </div>--
 
-    </div>
-    <div id="tml-content">
+    </div>-->
+    <!--<div id="tml-content">
         <div class="tml-outline">
           <div class="tml-outline-header" id="tml-outline-header"></div>
           <div class="tml-outline-scroll-container" id="tml-outline-scroll-container" onwheel="outlineMouseWheel(arguments[0])">
@@ -51,7 +51,7 @@
           </div>
         </div>
         <div id="tml" ></div>
-      </div>
+      </div>-->
   </div>
 </template>
 
@@ -225,6 +225,9 @@ export default {
 
     onMounted(() => {
       
+      // *************
+      /*
+
       // if it's new project, update model with initial keyframes 
       if(isProject.value == 'false') {
         const initialKeyframes = getRowKeyframes(settingsRepr.first_name)
@@ -283,6 +286,11 @@ export default {
       createRows(options, outlineContainer, headerElement, cmodel)
 
       setFlagStatus('timelineLoaded', true)
+
+      */
+     // *************
+
+     setFlagStatus('timelineLoaded', true)
 
     });
 
@@ -597,14 +605,14 @@ export default {
 
 <style>
   #timeline {
-    position:absolute; 
+    /*position:absolute; 
     left:0; 
     top:80%; 
     width:100%;
-    height: 20%;
-    min-height: 350px;
-    /*width:100%;
-    height: 100%;*/
+    height: 20%;*/
+    /*min-height: 350px;*/
+    width:100%;
+    height: 100%;
     background:#1e1e1e; 
     z-index:1;
   }

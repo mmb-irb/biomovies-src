@@ -1,7 +1,7 @@
 <template>
   <div id="stage">
     <LetterboxingMattes v-if="loadLetterBoxing" />
-    <div id="viewport"></div>
+    <!--<div id="viewport"></div>-->
     <Legend />
     <KFActions v-if="stageLoaded" />
   </div>
@@ -230,12 +230,15 @@ export default {
 <style>
 
 #stage {
-  position:absolute; 
+  /*position:absolute; 
   left:0; 
   top:0; 
   width:75%; 
-  height:80%; 
+  height:80%; */
+  width: 100%;
+  height: 100%;
   z-index:10;
+  background: #c00;
 }
 #viewport {
   width: 100%;

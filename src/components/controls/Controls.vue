@@ -206,13 +206,13 @@ export default {
 
 <style>
   #controls { 
-    position:absolute; 
+    /*position:absolute; 
     left:75%; 
     top:0; 
     width:25%; 
-    height:80%; 
-    /*width:100%; 
-    height:100%;*/
+    height:80%; */
+    width:100%; 
+    height:100%;
     background:#1e1e1e; 
     z-index:1;
     overflow-y: auto!important;

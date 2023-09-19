@@ -1,10 +1,10 @@
 <template>
 <LoaderProject v-if="loadingProject" :isTraj="is_traj" />
   <div>
-    <Tools v-if="stageLoaded" />
+    <!--<Tools v-if="stageLoaded" />
     <Viewport :path="pdb_path" :isProject="is_project" :isTraj="is_traj" :isTemplate="is_temp" />
     <Controls v-if="stageLoaded && timelineLoaded" :isProject="is_project" :isTraj="is_traj" />
-    <Timeline v-if="stageLoaded" :isProject="is_project" :isTraj="is_traj" />
+    <Timeline v-if="stageLoaded" :isProject="is_project" :isTraj="is_traj" />-->
 
     <ModalMeasurements v-if="stageLoaded" />
     <ModalLabels v-if="stageLoaded" />
@@ -17,11 +17,12 @@
     <CustomToast position="bottom-center" group="bc" />
     <CustomToast position="bottom-right" group="br" />
 
-    <!--<Splitter layout="vertical" style="height: 100vh">
-      <SplitterPanel :size="95" :minSize="70">
+    <Splitter layout="vertical" style="height: 100vh">
+      <SplitterPanel :size="85" :minSize="70">
           <Splitter>
-              <SplitterPanel class="flex" :size="75" :minSize="60">
-                <Tools v-if="stageLoaded" />
+              <!-- class="flex"??? -->
+              <SplitterPanel class="" :size="75" :minSize="60">
+                <!--<Tools v-if="stageLoaded" />-->
                 <Viewport :path="pdb_path" :isProject="is_project" :isTraj="is_traj" :isTemplate="is_temp" />
               </SplitterPanel>
               <SplitterPanel class="" :size="25" :minSize="15">
@@ -29,10 +30,10 @@
               </SplitterPanel>
           </Splitter>
       </SplitterPanel>
-      <SplitterPanel class="" :size="5" :minSize="10">
+      <SplitterPanel class="" :size="15" :minSize="10">
           <Timeline v-if="stageLoaded" :isProject="is_project" :isTraj="is_traj" />
       </SplitterPanel>
-    </Splitter>-->
+    </Splitter>
 
   </div>
 </template>
