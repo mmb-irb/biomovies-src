@@ -1,10 +1,10 @@
 <template>
-<LoaderProject v-if="loadingProject" :isTraj="is_traj" />
-  <div>
-    <Tools v-if="stageLoaded" />
+<!--<LoaderProject v-if="loadingProject" :isTraj="is_traj" />-->
+  <div style="width:100%; height:100%">
+    <!--<Tools v-if="stageLoaded" />
     <Viewport :path="pdb_path" :isProject="is_project" :isTraj="is_traj" :isTemplate="is_temp" />
     <Controls v-if="stageLoaded && timelineLoaded" :isProject="is_project" :isTraj="is_traj" />
-    <Timeline v-if="stageLoaded" :isProject="is_project" :isTraj="is_traj" />
+    <Timeline v-if="stageLoaded" :isProject="is_project" :isTraj="is_traj" />-->
 
     <ModalMeasurements v-if="stageLoaded" />
     <ModalLabels v-if="stageLoaded" />
@@ -17,30 +17,35 @@
     <CustomToast position="bottom-center" group="bc" />
     <CustomToast position="bottom-right" group="br" />
 
-    <!--<Splitter layout="vertical" style="height: 100vh">
-      <SplitterPanel :size="95" :minSize="70">
-          <Splitter>
-              <SplitterPanel class="flex" :size="75" :minSize="60">
+    <div class="split-h">
+      <div id="split-0">
+          <div class="split-v">
+              <div id="split-2">
+                <!--viewport-->
                 <Tools v-if="stageLoaded" />
-                <Viewport :path="pdb_path" />
-              </SplitterPanel>
-              <SplitterPanel class="" :size="25" :minSize="15">
-                <Controls v-if="stageLoaded && timelineLoaded" />
-              </SplitterPanel>
-          </Splitter>
-      </SplitterPanel>
-      <SplitterPanel class="" :size="5" :minSize="10">
-          <Timeline v-if="stageLoaded" />
-      </SplitterPanel>
-    </Splitter>-->
+                <Viewport :path="pdb_path" :isProject="is_project" :isTraj="is_traj" :isTemplate="is_temp" />
+              </div>
+              <div id="split-3" style="background-color: #555; overflow-y: scroll;">
+                <!--controls-->
+                <Controls v-if="stageLoaded && timelineLoaded" :isProject="is_project" :isTraj="is_traj" />
+              </div>
+          </div>
+      </div>
+      <div id="split-1" style="background-color: #ccc;">
+        <!--timeline-->
+        <Timeline v-if="stageLoaded" :isProject="is_project" :isTraj="is_traj" />
+      </div>
+    </div>
 
   </div>
 </template>
 
 <script>
-import { /*inject,*/ ref, computed } from 'vue'
+import { /*inject,*/ ref, computed, onMounted } from 'vue'
+import Split from 'split.js'
 import structureSettings from '@/modules/structure/structureSettings'
 import useFlags from '@/modules/common/useFlags'
+import useStage from '@/modules/ngl/useStage'
 import Viewport from '@/components/representation/Viewport'
 import Controls from '@/components/controls/Controls'
 import Timeline from '@/components/timeline/Timeline'
@@ -58,6 +63,7 @@ export default {
 
     const { loading/*, setLoading, setStructureSettings*/ } = structureSettings()
     const { flags } = useFlags()
+    const { getStage } = useStage()
 
     const pdb_path = ref(props.path);
     const is_project = ref(props.isProject);
@@ -73,6 +79,42 @@ export default {
       console.warn('background log', log)
     })
 
+    onMounted(() => {
+      const stage = getStage()
+      var instance_h = Split(['#split-0', '#split-1'], {
+          sizes: [80, 20],
+          // computed in vue????
+          minSize: [window.innerHeight*.65, 0],
+          // only reduces smallest block (in case unable to compute)
+          maxSize: [Infinity, 180],
+          direction: 'vertical',
+          gutterSize: 7,
+          onDragEnd: (e) => {
+            // e = sizes
+            // console.log(e)
+          },
+          onDrag: (e) => {
+            stage.handleResize()
+          }
+      })
+      var instance_v = Split(['#split-2', '#split-3'], {
+          sizes: [80, 20],
+          // computed in vue????
+          minSize: [window.innerWidth*.65, 0],
+          // only reduces smallest block (in case unable to compute)
+          maxSize: [Infinity, 500],
+          direction: 'horizontal',
+          gutterSize: 7,
+          onDragEnd: (e) => {
+            // e = sizes
+            // console.log(e)
+          },
+          onDrag: (e) => {
+            stage.handleResize()
+          }
+      })
+    })
+
     return { 
       loadingProject,
       pdb_path,
@@ -85,5 +127,31 @@ export default {
 </script>
 
 <style>
+  .split-v {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: row;
+    }
 
+    .split-h {
+        width: 100%;
+        height: 100%;
+    }
+
+    .gutter {
+        background-color: #f00;
+        background-repeat: no-repeat;
+        background-position: 50%;
+    }
+
+    .gutter.gutter-horizontal {
+        background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAeCAYAAADkftS9AAAAIklEQVQoU2M4c+bMfxAGAgYYmwGrIIiDjrELjpo5aiZeMwF+yNnOs5KSvgAAAABJRU5ErkJggg==');
+        cursor: col-resize;
+    }
+
+    .gutter.gutter-vertical {
+        background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB4AAAAFAQMAAABo7865AAAABlBMVEVHcEzMzMzyAv2sAAAAAXRSTlMAQObYZgAAABBJREFUeF5jOAMEEAIEEFwAn3kMwcB6I2AAAAAASUVORK5CYII=');
+        cursor: row-resize;
+    }
 </style>

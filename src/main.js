@@ -25,9 +25,6 @@ import InputSwitch from 'primevue/inputswitch'
 import Badge from 'primevue/badge'
 import ToastService from 'primevue/toastservice'
 
-/*import Splitter from 'primevue/splitter'
-import SplitterPanel from 'primevue/splitterpanel'*/
-
 // custom components
 import CustomToast from '@/components/custom/CustomToast'
 
@@ -73,9 +70,6 @@ app.component('Dialog', Dialog)
 app.component('InputSwitch', InputSwitch)
 app.component('Badge', Badge)
 app.component('CustomToast', CustomToast)
-
-/*app.component('Splitter', Splitter)
-app.component('SplitterPanel', SplitterPanel)*/
 
 // create directives
 app.directive('tooltip', Tooltip)

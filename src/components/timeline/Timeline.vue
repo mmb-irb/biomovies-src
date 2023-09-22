@@ -597,14 +597,14 @@ export default {
 
 <style>
   #timeline {
-    position:absolute; 
+    /*position:absolute; 
     left:0; 
     top:80%; 
     width:100%;
     height: 20%;
-    min-height: 350px;
-    /*width:100%;
-    height: 100%;*/
+    min-height: 350px;*/
+    width:100%;
+    height: 100%;
     background:#1e1e1e; 
     z-index:1;
   }

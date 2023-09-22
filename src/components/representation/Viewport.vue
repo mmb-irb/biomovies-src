@@ -230,12 +230,14 @@ export default {
 <style>
 
 #stage {
-  position:absolute; 
+  /*position:absolute; 
   left:0; 
   top:0; 
   width:75%; 
   height:80%; 
-  z-index:10;
+  z-index:10;*/
+  width: 100%;
+  height: 100%;
 }
 #viewport {
   width: 100%;
