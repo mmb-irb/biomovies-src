@@ -1,5 +1,5 @@
 <template>
-<!--<LoaderProject v-if="loadingProject" :isTraj="is_traj" />-->
+  <LoaderProject v-if="loadingProject" :isTraj="is_traj" />
   <div style="width:100%; height:100%">
     <!--<Tools v-if="stageLoaded" />
     <Viewport :path="pdb_path" :isProject="is_project" :isTraj="is_traj" :isTemplate="is_temp" />
@@ -18,20 +18,18 @@
     <CustomToast position="bottom-right" group="br" />
 
     <div class="split-h">
-      <div id="split-0">
+      <div id="split-top">
           <div class="split-v">
-              <div id="split-2">
-                <!--viewport-->
+              <div id="split-stg">
                 <Tools v-if="stageLoaded" />
                 <Viewport :path="pdb_path" :isProject="is_project" :isTraj="is_traj" :isTemplate="is_temp" />
               </div>
-              <div id="split-3" style="background-color: #555; overflow-y: scroll;">
-                <!--controls-->
+              <div id="split-ctrl">
                 <Controls v-if="stageLoaded && timelineLoaded" :isProject="is_project" :isTraj="is_traj" />
               </div>
           </div>
       </div>
-      <div id="split-1" style="background-color: #ccc;">
+      <div id="split-tml">
         <!--timeline-->
         <Timeline v-if="stageLoaded" :isProject="is_project" :isTraj="is_traj" />
       </div>
@@ -61,7 +59,7 @@ export default {
 
     const ipcRenderer = window.ipcRenderer
 
-    const { loading/*, setLoading, setStructureSettings*/ } = structureSettings()
+    const { loading, timeline/*, setLoading, setStructureSettings*/ } = structureSettings()
     const { flags } = useFlags()
     const { getStage } = useStage()
 
@@ -73,6 +71,7 @@ export default {
     const loadingProject = computed(() => loading.value)
     const stageLoaded = computed(() => flags.stageLoaded)
     const timelineLoaded = computed(() => flags.timelineLoaded)
+    //const winsize = computed(() => { return { w: window.innerWidth, h: window.innerHeight }})
 
     // BACKGROUND LOG
     ipcRenderer.on("background-log", (log) => {
@@ -81,36 +80,55 @@ export default {
 
     onMounted(() => {
       const stage = getStage()
-      var instance_h = Split(['#split-0', '#split-1'], {
-          sizes: [80, 20],
+      var instance_h = Split(['#split-top', '#split-tml'], {
+          sizes: [82, 18],
           // computed in vue????
-          minSize: [window.innerHeight*.65, 0],
+          minSize: [Infinity, 0],
           // only reduces smallest block (in case unable to compute)
-          maxSize: [Infinity, 180],
+          maxSize: [Infinity, 175],
+          snapOffset: 0,
+          //expandToMin: true,
           direction: 'vertical',
           gutterSize: 7,
           onDragEnd: (e) => {
             // e = sizes
             // console.log(e)
+            // dirty trick for "resetting" the timeline after dragging splitter
+            var ct = timeline.object.getTime()
+            timeline.object.setTime(ct + 1)
+            setTimeout(() => timeline.object.setTime(ct), 1 )
           },
           onDrag: (e) => {
             stage.handleResize()
           }
       })
-      var instance_v = Split(['#split-2', '#split-3'], {
+      var instance_v = Split(['#split-stg', '#split-ctrl'], {
           sizes: [80, 20],
           // computed in vue????
-          minSize: [window.innerWidth*.65, 0],
+          minSize: [Infinity, 0],
           // only reduces smallest block (in case unable to compute)
           maxSize: [Infinity, 500],
+          snapOffset: 20,
           direction: 'horizontal',
           gutterSize: 7,
-          onDragEnd: (e) => {
+          /*onDragEnd: (e) => {
             // e = sizes
             // console.log(e)
-          },
+          },*/
           onDrag: (e) => {
             stage.handleResize()
+            var ctrls_w = document.querySelector("#controls").clientWidth
+            if(ctrls_w < 180) {
+              document.querySelectorAll(".block-repr").forEach(item => item.style.visibility = 'hidden')
+              if(document.querySelector(".controls-repr")) document.querySelector(".controls-repr").style.visibility = 'hidden'
+              if(document.querySelector(".base-trj-controls")) document.querySelector(".base-trj-controls").style.visibility = 'hidden'
+              if(document.querySelector(".controls-error")) document.querySelector(".controls-error ").style.display = 'block'
+            } else {
+              document.querySelectorAll(".block-repr").forEach(item => item.style.visibility = 'visible')
+              if(document.querySelector(".controls-repr")) document.querySelector(".controls-repr").style.visibility = 'visible'
+              if(document.querySelector(".base-trj-controls")) document.querySelector(".base-trj-controls").style.visibility = 'visible'
+              if(document.querySelector(".controls-error")) document.querySelector(".controls-error ").style.display = 'none'
+            }
           }
       })
     })
@@ -140,18 +158,21 @@ export default {
     }
 
     .gutter {
-        background-color: #f00;
         background-repeat: no-repeat;
         background-position: 50%;
     }
+    
+    .gutter:hover { background-color: #5e5e5e!important; }
 
     .gutter.gutter-horizontal {
         background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAeCAYAAADkftS9AAAAIklEQVQoU2M4c+bMfxAGAgYYmwGrIIiDjrELjpo5aiZeMwF+yNnOs5KSvgAAAABJRU5ErkJggg==');
         cursor: col-resize;
+        background-color: #3e3e3e;
     }
 
     .gutter.gutter-vertical {
         background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB4AAAAFAQMAAABo7865AAAABlBMVEVHcEzMzMzyAv2sAAAAAXRSTlMAQObYZgAAABBJREFUeF5jOAMEEAIEEFwAn3kMwcB6I2AAAAAASUVORK5CYII=');
         cursor: row-resize;
+        background-color: #404040;
     }
 </style>

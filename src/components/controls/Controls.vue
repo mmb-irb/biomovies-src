@@ -2,6 +2,8 @@
   <div id="controls">
     <div style="height:100%;" v-if="isKeyFrame && !isTransition && !isKeyFrameCaption">
 
+        <img src="@/assets/error.png" class="controls-error" />
+
         <div class="controls-repr">
           <div>
             <Button icon="fa-solid fa-plus" @click="createNewRepresentation" v-tooltip.bottom="newr" />
@@ -32,6 +34,7 @@
     <div class="mt-3 px-4 controls-message" v-if="isKeyFrame && isTransition && !isKeyFrameCaption">The representations of the transitions can't be edited, please select a keyframe</div>
 
     <div v-if="isKeyFrameCaption && currCaption">
+      <img src="@/assets/error.png" class="controls-error" />
       <Caption :caption="currCaption" />
     </div>
     
@@ -216,6 +219,7 @@ export default {
     background:#1e1e1e; 
     z-index:1;
     overflow-y: auto!important;
+    overflow-x: hidden;
   }
   .controls-repr { 
     padding: .5rem;
@@ -224,4 +228,5 @@ export default {
   } 
   .controls-repr .p-button.p-button-icon-only { padding:.2rem 0; width: 1.8rem; font-size:14px}
   .controls-message { user-select: none; }
+  .controls-error { width:30%; display: none; margin: 1rem auto; opacity: .5;}
 </style>
