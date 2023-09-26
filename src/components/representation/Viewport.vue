@@ -133,10 +133,12 @@ export default {
       stage.handleResize()
     }, false ); 
 
+    let old_stg_w, old_top_h
+
     // when stage is full screen (recording low res video)
     ipcRenderer.on("full-screen", async (state) => {
       setLoading(true)
-      if(state) {
+      /*if(state) {
         document.querySelector("#stage").style.width = "100%"
         document.querySelector("#stage").style.height = "100%"
         document.querySelector("#stage").style.cursor = "none"
@@ -144,6 +146,21 @@ export default {
         document.querySelector("#stage").style.width = "75%"
         document.querySelector("#stage").style.height = "80%"
         document.querySelector("#stage").style.cursor = "default"
+      }*/
+      if(state) {
+        document.querySelectorAll(".gutter").forEach(item => item.style.display = 'none')
+        document.querySelector("#split-ctrl").style.display = 'none'
+        document.querySelector("#split-tml").style.display = 'none'
+        old_stg_w = document.querySelector("#split-stg").style.width
+        document.querySelector("#split-stg").style.width = '100%'
+        old_top_h = document.querySelector("#split-top").style.height
+        document.querySelector("#split-top").style.height = '100%'
+      } else {
+        document.querySelectorAll(".gutter").forEach(item => item.style.display = 'block')
+        document.querySelector("#split-ctrl").style.display = 'block'
+        document.querySelector("#split-tml").style.display = 'block'
+        document.querySelector("#split-stg").style.width = old_stg_w
+        document.querySelector("#split-top").style.height = old_top_h
       }
       setTimeout(() => setLoading(false), 1000)
     });
@@ -236,6 +253,7 @@ export default {
   width:75%; 
   height:80%; 
   z-index:10;*/
+  position: relative;
   width: 100%;
   height: 100%;
 }

@@ -1,6 +1,6 @@
 <template>
   <LoaderProject v-if="loadingProject" :isTraj="is_traj" />
-  <div style="width:100%; height:100%">
+  <div style="width:100%; height:100%;">
     <!--<Tools v-if="stageLoaded" />
     <Viewport :path="pdb_path" :isProject="is_project" :isTraj="is_traj" :isTemplate="is_temp" />
     <Controls v-if="stageLoaded && timelineLoaded" :isProject="is_project" :isTraj="is_traj" />
@@ -59,7 +59,7 @@ export default {
 
     const ipcRenderer = window.ipcRenderer
 
-    const { loading, timeline/*, setLoading, setStructureSettings*/ } = structureSettings()
+    const { loading, timeline, getKeyframe, getKeyframeC, setKeyframe, setKeyframeC/*, setLoading, setStructureSettings*/ } = structureSettings()
     const { flags } = useFlags()
     const { getStage } = useStage()
 
@@ -80,6 +80,7 @@ export default {
 
     onMounted(() => {
       const stage = getStage()
+      let currKF, currKFC
       var instance_h = Split(['#split-top', '#split-tml'], {
           sizes: [82, 18],
           // computed in vue????
@@ -90,13 +91,21 @@ export default {
           //expandToMin: true,
           direction: 'vertical',
           gutterSize: 7,
+          onDragStart: () => {
+            currKF = getKeyframe()
+            currKFC = getKeyframeC()
+          },
           onDragEnd: (e) => {
             // e = sizes
             // console.log(e)
             // dirty trick for "resetting" the timeline after dragging splitter
             var ct = timeline.object.getTime()
             timeline.object.setTime(ct + 1)
-            setTimeout(() => timeline.object.setTime(ct), 1 )
+            setTimeout(() => {
+              timeline.object.setTime(ct)
+              setKeyframe(currKF)
+              setKeyframeC(currKFC)
+            }, 1)
           },
           onDrag: (e) => {
             stage.handleResize()
