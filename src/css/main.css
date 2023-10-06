@@ -220,7 +220,11 @@ body, html { scrollbar-color: #858f98 #f1f1f1; scrollbar-width: thin; }
 
 /* progress bar */
 .p-progressbar .p-progressbar-value {
-    background: #6b9080;
+    background: #fff;
+}
+
+.p-progressbar .p-progressbar-value .p-progressbar-label {
+    color:#555;
 }
 
 /* captions */

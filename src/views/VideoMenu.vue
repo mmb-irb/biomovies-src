@@ -1,6 +1,7 @@
 <template>
+  <div id="container-video">
   <div class="grid">
-    <div class="col-12"><h2 style="margin-bottom:0; user-select: none;">{{ header }}</h2></div>
+    <div class="col-12"><h2>{{ header }}</h2></div>
     <div class="col-12">
       <Button
         :label="recording ? 'Stop' : 'Record'"
@@ -64,7 +65,7 @@
         <ProgressBar :value="progressRen" />
       </div>
     </div>
-    <div class="col-12 init-message" v-else style="color:#555;">
+    <div class="col-12 init-message" v-else >
       <span v-if="type === 'low' || type === 'gif'">
       Select resolution, frame rate and click <strong>Record</strong> button to start recording. Take into account that the total elapsed time will depend on several 
       parameters such as the video length and the chosen resolution or frame rate.
@@ -73,6 +74,7 @@
       Select resolution and click <strong>Record</strong> button to start recording. Optionally, the folder where the raw images will be saved can be selected as well. By default, these images will be stored in a temporary folder. Take into account that the total elapsed time can be long depending on several parameters such as the video length and the chosen resolution.
       </span>
     </div>
+  </div>
   </div>
 </template>
 
@@ -367,10 +369,17 @@ export default {
 </script>
 
 <style>
-  .init-message { color: #555; font-size: 0.8rem; user-select: none; }
-  label.label-video { display: flex; color: #555; user-select: none; }
+  #container-video {
+    width:100%; 
+    height:100%; 
+    background:#3c3c3c;
+    overflow: hidden;
+  }
+  #container-video h2 { margin-bottom:0; user-select: none; color:#fff }
+  .init-message { color: #fff; font-size: 0.8rem; user-select: none; }
+  label.label-video { display: flex; color: #fff; user-select: none; }
   label.label-video.hd-path { 
-    color: #6b9080;
+    color: #fff;
     font-weight: 500;
     text-align: left;
     margin-top: 2px;
@@ -380,6 +389,14 @@ export default {
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .button-folder { width: 100%; text-align: left!important; height: 33px; }
+  .button-folder { width: 100%; text-align: left!important; /*height: 33px;*/ font-size: .85rem!important; height: 1.45rem; }
+  #container-video .p-inputtext.p-inputtext-sm { font-size:.75rem; padding:.2rem; background: #333; border-color: #555; color:#f2f2f2; }
+  #container-video .p-inputtext:enabled:hover { border-color: #aaa; }
+  #container-video .p-inputtext:enabled:focus { border-color: #aaa; }
+  #container-video .p-dropdown { background: #555; border-color:#555; }
+  #container-video .p-dropdown .p-dropdown-trigger { color:#f3f3f3; }
+  #container-video .p-dropdown:not(.p-disabled).p-focus { color:#f3f3f3; border-color: #aaa;  }
+  #container-video .p-dropdown:not(.p-disabled):hover { border-color: #aaa; }
+  #container-video .p-dropdown .p-dropdown-trigger { width:1.6rem; }
       
 </style>

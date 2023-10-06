@@ -30,7 +30,6 @@
           </div>
       </div>
       <div id="split-tml">
-        <!--timeline-->
         <Timeline v-if="stageLoaded" :isProject="is_project" :isTraj="is_traj" />
       </div>
     </div>
@@ -59,7 +58,7 @@ export default {
 
     const ipcRenderer = window.ipcRenderer
 
-    const { loading, timeline, getKeyframe/*, getKeyframeC, setKeyframe, setKeyframeC, setLoading, setStructureSettings*/ } = structureSettings()
+    const { loading, /*timeline, getKeyframe, getKeyframeC, setKeyframe, setKeyframeC, setLoading, setStructureSettings*/ } = structureSettings()
     const { flags } = useFlags()
     const { getStage } = useStage()
 
