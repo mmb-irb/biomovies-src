@@ -155,12 +155,16 @@ export default {
         document.querySelector("#split-stg").style.width = '100%'
         old_top_h = document.querySelector("#split-top").style.height
         document.querySelector("#split-top").style.height = '100%'
+        document.querySelector("#status-bar").style.display = 'none'
+        document.querySelector("#main-container").style.height = '100%'
       } else {
         document.querySelectorAll(".gutter").forEach(item => item.style.display = 'block')
         document.querySelector("#split-ctrl").style.display = 'block'
         document.querySelector("#split-tml").style.display = 'block'
         document.querySelector("#split-stg").style.width = old_stg_w
         document.querySelector("#split-top").style.height = old_top_h
+        document.querySelector("#status-bar").style.display = 'flex'
+        document.querySelector("#main-container").style.height = 'calc(100vh - 20px)'
       }
       setTimeout(() => setLoading(false), 1000)
     });

@@ -1,6 +1,6 @@
 <template>
   <LoaderProject v-if="loadingProject" :isTraj="is_traj" />
-  <div style="width:100%; height:100%;">
+  <div id="main-container">
     <!--<Tools v-if="stageLoaded" />
     <Viewport :path="pdb_path" :isProject="is_project" :isTraj="is_traj" :isTemplate="is_temp" />
     <Controls v-if="stageLoaded && timelineLoaded" :isProject="is_project" :isTraj="is_traj" />
@@ -35,14 +35,26 @@
     </div>
 
   </div>
+  
+  <div id="status-bar">
+    <div id="sb-tips">
+      
+    </div>
+    <div id="sb-last-saved">
+      Remember to save your project!
+    </div>
+    <div id="sb-version">v{{ pckg.version }}</div>
+  </div>
+  
 </template>
 
 <script>
-import { /*inject,*/reactive, ref, computed, onMounted } from 'vue'
+import { inject, ref, computed, onMounted } from 'vue'
 import Split from 'split.js'
 import structureSettings from '@/modules/structure/structureSettings'
 import useFlags from '@/modules/common/useFlags'
 import useStage from '@/modules/ngl/useStage'
+import useStatusBar from '@/modules/statusbar/useStatusBar'
 import Viewport from '@/components/representation/Viewport'
 import Controls from '@/components/controls/Controls'
 import Timeline from '@/components/timeline/Timeline'
@@ -61,6 +73,9 @@ export default {
     const { loading, /*timeline, getKeyframe, getKeyframeC, setKeyframe, setKeyframeC, setLoading, setStructureSettings*/ } = structureSettings()
     const { flags } = useFlags()
     const { getStage } = useStage()
+    const { setMessage } = useStatusBar()
+
+    const pckg = inject('$package')
 
     const MAX_TIMELINE_HEIGHT = 160
 
@@ -157,6 +172,23 @@ export default {
             }
           }
       })
+
+      document.querySelector("#split-tml").addEventListener("mousedown", () => {
+        //console.log('timeline clicked!!!')
+        setMessage('timeline')
+      });
+
+      document.querySelector("#split-stg").addEventListener("mousedown", () => {
+        //console.log('stage clicked!!!')
+        setMessage('stage')
+      });
+
+      document.querySelector("#split-ctrl").addEventListener("mousedown", () => {
+        //console.log('controls clicked!!!')
+        setMessage('controls')
+      });
+
+
     })
 
     let new_h1, new_h2
@@ -185,6 +217,7 @@ export default {
 
     return { 
       loadingProject,
+      pckg,
       pdb_path,
       is_project, is_traj, is_temp,
       stageLoaded, timelineLoaded
@@ -195,6 +228,12 @@ export default {
 </script>
 
 <style>
+
+  #main-container {
+    width:100%; 
+    height:calc(100vh - 20px);
+  }
+
   .split-v {
         width: 100%;
         height: 100%;
@@ -224,5 +263,40 @@ export default {
         background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB4AAAAFAQMAAABo7865AAAABlBMVEVHcEzMzMzyAv2sAAAAAXRSTlMAQObYZgAAABBJREFUeF5jOAMEEAIEEFwAn3kMwcB6I2AAAAAASUVORK5CYII=');
         cursor: row-resize;
         background-color: #505050;
+    }
+
+    #status-bar {
+      width:100%; 
+      height: 20px; 
+      position:relative; 
+      background:#363636;
+      z-index: 1;
+      display: flex;
+      border-top: 1px solid #4e4e4e;
+      justify-content: space-between;
+    }
+
+    #sb-tips {
+      padding: 3px 20px;
+      color:#fff;
+      font-size:12px;
+      width: 70%;
+      text-align: left;
+    }
+
+    #sb-last-saved {
+      color:#858585;
+      padding: 1px 10px;
+      font-size:14px;
+      width: 15%;
+      text-align: right;
+    }
+
+    #sb-version {
+      font-size:14px;
+      color:#858585;
+      padding: 2px 10px;
+      width: 15%;
+      text-align: right;
     }
 </style>
