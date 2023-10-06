@@ -46,7 +46,8 @@
     <div id="tml-content">
         <div class="tml-outline">
           <div class="tml-outline-header" id="tml-outline-header"></div>
-          <div class="tml-outline-scroll-container" id="tml-outline-scroll-container" onwheel="outlineMouseWheel(arguments[0])">
+          <!--<div class="tml-outline-scroll-container" id="tml-outline-scroll-container" onwheel="outlineMouseWheel(arguments[0])">-->
+          <div class="tml-outline-scroll-container" id="tml-outline-scroll-container">
             <div class="tml-outline-items" id="tml-outline-container"></div>
           </div>
         </div>
@@ -603,6 +604,7 @@ export default {
     width:100%;
     height: 20%;
     min-height: 350px;*/
+    position: absolute;
     width:100%;
     height: 100%;
     background:#1e1e1e; 

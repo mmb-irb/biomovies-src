@@ -39,7 +39,7 @@
 </template>
 
 <script>
-import { /*inject,*/ ref, computed, onMounted } from 'vue'
+import { /*inject,*/reactive, ref, computed, onMounted } from 'vue'
 import Split from 'split.js'
 import structureSettings from '@/modules/structure/structureSettings'
 import useFlags from '@/modules/common/useFlags'
@@ -59,14 +59,17 @@ export default {
 
     const ipcRenderer = window.ipcRenderer
 
-    const { loading, timeline, getKeyframe, getKeyframeC, setKeyframe, setKeyframeC/*, setLoading, setStructureSettings*/ } = structureSettings()
+    const { loading, timeline, getKeyframe/*, getKeyframeC, setKeyframe, setKeyframeC, setLoading, setStructureSettings*/ } = structureSettings()
     const { flags } = useFlags()
     const { getStage } = useStage()
+
+    const MAX_TIMELINE_HEIGHT = 160
 
     const pdb_path = ref(props.path);
     const is_project = ref(props.isProject);
     const is_traj = ref(props.isTraj);
     const is_temp = ref(props.isTemplate);
+    const first_resize = ref(false)
 
     const loadingProject = computed(() => loading.value)
     const stageLoaded = computed(() => flags.stageLoaded)
@@ -78,20 +81,35 @@ export default {
       console.warn('background log', log)
     })
 
+    //const vmin = ref(window.innerHeight*.65)
+    /*const vmin = reactive({
+      value: window.innerHeight*.65
+    })*/
+    
+    let instance_h, instance_v
     onMounted(() => {
       const stage = getStage()
-      let currKF, currKFC
-      var instance_h = Split(['#split-top', '#split-tml'], {
+      // let currKF, currKFC
+      //console.log(window.innerHeight)
+      instance_h = Split(['#split-top', '#split-tml'], {
+          // TODO: FIT SIZE TO 175 AT THE BEGINNING (CALCULATE VIA WINDOW SIZE)
+          // TODO: WHEN RESIZE, PUT TO 175 IF ITS BIGGER (CALCULATE VIA WINDOW SIZE)
           sizes: [82, 18],
           // computed in vue????
-          minSize: [Infinity, 0],
+          // ********************
+          // TODO: TRY WITH ref() VARIABLE!!!!!
+          // minSize: [window.innerHeight*.65, 0],
+          minSize: [window.innerHeight*.65, 0],
+          // update variable when window.resize
+          // ********************
+          //minSize: [Infinity, 0],
           // only reduces smallest block (in case unable to compute)
-          maxSize: [Infinity, 175],
-          snapOffset: 0,
+          maxSize: [Infinity, MAX_TIMELINE_HEIGHT],
+          snapOffset: 10,
           //expandToMin: true,
           direction: 'vertical',
           gutterSize: 7,
-          onDragStart: () => {
+          /*onDragStart: () => {
             currKF = getKeyframe()
             currKFC = getKeyframeC()
           },
@@ -106,12 +124,12 @@ export default {
               setKeyframe(currKF)
               setKeyframeC(currKFC)
             }, 1)
-          },
+          },*/
           onDrag: (e) => {
             stage.handleResize()
           }
       })
-      var instance_v = Split(['#split-stg', '#split-ctrl'], {
+      instance_v = Split(['#split-stg', '#split-ctrl'], {
           sizes: [80, 20],
           // computed in vue????
           minSize: [Infinity, 0],
@@ -142,6 +160,30 @@ export default {
       })
     })
 
+    let new_h1, new_h2
+
+    window.onresize = () => {
+      // only first resizing!!! for the sake of having the whole timeline visible regardless of the resolution
+      if(!first_resize.value && loadingProject.value) {
+
+        new_h1 = 100 - (MAX_TIMELINE_HEIGHT/window.innerHeight)*100
+        new_h2 = (MAX_TIMELINE_HEIGHT/window.innerHeight)*100
+
+        // this if it's because sometimes it takes the size before resizing completely
+        if(new_h1 >= 80) instance_h.setSizes([new_h1, new_h2])
+
+        first_resize.value = true
+      }
+
+      // check that timeline will never be bigger than MAX_TIMELINE_HEIGHT
+      if(document.querySelector("#split-tml") && (document.querySelector("#split-tml").offsetHeight > MAX_TIMELINE_HEIGHT)) {
+        new_h1 = 100 - (MAX_TIMELINE_HEIGHT/window.innerHeight)*100
+        new_h2 = (MAX_TIMELINE_HEIGHT/window.innerHeight)*100
+        instance_h.setSizes([new_h1, new_h2])
+      }
+
+    }
+
     return { 
       loadingProject,
       pdb_path,
@@ -171,17 +213,17 @@ export default {
         background-position: 50%;
     }
     
-    .gutter:hover { background-color: #5e5e5e!important; }
+    .gutter:hover { background-color: #606060!important; }
 
     .gutter.gutter-horizontal {
         background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAeCAYAAADkftS9AAAAIklEQVQoU2M4c+bMfxAGAgYYmwGrIIiDjrELjpo5aiZeMwF+yNnOs5KSvgAAAABJRU5ErkJggg==');
         cursor: col-resize;
-        background-color: #3e3e3e;
+        background-color: #505050;
     }
 
     .gutter.gutter-vertical {
         background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB4AAAAFAQMAAABo7865AAAABlBMVEVHcEzMzMzyAv2sAAAAAXRSTlMAQObYZgAAABBJREFUeF5jOAMEEAIEEFwAn3kMwcB6I2AAAAAASUVORK5CYII=');
         cursor: row-resize;
-        background-color: #404040;
+        background-color: #505050;
     }
 </style>
