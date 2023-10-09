@@ -21,14 +21,14 @@ const template = [
             { role: 'hide' },
             { role: 'hideOthers' },
             { role: 'unhide' },
-            {
+            /*{
                 label: 'Hide Status Bar',
-                /*accelerator: 'CommandOrControl+Z',
+                accelerator: 'CommandOrControl+Z',
                 click() {
                     const win = BrowserWindow.getFocusedWindow()
                     win.webContents.send('undo')
-                }*/
-            },
+                }
+            },*/
             { type: 'separator' },
             { role: 'quit' }
         ]
@@ -41,6 +41,15 @@ const template = [
                 label: 'About',
                 click: () => app.showAboutPanel(),
             },
+            /*{ type: 'separator' },
+            {
+                label: 'Hide Status Bar',
+                accelerator: 'CommandOrControl+Z',
+                click() {
+                    const win = BrowserWindow.getFocusedWindow()
+                    win.webContents.send('undo')
+                }
+            },*/
             { type: 'separator' },
             { role: 'quit' }
         ]
@@ -314,46 +323,6 @@ const template = [
                         }
                     }
                 ]
-            }
-        ]
-    },
-    ,
-    {
-        id: 'representationsMenu',
-        label: 'Representations',
-        submenu: [
-            {
-                label: 'New Representation',
-                /*accelerator: 'CommandOrControl+S',
-                click() {
-                    if(shared.projectStarted) {
-                        // ONLY IF PROJECT STARTED
-                        const win = BrowserWindow.getFocusedWindow()
-                        saveProject(win, settings.project_extensions)
-                    } 
-                }*/
-            },
-            {
-                label: 'Hide / Show all Representations',
-                /*accelerator: 'CommandOrControl+Shift+S',
-                click() {
-                    if(shared.projectStarted) {
-                        // ONLY IF PROJECT STARTED
-                        const win = BrowserWindow.getFocusedWindow()
-                        saveProjectAs(win, settings.project_extensions)
-                    } 
-                }*/
-            },
-            {
-                label: 'Collapse / Expand all Representations',
-                /*accelerator: 'CommandOrControl+Shift+S',
-                click() {
-                    if(shared.projectStarted) {
-                        // ONLY IF PROJECT STARTED
-                        const win = BrowserWindow.getFocusedWindow()
-                        saveProjectAs(win, settings.project_extensions)
-                    } 
-                }*/
             }
         ]
     },

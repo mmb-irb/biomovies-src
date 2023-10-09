@@ -1,10 +1,6 @@
 <template>
   <LoaderProject v-if="loadingProject" :isTraj="is_traj" />
   <div id="main-container">
-    <!--<Tools v-if="stageLoaded" />
-    <Viewport :path="pdb_path" :isProject="is_project" :isTraj="is_traj" :isTemplate="is_temp" />
-    <Controls v-if="stageLoaded && timelineLoaded" :isProject="is_project" :isTraj="is_traj" />
-    <Timeline v-if="stageLoaded" :isProject="is_project" :isTraj="is_traj" />-->
 
     <ModalMeasurements v-if="stageLoaded" />
     <ModalLabels v-if="stageLoaded" />
@@ -35,27 +31,19 @@
     </div>
 
   </div>
-  
-  <div id="status-bar">
-    <div id="sb-tips">
-      
-    </div>
-    <div id="sb-last-saved">
-      Remember to save your project!
-    </div>
-    <div id="sb-version">v{{ pckg.version }}</div>
-  </div>
+
+  <StatusBar v-if="stageLoaded" />
   
 </template>
 
 <script>
-import { inject, ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import Split from 'split.js'
 import structureSettings from '@/modules/structure/structureSettings'
 import useFlags from '@/modules/common/useFlags'
 import useStage from '@/modules/ngl/useStage'
-import useStatusBar from '@/modules/statusbar/useStatusBar'
 import Viewport from '@/components/representation/Viewport'
+import StatusBar from '@/components/status/StatusBar'
 import Controls from '@/components/controls/Controls'
 import Timeline from '@/components/timeline/Timeline'
 import Tools from '@/components/representation/Tools'
@@ -64,7 +52,7 @@ import ModalMeasurements from '@/components/representation/modals/ModalMeasureme
 import ModalLabels from '@/components/representation/modals/ModalLabels'
 import ModalBlock from '@/components/representation/modals/ModalBlock'
 export default {
-  components: { Viewport, Tools, Controls, Timeline, LoaderProject, ModalMeasurements, ModalLabels, ModalBlock },
+  components: { Viewport, Tools, Controls, Timeline, StatusBar, LoaderProject, ModalMeasurements, ModalLabels, ModalBlock },
   props: ["path", "isProject", "isTraj", "isTemplate"],
   setup(props) {
 
@@ -73,9 +61,6 @@ export default {
     const { loading, /*timeline, getKeyframe, getKeyframeC, setKeyframe, setKeyframeC, setLoading, setStructureSettings*/ } = structureSettings()
     const { flags } = useFlags()
     const { getStage } = useStage()
-    const { setMessage } = useStatusBar()
-
-    const pckg = inject('$package')
 
     const MAX_TIMELINE_HEIGHT = 160
 
@@ -173,22 +158,6 @@ export default {
           }
       })
 
-      document.querySelector("#split-tml").addEventListener("mousedown", () => {
-        //console.log('timeline clicked!!!')
-        setMessage('timeline')
-      });
-
-      document.querySelector("#split-stg").addEventListener("mousedown", () => {
-        //console.log('stage clicked!!!')
-        setMessage('stage')
-      });
-
-      document.querySelector("#split-ctrl").addEventListener("mousedown", () => {
-        //console.log('controls clicked!!!')
-        setMessage('controls')
-      });
-
-
     })
 
     let new_h1, new_h2
@@ -217,7 +186,6 @@ export default {
 
     return { 
       loadingProject,
-      pckg,
       pdb_path,
       is_project, is_traj, is_temp,
       stageLoaded, timelineLoaded
@@ -265,38 +233,4 @@ export default {
         background-color: #505050;
     }
 
-    #status-bar {
-      width:100%; 
-      height: 20px; 
-      position:relative; 
-      background:#363636;
-      z-index: 1;
-      display: flex;
-      border-top: 1px solid #4e4e4e;
-      justify-content: space-between;
-    }
-
-    #sb-tips {
-      padding: 3px 20px;
-      color:#fff;
-      font-size:12px;
-      width: 70%;
-      text-align: left;
-    }
-
-    #sb-last-saved {
-      color:#858585;
-      padding: 1px 10px;
-      font-size:14px;
-      width: 15%;
-      text-align: right;
-    }
-
-    #sb-version {
-      font-size:14px;
-      color:#858585;
-      padding: 2px 10px;
-      width: 15%;
-      text-align: right;
-    }
 </style>
