@@ -53,14 +53,8 @@ export default function useStatusBar() {
             document.querySelector("#status-bar #sb-tips").innerHTML = messages[area].value
     }
 
-    const setLastSaved = (msg) => {
-        if(document.querySelector("#status-bar #sb-info"))
-            document.querySelector("#status-bar #sb-info #sb-last-saved").innerHTML = msg
-    }
-
     return {
-        setMessage,
-        setLastSaved
+        setMessage
     }
 
 }

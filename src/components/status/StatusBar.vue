@@ -4,7 +4,7 @@
       <i class="fa-regular fa-lightbulb" style="position:relative; margin-right:3px;"></i> Click on any area for getting some tiny hints
     </div>
     <div id="sb-info">
-      <span id="sb-last-saved">Remember to save your project!</span>
+      <span id="sb-last-saved">{{ lastSaved }}</span>
       <i class="fa-solid fa-ellipsis-vertical" style="font-size:12px;"></i>
       <span id="sb-version">v{{ pckg.version }}</span>
     </div>
@@ -12,7 +12,8 @@
 </template>
 
 <script>
-import { inject } from 'vue'
+import { inject, computed } from 'vue'
+import structureSettings from '@/modules/structure/structureSettings'
 import useStatusBar from '@/modules/statusbar/useStatusBar'
 
 export default {
@@ -20,8 +21,11 @@ export default {
   setup() {
 
     const { setMessage } = useStatusBar()
+    const { getProperty } = structureSettings()
 
     const pckg = inject('$package')
+
+    const lastSaved = computed(() => getProperty('lastSaved'))
 
     document.querySelector("#split-tml").addEventListener("mousedown", () => setMessage('timeline'))
 
@@ -30,7 +34,7 @@ export default {
     document.querySelector("#split-ctrl").addEventListener("mousedown", () => setMessage('controls'))
 
     return {
-      pckg
+      pckg, lastSaved
     }
 
   }

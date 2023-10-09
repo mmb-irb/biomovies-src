@@ -115,7 +115,6 @@ import useTrajectories from '@/modules/ngl/useTrajectories'
 import LoaderProject from '@/components/common/LoaderProject'
 import useFlags from '@/modules/common/useFlags'
 import useModals from '@/modules/common/useModals'
-import useStatusBar from '@/modules/statusbar/useStatusBar'
 import commonUtils from '@/modules/utils/common'
 
 export default {
@@ -130,7 +129,6 @@ export default {
     const { setFlagStatus } = useFlags()
     const { openModal, closeModal, setBlockUI } = useModals()
     const { resetTrajectories } = useTrajectories()
-    const { setLastSaved } = useStatusBar()
 
     const $router = inject('$router')
     const pckg = inject('$package')
@@ -226,10 +224,10 @@ export default {
           setSaved(!template)
 
           if(template) {
-            setLastSaved(`Remember to save your project!`)
+            setProperty('lastSaved', `Remember to save your project!`)
           } else {
             var fStat = await ipcRenderer.invoke('file-stat')
-            setLastSaved(`Last saved: ${getDateTime(fStat.mtime)}`)
+            setProperty('lastSaved', `Last saved: ${getDateTime(fStat.mtime)}`)
           }
 
         }, 100)
@@ -237,7 +235,7 @@ export default {
         isProject = false
         // set to false when new project
         setSaved(false)
-        setLastSaved(`Remember to save your project!`)
+        setProperty('lastSaved', `Remember to save your project!`)
       }
 
       console.log(`isProject is ${isProject}, isTemplate is ${template}`)
@@ -276,7 +274,7 @@ export default {
         setProperty('projecTitle', `${pckg.name} - ${prj_path ? prj_path.replace(/^.*[\\/]/, '') : str_path.value.replace(/^.*[\\/]/, '')}`)
         setSaved(true)
 
-        setLastSaved(`Last saved: ${getDateTime()}`)
+        setProperty('lastSaved', `Last saved: ${getDateTime()}`)
       
       }
 

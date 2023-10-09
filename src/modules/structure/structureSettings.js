@@ -27,6 +27,7 @@ let settings = reactive({
     removeClipEnabled: false,
     kfPair: null,
     saved: true,
+    lastSaved: 'Remember to save your project!',
     projecTitle: null,
     initAsAProject: false,
     isTraj: false,
