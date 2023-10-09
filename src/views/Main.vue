@@ -188,6 +188,8 @@ export default {
       setProperty('statusBar', status)
       document.querySelector("#status-bar").style.display = status ? 'flex' : 'none'
       document.querySelector("#main-container").style.height =  status ? 'calc(100vh - 20px)' : '100%'
+      const stage = getStage()
+      stage.handleResize()
     });
 
     return { 
