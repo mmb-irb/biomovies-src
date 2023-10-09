@@ -25,9 +25,9 @@ const template = [
                 label: 'Status Bar',
                 type: 'checkbox', 
                 checked: true,
-                click() {
+                click(item) {
                     const win = BrowserWindow.getFocusedWindow()
-                    win.webContents.send('status-bar')
+                    win.webContents.send('status-bar', item.checked)
                 }
             },
             { type: 'separator' },
@@ -42,15 +42,16 @@ const template = [
                 label: 'About',
                 click: () => app.showAboutPanel(),
             },
-            /*{ type: 'separator' },
+            { type: 'separator' },
             {
-                label: 'Hide Status Bar',
-                accelerator: 'CommandOrControl+Z',
-                click() {
+                label: 'Status Bar',
+                type: 'checkbox', 
+                checked: true,
+                click(item) {
                     const win = BrowserWindow.getFocusedWindow()
-                    win.webContents.send('undo')
+                    win.webContents.send('status-bar', item.checked)
                 }
-            },*/
+            },
             { type: 'separator' },
             { role: 'quit' }
         ]
