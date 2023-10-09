@@ -4,10 +4,11 @@ import structureSettings from '@/modules/structure/structureSettings'
 
 export default function useStatusBar() {
 
-    const { getKeyframe, getKeyframeC } = structureSettings()
+    const { getKeyframe, getKeyframeC, getProperty } = structureSettings()
 
     const isKeyFrame = computed(() => getKeyframe() !== null)
     const isKeyFrameCaption = computed(() => getKeyframeC() !== null)
+    const isTraj = computed(() => getProperty('isTraj'))
 
     const messages = {
         timeline: computed(() => {
@@ -38,11 +39,11 @@ export default function useStatusBar() {
             if(isKeyFrame.value) {
                 return `<i class="fa-solid fa-image" style="font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> Create, modify, clone, hide / show and remove <strong>clip representations</strong>
                         <i class="fa-regular fa-object-group" style="font-size:10px; position:relative; top:-1px; margin:0 3px 0 10px;"></i> Select a <strong>set of molecules</strong> from your structure
-                        <i class="fa-solid fa-palette" style="font-size:10px; position:relative; top:-1px; margin:0 3px 0 10px;"></i> Modify <strong>visualization</strong> of selected molecules`
+                        <i class="fa-solid fa-palette" style="font-size:10px; position:relative; top:-1px; margin:0 3px 0 10px;"></i> Modify <strong>visualization</strong> of selected molecules ${isTraj.value ? 'and <strong>trajectory</strong> properties' : ''}`
             } else if (isKeyFrameCaption.value) {
                 return `<i class="fa-solid fa-text-height" style="font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> Modify <strong>description text and properties</strong>`
             } else {
-                return `<i class="fa-solid fa-square fa-rotate-by" style="--fa-rotate-angle: 45deg; font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> Click on a <strong>clip / description keyframe</strong> for modifying properties`
+                return `<i class="fa-solid fa-square fa-rotate-by" style="--fa-rotate-angle: 45deg; font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> Click on a <strong>clip / description keyframe</strong> for modifying representation ${isTraj.value ? 'and <strong>trajectory</strong> ' : ''} properties`
             }
         })
     }
@@ -52,8 +53,14 @@ export default function useStatusBar() {
             document.querySelector("#status-bar #sb-tips").innerHTML = messages[area].value
     }
 
+    const setLastSaved = (msg) => {
+        if(document.querySelector("#status-bar #sb-info"))
+            document.querySelector("#status-bar #sb-info #sb-last-saved").innerHTML = msg
+    }
+
     return {
-        setMessage
+        setMessage,
+        setLastSaved
     }
 
 }

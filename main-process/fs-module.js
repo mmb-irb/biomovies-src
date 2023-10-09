@@ -789,6 +789,10 @@ module.exports.createHDFolder = async (dir) => {
 
 }
 
+module.exports.getFileStat = (pth) => {
+    return fs.statSync(pth)
+}
+
 module.exports.checkDirectory = (dir) => {
     return fs.statSync(dir).isDirectory()
 }

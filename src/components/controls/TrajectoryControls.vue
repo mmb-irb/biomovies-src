@@ -4,10 +4,10 @@
             <div class="col-2" style="text-align:left">
                 <InputSwitch v-model="modelPlayer" style="margin-top: -0.2rem;" />
             </div>
-            <div class="col-6">
+            <div class="col-8">
                 <label class="label-repr">Play trajectory for this clip</label>
             </div>
-            <div class="col-4 pt-0 trj-menu" style="text-align:right;">
+            <div class="col-2 pt-0 trj-menu" style="text-align:right;">
                 <Button :icon="show ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" class="*p-button-rounded *p-button-outlined collapse-button" @click="show = !show" :disabled="!modelPlayer" v-tooltip.bottom="show ? tshow[0] : tshow[1]" />
             </div>
         </div>

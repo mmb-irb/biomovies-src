@@ -44,15 +44,15 @@
 
     </div>
     <div id="tml-content">
-        <div class="tml-outline">
-          <div class="tml-outline-header" id="tml-outline-header"></div>
-          <!--<div class="tml-outline-scroll-container" id="tml-outline-scroll-container" onwheel="outlineMouseWheel(arguments[0])">-->
-          <div class="tml-outline-scroll-container" id="tml-outline-scroll-container">
-            <div class="tml-outline-items" id="tml-outline-container"></div>
-          </div>
+      <div class="tml-outline">
+        <div class="tml-outline-header" id="tml-outline-header"></div>
+        <!--<div class="tml-outline-scroll-container" id="tml-outline-scroll-container" onwheel="outlineMouseWheel(arguments[0])">-->
+        <div class="tml-outline-scroll-container" id="tml-outline-scroll-container">
+          <div class="tml-outline-items" id="tml-outline-container"></div>
         </div>
-        <div id="tml" ></div>
       </div>
+      <div id="tml" ></div>
+    </div>
   </div>
 </template>
 
@@ -225,6 +225,11 @@ export default {
     })
 
     onMounted(() => {
+
+      // cleanup timeline canvas
+      document.getElementById('tml-outline-container').innerHTML = ''
+      document.getElementById('tml-outline-header').innerHTML = ''
+      document.getElementById('tml').innerHTML = ''
       
       // if it's new project, update model with initial keyframes 
       if(isProject.value == 'false') {

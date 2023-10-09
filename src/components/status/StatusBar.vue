@@ -23,20 +23,11 @@ export default {
 
     const pckg = inject('$package')
 
-    document.querySelector("#split-tml").addEventListener("mousedown", () => {
-      //console.log('timeline clicked!!!')
-      setMessage('timeline')
-    });
+    document.querySelector("#split-tml").addEventListener("mousedown", () => setMessage('timeline'))
 
-    document.querySelector("#split-stg").addEventListener("mousedown", () => {
-      //console.log('stage clicked!!!')
-      setMessage('stage')
-    });
+    document.querySelector("#split-stg").addEventListener("mousedown", () => setMessage('stage'))
 
-    document.querySelector("#split-ctrl").addEventListener("mousedown", () => {
-      //console.log('controls clicked!!!')
-      setMessage('controls')
-    });
+    document.querySelector("#split-ctrl").addEventListener("mousedown", () => setMessage('controls'))
 
     return {
       pckg
