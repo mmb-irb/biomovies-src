@@ -21,14 +21,15 @@ const template = [
             { role: 'hide' },
             { role: 'hideOthers' },
             { role: 'unhide' },
-            /*{
-                label: 'Hide Status Bar',
-                accelerator: 'CommandOrControl+Z',
+            {
+                label: 'Status Bar',
+                type: 'checkbox', 
+                checked: true,
                 click() {
                     const win = BrowserWindow.getFocusedWindow()
-                    win.webContents.send('undo')
+                    win.webContents.send('status-bar')
                 }
-            },*/
+            },
             { type: 'separator' },
             { role: 'quit' }
         ]

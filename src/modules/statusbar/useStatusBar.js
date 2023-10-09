@@ -15,15 +15,15 @@ export default function useStatusBar() {
             if(isKeyFrame.value) {
                 return `<i class="fa-solid fa-plus" style="position:relative; margin-right:3px;"></i> To create new item, click on the <strong>New</strong> button
                         <i class="fa-solid fa-image" style="font-size:10px; position:relative; top:-1px; margin:0 3px 0 10px;"></i> See right panel for modifying <strong>clip representations</strong> 
-                        <i class="fa-solid fa-film" style="position:relative; margin:0 3px 0 10px; "></i> To select a clip: Ctrl + click on the clip`
+                        <i class="fa-solid fa-film" style="position:relative; margin:0 3px 0 10px; "></i> To select a <strong>whole clip</strong>: Ctrl + click on the clip`
             } else if (isKeyFrameCaption.value) {
                 return `<i class="fa-solid fa-plus" style="position:relative; margin-right:3px;"></i> To create new item, click on the <strong>New</strong> button
                         <i class="fa-solid fa-text-height" style="font-size:10px; position:relative; top:-1px; margin:0 3px 0 10px;"></i> See right panel for modifying <strong>description properties</strong> 
-                        <i class="fa-solid fa-film" style="position:relative; margin:0 3px 0 10px; "></i> To select a clip: Ctrl + click on the clip`
+                        <i class="fa-solid fa-film" style="position:relative; margin:0 3px 0 10px; "></i> To select a <strong>whole clip</strong>: Ctrl + click on the clip`
             } else {
                 return `<i class="fa-solid fa-plus" style="position:relative; margin-right:3px;"></i> To create new item, click on the <strong>New</strong> button
                         <i class="fa-solid fa-square fa-rotate-by" style="--fa-rotate-angle: 45deg; font-size:10px; position:relative; top:-1px; margin:0 3px 0 10px;"></i> Click on a <strong>clip / description keyframe</strong> for modifying properties 
-                        <i class="fa-solid fa-film" style="position:relative; margin:0 3px 0 10px; "></i> To select a clip: Ctrl + click on the clip`
+                        <i class="fa-solid fa-film" style="position:relative; margin:0 3px 0 10px; "></i> To select a <strong>whole clip</strong>: Ctrl + click on the clip`
             }
         }),
         stage: computed(() => {

@@ -58,7 +58,7 @@ export default {
 
     const ipcRenderer = window.ipcRenderer
 
-    const { loading, /*timeline, getKeyframe, getKeyframeC, setKeyframe, setKeyframeC, setLoading, setStructureSettings*/ } = structureSettings()
+    const { loading, setProperty, getProperty /*timeline, getKeyframe, getKeyframeC, setKeyframe, setKeyframeC, setLoading, setStructureSettings*/ } = structureSettings()
     const { flags } = useFlags()
     const { getStage } = useStage()
 
@@ -183,6 +183,13 @@ export default {
       }
 
     }
+
+    ipcRenderer.on("status-bar", () => {
+      var newsb = !getProperty('statusBar')
+      setProperty('statusBar', newsb)
+      document.querySelector("#status-bar").style.display = newsb ? 'flex' : 'none'
+      document.querySelector("#main-container").style.height =  newsb ? 'calc(100vh - 20px)' : '100%'
+    });
 
     return { 
       loadingProject,

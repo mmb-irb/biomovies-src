@@ -54,6 +54,7 @@ export default {
     display: flex;
     border-top: 1px solid #4e4e4e;
     justify-content: space-between;
+    user-select: none;
   }
 
   #sb-tips {
