@@ -23,7 +23,6 @@ import Center from '@/components/representation/tools/Center'
 import Background from '@/components/representation/tools/Background'
 import Measurements from '@/components/representation/tools/Measurements'
 import Label from '@/components/representation/tools/Label'
-import NavigationMode from '@/components/representation/tools/NavigationMode'
 import Camera from '@/components/representation/tools/Camera'
 import CenterAtom from '@/components/representation/tools/CenterAtom'
 import Tooltips from '@/components/representation/tools/Tooltips'
@@ -39,7 +38,6 @@ export default {
         Background, 
         Measurements, 
         Label, 
-        NavigationMode, 
         Camera, 
         CenterAtom,
         Tooltips, 

@@ -94,9 +94,9 @@ export default {
 <style>
     .btn-new .p-button { 
         margin-top:.4rem;
-        background: #fff; 
-        border: 1px solid #fff; 
-        color:#626262;
+        background: var(--light-text); 
+        border: 1px solid var(--light-text); 
+        color: var(--button-grey);
         padding:.5rem .2rem .5rem .5rem; 
         font-size: 14px;
         height: 1.5rem;
@@ -106,15 +106,15 @@ export default {
     .btn-new .p-button.p-button-icon-only .pi { font-size:12px; }
     /* trick for sibling rollover */
     .btn-new { height: 0; }
-    .btn-new:hover .p-button { background: #898989;  border-color: #898989; color:#fff; }
-    .btn-new .p-button:hover,  .btn-new .p-button:hover ~ .p-button { color:#626262; background: #fff; border-color: #fff; }
+    .btn-new:hover .p-button { background: var(--button-light-grey);  border-color: var(--button-light-grey); color:var(--light-text); }
+    .btn-new .p-button:hover,  .btn-new .p-button:hover ~ .p-button { color: var(--button-grey); background: var(--light-text); border-color: var(--light-text); }
 
     /*.p-tieredmenu { width:220px!important; }*/
     .p-tieredmenu.p-component { font-size: 14px; margin-top:.3rem; }
     .btn-new > .p-button:not(.p-button-icon-only):enabled:hover {
-        background: #fff;
-        border-color: #fff;
-        color:#626262;
+        background: var(--light-text);
+        border-color: var(--light-text);
+        color: var(--button-grey);
         cursor: default;
     }
 </style>

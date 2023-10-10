@@ -49,7 +49,7 @@ export default {
     width:100%; 
     height: 20px; 
     position:relative; 
-    background:#363636;
+    background:var(--sbar-background);
     z-index: 1;
     display: flex;
     border-top: 1px solid #4e4e4e;
@@ -59,26 +59,26 @@ export default {
 
   #sb-tips {
     padding: 3px 20px;
-    color:#fff;
+    color:var(--light-text);
     font-size:12px;
     width: auto;
     text-align: left;
   }
 
   #sb-info {
-    color:#fff;
+    color:var(--light-text);
     padding: 0 10px;
     text-align: right;
   }
 
   #sb-last-saved {
-    color:#858585;
+    color: var(--sbar-last-saved);
     font-size:14px;
     margin-right: 7px;
   }
 
   #sb-version {
-    color:#a3a3a3;
+    color:var(--sbar-version);
     font-size:14px;
     margin-left: 7px;
     font-weight: bold;

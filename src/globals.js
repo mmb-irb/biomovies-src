@@ -46,9 +46,13 @@ module.exports = {
     options: { 
       id: 'tml', 
       headerHeight: 45, 
-      //tickColor: '#ff0000', 
+      fillColor: '#101011', // timeline background
+      headerFillColor: '#101011', // timeline header background
+      tickColor: '#ffffff',  // timeline ticks color (steps under numbers)
+      labelsColor: '#ffffff', // timeline labels color (numbers)
       //snapStep: 100,
       rowsStyle: { 
+        fillColor: '#252526', // row background
         //groupFillColor: '#a6c9ba',
         keyframesStyle: { 
           //fillColor: '#fff',

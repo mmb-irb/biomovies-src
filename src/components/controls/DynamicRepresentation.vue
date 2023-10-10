@@ -20,7 +20,7 @@
     </div>
     <div class="grid mt-1" v-if="show">
         <div class="col-12">
-            <label class="label-repr pb-1">Selection&nbsp;<a v-if="customSelection" href="https://nglviewer.org/ngl/api/manual/usage/selection-language.html" target="_blank" style="color:#fff" v-tooltip.bottom="tselection[1]"><i class="fa-regular fa-circle-question"></i></a><i v-else v-tooltip.bottom="tselection[0]" class="fa-regular fa-circle-question"></i></label>
+            <label class="label-repr pb-1">Selection&nbsp;<a v-if="customSelection" href="https://nglviewer.org/ngl/api/manual/usage/selection-language.html" target="_blank" v-tooltip.bottom="tselection[1]"><i class="fa-regular fa-circle-question"></i></a><i v-else v-tooltip.bottom="tselection[0]" class="fa-regular fa-circle-question"></i></label>
             <Dropdown 
             v-if="!customSelection"
             v-model="modelSelection" 
@@ -728,20 +728,20 @@ export default {
 </script>
 
 <style>
-    .block-repr { background: #3c3c3c; padding: .3rem 0 .6rem 0; width: calc(100% - 6px); left:3px; position: relative;border-radius: 3px; border-left: 7px solid #7c7c7c; }
+    .block-repr { background: var(--dark-background); padding: .3rem 0 .6rem 0; width: calc(100% - 6px); left:3px; position: relative;border-radius: 3px; border-left: 7px solid #7c7c7c; }
     .block-repr .col-6, .block-repr .col-12 { padding-top:0; }
-    .block-repr .p-inputtext.p-inputtext-sm { font-size:.75rem; padding:.2rem; background: #333; border-color: #555; color:#f2f2f2; }
+    .block-repr .p-inputtext.p-inputtext-sm { font-size:.75rem; padding:.2rem; background: var(--input-background); border-color: var(--common-grey); color: var(--input-color); }
     .block-repr .p-inputtext:enabled:hover { border-color: #aaa; }
     .block-repr .p-inputtext:enabled:focus { border-color: #aaa; }
     .block-repr .p-inputgroup { height:1.5rem; }
-    .block-repr .p-dropdown { background: #555; border-color:#555; }
+    .block-repr .p-dropdown { background: var(--common-grey); border-color: var(--common-grey); }
     .block-repr .p-dropdown .p-dropdown-trigger { color:#f3f3f3; }
     .block-repr .p-dropdown:not(.p-disabled).p-focus { color:#f3f3f3; border-color: #aaa;  }
     .block-repr .p-dropdown:not(.p-disabled):hover { border-color: #aaa; }
     .block-repr .p-dropdown .p-dropdown-trigger { width:1.6rem; }
     .repr-menu { padding-bottom: 0!important; display: flex; justify-content: space-between; }
     .repr-menu .repr-button {
-        color: #fff!important;
+        color: var(--light-text)!important;
         height: 1.5rem!important;
         width: 1.5rem!important;
         font-size: 12px;
@@ -753,7 +753,7 @@ export default {
     .repr-menu .repr-button:hover { background: #5a5a5a!important; border-color: transparent!important; }
     .repr-menu .repr-button.danger:hover { background: rgb(196, 1, 1)!important;}
     .repr-menu .collapse-button {
-        color: #ccc!important;
+        color: var(--light-grey)!important;
         height: 1.5rem!important;
         width: 1.5rem!important;
         font-size: 12px;
@@ -761,7 +761,7 @@ export default {
         background: transparent;
         border-color: #505050;
     }
-    .repr-menu .collapse-button:hover { color:#fff!important; background: transparent!important; }
+    .repr-menu .collapse-button:hover { color:var(--light-text)!important; background: transparent!important; }
     .label-repr { font-size:.75rem; display: flex; user-select: none; }
     .label-res { position:relative; top:-.55rem; left: .5rem; user-select: none; }
     .text-selection { width: 100%; border:none; }
@@ -769,11 +769,11 @@ export default {
     .sm-bullet span { font-size:.5rem!important; }
     .big-bullet span { font-size:.82rem!important; }
     .cust-sel { display: flex; }
-    /*.custom-dropdown { color: #fff;}*/
+    /*.custom-dropdown { color: var(--light-text);}*/
     /* slider */
-    .opacity-slider.p-slider.p-slider-horizontal { width: 90%; margin: 0 5%; background: #ccc; height: 0.186rem; }
+    .opacity-slider.p-slider.p-slider-horizontal { width: 90%; margin: 0 5%; background: var(--light-grey); height: 0.186rem; }
     .opacity-slider.p-slider .p-slider-range { background: #ddd; }
     .opacity-slider.p-slider .p-slider-handle { border-color: #a6a7a6; width:1rem; height: 1rem; margin-top: -.5rem!important; margin-left: -.5rem!important; }
-    .opacity-slider.p-slider:not(.p-disabled) .p-slider-handle:hover { background: #656565;  border-color: #fff; }
+    .opacity-slider.p-slider:not(.p-disabled) .p-slider-handle:hover { background: #656565;  border-color: var(--light-text); }
     .slider-value { user-select: none; text-align:right; font-weight: 700; font-size: .75rem;}
 </style>

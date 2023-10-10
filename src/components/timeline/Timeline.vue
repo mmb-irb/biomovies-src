@@ -284,6 +284,9 @@ export default {
 
       // create rows (outline block)
       const options = timeline.object.getOptions();
+      /*console.log(options)
+      options.fillColor = '#ff0000'
+      timeline.object.setOptions(options);*/
       const outlineContainer = document.getElementById('tml-outline-container');
       const headerElement = document.getElementById('tml-outline-header');
       createRows(options, outlineContainer, headerElement, cmodel)
@@ -612,7 +615,7 @@ export default {
     position: absolute;
     width:100%;
     height: 100%;
-    background:#1e1e1e; 
+    background:var(--black-background); 
     z-index:1;
   }
 
@@ -637,13 +640,13 @@ export default {
     overflow: hidden;
     display: flex;
     height: 36px;
-    background-color: #373837;
+    background-color: var(--tml-toolbar);
   }
 
-  #timer { width:13%; min-width: 150px; color:#fff; font-family: 'Roboto Mono'; font-size:20px; padding-top: .25rem; margin-right: .5rem; user-select: none; }
+  #timer { width:13%; min-width: 150px; color:var(--light-text); font-family: 'Roboto Mono'; font-size:20px; padding-top: .25rem; margin-right: .5rem; user-select: none; }
 
   .toolbar-button { color:#bdbdbd!important; }
-  .toolbar-button:hover { color:#fff!important; background: transparent!important; }
+  .toolbar-button:hover { color:var(--light-text)!important; background: transparent!important; }
   .toolbar-button.p-disabled { color:#666!important; }
   #btn-remove.toolbar-button:hover { color:#b90404!important; }
   .zoom-selected { color:#999!important; }
@@ -653,7 +656,7 @@ export default {
   .tml-outline-header { height: 30px; }
   .tml-outline-scroll-container { overflow: hidden; }
 
-  .tml-outline-items { border-top: 1px solid #555; }
+  .tml-outline-items { border-top: 1px solid var(--common-grey); }
 
   .tml-outline-node {
     padding-left: 20px;
@@ -662,10 +665,10 @@ export default {
     padding-top:.6rem;
     text-align: left;
     width: 100%;
-    color: white;
+    color: var(--light-text);
     user-select: none;
     height: 30px;
-    border-bottom: 1px solid #555;
+    border-bottom: 1px solid var(--common-grey);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -708,18 +711,18 @@ export default {
   }
 
   .numfr span {
-    color:#ccc!important;
+    color:var(--light-grey)!important;
     font-size: 13px;
     margin-left: .5rem;
   }
 
   .numfr-disabled {
-    color:#818181!important;
+    color:var(--frames-disabled)!important;
   }
 
   /*#fit-traj .p-inputswitch.p-component { right:1rem; }*/
-  #fit-traj .p-inputswitch .p-inputswitch-slider:before { background:#ced4da; border: 3px solid #fff;width:1rem; height:1rem; margin-top:-.7rem; }
-  #fit-traj .p-inputswitch.p-inputswitch-checked .p-inputswitch-slider { background:#ffffff!important;}
+  #fit-traj .p-inputswitch .p-inputswitch-slider:before { background:#ced4da; border: 3px solid var(--light-text);width:1rem; height:1rem; margin-top:-.7rem; }
+  #fit-traj .p-inputswitch.p-inputswitch-checked .p-inputswitch-slider { background:var(--light-text)!important;}
   #fit-traj .p-inputswitch.p-inputswitch-checked .p-inputswitch-slider:before { background:#6b9080; border-color:#6b9080; }
 
 
@@ -732,7 +735,7 @@ export default {
   #frame-btn .p-selectbutton .p-button.p-highlight {
     background: #a6c9ba;
     border-color: #a6c9ba;
-    color: #ffffff;
+    color: var(--light-text);
   }
 
   #frame-btn .p-selectbutton .p-button {

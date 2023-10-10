@@ -44,7 +44,7 @@ export default {
         bottom: 1.5%;
         background-color: rgba(183, 183, 183, 0.95);
         text-align: right;
-        color: #fff;
+        color: var(--light-text);
         padding: 10px 15px;
         border: 1px solid rgba(190, 190, 190, 0.95);
     }

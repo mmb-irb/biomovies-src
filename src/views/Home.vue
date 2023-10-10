@@ -372,7 +372,7 @@ export default {
 }*/
 .keyboard {
   background:rgb(135, 135, 135);
-  color: #fff;
+  color: var(--light-text);
   padding:.2rem .2rem 0 .2rem;
   border-radius: 3px;
   min-width:2rem;

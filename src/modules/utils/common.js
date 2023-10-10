@@ -51,8 +51,8 @@ export default function commonUtils() {
                 + ('0' + (currentdate.getMonth()+1)).slice(-2)  + "/" 
                 + currentdate.getFullYear() + " @ "  
                 + ('0' + currentdate.getHours()).slice(-2) + ":"  
-                + ('0' + currentdate.getMinutes()).slice(-2) + ":" 
-                + ('0' + currentdate.getSeconds()).slice(-2);
+                + ('0' + currentdate.getMinutes()).slice(-2) /*+ ":" 
+                + ('0' + currentdate.getSeconds()).slice(-2);*/
 
         return datetime
     }

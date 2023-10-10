@@ -33,6 +33,6 @@ export default {
         position: absolute;
         top: 2rem;
         left: 5rem;
-        color:#555
+        color:var(--common-grey)
     }
 </style>

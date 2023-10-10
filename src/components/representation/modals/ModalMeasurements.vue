@@ -77,12 +77,12 @@ export default {
 </script>
 
 <style>
-    .p-dialog .p-tabview .p-tabview-nav { background:#3c3c3c; }
-    .p-dialog .p-tabview .p-tabview-nav li.p-highlight .p-tabview-nav-link { background:#3c3c3c; }
-    .p-dialog .p-tabview .p-tabview-nav li .p-tabview-nav-link { background:#3c3c3c; }
-    .p-dialog .p-tabview .p-tabview-panels { background:#3c3c3c; }
+    .p-dialog .p-tabview .p-tabview-nav { background:var(--dark-background); }
+    .p-dialog .p-tabview .p-tabview-nav li.p-highlight .p-tabview-nav-link { background:var(--dark-background); }
+    .p-dialog .p-tabview .p-tabview-nav li .p-tabview-nav-link { background:var(--dark-background); }
+    .p-dialog .p-tabview .p-tabview-panels { background:var(--dark-background); }
     .p-dialog .p-tabview p { color:#eee; }
-    .p-dialog .p-tabview .p-badge.p-badge-success { color:#3c3c3c; background: #fff;}
+    .p-dialog .p-tabview .p-badge.p-badge-success { color:var(--dark-background); background: var(--light-text);}
     .p-dialog .p-tabview .p-badge { background: #5d5d5d;}
     .measurements-list .even-line { background: #2c2c2c; margin-bottom:.5rem!important; }
     .measurements-list .odd-line { background: #474747; margin-bottom:.5rem!important; }
@@ -94,5 +94,5 @@ export default {
         background:transparent;
         border-color:#546974!important;
     }
-    .measurements-list .repr-button:hover { background: #c75959!important; border-color:#c75959!important; color:#ffffff!important;}
+    .measurements-list .repr-button:hover { background: #c75959!important; border-color:#c75959!important; color:var(--light-text)!important;}
 </style>

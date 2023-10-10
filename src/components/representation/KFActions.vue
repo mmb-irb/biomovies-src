@@ -244,9 +244,9 @@ export default {
         border-radius: 4px;
         left: 1%;
         bottom: 1.5%;
-        background-color: rgba(170,182,177,0.95);
+        background-color: rgba(181, 181, 181, 0.95);
         text-align: right;
-        color: #fff;
+        color: var(--light-text);
         padding: 10px 15px;
     }
     .label-rot { text-align: left; padding-bottom: 0!important;}

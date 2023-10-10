@@ -72,16 +72,35 @@
     src: local("Caveat"), url(../fonts/Caveat-VariableFont_wght.ttf) format("truetype");
 }
 
+:root {
+    --light-text: #fff;
+    --dark-background: #3c3c3c;
+    --black-background: #1e1e1e;
+    --common-grey: #555;
+    --button-grey: #626262;
+    --button-light-grey: #898989;
+    --light-grey: #ccc;
+    --input-background: #333;
+    --input-color: #f2f2f2;
+
+    --tml-toolbar: #373837;
+    --frames-disabled: #818181;
+    --gutter-background: #505050;
+    --sbar-background: #363636;
+    --sbar-last-saved: #858585;
+    --sbar-version: #a3a3a3;
+}
+
 /* GENERIC STYLES */
 body, html { margin:0; height:100%; overflow: hidden; scroll-behavior: smooth; }
-a { color:#555555; font-weight: 600; }
-a.white-link { color:#fff; font-weight: 600; }
+a { color: var(--common-grey); font-weight: 600; }
+a.white-link { color:var(--light-text); font-weight: 600; }
 body, .p-component { font-family: Open Sans; }
 label { font-size:14px; }
 hr { border: none; height: 1px; background-color: #dee2e6; margin:10px 0!important; }
 hr.subsection { border-top: dashed 1px rgba(255,255,255,0.5); height: 0!important; background-color: transparent; }
-h1 { color: #555555; font-size: 30px; font-weight: 400; }
-h2 { color: #555555; font-size: 25px; font-weight: 400; }
+h1 { color: var(--common-grey); font-size: 30px; font-weight: 400; }
+h2 { color: var(--common-grey); font-size: 25px; font-weight: 400; }
 .bold { font-weight: 900;}
 embed#file-container { width:100%; height: 100vh; }
 
@@ -89,7 +108,7 @@ embed#file-container { width:100%; height: 100vh; }
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     /*text-align: center;*/
-    color: #fff;
+    color: var(--light-text);
 }
 .main {  /*width: 80%;*/ min-height: calc(100vh - 130px); }
 .container { margin: auto; }
@@ -115,10 +134,10 @@ embed#file-container { width:100%; height: 100vh; }
 body, html { scrollbar-color: #858f98 #f1f1f1; scrollbar-width: thin; }
 
 /* buttons */
-.p-button { background: #626262; border: 1px solid #626262; }
-.p-button.p-button-outlined { border: 1px solid #626262; color: #626262; }
-.p-button:enabled:hover, .p-fileupload-choose:not(.p-disabled):hover { background: #898989; border-color: #898989; }
-.p-button.p-button-outlined:enabled:hover { border-color: #898989; color: #898989; }
+.p-button { background: var(--button-grey); border: 1px solid var(--button-grey); }
+.p-button.p-button-outlined { border: 1px solid var(--button-grey); color: var(--button-grey); }
+.p-button:enabled:hover, .p-fileupload-choose:not(.p-disabled):hover { background: var(--button-light-grey); border-color: var(--button-light-grey); }
+.p-button.p-button-outlined:enabled:hover { border-color: var(--button-light-grey); color: var(--button-light-grey); }
 .p-button:focus { box-shadow: none!important;}
 
 /* speeddials */
@@ -127,9 +146,9 @@ body, html { scrollbar-color: #858f98 #f1f1f1; scrollbar-width: thin; }
 
 /* dropdown */
 .p-dropdown { width:100%; text-align: left; }
-.p-dropdown:not(.p-disabled):hover { border-color: #555; }
-.p-dropdown:not(.p-disabled).p-focus { border-color: #555; box-shadow: 0 0 0 0.2rem rgba(94,115,139,0.3); }
-.p-dropdown-panel .p-dropdown-items { font-size:.75rem; background: #333!important; }
+.p-dropdown:not(.p-disabled):hover { border-color: var(--common-grey); }
+.p-dropdown:not(.p-disabled).p-focus { border-color: var(--common-grey); box-shadow: 0 0 0 0.2rem rgba(94,115,139,0.3); }
+.p-dropdown-panel .p-dropdown-items { font-size:.75rem; background: var(--input-background)!important; }
 .p-dropdown-panel .p-dropdown-items .p-dropdown-item { padding:.3rem .2rem!important; color:#bbb; }
 /*.p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight { background: #dcebe5!important; }*/
 .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight { background: #222!important; color:#eee; }
@@ -152,25 +171,25 @@ body, html { scrollbar-color: #858f98 #f1f1f1; scrollbar-width: thin; }
 .p-inputtext:enabled:hover, .p-inputtext:enabled:hover { border-color: #aaa; }
 
 /* dialogs */
-.p-dialog .p-dialog-header { justify-content: unset; color: #eee!important; padding: 0.5rem 1.5rem; background:#3c3c3c; }
+.p-dialog .p-dialog-header { justify-content: unset; color: #eee!important; padding: 0.5rem 1.5rem; background:var(--dark-background); }
 .p-dialog .p-dialog-header h3 { margin-left: 0.5rem; font-weight: 600; user-select: none;  }
 .p-dialog .p-dialog-header .p-dialog-header-icon { position: absolute; right: 20px; }
 .p-dialog .p-dialog-header .p-dialog-header-icon:focus { box-shadow: none; }
 .p-dialog .p-dialog-content p { user-select: none; font-size: .875rem;  }
-.p-dialog .p-dialog-content { background:#3c3c3c; color: #eee!important; }
-.p-dialog .p-dialog-footer { background:#3c3c3c; color: #eee!important; }
+.p-dialog .p-dialog-content { background:var(--dark-background); color: #eee!important; }
+.p-dialog .p-dialog-footer { background:var(--dark-background); color: #eee!important; }
 .p-dialog .p-dialog-header .p-dialog-header-icon { border-radius: 3px; }
 
 /* tab panels */
 .p-tabview .p-tabview-nav { border-color: #8b8b8b!important; }
 .p-tabview .p-tabview-nav li .p-tabview-nav-link:not(.p-disabled):focus { box-shadow:none!important; }
-.p-tabview .p-tabview-nav li.p-highlight .p-tabview-nav-link { color:#ffffff;  border-color: #ffffff; }
+.p-tabview .p-tabview-nav li.p-highlight .p-tabview-nav-link { color: var(--light-text);  border-color: var(--light-text); }
 .p-tabview .p-tabview-nav li:not(.p-highlight):not(.p-disabled):hover .p-tabview-nav-link { border-color: #cecece!important; color: #cecece!important; background-color: transparent; }
 .p-tabview .p-tabview-nav li .p-tabview-nav-link { border-color: #8b8b8b; }
 
 /* switch */
 .p-inputswitch { width:2.6rem; height: 1.25rem;}
-.p-inputswitch.p-inputswitch-checked .p-inputswitch-slider { background: #7a7a7a; border:1px solid #fff; }
+.p-inputswitch.p-inputswitch-checked .p-inputswitch-slider { background: #7a7a7a; border:1px solid var(--light-text); }
 .p-inputswitch .p-inputswitch-slider { border-radius: 5px;}
 .p-inputswitch.p-inputswitch-checked:not(.p-disabled):hover .p-inputswitch-slider { background: #656565; }
 .p-inputswitch.p-focus .p-inputswitch-slider { box-shadow: none; }
@@ -220,11 +239,11 @@ body, html { scrollbar-color: #858f98 #f1f1f1; scrollbar-width: thin; }
 
 /* progress bar */
 .p-progressbar .p-progressbar-value {
-    background: #fff;
+    background: var(--light-text);
 }
 
 .p-progressbar .p-progressbar-value .p-progressbar-label {
-    color:#555;
+    color: var(--common-grey);
 }
 
 /* captions */

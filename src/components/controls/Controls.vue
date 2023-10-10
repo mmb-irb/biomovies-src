@@ -216,7 +216,7 @@ export default {
     height:80%; */
     width:100%; 
     height:100%;
-    background:#1e1e1e; 
+    background:var(--black-background); 
     z-index:1;
     overflow-y: auto!important;
     overflow-x: hidden;

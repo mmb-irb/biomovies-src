@@ -372,14 +372,14 @@ export default {
   #container-video {
     width:100%; 
     height:100%; 
-    background:#3c3c3c;
+    background:var(--dark-background);
     overflow: hidden;
   }
-  #container-video h2 { margin-bottom:0; user-select: none; color:#fff }
-  .init-message { color: #fff; font-size: 0.8rem; user-select: none; }
-  label.label-video { display: flex; color: #fff; user-select: none; }
+  #container-video h2 { margin-bottom:0; user-select: none; color:var(--light-text) }
+  .init-message { color: var(--light-text); font-size: 0.8rem; user-select: none; }
+  label.label-video { display: flex; color: var(--light-text); user-select: none; }
   label.label-video.hd-path { 
-    color: #fff;
+    color: var(--light-text);
     font-weight: 500;
     text-align: left;
     margin-top: 2px;
@@ -390,10 +390,10 @@ export default {
     text-overflow: ellipsis;
   }
   .button-folder { width: 100%; text-align: left!important; /*height: 33px;*/ font-size: .85rem!important; height: 1.45rem; }
-  #container-video .p-inputtext.p-inputtext-sm { font-size:.75rem; padding:.2rem; background: #333; border-color: #555; color:#f2f2f2; }
+  #container-video .p-inputtext.p-inputtext-sm { font-size:.75rem; padding:.2rem; background: var(--input-background); border-color: var(--common-grey); color: var(--input-color); }
   #container-video .p-inputtext:enabled:hover { border-color: #aaa; }
   #container-video .p-inputtext:enabled:focus { border-color: #aaa; }
-  #container-video .p-dropdown { background: #555; border-color:#555; }
+  #container-video .p-dropdown { background: var(--common-grey); border-color:var(--common-grey); }
   #container-video .p-dropdown .p-dropdown-trigger { color:#f3f3f3; }
   #container-video .p-dropdown:not(.p-disabled).p-focus { color:#f3f3f3; border-color: #aaa;  }
   #container-video .p-dropdown:not(.p-disabled):hover { border-color: #aaa; }

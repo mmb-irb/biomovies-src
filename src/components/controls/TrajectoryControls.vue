@@ -377,7 +377,7 @@ export default {
 
 <style>
     .trajectory-controls {
-        background: #3c3c3c;
+        background: var(--dark-background);
         border-left: 7px solid #7c7c7c; 
     }
     .trajectory-controls p {
@@ -385,16 +385,16 @@ export default {
         font-size: 13px;
         margin: .25rem .25rem;
     }
-    .trajectory-controls .p-inputtext { font-size:.75rem; padding:.2rem; background: #333; border-color: #555; color:#f2f2f2; }
+    .trajectory-controls .p-inputtext { font-size:.75rem; padding:.2rem; background: var(--input-background); border-color: var(--common-grey); color: var(--input-color); }
     .main-trj-controls { 
-        border-bottom: 1px solid #1e1e1e;
+        border-bottom: 1px solid var(--black-background);
         border-top: 3px solid #7c7c7c; 
         border-top-left-radius: 5px;
         border-top-right-radius: 5px;
     }
     .base-trj-controls {
         /*height: 50px;*/
-        background: #1e1e1e;
+        /*background: #1e1e1e;*/
         position: sticky;
         bottom:0;
         border-radius: 3px;
@@ -408,20 +408,20 @@ export default {
         border-bottom-left-radius: 5px;
         border-bottom-right-radius: 5px;
     }
-    .btn-player {
+    /*.btn-player {
         margin: .2rem .5rem!important;
         padding: 0 0!important;
         width: 1.8rem!important;
         color: #fff!important;
         border-color: #fff!important;
-    }
+    }*/
     .player-value { text-align:right; font-weight: 700; padding: 0.5rem 1.3rem!important; font-size: 15px;;}
     .block-trj .col-4, .block-trj .col-6, .block-trj .col-8, .block-trj .col-12 { padding-top:0; }
     .block-trj p { user-select: none;}
     .container-step-frame .p-inputnumber.p-component { height:1.5rem; }
     .container-step-frame .p-inputnumber-button-group .p-button.p-button-icon-only { width: 1.6rem; }
     .trj-menu { padding-bottom: 0!important; display: flex; justify-content:flex-end; padding-right: .5rem; }
-    .trj-menu .repr-button {
+    /*.col-8.trj-menu .repr-button {
         color: #fff!important;
         height: 2rem!important;
         width: 2rem!important;
@@ -429,10 +429,10 @@ export default {
         margin: 0.1rem 0 0 0;
         background: transparent;
         border-color: #fff!important;
-    }
+    }*/
     .trj-menu .trj-button:hover { background: #4b584e!important;}
     .trj-menu .collapse-button {
-        color: #ccc!important;
+        color: var(--light-grey)!important;
         height: 1.5rem!important;
         width: 1.5rem!important;
         font-size: 12px;
@@ -440,11 +440,11 @@ export default {
         background: transparent;
         border-color: #5050505f;
     }
-    .trj-menu .collapse-button:hover { color:#fff!important; background: transparent!important; }
-    .btn-fit-tml {
+    .trj-menu .collapse-button:hover { color:var(--light-text)!important; background: transparent!important; }
+    /*.btn-fit-tml {
         font-size: .75rem!important;
         color:#6b9080!important;
         border-color: #fff!important;
         background: #fff!important;
-    }
+    }*/
 </style>
