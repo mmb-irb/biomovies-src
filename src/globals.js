@@ -46,13 +46,13 @@ module.exports = {
     options: { 
       id: 'tml', 
       headerHeight: 45, 
-      fillColor: '#101011', //'#fefefe', // timeline background
-      headerFillColor: '#101011', //'#fefefe', // timeline header background
-      tickColor: '#ffffff', //'#000000',  // timeline ticks color (steps under numbers)
-      labelsColor: '#ffffff', //'#000000', // timeline labels color (numbers)
+      fillColor: '#101011', // timeline background
+      headerFillColor: '#101011', // timeline header background
+      tickColor: '#ffffff', // timeline ticks color (steps under numbers)
+      labelsColor: '#ffffff', // timeline labels color (numbers)
       //snapStep: 100,
       rowsStyle: { 
-        fillColor: '#252526', //'#c3c3c3', // row background
+        fillColor: '#252526', // row background
         //groupFillColor: '#a6c9ba',
         keyframesStyle: { 
           //fillColor: '#fff',
@@ -61,12 +61,12 @@ module.exports = {
       },
       timelineStyle: {
           fillColor: '#ffffff',
-          strokeColor: '#ffffff', // '#1a1a1a', // cursor line
+          strokeColor: '#ffffff', // cursor line
           capStyle: {
             width: 8,
             height: 18,
             strokeColor: '#ffffff',
-            fillColor: '#ffffff' // '#1a1a1a', // cursor
+            fillColor: '#ffffff' // cursor
           }
       }
     },
@@ -424,7 +424,7 @@ module.exports = {
       },
       headerFillColor: {
         dark: '#101011', 
-        light: '#fefefe'
+        light: '#e2e2e2'
       },
       tickColor: {
         dark: '#ffffff', 

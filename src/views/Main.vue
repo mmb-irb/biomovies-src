@@ -194,10 +194,9 @@ export default {
       stage.handleResize()
     });
 
-    ipcRenderer.on("change-theme", (menu_id) => {
+    ipcRenderer.on("change-theme", () => {
       const thm = getProperty('theme')
-      changeTheme()
-      ipcRenderer.send("modify-menu-theme", { theme: thm, menu_id: menu_id })
+      changeTheme()      
     });
 
     return { 

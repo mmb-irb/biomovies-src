@@ -35,7 +35,7 @@ const template = [
                 label: 'Light Theme',
                 click() {
                     const win = BrowserWindow.getFocusedWindow()
-                    win.webContents.send('change-theme', 6)
+                    win.webContents.send('change-theme')
                 }
             },
             { type: 'separator' },
@@ -65,7 +65,7 @@ const template = [
                 label: 'Light Theme',
                 click() {
                     const win = BrowserWindow.getFocusedWindow()
-                    win.webContents.send('change-theme', 2)
+                    win.webContents.send('change-theme')
                 }
             },
             { type: 'separator' },

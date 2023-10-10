@@ -105,4 +105,8 @@ export default {
     font-weight: bold;
   }
 
+  .img-sbar {
+    filter: invert(0%);
+  }
+
 </style>

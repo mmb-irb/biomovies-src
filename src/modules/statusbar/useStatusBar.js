@@ -6,6 +6,7 @@ export default function useStatusBar() {
 
     const { timeline, getKeyframe, getKeyframeC, getProperty, setProperty } = structureSettings()
 
+    const ipcRenderer = window.ipcRenderer
     const themeColors = globals.themeColors
 
     const isKeyFrame = computed(() => getKeyframe() !== null)
@@ -30,9 +31,9 @@ export default function useStatusBar() {
         }),
         stage: computed(() => {
             if(isKeyFrame.value) {
-                return `<img src="${require("@/assets/statusbar/left-mouse.png")}" style="height:15px; position:relative; top:-1px; margin-right:3px; /*filter: invert(100%);*/" /> <span style="position:relative; top:-5px;">Mouse left click for rotation</span>
-                        <img src="${require("@/assets/statusbar/wheel-mouse.png")}" style="height:15px; position:relative; top:-1px; margin:0 3px 0 10px;" /> <span style="position:relative; top:-5px;">Mouse wheel for zoom</span>
-                        <img src="${require("@/assets/statusbar/right-mouse.png")}" style="height:15px; position:relative; top:-1px; margin:0 3px 0 10px;" /> <span style="position:relative; top:-5px;">Mouse right click for translation</span>`
+                return `<img src="${require("@/assets/statusbar/left-mouse.png")}" class="img-sbar" style="height:15px; position:relative; top:-1px; margin-right:3px; " /> <span style="position:relative; top:-5px;">Mouse left click for rotation</span>
+                        <img src="${require("@/assets/statusbar/wheel-mouse.png")}" class="img-sbar" style="height:15px; position:relative; top:-1px; margin:0 3px 0 10px;" /> <span style="position:relative; top:-5px;">Mouse wheel for zoom</span>
+                        <img src="${require("@/assets/statusbar/right-mouse.png")}" class="img-sbar" style="height:15px; position:relative; top:-1px; margin:0 3px 0 10px;" /> <span style="position:relative; top:-5px;">Mouse right click for translation</span>`
             } else {
                 return `<i class="fa-solid fa-square fa-rotate-by" style="--fa-rotate-angle: 45deg; font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> Click on a single <strong>clip keyframe</strong> for modifying stage`
             }
@@ -55,7 +56,7 @@ export default function useStatusBar() {
             document.querySelector("#status-bar #sb-tips").innerHTML = messages[area].value
     }
 
-    const changeTheme = () => {
+    const changeTheme = async() => {
 
         const theme = getProperty('theme') === 'dark' ? 'light' : 'dark'
         setProperty('theme', theme)
@@ -63,10 +64,12 @@ export default function useStatusBar() {
         const tc = themeColors.css
         const cssRoot = document.documentElement;
 
+        // modify css variables
         for (const key in tc) {
             cssRoot.style.setProperty(key, tc[key][theme])
         }
 
+        // modify timeline options
         const options = timeline.object.getOptions();
         const tm = themeColors.timeline
         options.fillColor = tm.fillColor[theme]
@@ -77,6 +80,23 @@ export default function useStatusBar() {
         options.timelineStyle.strokeColor = tm.timelineStyle.strokeColor[theme]
         options.timelineStyle.capStyle.fillColor = tm.timelineStyle.capStyle.fillColor[theme]
         timeline.object.setOptions(options)
+
+        // trick for images in status bar
+        const fltr = theme === 'dark' ? '0' : '100'
+        document.querySelectorAll(".img-sbar").forEach(item => item.style.filter = `invert(${fltr}%)`)
+
+        // flipping theme icon when clicking
+        document.querySelector('#sb-theme i').classList.add('fa-flip')
+        setTimeout(() => {
+            document.querySelector('#sb-theme i').classList.remove('fa-flip')
+            document.querySelector('#sb-theme i').classList.add('fa-flip-horizontal')
+        }, 500);
+
+        // modify menu item 
+        var isMac = await ipcRenderer.invoke('platform')
+        var mt = theme === 'dark' ? 'light' : 'dark'
+        var menu_id = isMac ? 6 : 2
+        ipcRenderer.send("modify-menu-theme", { theme: mt, menu_id: menu_id })
 
     }
 
