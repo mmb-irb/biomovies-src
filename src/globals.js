@@ -338,7 +338,7 @@ module.exports = {
       },
       '--tabview-color': {
         dark: '#8b8b8b',
-        light: '#f00'
+        light: '#e7e7e7'
       },
       '--tabview-hover': {
         dark: '#cecece',

@@ -30,6 +30,14 @@ const template = [
                     win.webContents.send('status-bar', item.checked)
                 }
             },
+            {
+                id: 'menu-theme',
+                label: 'Light Theme',
+                click() {
+                    const win = BrowserWindow.getFocusedWindow()
+                    win.webContents.send('change-theme', 6)
+                }
+            },
             { type: 'separator' },
             { role: 'quit' }
         ]
@@ -50,6 +58,14 @@ const template = [
                 click(item) {
                     const win = BrowserWindow.getFocusedWindow()
                     win.webContents.send('status-bar', item.checked)
+                }
+            },
+            {
+                id: 'menu-theme',
+                label: 'Light Theme',
+                click() {
+                    const win = BrowserWindow.getFocusedWindow()
+                    win.webContents.send('change-theme', 2)
                 }
             },
             { type: 'separator' },
@@ -571,6 +587,8 @@ const template = [
 module.exports = menu*/
 
 module.exports.menu = Menu.buildFromTemplate(template)
+
+module.exports.template_in = template
 
 
 const template2 = [

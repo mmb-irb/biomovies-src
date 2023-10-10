@@ -11,7 +11,7 @@ const AdmZip = require('adm-zip');
 
 //const path = require('path')
 const settings = require('../main-process/settings')
-const { menu_init } = require('../main-process/menu')
+const { menu_init, template_in } = require('../main-process/menu')
 const shared = require('../main-process/shared-vars')
 const { getVideoSources } = require('../main-process/render')
 const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, /*decompressProject,*/ openFolder,
@@ -1042,6 +1042,14 @@ app.on('ready', async (event) => {
       type: 'warning',
       message: `Warning! The current trajectory is ${obj.current} frames length, while the original one with which the template was created is ${obj.old} frames length, this may result in some issues.`,
     });
+  })
+
+  // modify menu when changing theme
+  ipcMain.on('modify-menu-theme', async(event, obj) => {
+    const thm = obj.theme.charAt(0).toUpperCase() + obj.theme.slice(1)
+    template_in[0].submenu[parseInt(obj.menu_id)].label = `${thm} Theme`;
+    const mn = Menu.buildFromTemplate(template_in);
+    Menu.setApplicationMenu(mn);
   })
 
   // opens all the frontend links with target="_blank" in a browser

@@ -42,6 +42,7 @@ import Split from 'split.js'
 import structureSettings from '@/modules/structure/structureSettings'
 import useFlags from '@/modules/common/useFlags'
 import useStage from '@/modules/ngl/useStage'
+import useStatusBar from '@/modules/statusbar/useStatusBar'
 import Viewport from '@/components/representation/Viewport'
 import StatusBar from '@/components/status/StatusBar'
 import Controls from '@/components/controls/Controls'
@@ -58,9 +59,10 @@ export default {
 
     const ipcRenderer = window.ipcRenderer
 
-    const { loading, setProperty/*, getProperty timeline, getKeyframe, getKeyframeC, setKeyframe, setKeyframeC, setLoading, setStructureSettings*/ } = structureSettings()
+    const { loading, setProperty, getProperty, /* timeline, getKeyframe, getKeyframeC, setKeyframe, setKeyframeC, setLoading, setStructureSettings*/ } = structureSettings()
     const { flags } = useFlags()
     const { getStage } = useStage()
+    const { changeTheme } = useStatusBar()
 
     const MAX_TIMELINE_HEIGHT = 160
 
@@ -190,6 +192,12 @@ export default {
       document.querySelector("#main-container").style.height =  status ? 'calc(100vh - 20px)' : '100%'
       const stage = getStage()
       stage.handleResize()
+    });
+
+    ipcRenderer.on("change-theme", (menu_id) => {
+      const thm = getProperty('theme')
+      changeTheme()
+      ipcRenderer.send("modify-menu-theme", { theme: thm, menu_id: menu_id })
     });
 
     return { 
