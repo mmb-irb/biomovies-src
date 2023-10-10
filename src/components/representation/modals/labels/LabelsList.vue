@@ -316,7 +316,7 @@ export default {
     .bg-color .p-inputswitch.p-inputswitch-checked .p-inputswitch-slider { background:#ffffff!important;}
     .bg-color .p-inputswitch.p-inputswitch-checked .p-inputswitch-slider:before { background:#6b9080; border-color:#6b9080; }*/
 
-    .dialog-table-header { font-size: .875rem; user-select: none; color:#eee; }
+    .dialog-table-header { font-size: .875rem; user-select: none; color:var(--dialog-text); }
 
     #label-size.p-inputtext.p-component.p-inputnumber-input { pointer-events: none; }
 </style>

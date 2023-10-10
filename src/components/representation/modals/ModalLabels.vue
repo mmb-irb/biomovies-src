@@ -52,8 +52,8 @@ export default {
     .p-dialog .p-inputnumber { height: 1.5rem; }
     .measurements-list .p-inputnumber.p-component { height:1.5rem; }
     .measurements-list .p-inputnumber-button-group .p-button.p-button-icon-only { width: 1.6rem; }
-    .measurements-list .even-line { background: #2c2c2c; margin-bottom:.5rem!important; }
-    .measurements-list .odd-line { background: #474747; margin-bottom:.5rem!important; }
+    .measurements-list .even-line { background: var(--table-even); margin-bottom:.5rem!important; }
+    .measurements-list .odd-line { background: var(--table-odd); margin-bottom:.5rem!important; }
     .measurements-list .repr-button {
         color:var(--light-text)!important;
         height: 1.5rem!important;

@@ -8,6 +8,9 @@
       <i class="fa-solid fa-ellipsis-vertical" style="font-size:12px;"></i>
       <span id="sb-version">v{{ pckg.version }}</span>
     </div>
+    <div id="sb-theme" @click="switchTheme">
+      <i class="fa-solid fa-circle-half-stroke"></i>
+    </div>
   </div>
 </template>
 
@@ -20,7 +23,7 @@ export default {
 
   setup() {
 
-    const { setMessage } = useStatusBar()
+    const { setMessage, changeTheme } = useStatusBar()
     const { getProperty } = structureSettings()
 
     const pckg = inject('$package')
@@ -33,8 +36,13 @@ export default {
 
     document.querySelector("#split-ctrl").addEventListener("mousedown", () => setMessage('controls'))
 
+    const switchTheme = () => {
+      changeTheme()
+    }
+
     return {
-      pckg, lastSaved
+      pckg, lastSaved,
+      switchTheme
     }
 
   }
@@ -49,12 +57,23 @@ export default {
     width:100%; 
     height: 20px; 
     position:relative; 
-    background:var(--sbar-background);
+    background: var(--sbar-background);
     z-index: 1;
     display: flex;
-    border-top: 1px solid #4e4e4e;
+    border-top: 1px solid var(--sbar-border);
     justify-content: space-between;
-    user-select: none;
+  }
+
+  #sb-theme {
+    position: absolute;
+    right:0;
+    width:30px;
+    height: 100%;
+    background: var(--light-text);
+    color: var(--dark-text);
+    font-size: 15px;
+    padding-top: 2px;
+    cursor: pointer;
   }
 
   #sb-tips {
@@ -63,12 +82,14 @@ export default {
     font-size:12px;
     width: auto;
     text-align: left;
+    user-select: none;
   }
 
   #sb-info {
     color:var(--light-text);
-    padding: 0 10px;
+    padding: 0 40px 0 0;
     text-align: right;
+    user-select: none;
   }
 
   #sb-last-saved {

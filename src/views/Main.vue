@@ -227,18 +227,18 @@ export default {
         background-position: 50%;
     }
     
-    .gutter:hover { background-color: #606060!important; }
+    .gutter:hover { background-color: var(--gutter-hover)!important; }
 
     .gutter.gutter-horizontal {
         background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAeCAYAAADkftS9AAAAIklEQVQoU2M4c+bMfxAGAgYYmwGrIIiDjrELjpo5aiZeMwF+yNnOs5KSvgAAAABJRU5ErkJggg==');
         cursor: col-resize;
-        background-color: var(--gutter-background);
+        background-color: var(--gutter-color);
     }
 
     .gutter.gutter-vertical {
         background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB4AAAAFAQMAAABo7865AAAABlBMVEVHcEzMzMzyAv2sAAAAAXRSTlMAQObYZgAAABBJREFUeF5jOAMEEAIEEFwAn3kMwcB6I2AAAAAASUVORK5CYII=');
         cursor: row-resize;
-        background-color: var(--gutter-background);
+        background-color: var(--gutter-color);
     }
 
 </style>

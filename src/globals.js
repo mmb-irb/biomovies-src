@@ -46,13 +46,13 @@ module.exports = {
     options: { 
       id: 'tml', 
       headerHeight: 45, 
-      fillColor: '#101011', // timeline background
-      headerFillColor: '#101011', // timeline header background
-      tickColor: '#ffffff',  // timeline ticks color (steps under numbers)
-      labelsColor: '#ffffff', // timeline labels color (numbers)
+      fillColor: '#101011', //'#fefefe', // timeline background
+      headerFillColor: '#101011', //'#fefefe', // timeline header background
+      tickColor: '#ffffff', //'#000000',  // timeline ticks color (steps under numbers)
+      labelsColor: '#ffffff', //'#000000', // timeline labels color (numbers)
       //snapStep: 100,
       rowsStyle: { 
-        fillColor: '#252526', // row background
+        fillColor: '#252526', //'#c3c3c3', // row background
         //groupFillColor: '#a6c9ba',
         keyframesStyle: { 
           //fillColor: '#fff',
@@ -61,12 +61,12 @@ module.exports = {
       },
       timelineStyle: {
           fillColor: '#ffffff',
-          strokeColor: '#ffffff',
+          strokeColor: '#ffffff', // '#1a1a1a', // cursor line
           capStyle: {
             width: 8,
             height: 18,
             strokeColor: '#ffffff',
-            fillColor: '#ffffff'
+            fillColor: '#ffffff' // '#1a1a1a', // cursor
           }
       }
     },
@@ -281,6 +281,178 @@ module.exports = {
     low: 'New Movie',
     gif: 'Animated GIF',
     hd: 'New HD Movie',
+  },
+  themeColors: {
+    css: {
+      '--light-text': {
+        dark: '#fff',
+        light: '#2a2a2a'
+      },
+      '--dark-text': {
+        dark: '#1a1a1a',
+        light: '#f1f1f1'
+      },
+      '--dark-background': {
+        dark: '#3c3c3c',
+        light: '#c3c3c3'
+      },
+      '--black-background': {
+        dark: '#1e1e1e',
+        light: '#d9d7d7'
+      },
+      '--common-grey': {
+        dark: '#555',
+        light: '#969494'
+      },
+      '--button-grey': {
+        dark: '#626262',
+        light: '#939191'
+      },
+      '--button-light-grey': {
+        dark: '#898989',
+        light: '#898989'
+      },
+      '--light-grey': {
+        dark: '#ccc',
+        light: '#565656'
+      },
+      '--input-background': {
+        dark: '#333',
+        light: '#dadada'
+      },
+      '--input-color': {
+        dark: '#f2f2f2',
+        light: '#141414'
+      },
+      '--dialog-text': {
+        dark: '#eeeeee',
+        light: '#545454'
+      },
+      '--table-even': {
+        dark: '#2c2c2c',
+        light: '#b1b1b1'
+      },
+      '--table-odd': {
+        dark: '#474747',
+        light: '#a5a5a5'
+      },
+      '--tabview-color': {
+        dark: '#8b8b8b',
+        light: '#f00'
+      },
+      '--tabview-hover': {
+        dark: '#cecece',
+        light: '#f2f2f2'
+      },
+      '--tml-toolbar': {
+        dark: '#373837',
+        light: '#bababa'
+      },
+      '--toolbar-btn': {
+        dark: '#bdbdbd',
+        light: '#878787'
+      },
+      '--toolbar-btn-disabled': {
+        dark: '#666666',
+        light: '#969696'
+      },
+      '--frames-disabled': {
+        dark: '#818181',
+        light: '#818181'
+      },
+      '--gutter-color': {
+        dark: '#505050',
+        light: '#dfdfdf'
+      },
+      '--gutter-hover': {
+        dark: '#626262',
+        light: '#ababab'
+      },
+      '--sbar-background': {
+        dark: '#363636',
+        light: '#c4c3c3'
+      },
+      '--sbar-border' : {
+        dark: '#4e4e4e',
+        light: '#a1a1a1'
+      },
+      '--sbar-last-saved': {
+        dark: '#858585',
+        light: '#858585'
+      },
+      '--sbar-version': {
+        dark: '#a3a3a3',
+        light: '#4e4e4e'
+      },
+      '--trj-controls-shadow': {
+        dark: '#000000bf',
+        light: '#c7c7c7bf'
+      },
+      '--hover-repr-btns': {
+        dark: '#5a5a5a',
+        light: '#ababab'
+      },
+      '--hover-rem-repr': {
+        dark: '#c40101',
+        light: '#d55151'
+      },
+      '--dropdown-item': {
+        dark: '#bbbbbb',
+        light: '#454545'
+      },
+      '--dropdown-item-selected': {
+        dark: '#eeeeee',
+        light: '#5a5a5a'
+      },
+      '--dropdown-item-selected-bg': {
+        dark: '#222222',
+        light: '#939393'
+      },
+      '--tooltip-color': {
+        dark: '#cccccc',
+        light: '#1a1a1a'
+      },
+      '--tooltip-background': {
+        dark: '#1a1a1a',
+        light: '#cccccc'
+      }
+    },
+    timeline: {
+      fillColor: {
+        dark: '#101011', 
+        light: '#fefefe'
+      },
+      headerFillColor: {
+        dark: '#101011', 
+        light: '#fefefe'
+      },
+      tickColor: {
+        dark: '#ffffff', 
+        light: '#000000'
+      },
+      labelsColor: {
+        dark: '#ffffff', 
+        light: '#000000'
+      },
+      rowsStyle: {
+        fillColor: {
+          dark: '#252526', 
+          light: '#c3c3c3'
+        }
+      },
+      timelineStyle: {
+        strokeColor: {
+          dark: '#ffffff', 
+          light: '#1a1a1a'
+        },
+        capStyle: {
+          fillColor: {
+            dark: '#ffffff', 
+            light: '#1a1a1a'
+          }
+        }
+      }
+    }
   },
   web: 'https://gbayarri.github.io/biomovies/',
   repo: 'https://github.com/gbayarri/biomovies-src/',

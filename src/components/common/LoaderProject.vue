@@ -17,7 +17,7 @@ export default {
 <style>
     #loader-container {
         position:absolute; 
-        z-index:25; 
+        z-index:50000; 
         background:#fff; 
         width:100vw; 
         height: 100vh;

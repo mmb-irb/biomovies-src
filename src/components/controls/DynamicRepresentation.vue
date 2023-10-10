@@ -750,8 +750,8 @@ export default {
         background: transparent;
         border-color: transparent;
     }
-    .repr-menu .repr-button:hover { background: #5a5a5a!important; border-color: transparent!important; }
-    .repr-menu .repr-button.danger:hover { background: rgb(196, 1, 1)!important;}
+    .repr-menu .repr-button:hover { background: var(--hover-repr-btns)!important; border-color: transparent!important; }
+    .repr-menu .repr-button.danger:hover { background: var(--hover-rem-repr)!important;}
     .repr-menu .collapse-button {
         color: var(--light-grey)!important;
         height: 1.5rem!important;

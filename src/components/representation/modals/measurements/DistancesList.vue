@@ -16,10 +16,10 @@
             <div class="col-1 dialog-table-header">  </div>
         </div>
         <div v-for="(item, index) in distancesList" :key="item.id" :class="'grid ' + ((index % 2 === 0) ? 'even-line' : 'odd-line')">
-            <div class="col-6" style="font-size:.875rem; padding-top:.6rem; user-select:none; color:#eee; ">
+            <div class="col-6" style="font-size:.875rem; padding-top:.6rem; user-select:none; ">
                 {{ item.sele[0] }} <i class="fas fa-long-arrow-alt-right"></i> {{ item.sele[1] }}
             </div>
-            <div class="col-2" style="font-size:.875rem; padding-top:.6rem; user-select:none; color:#eee; ">
+            <div class="col-2" style="font-size:.875rem; padding-top:.6rem; user-select:none; ">
                 {{ item.dist }} Å
             </div>
             <div class="col-2">

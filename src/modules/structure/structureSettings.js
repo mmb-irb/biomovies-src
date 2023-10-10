@@ -29,6 +29,7 @@ let settings = reactive({
     saved: true,
     statusBar: true,
     lastSaved: 'Remember to save your project!',
+    theme: 'dark',
     projecTitle: null,
     initAsAProject: false,
     isTraj: false,

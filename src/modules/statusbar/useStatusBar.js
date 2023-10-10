@@ -1,10 +1,12 @@
 import { computed } from 'vue'
-//import globals from '@/globals'
+import globals from '@/globals'
 import structureSettings from '@/modules/structure/structureSettings'
 
 export default function useStatusBar() {
 
-    const { getKeyframe, getKeyframeC, getProperty } = structureSettings()
+    const { timeline, getKeyframe, getKeyframeC, getProperty, setProperty } = structureSettings()
+
+    const themeColors = globals.themeColors
 
     const isKeyFrame = computed(() => getKeyframe() !== null)
     const isKeyFrameCaption = computed(() => getKeyframeC() !== null)
@@ -28,7 +30,7 @@ export default function useStatusBar() {
         }),
         stage: computed(() => {
             if(isKeyFrame.value) {
-                return `<img src="${require("@/assets/statusbar/left-mouse.png")}" style="height:15px; position:relative; top:-1px; margin-right:3px;" /> <span style="position:relative; top:-5px;">Mouse left click for rotation</span>
+                return `<img src="${require("@/assets/statusbar/left-mouse.png")}" style="height:15px; position:relative; top:-1px; margin-right:3px; /*filter: invert(100%);*/" /> <span style="position:relative; top:-5px;">Mouse left click for rotation</span>
                         <img src="${require("@/assets/statusbar/wheel-mouse.png")}" style="height:15px; position:relative; top:-1px; margin:0 3px 0 10px;" /> <span style="position:relative; top:-5px;">Mouse wheel for zoom</span>
                         <img src="${require("@/assets/statusbar/right-mouse.png")}" style="height:15px; position:relative; top:-1px; margin:0 3px 0 10px;" /> <span style="position:relative; top:-5px;">Mouse right click for translation</span>`
             } else {
@@ -53,8 +55,34 @@ export default function useStatusBar() {
             document.querySelector("#status-bar #sb-tips").innerHTML = messages[area].value
     }
 
+    const changeTheme = () => {
+
+        const theme = getProperty('theme') === 'dark' ? 'light' : 'dark'
+        setProperty('theme', theme)
+
+        const tc = themeColors.css
+        const cssRoot = document.documentElement;
+
+        for (const key in tc) {
+            cssRoot.style.setProperty(key, tc[key][theme])
+        }
+
+        const options = timeline.object.getOptions();
+        const tm = themeColors.timeline
+        options.fillColor = tm.fillColor[theme]
+        options.headerFillColor = tm.headerFillColor[theme]
+        options.tickColor = tm.tickColor[theme]
+        options.labelsColor = tm.labelsColor[theme]
+        options.rowsStyle.fillColor = tm.rowsStyle.fillColor[theme]
+        options.timelineStyle.strokeColor = tm.timelineStyle.strokeColor[theme]
+        options.timelineStyle.capStyle.fillColor = tm.timelineStyle.capStyle.fillColor[theme]
+        timeline.object.setOptions(options)
+
+    }
+
     return {
-        setMessage
+        setMessage,
+        changeTheme
     }
 
 }

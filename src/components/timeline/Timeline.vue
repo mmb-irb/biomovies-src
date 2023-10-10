@@ -284,9 +284,12 @@ export default {
 
       // create rows (outline block)
       const options = timeline.object.getOptions();
-      /*console.log(options)
-      options.fillColor = '#ff0000'
-      timeline.object.setOptions(options);*/
+      // CHANGE TIMELINE OPTIONS
+      /*setTimeout(() => {
+        console.log(options)
+        options.fillColor = '#ff0000'
+        timeline.object.setOptions(options)
+      }, 3000)*/
       const outlineContainer = document.getElementById('tml-outline-container');
       const headerElement = document.getElementById('tml-outline-header');
       createRows(options, outlineContainer, headerElement, cmodel)
@@ -645,9 +648,9 @@ export default {
 
   #timer { width:13%; min-width: 150px; color:var(--light-text); font-family: 'Roboto Mono'; font-size:20px; padding-top: .25rem; margin-right: .5rem; user-select: none; }
 
-  .toolbar-button { color:#bdbdbd!important; }
+  .toolbar-button { color:var(--toolbar-btn)!important; }
   .toolbar-button:hover { color:var(--light-text)!important; background: transparent!important; }
-  .toolbar-button.p-disabled { color:#666!important; }
+  .toolbar-button.p-disabled { color:var(--toolbar-btn-disabled)!important; }
   #btn-remove.toolbar-button:hover { color:#b90404!important; }
   .zoom-selected { color:#999!important; }
 
@@ -686,7 +689,7 @@ export default {
     align-content: stretch;
   }
 
-  #fit-traj {
+  /*#fit-traj {
     user-select: none; 
     position: absolute;
     right: 0;
@@ -700,7 +703,7 @@ export default {
 
   #fit-traj label {
     margin-top:.45rem;
-  }
+  }*/
 
   .numfr {
     user-select: none; 
@@ -720,10 +723,10 @@ export default {
     color:var(--frames-disabled)!important;
   }
 
-  /*#fit-traj .p-inputswitch.p-component { right:1rem; }*/
+  /*#fit-traj .p-inputswitch.p-component { right:1rem; }
   #fit-traj .p-inputswitch .p-inputswitch-slider:before { background:#ced4da; border: 3px solid var(--light-text);width:1rem; height:1rem; margin-top:-.7rem; }
   #fit-traj .p-inputswitch.p-inputswitch-checked .p-inputswitch-slider { background:var(--light-text)!important;}
-  #fit-traj .p-inputswitch.p-inputswitch-checked .p-inputswitch-slider:before { background:#6b9080; border-color:#6b9080; }
+  #fit-traj .p-inputswitch.p-inputswitch-checked .p-inputswitch-slider:before { background:#6b9080; border-color:#6b9080; }*/
 
 
   #frame-btn {
