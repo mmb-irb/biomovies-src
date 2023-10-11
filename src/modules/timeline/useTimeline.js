@@ -726,6 +726,8 @@ export default function useTimeline() {
 
             if(!obj.target.group) {
                 //console.log(obj.elements[0])
+                // fix when currKF is null or undefined
+                if(currKF.value === null || currKF.value === undefined) setKeyframe(obj.elements[0].keyframe.id)
                 console.log(`dragging keyframe ${currKF.value}`)
                 setProperty('selectedKeyframe', { id: obj.elements[0].keyframe.id, clip: obj.elements[0].keyframe.clip, val: obj.elements[0].keyframe.val, orientation: obj.elements[0].keyframe.orientation })
                 // change current keyframe 

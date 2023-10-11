@@ -21,6 +21,7 @@ const template = [
             { role: 'hide' },
             { role: 'hideOthers' },
             { role: 'unhide' },
+            { type: 'separator' },
             {
                 label: 'Status Bar',
                 type: 'checkbox', 
