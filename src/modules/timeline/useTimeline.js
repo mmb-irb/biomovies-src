@@ -557,7 +557,8 @@ export default function useTimeline() {
                     if(obj.selected.length === 2) {
 
                         if(!selectingGroupWithMouse.value) {
-                            console.log("selecting group without clicking")
+                            // NOT CALLING THAT THE FIRST TIME AFTER CREATING CLIP
+                            console.log("selecting group without clicking", obj.selected)
                             //console.log(obj)
                             clipSelected = true
                             //console.log(obj.target.keyframes)

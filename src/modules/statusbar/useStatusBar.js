@@ -56,10 +56,14 @@ export default function useStatusBar() {
             document.querySelector("#status-bar #sb-tips").innerHTML = messages[area].value
     }
 
-    const changeTheme = async() => {
+    const changeTheme = async(t = null) => {
 
-        const theme = getProperty('theme') === 'dark' ? 'light' : 'dark'
-        setProperty('theme', theme)
+        let theme
+
+        if(!t) {
+            theme = getProperty('theme') === 'dark' ? 'light' : 'dark'
+            setProperty('theme', theme)
+        } else theme = t
 
         const tc = themeColors.css
         const cssRoot = document.documentElement;

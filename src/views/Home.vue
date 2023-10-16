@@ -62,22 +62,22 @@
             <div class="col text-black-alpha-40 text-xl">Help</div>
           </div>
           <div class="grid">
-            <div class="col" ><a :href="docs_url" target="_blank">General documentation</a></div>
+            <div class="col" ><a class="home-link" :href="docs_url" target="_blank">General documentation</a></div>
           </div>
           <div class="grid">
-            <div class="col" ><a :href="`${docs_url}en/latest/get-started.html`" target="_blank">Get started with {{ pckg.name }}</a></div>
+            <div class="col" ><a class="home-link" :href="`${docs_url}en/latest/get-started.html`" target="_blank">Get started with {{ pckg.name }}</a></div>
           </div>
           <div class="grid">
-            <div class="col" ><a :href="`${docs_url}en/latest/create-video.html`" target="_blank">Create a video with {{ pckg.name }}</a></div>
+            <div class="col" ><a class="home-link" :href="`${docs_url}en/latest/create-video.html`" target="_blank">Create a video with {{ pckg.name }}</a></div>
           </div>
           <div class="grid">
-            <div class="col" ><a :href="`${docs_url}en/latest/faqs.html`" target="_blank">FAQs</a></div>
+            <div class="col" ><a class="home-link" :href="`${docs_url}en/latest/faqs.html`" target="_blank">FAQs</a></div>
           </div>
           <div class="grid">
-            <div class="col" ><a :href="`${web_url}#gallery`" target="_blank">Gallery</a></div>
+            <div class="col" ><a class="home-link" :href="`${web_url}#gallery`" target="_blank">Gallery</a></div>
           </div>
           <div class="grid">
-            <div class="col" ><a :href="`${web_url}#tutorials`" target="_blank">Tutorials</a></div>
+            <div class="col" ><a class="home-link" :href="`${web_url}#tutorials`" target="_blank">Tutorials</a></div>
           </div>
           <div class="text-sm text-black-alpha-40 bg-yellow-200" v-if="new_version" style="position:absolute;bottom:5rem;margin-left:.5rem; padding:1rem!important;">
             New <span style="color:#666;">{{ new_version }}</span> version available! Please <a :href="release_url" target="_blank">Update</a>.
@@ -377,4 +377,6 @@ export default {
   border-radius: 3px;
   min-width:2rem;
 }
+.home-link { color: var(--home-link); }
+.home-link:hover { color: var(--common-grey);}
 </style>

@@ -15,7 +15,7 @@
 </template>
 
 <script>
-import { inject, computed } from 'vue'
+import { inject, computed, onMounted } from 'vue'
 import structureSettings from '@/modules/structure/structureSettings'
 import useStatusBar from '@/modules/statusbar/useStatusBar'
 
@@ -39,6 +39,9 @@ export default {
     const switchTheme = () => {
       changeTheme()
     }
+
+    // 
+    onMounted(() => changeTheme(getProperty('theme')))
 
     return {
       pckg, lastSaved,

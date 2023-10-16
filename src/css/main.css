@@ -74,6 +74,7 @@
 
 :root {
     --light-text: #fff;
+    --home-link: #74827a;
     --dark-text: #1a1a1a;
     --dark-background: #3c3c3c;
     --black-background: #1e1e1e;
@@ -108,39 +109,6 @@
     --tooltip-color: #cccccc;
     --tooltip-background: #1a1a1a;
 
-    /*--light-text: #2a2a2a;
-    --dark-text: #f1f1f1;
-    --dark-background: #c3c3c3;
-    --black-background: #d9d7d7;
-    --common-grey: #969494;
-    --button-grey: #939191;
-    --button-light-grey: #898989;
-    --light-grey: #565656;
-    --input-background: #dadada;
-    --input-color: #141414;
-    --dialog-text: #545454;
-    --table-even: #b1b1b1;
-    --table-odd: #a5a5a5;
-    --tabview-color: #f00; 
-    --tabview-hover: #f2f2f2;
-
-    --tml-toolbar: #bababa;
-    --toolbar-btn: #878787;
-    --toolbar-btn-disabled: #969696;
-    --frames-disabled: #818181;
-    --gutter-color: #c7c7c7;
-    --gutter-hover: #aaaaaa;
-    --sbar-background: #c4c3c3;
-    --sbar-last-saved: #858585;
-    --sbar-version: #4e4e4e;
-    --trj-controls-shadow: #c7c7c7bf;
-    --hover-repr-btns: #ababab;
-    --hover-rem-repr: #d55151;
-    --dropdown-item: #454545;
-    --dropdown-item-selected: #5a5a5a;
-    --dropdown-item-selected-bg: #939393;
-    --tooltip-color: #1a1a1a;
-    --tooltip-background: #cccccc;*/
 }
 
 /* GENERIC STYLES */

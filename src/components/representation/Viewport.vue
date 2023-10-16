@@ -234,6 +234,8 @@ export default {
       ipcRenderer.removeAllListeners("traj-range")
       ipcRenderer.removeAllListeners("background-log")
       ipcRenderer.removeAllListeners("notify-updates")
+      ipcRenderer.removeAllListeners("change-theme")
+      ipcRenderer.removeAllListeners("modify-menu-theme")
 
       mediaRecorder = null
 

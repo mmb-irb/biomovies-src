@@ -20,7 +20,7 @@
     </div>
     <div class="grid mt-1" v-if="show">
         <div class="col-12">
-            <label class="label-repr pb-1">Selection&nbsp;<a v-if="customSelection" href="https://nglviewer.org/ngl/api/manual/usage/selection-language.html" target="_blank" v-tooltip.bottom="tselection[1]"><i class="fa-regular fa-circle-question"></i></a><i v-else v-tooltip.bottom="tselection[0]" class="fa-regular fa-circle-question"></i></label>
+            <label class="label-repr pb-1">Selection&nbsp;<a class="dynres-link" v-if="customSelection" href="https://nglviewer.org/ngl/api/manual/usage/selection-language.html" target="_blank" v-tooltip.bottom="tselection[1]"><i class="fa-regular fa-circle-question"></i></a><i v-else v-tooltip.bottom="tselection[0]" class="fa-regular fa-circle-question"></i></label>
             <Dropdown 
             v-if="!customSelection"
             v-model="modelSelection" 
@@ -776,4 +776,5 @@ export default {
     .opacity-slider.p-slider .p-slider-handle { border-color: #a6a7a6; width:1rem; height: 1rem; margin-top: -.5rem!important; margin-left: -.5rem!important; }
     .opacity-slider.p-slider:not(.p-disabled) .p-slider-handle:hover { background: #656565;  border-color: var(--light-text); }
     .slider-value { user-select: none; text-align:right; font-weight: 700; font-size: .75rem;}
+    .dynres-link { color: var(--light-text);}
 </style>

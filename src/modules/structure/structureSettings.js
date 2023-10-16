@@ -304,6 +304,8 @@ export default function structureSettings() {
         settings.removeClipEnabled = false
         settings.kfPair = null
         settings.saved = true
+        settings.statusBar = true
+        settings.lastSaved = 'Remember to save your project!'
         settings.projecTitle = null
         settings.initAsAProject = false
         settings.isTraj = false
