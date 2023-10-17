@@ -112,6 +112,12 @@ export default function useMeasurements() {
         }
     }
 
+    const resetMeasurements = () => {
+        measurements.distances = []
+        measurements.angles = []
+
+    }
+
     return {
         setMeasurements,
         getMeasurements,
@@ -121,7 +127,8 @@ export default function useMeasurements() {
         createDistance,
         createAngle,
         deleteMeasurement,
-        updatePropsMeasurement
+        updatePropsMeasurement,
+        resetMeasurements
     }
 
 }

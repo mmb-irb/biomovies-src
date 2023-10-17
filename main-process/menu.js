@@ -409,10 +409,10 @@ const template = [
     },
     {
         id: 'videoMenu',
-        label: 'Video',
+        label: 'Create Video',
         submenu: [
             {
-                label: 'Create Movie',
+                label: 'New Movie',
                 accelerator: 'CommandOrControl+M',
                 click: async ()  => {
                     // ONLY IF PROJECT STARTED
@@ -447,7 +447,7 @@ const template = [
                 }
             },
             {
-                label: 'Create HD Movie',
+                label: 'New HD Movie',
                 accelerator: 'CommandOrControl+Shift+M',
                 click: async () => {
                     // ONLY IF PROJECT STARTED
@@ -482,7 +482,7 @@ const template = [
                 }
             },
             {
-                label: 'Create Animated GIF',
+                label: 'New Animated GIF',
                 accelerator: 'CommandOrControl+G',
                 click: async () => {
                     // ONLY IF PROJECT STARTED

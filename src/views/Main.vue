@@ -187,18 +187,7 @@ export default {
 
     }
 
-    ipcRenderer.on("status-bar", (status) => {
-      setProperty('statusBar', status)
-      document.querySelector("#status-bar").style.display = status ? 'flex' : 'none'
-      document.querySelector("#main-container").style.height =  status ? 'calc(100vh - 20px)' : '100%'
-      const stage = getStage()
-      stage.handleResize()
-    });
-
-    ipcRenderer.on("change-theme", () => {
-      const thm = getProperty('theme')
-      changeTheme()      
-    });
+    // calls from View menu
 
     ipcRenderer.on("view-stage", () => {
       instance_h.setSizes([100, 0])
@@ -219,7 +208,6 @@ export default {
     // set tools 
     let tooling = ref(false)
     ipcRenderer.on("view-tools", () => {
-
       // control animation
       if(!tooling.value) {
         tooling.value = true
@@ -237,9 +225,20 @@ export default {
           tooling.value = false
           ipcRenderer.send("modify-menu-tools", { checked: !vt })
         }, 250);
-        
       }
+    });
 
+    ipcRenderer.on("status-bar", (status) => {
+      setProperty('statusBar', status)
+      document.querySelector("#status-bar").style.display = status ? 'flex' : 'none'
+      document.querySelector("#main-container").style.height =  status ? 'calc(100vh - 20px)' : '100%'
+      const stage = getStage()
+      stage.handleResize()
+    });
+
+    ipcRenderer.on("change-theme", () => {
+      //const thm = getProperty('theme')
+      changeTheme()      
     });
 
     return { 

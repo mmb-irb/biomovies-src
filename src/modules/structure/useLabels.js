@@ -215,6 +215,10 @@ export default function useLabels() {
         })
     }
 
+    const resetLabels = () => {
+        annotations.labels = []
+    }
+
     return {
         setLabels,
         getLabels,
@@ -227,7 +231,8 @@ export default function useLabels() {
         cloneLabel,
         updateLabelProperty,
         deleteLabel,
-        deleteClipLabels
+        deleteClipLabels,
+        resetLabels
     }
 
 }
