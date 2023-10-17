@@ -88,8 +88,9 @@ export default {
     })*/
     
     let instance_h, instance_v
+    let stage
     onMounted(() => {
-      const stage = getStage()
+      stage = getStage()
       // let currKF, currKFC
       //console.log(window.innerHeight)
       instance_h = Split(['#split-top', '#split-tml'], {
@@ -197,6 +198,48 @@ export default {
     ipcRenderer.on("change-theme", () => {
       const thm = getProperty('theme')
       changeTheme()      
+    });
+
+    ipcRenderer.on("view-stage", () => {
+      instance_h.setSizes([100, 0])
+      instance_v.setSizes([100, 0])
+      stage.handleResize()
+    });
+
+    ipcRenderer.on("view-timeline", () => {
+      instance_h.setSizes([82, 18])
+      stage.handleResize()   
+    });
+
+    ipcRenderer.on("view-representations", () => {
+      instance_v.setSizes([80, 20])
+      stage.handleResize()   
+    });
+
+    // set tools 
+    let tooling = ref(false)
+    ipcRenderer.on("view-tools", () => {
+
+      // control animation
+      if(!tooling.value) {
+        tooling.value = true
+        var vt = getProperty('viewTools')
+        // get translate classes
+        var clss_in = vt ? 'leftTranslate' : 'rightTranslate'
+        var clss_out = vt ? 'rightTranslate' : 'leftTranslate'
+        // add / remove translate class
+        document.querySelector("#tools").classList.add(clss_in)
+        document.querySelector("#tools").classList.remove(clss_out)
+
+        // modifiy variables after animation
+        setTimeout(() => {
+          setProperty('viewTools', !vt)
+          tooling.value = false
+          ipcRenderer.send("modify-menu-tools", { checked: !vt })
+        }, 250);
+        
+      }
+
     });
 
     return { 

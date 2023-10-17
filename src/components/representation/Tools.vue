@@ -63,6 +63,8 @@ export default {
 </script>
 
 <style>
+    #tools.leftTranslate { -webkit-transition: .2s; -moz-transition: .2s; -ms-transition: .2s; -o-transition: .2s; transition: .2s; left: -50px!important; }
+    #tools.rightTranslate { -webkit-transition: .2s; -moz-transition: .2s; -ms-transition: .2s; -o-transition: .2s; transition: .2s; left: .5%!important; }
     #tools { position: absolute; left: .5%; top: .5%;  width:40px; z-index:20; }
     #tools .p-button.p-button-icon-only { width:auto; width:2.2rem; height:2rem; margin-top:.2rem; border-color: #787878; }
     #tools .p-button.p-disabled { background:#d9d9d9; border-color:#ababab; color:#ababab; }

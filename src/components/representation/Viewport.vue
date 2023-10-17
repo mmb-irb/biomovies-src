@@ -236,6 +236,11 @@ export default {
       ipcRenderer.removeAllListeners("notify-updates")
       ipcRenderer.removeAllListeners("change-theme")
       ipcRenderer.removeAllListeners("modify-menu-theme")
+      ipcRenderer.removeAllListeners("status-bar")
+      ipcRenderer.removeAllListeners("view-stage")
+      ipcRenderer.removeAllListeners("view-timeline")
+      ipcRenderer.removeAllListeners("view-representations")
+      ipcRenderer.removeAllListeners("view-tools")
 
       mediaRecorder = null
 

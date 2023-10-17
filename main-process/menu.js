@@ -21,7 +21,7 @@ const template = [
             { role: 'hide' },
             { role: 'hideOthers' },
             { role: 'unhide' },
-            { type: 'separator' },
+            /*{ type: 'separator' },
             {
                 label: 'Status Bar',
                 type: 'checkbox', 
@@ -38,7 +38,7 @@ const template = [
                     const win = BrowserWindow.getFocusedWindow()
                     win.webContents.send('change-theme')
                 }
-            },
+            },*/
             { type: 'separator' },
             { role: 'quit' }
         ]
@@ -51,7 +51,7 @@ const template = [
                 label: 'About',
                 click: () => app.showAboutPanel(),
             },
-            { type: 'separator' },
+            /*{ type: 'separator' },
             {
                 label: 'Status Bar',
                 type: 'checkbox', 
@@ -68,12 +68,11 @@ const template = [
                     const win = BrowserWindow.getFocusedWindow()
                     win.webContents.send('change-theme')
                 }
-            },
+            },*/
             { type: 'separator' },
             { role: 'quit' }
         ]
     }]),
-
     {
         id: 'editMenu',
         label: 'Edit',
@@ -163,6 +162,69 @@ const template = [
                 }
             }
         ]
+    },
+    {
+        id: 'viewMenu',
+        label: 'View',
+        submenu: [ 
+            {
+                label: 'Stage',
+                accelerator: 'Alt+Shift+S',
+                click() {
+                    const win = BrowserWindow.getFocusedWindow()
+                    win.webContents.send('view-stage')
+                }
+            },
+            {
+                label: 'Timeline',
+                accelerator: 'Alt+Shift+T',
+                click() {
+                    const win = BrowserWindow.getFocusedWindow()
+                    win.webContents.send('view-timeline')
+                }
+            },
+            {
+                label: 'Representations',
+                accelerator: 'Alt+Shift+R',
+                click() {
+                    const win = BrowserWindow.getFocusedWindow()
+                    win.webContents.send('view-representations')
+                }
+            },
+            {
+                id: 'tools',
+                label: 'Tools',
+                accelerator: 'Alt+Shift+O',
+                type: 'checkbox', 
+                checked: true,
+                click() {
+                    const win = BrowserWindow.getFocusedWindow()
+                    win.webContents.send('view-tools')
+                }
+            },
+            {
+                id: 'status-bar',
+                label: 'Status Bar',
+                accelerator: 'Alt+Shift+B',
+                type: 'checkbox', 
+                checked: true,
+                click(item) {
+                    const win = BrowserWindow.getFocusedWindow()
+                    win.webContents.send('status-bar', item.checked)
+                }
+            },
+            { type: 'separator' },
+            {
+                id: 'menu-theme',
+                accelerator: 'Alt+Shift+H',
+                label: 'Light Theme',
+                click() {
+                    const win = BrowserWindow.getFocusedWindow()
+                    win.webContents.send('change-theme')
+                }
+            },
+        ]
+
     },
     {
         id: 'timelineMenu',

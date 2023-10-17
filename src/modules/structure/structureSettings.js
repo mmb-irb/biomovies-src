@@ -40,7 +40,8 @@ let settings = reactive({
         currentTimelineClip: null,
         currentTrajectoryFrame: 1,
         currentTrajectoryRange: [0, 0]
-    }
+    },
+    viewTools: true
 })
 
 let timelineModel = reactive({

@@ -97,10 +97,10 @@ export default function useStatusBar() {
         }, 500);
 
         // modify menu item 
-        var isMac = await ipcRenderer.invoke('platform')
+        //var isMac = await ipcRenderer.invoke('platform')
         var mt = theme === 'dark' ? 'light' : 'dark'
-        var menu_id = isMac ? 7 : 3
-        ipcRenderer.send("modify-menu-theme", { theme: mt, menu_id: menu_id })
+        //var menu_id = isMac ? 7 : 3
+        ipcRenderer.send("modify-menu-theme", { theme: mt/*, menu_id: menu_id*/ })
 
     }
 

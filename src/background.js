@@ -1047,7 +1047,24 @@ app.on('ready', async (event) => {
   // modify menu when changing theme
   ipcMain.on('modify-menu-theme', async(event, obj) => {
     const thm = obj.theme.charAt(0).toUpperCase() + obj.theme.slice(1)
-    template_in[0].submenu[parseInt(obj.menu_id)].label = `${thm} Theme`;
+    //template_in[0].submenu[parseInt(obj.menu_id)].label = `${thm} Theme`;
+    template_in[3].submenu[6].label = `${thm} Theme`;
+
+    // update tools checked status in template for repopulate menu from template
+    const tls = Menu.getApplicationMenu().getMenuItemById('tools').checked
+    template_in[3].submenu[3].checked = tls
+
+    // update status-bar checked status in template for repopulate menu from template
+    const sbst = Menu.getApplicationMenu().getMenuItemById('status-bar').checked
+    template_in[3].submenu[4].checked = sbst
+
+    const mn = Menu.buildFromTemplate(template_in);
+    Menu.setApplicationMenu(mn);
+  })
+
+  // control checked of tools in case of delay (press multiple times Alt+Shift+O)
+  ipcMain.on('modify-menu-tools', async(event, obj) => {
+    template_in[3].submenu[3].checked = obj.checked;
     const mn = Menu.buildFromTemplate(template_in);
     Menu.setApplicationMenu(mn);
   })

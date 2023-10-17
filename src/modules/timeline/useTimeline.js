@@ -557,7 +557,7 @@ export default function useTimeline() {
                     if(obj.selected.length === 2) {
 
                         if(!selectingGroupWithMouse.value) {
-                            // NOT CALLING THAT THE FIRST TIME AFTER CREATING CLIP
+                            // NOT CALLING THAT THE FIRST TIME AFTER CREATING CLIP (something related with assignation of selectingGroupWithMouse)
                             console.log("selecting group without clicking", obj.selected)
                             //console.log(obj)
                             clipSelected = true
