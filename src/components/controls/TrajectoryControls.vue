@@ -21,7 +21,12 @@
             <div class="col-6">
                 <label class="label-repr">Range&nbsp;<i class="fa-regular fa-circle-question" v-tooltip.bottom="trange"></i></label>
             </div>
-            <div class="col-6 slider-value">{{ rangeFramesFit[0] }} - {{ rangeFramesFit[1] }}</div>
+            <!--<div class="col-6 slider-value">{{ rangeFramesFit[0] }} - {{ rangeFramesFit[1] }}</div>-->
+            <div class="col-6 slider-traj-value">
+                <InputNumber inputId="rng0" v-model="rangeFramesFit[0]" :format="false" :step="1" :min="minRangeFit" :max="maxRangeFit" inputClass="slider-traj-input" inputStyle="text-align:right; margin-right:.15rem!important;" /> 
+                <span id="st-hyphen">-</span>
+                <InputNumber inputId="rng1" v-model="rangeFramesFit[1]" :format="false" :step="1" :min="minRangeFit" :max="maxRangeFit" inputClass="slider-traj-input" inputStyle="text-align:left; margin-left:.15rem!important;" />
+            </div>
             <div class="col-12">
                 <Slider v-model="rangeFramesFit" range class="opacity-slider" :min="minRangeFit" :max="maxRangeFit" :step="1" />
             </div>
@@ -65,7 +70,7 @@
 </template>
 
 <script>
-import { ref, reactive, onUpdated, onMounted, onUnmounted, onBeforeMount, computed, toRefs } from 'vue'
+import { ref, reactive, onUpdated, onMounted, onUnmounted, watch, computed, toRefs } from 'vue'
 import useStage from '@/modules/ngl/useStage'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
@@ -111,6 +116,8 @@ export default {
         const minRangeFit = ref(1)
         const maxRangeFit = computed(() => trajSettings.value.settingsFit.frameCount)
 
+        const pName = computed(() => props.parentName )
+
         let timeOutTC
 
         //const totalTrjFrames = computed(() => getFrameCount())
@@ -151,6 +158,9 @@ export default {
             var isMac = await ipcRenderer.invoke('platform')
             ctrl_cmd.value = isMac ? '⌘' : 'Ctrl'
             alt_cmd.value = isMac ? '⌥' : 'Alt'
+
+            // check if player enabled and expand by default
+            show.value = modelPlayer.value ? true : false
         })
 
         onUnmounted(() => {
@@ -179,7 +189,7 @@ export default {
 
         const tooltips = reactive({
             tshow: ['Collapse', 'Expand'],
-            trange: computed(() => `The range of frames with which the trajectory will be played. Tips: ${ctrl_cmd.value}+${alt_cmd.value}+1 decreases initial frame, ${ctrl_cmd.value}+${alt_cmd.value}+2 increases initial frame, ${ctrl_cmd.value}+${alt_cmd.value}+3 decreases final frame, ${ctrl_cmd.value}+${alt_cmd.value}+4 increases final frame`),
+            trange: computed(() => `The range of frames with which the trajectory will be played. Range values are editable, click on them. Shortcuts:\n ${ctrl_cmd.value}+${alt_cmd.value}+1 decreases initial frame,\n ${ctrl_cmd.value}+${alt_cmd.value}+2 increases initial frame,\n ${ctrl_cmd.value}+${alt_cmd.value}+3 decreases final frame,\n ${ctrl_cmd.value}+${alt_cmd.value}+4 increases final frame`),
             tstep: 'Number of frames\nbetween playing steps',
             ttimeout: 'Timeout between playing\nframes (40ms per unit)',
             tbounce: ['Enable for playing the\ntrajectory in reverse direction', 'Disable for playing the trajectory in forward direction'],
@@ -349,6 +359,11 @@ export default {
             fitToTimeline(props.parentName, totalTrjMS.value)
         }
 
+        // when changing pName (new properties, show / hide depending on modelPlayer value)
+        watch(pName, (curr, prev) => {
+            show.value = modelPlayer.value ? true : false
+        })
+
         return {
             ...toRefs(tooltips),
             minPlayer, maxPlayer, minRange, maxRange, minRangeFit, maxRangeFit, totalTrjFrames, totalTrjMS,
@@ -447,4 +462,8 @@ export default {
         border-color: #fff!important;
         background: #fff!important;
     }*/
+    .slider-traj-value { display: flex; justify-content: flex-end; padding-bottom: 0!important; margin-top: 0; }
+    .slider-traj-input { width:2.8rem; height: 1rem; font-weight:700!important; background: transparent!important; border-color: transparent!important; padding: 0.1rem!important; }
+    .p-inputtext.slider-traj-input:enabled:focus { box-shadow: 0 0 0 0.1rem rgba(119, 127, 136, 0.2);}
+    #st-hyphen { margin-top: 0;}
 </style>

@@ -771,8 +771,8 @@ export default {
     .cust-sel { display: flex; }
     /*.custom-dropdown { color: var(--light-text);}*/
     /* slider */
-    .opacity-slider.p-slider.p-slider-horizontal { width: 90%; margin: 0 5%; background: var(--light-grey); height: 0.186rem; }
-    .opacity-slider.p-slider .p-slider-range { background: #ddd; }
+    .opacity-slider.p-slider.p-slider-horizontal { width: 90%; margin: 0 5%; background: var(--common-grey); height: 0.186rem; }
+    .opacity-slider.p-slider .p-slider-range { background: var(--light-grey); }
     .opacity-slider.p-slider .p-slider-handle { border-color: #a6a7a6; width:1rem; height: 1rem; margin-top: -.5rem!important; margin-left: -.5rem!important; }
     .opacity-slider.p-slider:not(.p-disabled) .p-slider-handle:hover { background: #656565;  border-color: var(--light-text); }
     .slider-value { user-select: none; text-align:right; font-weight: 700; font-size: .75rem;}
