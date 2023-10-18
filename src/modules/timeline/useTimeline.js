@@ -557,8 +557,7 @@ export default function useTimeline() {
                     if(obj.selected.length === 2) {
 
                         if(!selectingGroupWithMouse.value) {
-                            // NOT CALLING THAT THE FIRST TIME AFTER CREATING CLIP (something related with assignation of selectingGroupWithMouse)
-                            console.log("selecting group without clicking", obj.selected)
+                            console.log("selecting pair without clicking")
                             //console.log(obj)
                             clipSelected = true
                             //console.log(obj.target.keyframes)
@@ -604,6 +603,13 @@ export default function useTimeline() {
                                 //console.log(`${obj.selected[0].id} and ${obj.selected[1].id} are not suitable`)
                                 setProperty('kfPair', { kfs: suitable.kfs, gap: false })
                             }
+
+                            // TRICK for fix the bug that select 3 kfs when selecting two of different clips
+                            // deselect all keyframes
+                            deselectAllKeyFrames()
+                            // reselect only the 2 keyframes
+                            setKeyframe(obj.selected[0].id)
+                            setKeyframe(obj.selected[1].id)
 
                             /*if(suitable.consecutive && !suitable.gap)
                                 console.log(`${obj.selected[0].id} and ${obj.selected[1].id} are consecutive but the gap is too small`)
