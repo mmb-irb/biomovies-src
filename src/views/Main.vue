@@ -208,8 +208,13 @@ export default {
     // set tools 
     let tooling = ref(false)
     ipcRenderer.on("view-tools", () => {
+
+      var vt = getProperty('viewTools')
+      document.querySelector("#tools").style.display = vt ? 'none' : 'block'
+      setProperty('viewTools', !vt)
+
       // control animation
-      if(!tooling.value) {
+      /*if(!tooling.value) {
         tooling.value = true
         var vt = getProperty('viewTools')
         // get translate classes
@@ -225,7 +230,7 @@ export default {
           tooling.value = false
           ipcRenderer.send("modify-menu-tools", { checked: !vt })
         }, 250);
-      }
+      }*/
     });
 
     ipcRenderer.on("status-bar", (status) => {

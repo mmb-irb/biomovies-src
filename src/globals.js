@@ -344,6 +344,10 @@ module.exports = {
         dark: '#cecece',
         light: '#f2f2f2'
       },
+      '--tools-background': {
+        dark: '#242424df',
+        light: '#2c2c2cba'
+      },
       '--tml-toolbar': {
         dark: '#373837',
         light: '#bababa'
