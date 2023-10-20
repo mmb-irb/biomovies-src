@@ -30,11 +30,17 @@ export default {
 
     const lastSaved = computed(() => getProperty('lastSaved'))
 
-    document.querySelector("#split-tml").addEventListener("mousedown", () => setMessage('timeline'))
+    document.querySelector("#split-tml").addEventListener("mouseover", () => setMessage('timeline'))
 
-    document.querySelector("#split-stg").addEventListener("mousedown", () => setMessage('stage'))
+    document.querySelector("#stage").addEventListener("mouseover", () => setMessage('stage'))
 
-    document.querySelector("#split-ctrl").addEventListener("mousedown", () => setMessage('controls'))
+    document.querySelector("#tools").addEventListener("mouseover", () => setMessage('tools'))
+
+    document.querySelector("#split-ctrl").addEventListener("mouseover", () => setMessage('controls'))
+
+    document.querySelector(".gutter-vertical").addEventListener("mouseover", () => setMessage('gvertical'))
+    
+    document.querySelector(".gutter-horizontal").addEventListener("mouseover", () => setMessage('ghorizontal'))
 
     const switchTheme = () => {
       changeTheme()

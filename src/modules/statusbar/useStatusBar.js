@@ -31,11 +31,21 @@ export default function useStatusBar() {
         }),
         stage: computed(() => {
             if(isKeyFrame.value) {
-                return `<img src="${require("@/assets/statusbar/left-mouse.png")}" class="img-sbar" style="height:15px; position:relative; top:-1px; margin-right:3px; " /> <span style="position:relative; top:-5px;">Mouse left click for rotation</span>
-                        <img src="${require("@/assets/statusbar/wheel-mouse.png")}" class="img-sbar" style="height:15px; position:relative; top:-1px; margin:0 3px 0 10px;" /> <span style="position:relative; top:-5px;">Mouse wheel for zoom</span>
-                        <img src="${require("@/assets/statusbar/right-mouse.png")}" class="img-sbar" style="height:15px; position:relative; top:-1px; margin:0 3px 0 10px;" /> <span style="position:relative; top:-5px;">Mouse right click for translation</span>`
+                return `<img src="${require("@/assets/statusbar/left-mouse.png")}" class="img-sbar" style="height:15px; position:relative; top:-1px; margin-right:3px; " /> <span style="position:relative; top:-5px;">Mouse left click for <strong>rotation</strong></span>
+                        <img src="${require("@/assets/statusbar/wheel-mouse.png")}" class="img-sbar" style="height:15px; position:relative; top:-1px; margin:0 3px 0 10px;" /> <span style="position:relative; top:-5px;">Mouse wheel for <strong>zoom</strong></span>
+                        <img src="${require("@/assets/statusbar/right-mouse.png")}" class="img-sbar" style="height:15px; position:relative; top:-1px; margin:0 3px 0 10px;" /> <span style="position:relative; top:-5px;">Mouse right click for <strong>translation</strong></span>`
             } else {
-                return `<i class="fa-solid fa-square fa-rotate-by" style="--fa-rotate-angle: 45deg; font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> Click on a single <strong>clip keyframe</strong> for modifying stage`
+                return `<i class="fa-solid fa-square fa-rotate-by" style="--fa-rotate-angle: 45deg; font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> Click on a single <strong>clip keyframe</strong> for modifying Stage`
+            }
+        }),
+        tools: computed(() => {
+            if(isKeyFrame.value) {
+                return `<i class="fa-solid fa-up-down-left-right" style="font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> <strong>Drag</strong> handler for <strong>moving Tools</strong> around the Stage
+                        <i class="fa-solid fa-solid fa-arrow-down-up-across-line" style="font-size:10px; position:relative; top:-1px; margin:0 3px 0 10px;"></i> <strong>Double click</strong> on handler for <strong>collapsing</strong> / <strong>expanding</strong> Tools`
+            } else {
+                return `<i class="fa-solid fa-square fa-rotate-by" style="--fa-rotate-angle: 45deg; font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> Click on a single <strong>clip keyframe</strong> for enabling <strong>all tools</strong>
+                        <i class="fa-solid fa-up-down-left-right" style="font-size:10px; position:relative; top:-1px; margin:0 3px 0 10px;"></i> <strong>Drag</strong> handler for <strong>moving Tools</strong> around the Stage
+                        <i class="fa-solid fa-solid fa-arrow-down-up-across-line" style="font-size:10px; position:relative; top:-1px; margin:0 3px 0 10px;"></i> <strong>Double click</strong> on handler for <strong>collapsing</strong> / <strong>expanding</strong> Tools`
             }
         }),
         controls: computed(() => {
@@ -48,6 +58,12 @@ export default function useStatusBar() {
             } else {
                 return `<i class="fa-solid fa-square fa-rotate-by" style="--fa-rotate-angle: 45deg; font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> Click on a <strong>clip / description keyframe</strong> for modifying representation ${isTraj.value ? 'and <strong>trajectory</strong> ' : ''} properties`
             }
+        }),
+        gvertical: computed(() => {
+            return `<i class="fa-solid fa-down-left-and-up-right-to-center fa-rotate-by" style="--fa-rotate-angle: -45deg; font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> Drag and drop to modify <strong>Stage</strong> and <strong>Timeline</strong> sizes`
+        }),
+        ghorizontal: computed(() => {
+            return `<i class="fa-solid fa-down-left-and-up-right-to-center fa-rotate-by" style="--fa-rotate-angle: 45deg; font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> Drag and drop to modify <strong>Stage</strong> and <strong>Representations</strong> sizes`
         })
     }
 
