@@ -134,9 +134,9 @@ export default {
         ipcRenderer.on("traj-range", (type, inc) => {
             if(shortcuts_range.value && show.value && modelPlayer.value) {
                 const t = type === 'i' ? 0 : 1
-                const r = rangeFramesFit.value
+                const r = JSON.parse(JSON.stringify(rangeFramesFit.value))
                 r[t] += inc
-                changeRangeFit(r)
+                if(r[0] <= r[1]) changeRangeFit(r)
             }
         })
 
