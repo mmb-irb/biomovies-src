@@ -128,10 +128,12 @@ export default {
 
       // be sure that tools are always inside stage and there is not overlapping with timeline
       const checkStageSize = () => {
-        let stgh = document.querySelector("#stage").clientHeight
-        let tpos = document.querySelector("#tools").offsetTop
-        let th = document.querySelector("#tools").clientHeight
-        if((stgh - th) < tpos) document.querySelector("#tools").style.top = `${stgh - th}px`
+        if(document.querySelector("#stage")){
+          let stgh = document.querySelector("#stage").clientHeight
+          let tpos = document.querySelector("#tools").offsetTop
+          let th = document.querySelector("#tools").clientHeight
+          if((stgh - th) < tpos) document.querySelector("#tools").style.top = `${stgh - th}px`
+        }
       }
       new ResizeObserver(checkStageSize).observe(document.querySelector("#stage"))
 
