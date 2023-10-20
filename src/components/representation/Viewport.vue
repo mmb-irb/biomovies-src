@@ -126,8 +126,17 @@ export default {
       // FFPMEG
       await initFFmpeg()
 
+      // be sure that tools are always inside stage and there is not overlapping with timeline
+      const checkStageSize = () => {
+        let stgh = document.querySelector("#stage").clientHeight
+        let tpos = document.querySelector("#tools").offsetTop
+        let th = document.querySelector("#tools").clientHeight
+        if((stgh - th) < tpos) document.querySelector("#tools").style.top = `${stgh - th}px`
+      }
+      new ResizeObserver(checkStageSize).observe(document.querySelector("#stage"))
+
     });
-    
+
     // call to stage.handleResize() in any resize of the main window (full screen or common resize)
 		window.addEventListener( "resize", () => {
       stage.handleResize()

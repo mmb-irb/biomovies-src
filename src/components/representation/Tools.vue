@@ -81,6 +81,13 @@ export default {
                 function dragMouseDown(e) {
                     e = e || window.event;
                     e.preventDefault();
+
+                    /*let stgh = document.querySelector("#stage").clientHeight
+                    let tpos = document.querySelector("#tools").offsetTop
+                    let th = document.querySelector("#tools").clientHeight
+                    if((stgh - th) < tpos) document.querySelector("#tools").style.top = `${stgh - th}px`*/
+
+
                     // get the mouse cursor position at startup:
                     pos3 = e.clientX;
                     pos4 = e.clientY;
@@ -131,9 +138,9 @@ export default {
 <style>
     #tools.leftTranslate { -webkit-transition: .2s; -moz-transition: .2s; -ms-transition: .2s; -o-transition: .2s; transition: .2s; left: -50px!important; }
     #tools.rightTranslate { -webkit-transition: .2s; -moz-transition: .2s; -ms-transition: .2s; -o-transition: .2s; transition: .2s; left: .5%!important; }
-    #tools { position: absolute; left: .5%; top: 2%;  width:45px; z-index:20; background: var(--tools-background); padding: .25rem 0rem .25rem 0; border-radius: 5px; }
-    #tools .p-button.p-button-icon-only { width:auto; width:2.2rem; height:2rem; margin-top:.2rem; border-color: #787878; }
-    #tools .p-button.p-disabled { background:#d9d9d9; border-color:#ababab; color:#ababab; }
+    #tools { position: absolute; left: .5%; top: 2%;  width:45px; z-index:20; background: var(--tools-background); border: solid 1px #d1d1d1df; padding: .25rem 0rem .25rem 0; border-radius: 5px; }
+    #tools .p-button.p-button-icon-only { width:auto; width:2.2rem; height:2rem; margin-top:.2rem; }
+    #tools .p-button.p-disabled { background:#d9d9d9; border-color:transparent; color:#ababab; }
     @media (max-width: 600px) {
         #tools { left: 0; bottom: 2%; top:auto; width:100%; }
         #tools div { text-align: center; }
