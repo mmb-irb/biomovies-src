@@ -144,6 +144,9 @@ export default {
       stage.handleResize()
     }, false ); 
 
+    // fixing bug when mouseup out of the handler
+    window.addEventListener('mouseup', () => document.querySelector("#handler").style.cursor = 'grab')
+
     let old_stg_w, old_top_h
 
     // when stage is full screen (recording low res video)
