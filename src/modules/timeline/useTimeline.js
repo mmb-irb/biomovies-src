@@ -26,8 +26,10 @@ export default function useTimeline() {
 
     const { getStage } = useStage()
     const { 
-        mappedKeyframes,
-        mappedKeyframesC,
+        //mappedKeyframes,
+        getMapKeyFrames,
+        getMapKeyFramesC,
+        //mappedKeyframesC,
         getLastKeyframe,
         getKeyframeOrientation, 
         getFrameOrientation, 
@@ -47,12 +49,12 @@ export default function useTimeline() {
         getKFMin,
         getKFMax,
         getTrajectoryStatus,
-        getTransTrajectoryStatus,
+        //getTransTrajectoryStatus,
         getRowKeyframes,
         //getNextTimelineGap,
         getNextTimelineGapSingle,
         getTrajectoryClip,
-        setTrajectorySettingsPropFit
+        //setTrajectorySettingsPropFit
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { setStageOrientation } = animationControls()
@@ -834,7 +836,8 @@ export default function useTimeline() {
     const moveFrames = (dir, stage, type) => {
 
         const prop = type === 'kfs' ? 'multipleKFsPush' : 'multipleKFsPushC'
-        const mpKFs = type === 'kfs' ? mappedKeyframes : mappedKeyframesC
+        //const mpKFs = type === 'kfs' ? mappedKeyframes : mappedKeyframesC
+        const mpKFs = type === 'kfs' ? getMapKeyFrames() : getMapKeyFramesC()
 
         // get keyframes to move
         const multKfs = getProperty(prop)

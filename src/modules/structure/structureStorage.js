@@ -121,6 +121,10 @@ export default function structureStorage() {
         mappedKeyframes[t] = kf
     }
 
+    const getMapKeyFrames = () => {
+        return mappedKeyframes
+    }
+
     // edit keyframes - CAPTIONS
     const editMapKeyframesC = (kf, t) => {
         var k = Object.keys(mappedKeyframesC).find(key => mappedKeyframesC[key] === kf)
@@ -138,6 +142,10 @@ export default function structureStorage() {
 
         // update mappedKeyframesC with new t / kf values
         mappedKeyframesC[t] = kf
+    }
+
+    const getMapKeyFramesC = () => {
+        return mappedKeyframesC
     }
 
     // remove clip from keyframes
@@ -2259,9 +2267,11 @@ export default function structureStorage() {
         for (const [key, value] of Object.entries(_transitionNames)) transitionNames[key] = value
 
         mappedKeyframes = {}
+        //Object.assign(mappedKeyframes, {})
         for (const [key, value] of Object.entries(_mappedKeyframes)) mappedKeyframes[key] = value
 
         mappedFrames = {}
+        //Object.assign(mappedFrames, {})
         for (const [key, value] of Object.entries(_mappedFrames)) mappedFrames[key] = value
 
         captions.value = null
@@ -2274,9 +2284,11 @@ export default function structureStorage() {
         for (const [key, value] of Object.entries(_captionNames)) captionNames[key] = value
 
         mappedKeyframesC = {}
+        //Object.assign(mappedKeyframesC, {})
         for (const [key, value] of Object.entries(_mappedKeyframesC)) mappedKeyframesC[key] = value
 
         mappedFramesC = {}
+        //Object.assign(mappedFramesC, {})
         for (const [key, value] of Object.entries(_mappedFramesC)) mappedFramesC[key] = value
 
         timelineGroups = {}
@@ -2531,10 +2543,12 @@ export default function structureStorage() {
         storedRepresentations,
         representationNames,
         mappedKeyframes, 
-        mappedFrames,
+        mappedFrames,        
         mappedKeyframesC, 
         mappedFramesC,
         representations,
+        getMapKeyFrames,
+        getMapKeyFramesC,
         mapFrames,
         mapFramesC,
         checkTimer,

@@ -145,7 +145,8 @@ export default {
     }, false ); 
 
     // fixing bug when mouseup out of the handler
-    window.addEventListener('mouseup', () => document.querySelector("#handler").style.cursor = 'grab')
+    const grabHandler = () =>  document.querySelector("#handler").style.cursor = 'grab'
+    window.addEventListener('mouseup', grabHandler)
 
     let old_stg_w, old_top_h
 
@@ -257,6 +258,8 @@ export default {
       ipcRenderer.removeAllListeners("view-tools")
 
       mediaRecorder = null
+
+      window.removeEventListener('mouseup', grabHandler)
 
       //console.warn("CLOSING PROJECT")
       setLoading(true)

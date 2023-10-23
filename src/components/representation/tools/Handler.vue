@@ -35,7 +35,7 @@ export default {
 
 <style>
   #handler {
-    width: 45px;
+    width: 42px;
     height: 5px;;
     background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB4AAAAFAQMAAABo7865AAAABlBMVEVHcEzMzMzyAv2sAAAAAXRSTlMAQObYZgAAABBJREFUeF5jOAMEEAIEEFwAn3kMwcB6I2AAAAAASUVORK5CYII=');
     background-repeat: no-repeat;
