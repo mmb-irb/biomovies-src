@@ -149,11 +149,13 @@ export default {
             var ctrls_w = document.querySelector("#controls").clientWidth
             if(ctrls_w < 180) {
               document.querySelectorAll(".block-repr").forEach(item => item.style.visibility = 'hidden')
+              document.querySelectorAll(".controls-message").forEach(item => item.style.visibility = 'hidden')
               if(document.querySelector(".controls-repr")) document.querySelector(".controls-repr").style.visibility = 'hidden'
               if(document.querySelector(".base-trj-controls")) document.querySelector(".base-trj-controls").style.visibility = 'hidden'
               if(document.querySelector(".controls-error")) document.querySelector(".controls-error ").style.display = 'block'
             } else {
               document.querySelectorAll(".block-repr").forEach(item => item.style.visibility = 'visible')
+              document.querySelectorAll(".controls-message").forEach(item => item.style.visibility = 'visible')
               if(document.querySelector(".controls-repr")) document.querySelector(".controls-repr").style.visibility = 'visible'
               if(document.querySelector(".base-trj-controls")) document.querySelector(".base-trj-controls").style.visibility = 'visible'
               if(document.querySelector(".controls-error")) document.querySelector(".controls-error ").style.display = 'none'

@@ -29,9 +29,19 @@
 
     </div>
 
-    <div class="mt-3 px-4 controls-message" v-if="!isKeyFrame && !isKeyFrameCaption">Please, select a keyframe in the timeline to edit representations or descriptions</div>
+    <div v-if="!isKeyFrame && !isKeyFrameCaption"> <img src="@/assets/error.png" class="controls-error" /> </div>
 
-    <div class="mt-3 px-4 controls-message" v-if="isKeyFrame && isTransition && !isKeyFrameCaption">The representations of the transitions can't be edited, please select a keyframe</div>
+    <div class="mt-3 px-4 controls-message" v-if="!isKeyFrame && !isKeyFrameCaption" style="padding: 1rem!important;">
+      <img :src="tip_kf_img" >
+      <span>Please, select a keyframe in the timeline to edit representations or descriptions</span>
+    </div>
+
+    <div v-if="isKeyFrame && isTransition && !isKeyFrameCaption"> <img src="@/assets/error.png" class="controls-error" /> </div>
+
+    <div class="mt-3 px-4 controls-message" v-if="isKeyFrame && isTransition && !isKeyFrameCaption" style="padding: 1rem!important;">
+      <img :src="tip_kf_img" >
+      <span>The representations of the transitions can't be edited, please select a keyframe</span>
+    </div>
 
     <div v-if="isKeyFrameCaption && currCaption">
       <img src="@/assets/error.png" class="controls-error" />
@@ -115,6 +125,7 @@ export default {
     const isTransition = computed(() => getKeyframe() !== null && getKeyframe() !== undefined && getKeyframe().includes('trans'))
     const currCompName = computed(() => currentComponentName.value)
     const currCaption = computed(() => getProperty('currentCaption'))
+    const tip_kf_img = computed(() => require(`@/assets/representations/tip_kf_${getProperty('theme')}.png`))
 
     const parentName = computed(() => currentRepresentationName.value ? currentRepresentationName.value : 'repr_1')
     //const parentName = currentRepresentationName.value
@@ -197,7 +208,7 @@ export default {
     return {
       ...toRefs(tooltips),
       representationsList,
-      isKeyFrame, isKeyFrameCaption, isTransition, currCaption,
+      isKeyFrame, isKeyFrameCaption, isTransition, currCaption, tip_kf_img,
       allVisible, allShown,
       createNewRepresentation, toggleVisibility, toggleCollapsed,
       currentRepresentationName, parentName
@@ -227,6 +238,16 @@ export default {
     justify-content: space-between;
   } 
   .controls-repr .p-button.p-button-icon-only { padding:.2rem 0; width: 1.8rem; font-size:14px}
-  .controls-message { user-select: none; }
-  .controls-error { width:30%; display: none; margin: 1rem auto; opacity: .5;}
+  .controls-message { 
+    user-select: none; 
+    background-color: var(--table-odd); 
+    border: 1px solid var(--light-text); 
+    border-radius: 5px; 
+    margin:1rem; 
+    display: flex;
+    justify-content: space-between;
+  }
+  .controls-message img { height: 100%; }
+  .controls-message span { padding-left: 1rem; text-align: left; }
+  .controls-error { width:50%; display: none; margin: 1rem auto; opacity: .5;}
 </style>

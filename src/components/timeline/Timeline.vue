@@ -18,6 +18,7 @@
       <Button icon="fa-solid fa-copy fa-rotate-by" :disabled="multKfs.length < 2" style="--fa-rotate-angle: -135deg;" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="orient[0]" @click="sameClipReorientation(1)" />
       <Button icon="fa-solid fa-copy fa-rotate-by" :disabled="multKfs.length < 2" style="--fa-rotate-angle: 45deg;" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="orient[1]" @click="sameClipReorientation(2)" />
       <Button icon="fa-solid fa-check-to-slot" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="select_all" @click="selectAllKfs()" />
+      <Button icon="fa-solid fa-link" class="p-button-rounded p-button-text toolbar-button" :disabled="multKfs.length != 2" v-tooltip.top="reassociate" @click="linkTransition()" />
       <Button icon="fa-solid fa-square-arrow-up-right fa-rotate-by" :disabled="multKfsPush.length < 1 && multKfsPushC.length < 1" style="--fa-rotate-angle: -135deg;" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="push[0]" @click="pushFrames(-1)" @mousedown="initPushFrames(-1)" @mouseup="endPushFrames" />      
       <Button icon="fa-solid fa-square-arrow-up-right fa-rotate-by" :disabled="multKfsPush.length < 1 && multKfsPushC.length < 1" style="--fa-rotate-angle: 45deg;" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="push[1]" @click="pushFrames(1)" @mousedown="initPushFrames(1)" @mouseup="endPushFrames" />
 
@@ -106,6 +107,7 @@ export default {
       zoom: [`Enable zoom`, `Disable zoom`],
       orient: [`Align last keyframe of the selection with the first one`, `Align first keyframe of the selection with the last one`],
       select_all: 'Select all keyframes',
+      reassociate: 'Associate transition to clip',
       push: [`Move selected\nkeyframes to left`, `Move selected\nkeyframes to right`],
       first: `Go to the first frame`,
       previous: `Go to the previous frame`,
@@ -537,6 +539,10 @@ export default {
       timeline.object.selectAllKeyframes()
     } 
 
+    const linkTransition = () => {
+      console.log('link transition')
+    }
+
     let interval_auto
     ipcRenderer.on("start-play-timeline", async () => {
       // go to begginning of timeline
@@ -598,7 +604,7 @@ export default {
       playTimeline, playing, toolbarTimer,
       stepTimeline, initStepTimeline, endStepTimeline,
       fastTimeline,
-      sameClipReorientation, initPushFrames, endPushFrames, pushFrames, selectAllKfs,
+      sameClipReorientation, initPushFrames, endPushFrames, pushFrames, selectAllKfs, linkTransition,
       //changeFrameRate, frameRate, frameOptions,
       modelFitFrames
     }
