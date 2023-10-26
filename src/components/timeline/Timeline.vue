@@ -18,7 +18,7 @@
       <Button icon="fa-solid fa-copy fa-rotate-by" :disabled="multKfs.length < 2" style="--fa-rotate-angle: -135deg;" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="orient[0]" @click="sameClipReorientation(1)" />
       <Button icon="fa-solid fa-copy fa-rotate-by" :disabled="multKfs.length < 2" style="--fa-rotate-angle: 45deg;" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="orient[1]" @click="sameClipReorientation(2)" />
       <Button icon="fa-solid fa-check-to-slot" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="select_all" @click="selectAllKfs()" />
-      <Button icon="fa-solid fa-link" class="p-button-rounded p-button-text toolbar-button" :disabled="multKfs.length != 2" v-tooltip.top="reassociate" @click="linkTransition()" />
+      <!--<Button icon="fa-brands fa-staylinked fa-rotate-by" style="--fa-rotate-angle: -45deg;" class="p-button-rounded p-button-text toolbar-button" :disabled="multKfsPush.length != 2" v-tooltip.top="reassociate" @click="linkTransition()" />-->
       <Button icon="fa-solid fa-square-arrow-up-right fa-rotate-by" :disabled="multKfsPush.length < 1 && multKfsPushC.length < 1" style="--fa-rotate-angle: -135deg;" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="push[0]" @click="pushFrames(-1)" @mousedown="initPushFrames(-1)" @mouseup="endPushFrames" />      
       <Button icon="fa-solid fa-square-arrow-up-right fa-rotate-by" :disabled="multKfsPush.length < 1 && multKfsPushC.length < 1" style="--fa-rotate-angle: 45deg;" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="push[1]" @click="pushFrames(1)" @mousedown="initPushFrames(1)" @mouseup="endPushFrames" />
 
@@ -93,7 +93,7 @@ export default {
     const { setStageOrientation } = animationControls()
     const { getStage } = useStage()
     const { setFlagStatus } = useFlags()
-    const { currentRepresentationName, removeClip, reorientFrames /*reorientClip, getRepresentationByName, setCurrentRepresentation*/ } = useRepresentations()
+    const { currentRepresentationName, removeClip, reorientFrames, associateClipTrans /*reorientClip, getRepresentationByName, setCurrentRepresentation*/ } = useRepresentations()
     const { removeTransition } = useTransitions()
     const { removeCaption } = useCaptions()
     //const { setComponentVisibility } = useComponents()
@@ -540,7 +540,9 @@ export default {
     } 
 
     const linkTransition = () => {
-      console.log('link transition')
+
+      if(multKfsPush.value.length === 2) associateClipTrans(multKfsPush.value[0], multKfsPush.value[1])
+
     }
 
     let interval_auto

@@ -5,7 +5,7 @@
     </div>
     <div id="sb-info">
       <span id="sb-last-saved">{{ lastSaved }}</span>
-      <i class="fa-solid fa-ellipsis-vertical" style="font-size:12px;"></i>
+      <i class="fa-solid fa-ellipsis-vertical text-white-alpha-70" style="font-size:12px;"></i>
       <span id="sb-version">v{{ pckg.version }}</span>
     </div>
     <div id="sb-theme" @click="switchTheme">

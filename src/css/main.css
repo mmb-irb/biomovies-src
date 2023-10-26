@@ -237,10 +237,10 @@ body, html { scrollbar-color: #858f98 #f1f1f1; scrollbar-width: thin; }
 .p-toast-bottom-right { right:26%;  bottom:20%;}
 .p-toast-bottom-center { margin:0 auto;  bottom:20%;}
 .p-toast .p-toast-message.p-toast-message-info { 
-    background: #d7e6ec!important; 
-    border: solid #5e738b!important; 
+    background: #ececec!important; 
+    border: solid #6c6e71!important; 
     border-width: 0 0 0 6px!important;
-    color: #48596d!important;
+    color: #6c6e71!important;
 }
 .p-toast .p-toast-message.p-toast-message-info .p-toast-message-icon, 
 .p-toast .p-toast-message.p-toast-message-info .p-toast-icon-close { color: #48596d!important; }

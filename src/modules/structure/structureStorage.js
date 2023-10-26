@@ -2539,6 +2539,102 @@ export default function structureStorage() {
         return JSON.parse(JSON.stringify(allKFs))
     } 
 
+    const reassociateClipTrans = (transition_to_associate, clip_to_associate, trans_type, clip_type) => {
+
+        // go to representations > transition and get init / end (the one to modify), save as clip_to_discard
+        let clip_to_discard = representations.value.filter(item => item.id === transition_to_associate)[0][clip_type]
+        console.log('clip to discard ' + clip_to_discard)
+
+        // go to representations > transition and modify init / end with clip_to_associate 
+        representations.value.filter(item => item.id === transition_to_associate)[0][clip_type] = clip_to_associate
+
+        // go to representations > clip_to_discard and put trans_in / trans_out to null
+        representations.value.filter(item => item.id === clip_to_discard)[0][`trans_${trans_type}`] = null
+
+        // go to representations > clip_to_associate and put trans_in / trans_out to transition_to_associate
+        representations.value.filter(item => item.id === clip_to_associate)[0][`trans_${trans_type}`] = transition_to_associate
+
+        // remove all instances of clip_to_discard.N in representations.value.transition.list.copy_of
+        cleanClipStorage(clip_to_discard, transition_to_associate)
+
+        // add all instances of clip_to_associate.N in representations.value.transition.list.copy_of
+        // from insertTransitionToRepresentations
+        // get clips from kf1 and kf2 (see cloneRepresentationFromClip)
+        var clp1 = JSON.parse(JSON.stringify(representations.value.filter(item => item.id === clip_to_associate)[0]))
+
+        var new_clip_list = [...clp1.list]
+        /*var new_others = [...clp.others]
+        var new_labels = [...clp.labels]*/
+
+        console.log(new_clip_list,
+            /*representations.value.filter(item => item.id === transition_to_associate)[0].list*/)
+
+        var new_list = [...new_clip_list, ...representations.value.filter(item => item.id === transition_to_associate)[0].list]
+
+        // put new (clp1.list) and old representations in a foreach and rename again!!!!
+        let c = 1
+        /*new_list.forEach(item => {
+            item.initial = item.id.includes(clip_to_associate)
+            item.copy_of = item.id
+            item.id = `${transition_to_associate}.${c}`
+            item.name = `${transition_to_associate}.${c}`
+            c ++
+        })*/
+        //console.log(new_list)
+        
+        // TODO others and labels!!!!
+        /*new_others.forEach(item => {
+            item.initial = item.id.includes(clip_to_associate)
+            var id = item.id.match(globals.timeline.m_regex)[3]
+            const uuid = Math.random().toString(36).slice(-6)
+            item.copy_of = item.id
+
+            var suffix = (item.id.indexOf('dist') !== -1) ? 'dist' : 'angle'
+            item.id = `${transition_to_associate}.${suffix}.${uuid}`
+            item.name = `${transition_to_associate}.${suffix}.${uuid}`
+            item.properties.name = `${transition_to_associate}.${suffix}.${uuid}`
+
+            var type = (item.id.indexOf('dist') !== -1) ? 'distances' : 'angles'
+            cloneMeasurement(type, transition_to_associate, id, uuid, 'trans')
+        })
+        new_labels.forEach(item => {
+            item.initial = item.id.includes(clip_to_associate)
+            const uuid = Math.random().toString(36).slice(-6)
+            item.copy_of = item.id
+
+            item.id = `${transition_to_associate}.label.${uuid}`
+            item.name = `${transition_to_associate}.label.${uuid}`
+        })
+
+        representations.value.filter(item => item.id === transition_to_associate)[0].list = [...clp.list, ...new_list]
+        representations.value.filter(item => item.id === transition_to_associate)[0].others = new_others
+        representations.value.filter(item => item.id === transition_to_associate)[0].labels = new_labels*/
+
+        // TODO REMOVE REPRESENTATIONS
+        /*for(const item of stage.getRepresentationsByName(ret1).list) {
+            currComp.removeRepresentation(item)
+        }
+        // TODO remove measurements in transition
+        if(ts.measurements.length > 0) {
+            const rem1 = new RegExp(`\\b${ts.measurements.join('\\b|\\b')}\\b`, 'gm')
+            for(const item of stage.getRepresentationsByName(rem1).list) {
+                currComp.removeRepresentation(item)
+            }
+        }
+        // TODO remove labels in transition
+        ts.labels.forEach(item => {
+            currComp.eachAnnotation( (annotation) => {
+                if(annotation.id === item) currComp.removeAnnotation(annotation)
+            })
+        })*/
+
+        // clone representations
+        // cloneListOfRepresentations()
+
+        // TODO: CREATE LABELS AND DISTANCES, SEE createTransition() / createFadeIn()
+
+    }
+
     return { 
         storedRepresentations,
         representationNames,
@@ -2650,7 +2746,8 @@ export default function structureStorage() {
         getTrajectorySettingsPropFit,
         setAllFrameCount,
         adjustTrajectorySettings,
-        getAllKeyframes
+        getAllKeyframes,
+        reassociateClipTrans
     }
 
 }

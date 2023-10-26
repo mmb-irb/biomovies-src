@@ -83,7 +83,7 @@
             New <span style="color:#666;">{{ new_version }}</span> version available! Please <a :href="release_url" target="_blank">Update</a>.
           </div>
           <div class="text-sm text-black-alpha-30" style="position:absolute;bottom:0;padding-left:.5rem;">
-            <span class="text-black-alpha-50">v{{ pckg.version }}</span> <i class="fa-solid fa-ellipsis-vertical text-white-alpha-70"></i> {{ pckg.copyright }} 
+            <span class="text-black-alpha-50">v{{ pckg.version }}</span> <i class="fa-solid fa-ellipsis-vertical text-black-alpha-20"></i> {{ pckg.copyright }} 
           </div>
         </div>
         <div class="absolute bottom-0 right-0 **corner-bg" style="width: 49.25vw; height: 49.25vh">

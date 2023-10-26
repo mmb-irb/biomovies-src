@@ -36,7 +36,9 @@ export default function useRepresentations() {
         checkRepresentationVisibility,
         getNumberOfOnlyClips,
         getTransitionInitEnd,
-        adjustTrajectorySettings
+        adjustTrajectorySettings,
+        getAllRepresentations,
+        reassociateClipTrans
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { settings, timeline, timelineModel, setKeyframe, getProperty, setProperty, setCurrentClip, setSaved } = structureSettings()
@@ -460,6 +462,79 @@ export default function useRepresentations() {
         pushToHistory('timeline', { item_type: 'clip', action: 'remove', item_name: clip })
     }
 
+    const associateClipTrans = (kf1, kf2) => {
+        
+        // error when both of the kf's belong to a transition
+        if(kf1.id.includes('trans') && kf2.id.includes('trans')) {
+            toast.add({ 
+                severity: 'warn', 
+                summary: 'Two transition keyframes provided', 
+                detail: `In order to <strong>associate</strong> a clip and a transition, <strong>one of the keyframes</strong> must belong to a <strong>clip</strong>.`,
+                group: 'bc',
+                life: 15000
+            });
+            return false;
+        }
+
+        // error when none of the kf's belong to a transition
+        if(!kf1.id.includes('trans') && !kf2.id.includes('trans')) {
+            toast.add({ 
+                severity: 'warn', 
+                summary: 'Two clip keyframes provided', 
+                detail: `In order to <strong>associate</strong> a clip and a transition, <strong>one of the keyframes</strong> must belong to a <strong>transition</strong>.`,
+                group: 'bc',
+                life: 15000
+            });
+            return false;
+        }
+
+        //console.log(kf1.id, kf2.id)
+
+        let transition_to_associate, kf_trans, clip_to_associate, kf_clip
+
+        // get kf transition and save transition_to_associate
+        if(kf1.id.includes('trans')) {
+            kf_trans = kf1.id
+            transition_to_associate = kf1.id.match(globals.timeline.kf_regex)[1]
+        } else {
+            kf_trans = kf2.id
+            transition_to_associate = kf2.id.match(globals.timeline.kf_regex)[1]
+        }
+
+        //console.log('transition to associate: ' + transition_to_associate)
+
+        // check type of trans kf (1: init / 2: end)
+        let trans_type = kf_trans.match(globals.timeline.kf_type_regex)[1] === '1' ? 'out' : 'in'
+        //console.log('type of transition: ' + trans_type)
+
+        // get kf clip and save clip_to_associate
+        if(kf1.id.includes('repr')) {
+            kf_clip = kf1.id
+            clip_to_associate = kf1.id.match(globals.timeline.kf_regex)[1]
+        } else {
+            kf_clip = kf2.id
+            clip_to_associate = kf2.id.match(globals.timeline.kf_regex)[1]
+        }
+
+        //console.log('clip to associate: ' + clip_to_associate)
+
+        // check type of clip kf (1: init / 2: end)
+        let clip_type = kf_clip.match(globals.timeline.kf_type_regex)[1] === '1' ? 'end' : 'init'
+        //console.log('type of clip: ' + clip_type)
+
+        reassociateClipTrans(transition_to_associate, clip_to_associate, trans_type, clip_type)
+
+        // do all stuff in stage :____(
+        // see removeClip()??? what a fucking shit tot plegat
+
+        console.log(getAllRepresentations())
+
+        // set saved to false & update history
+        //setSaved(false)
+        //pushToHistory('timeline', { item_type: 'group', action: 'associate' })
+        
+    }
+
     /*const reorientClip = (clip, type) => {
 
         if(!currClip.value) {
@@ -667,6 +742,7 @@ export default function useRepresentations() {
         removeClip,
         //reorientClip,
         reorientFrames,
+        associateClipTrans,
         setRepresentationsVisibility,
         setLabelsVisibility,
         getRepresentationByName,
