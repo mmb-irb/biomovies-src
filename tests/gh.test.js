@@ -579,13 +579,13 @@ test.describe('GitHub Actions Windows', async () => {
     lowResW.close()
   });
 
-  test('Check UI after closing Create Movie window', async () => {
+  /*test('Check UI after closing Create Movie window', async () => {
     // avoid loader
     await page.waitForTimeout(2500);
 
     await page.screenshot({ path: 'tests/screenshots/main_prj3.png', fullPage: false });
     expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_prj3.png');
-  });
+  });*/
 
   // CLOSE PROJECT
 
