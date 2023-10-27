@@ -84,7 +84,7 @@ npx asar extract /path/to/app.asar destfolder
 
 ### mac
 
-For developing purposes, the following instruction only builds an **arm64 .dmg** (M1) executable. For building the **x64 .dmg** (Intel) executable, uncomment the corresponding lines in the *vue.config.js* file.
+For developing purposes, the following instruction only builds an **arm64 .dmg** (M1) executable. For building the **x64 .dmg** (Intel) executable, uncomment the corresponding lines in the [vue.config.js](vue.config.js) file.
 
 ```
 npm run electron:build:mac
@@ -92,7 +92,7 @@ npm run electron:build:mac
 
 ### linux
 
-For developing purposes, the following instruction only builds an **arm64 .deb** executable. In order to build **x64 .deb** installer and **x64 .AppImage** executable, uncomment the corresponding lines in the *vue.config.js* file.
+For developing purposes, the following instruction only builds an **arm64 .deb** executable. In order to build **x64 .deb** installer and **x64 .AppImage** executable, uncomment the corresponding lines in the [vue.config.js](vue.config.js) file.
 
 ```
 npm run electron:build:linux
@@ -108,11 +108,11 @@ npm run electron:build:win
 
 ## Config Build
 
-By default, the application will be build in the standard binaries for each OS: **dmg** for **macOS**, **deb** for **Linux** and **exe** for **Windows**. But it can be configured for building other types of binaries or other architectures as well. These options can be configured in the *vue.config.js* file in the root of this same repository.
+By default, the application will be build in the standard binaries for each OS: **dmg** for **macOS**, **deb** for **Linux** and **exe** for **Windows**. But it can be configured for building other types of binaries or other architectures as well. These options can be configured in the [vue.config.js](vue.config.js) file in the root of this same repository.
 
 ### mac
 
-By default, the building process will generate a **dmg** file for the macOS **architecture** where the building script is being executed, so for generating **two binaries**, **universal (Intel)** and **Apple silicon (arm64)**, please **uncomment** the following lines in the  *vue.config.js* file before building:
+By default, the building process will generate a **dmg** file for the macOS **architecture** where the building script is being executed, so for generating **two binaries**, **universal (Intel)** and **Apple silicon (arm64)**, please **uncomment** the following lines in the  [vue.config.js](vue.config.js) file before building:
 
 ```js
 mac: {
@@ -137,7 +137,7 @@ Note that, though the universal version works as well with an Apple silicon comp
 
 ### linux
 
-The building process can generate **deb** and **AppImage** files, both in **x64** or **arm64** architectures, so for generate them, please **uncomment** the following lines in the  *vue.config.js* file before building:
+The building process can generate **deb** and **AppImage** files, both in **x64** or **arm64** architectures, so for generate them, please **uncomment** the following lines in the  [vue.config.js](vue.config.js) file before building:
 
 ```js
 linux: {
@@ -168,7 +168,7 @@ In the example above, the build is configurated only for generating a **x64 deb 
 
 ### windows
 
-By default, the building process will generate an **exe** file for the Windows **architecture** where the building script is being executed, so for generating binaries for different architectures (**x64** or **arm64**) or different kind of binaries, such as **zip** or **msi**, please **uncomment** the following lines in the  *vue.config.js* file before building:
+By default, the building process will generate an **exe** file for the Windows **architecture** where the building script is being executed, so for generating binaries for different architectures (**x64** or **arm64**) or different kind of binaries, such as **zip** or **msi**, please **uncomment** the following lines in the  [vue.config.js](vue.config.js) file before building:
 
 ```js
 win: {
