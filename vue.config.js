@@ -38,17 +38,30 @@ module.exports = {
           win: {
             // https://www.electron.build/icons#windows-nsis
             icon: 'build/icon.png',
-            /*"target": [
+            // ENABLE FOR BUILDING DIFFERENT BINARY VERSIONS
+            /*target: [
               {
-                "target": "zip",
-                "arch": [
-                  "x64"
+                target: 'exe',
+                arch: [
+                  'x64',
+                  // ENABLE FOR BUILDING arm64 .exe
+                  //'arm64'
                 ]
               },
               {
-                "target": "msi",
-                "arch": [
-                  "x64"
+                target: 'zip',
+                arch: [
+                  'x64',
+                  // ENABLE FOR BUILDING arm64 .zip
+                  //'arm64'
+                ]
+              },
+              {
+                target: 'msi',
+                arch: [
+                  'x64',
+                  // ENABLE FOR BUILDING arm64 .msi
+                  //'arm64'
                 ]
               }
             ]*/
@@ -61,8 +74,8 @@ module.exports = {
               {
                 target: 'deb',
                 arch: [
-                  // ENABLE FOR BUILDING x64 .DEB
                   'x64',
+                  // ENABLE FOR BUILDING arm64 .deb
                   //'arm64'
                 ]
               },
@@ -71,6 +84,7 @@ module.exports = {
                 target: 'default',
                 arch: [
                   'x64',
+                  // ENABLE FOR BUILDING arm64 .AppImage
                   //'arm64'
                 ]
               }*/
@@ -82,9 +96,7 @@ module.exports = {
             identity: null,
             strictVerify: false,
             type: 'development',
-            // for development!!
-            //compression: 'store'
-            // ACTIVATE FOR BUILDING INTEL VERSION
+            // ENABLE FOR BUILDING INTEL AND ARM64 VERSION
             /*target: {
               target: 'dmg',
               arch: [
