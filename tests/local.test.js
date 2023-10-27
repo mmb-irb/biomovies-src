@@ -117,16 +117,16 @@ test.describe('Check Application', async () => {
     // check main buttons
     expect(await page.$('#btn-new-project')).toBeTruthy()
     const text1 = await page.$eval('#btn-new-project', (el) => el.textContent)
-    expect(text1).toBe(" Create new project")
+    expect(text1).toBe("Create new project")
     expect(await page.$('#btn-new-trajectory')).toBeTruthy()
     const text2 = await page.$eval('#btn-new-trajectory', (el) => el.textContent)
-    expect(text2).toBe(" Create new project with trajectory")
+    expect(text2).toBe("Create new project with trajectory")
     expect(await page.$('#btn-open-project')).toBeTruthy()
     const text3 = await page.$eval('#btn-open-project', (el) => el.textContent)
-    expect(text3).toBe(" Open project")
+    expect(text3).toBe("Open project")
     expect(await page.$('#btn-import-template')).toBeTruthy()
     const text4 = await page.$eval('#btn-import-template', (el) => el.textContent)
-    expect(text4).toBe(" Import template")
+    expect(text4).toBe("Import template")
 
   })
 
@@ -191,8 +191,8 @@ test.describe('Check Application', async () => {
     if (!menu) return
     expect(menu).toBeTruthy()
     expect(Array.isArray(menu)).toBeTruthy()
-    // at main, menu has 7 items
-    expect(menu.length).toBe(7)
+    // at main, menu has 8 items
+    expect(menu.length).toBe(8)
   })
 
   test('Find a main menu item by id using `findMenuItem()`', async () => {
@@ -204,10 +204,10 @@ test.describe('Check Application', async () => {
   })
 
   test('Find a main menu item by label using `findMenuItem()`', async () => {
-    const menuItem = await findMenuItem(electronApp, 'label', 'Timeline')
+    const menuItem = await findMenuItem(electronApp, 'label', 'View')
     expect(menuItem).toBeTruthy()
     if (!menuItem) return
-    expect(menuItem.id).toBe('timelineMenu')
+    expect(menuItem.id).toBe('viewMenu')
     expect(menuItem.enabled).toBe(true)
   })
 
@@ -232,7 +232,7 @@ test.describe('Check Application', async () => {
     // open new mock project
     const jspn_pth = 'tests/files/project.json'
     const json_obj = fs.readFileSync(jspn_pth)
-    ipcMainEmit(electronApp, 'open-project-test', 'tests/files/test.biomovies', 'tests/files/1aki.pdb', JSON.parse(json_obj))
+    ipcMainEmit(electronApp, 'open-project-test', 'tests/files/test.biomovies', 'tests/files/2ci2.pdb', JSON.parse(json_obj))
   })
 
   test('Check open project UI', async () => {
@@ -248,12 +248,12 @@ test.describe('Check Application', async () => {
   });
 
   test('Check modified UI after moving to last frame', async () => {
-    //await page.screenshot({ path: 'tests/screenshots/main_prj2.png', fullPage: false });
-    expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_prj2.png');
+    //await page.screenshot({ path: 'tests/screenshots/main_prj3.png', fullPage: false });
+    expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_prj3.png');
   });
 
   test('Open Create Movie window', async () => {
-    await clickMenuItem(electronApp, 'label', 'Create Movie');
+    await clickMenuItem(electronApp, 'label', 'New Movie');
     lowResW = await electronApp.waitForEvent('window')
     expect(lowResW).toBeTruthy()
   });
