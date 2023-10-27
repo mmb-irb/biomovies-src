@@ -9,7 +9,7 @@ jobs:
 
     name: Create binary in Ubuntu
 
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
 
     steps:
       - name: Cleanup files before run 🧼
