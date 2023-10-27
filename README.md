@@ -14,8 +14,8 @@
 [![Tests - build](https://github.com/gbayarri/biomovies-src/actions/workflows/building.yaml/badge.svg)](https://github.com/gbayarri/biomovies-src/actions/workflows/building.yaml)
 
 [![macos](https://img.shields.io/badge/mac%20os-alpha-yellow.svg?&logo=apple)](https://gbayarri.github.io/biomovies/#download)
-[![ubuntu](https://img.shields.io/badge/ubuntu-not%20yet-cc0000.svg?&logo=ubuntu)](https://gbayarri.github.io/biomovies/#download)
-[![windows](https://img.shields.io/badge/windows-not%20yet-cc0000.svg?&logo=windows)](https://gbayarri.github.io/biomovies/#download)
+[![ubuntu](https://img.shields.io/badge/ubuntu-alpha-yellow.svg?&logo=ubuntu)](https://gbayarri.github.io/biomovies/#download)
+[![windows](https://img.shields.io/badge/windows-alpha-yellow.svg?&logo=windows)](https://gbayarri.github.io/biomovies/#download)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
 <a href="https://www.electronjs.org/"><img src="https://img.shields.io/badge/--2a2d38?logo=electron&logoColor=9be5f3" height="30" /></a>
