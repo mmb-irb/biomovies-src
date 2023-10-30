@@ -70,6 +70,8 @@ module.exports = {
             // https://www.electron.build/icons#linux
             icon: 'build/',
             //icon: 'dist/.icon-set/icon_256x256.png',
+            category: 'Science',
+            asarUnpack: "./favicon.png",
             target: [
               {
                 target: 'deb',

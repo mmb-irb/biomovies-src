@@ -20,7 +20,7 @@ const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, /*deco
 const { openMainWindow, resizeWindow, onWindowClose, onNewWindow } = require('../main-process/windows-module')
 const { loadRoute } = require('../main-process/routing')
 const { checkVersion, removeTmpFolder } = require('../main-process/common');
-const { logToRenderer } = require('../main-process/logger');
+//const { logToRenderer } = require('../main-process/logger');
 const { checkReleases } = require('../main-process/updates');
 const { name, version, contributors, copyright, versionName, website } = require('../package.json')
 
@@ -93,7 +93,7 @@ const openDirectProject = async(filePath) => {
           msg: 'Opening recent',
           filePath: status.tmp_path
         }
-        logToRenderer(log)
+        //logToRenderer(log)
 
         console.log(`open ${status.tmp_path}`)
 
@@ -165,7 +165,7 @@ app.on('open-file', async (event, filePath) => {
           msg: 'Opening recent',
           filePath: status.tmp_path
         }
-        logToRenderer(log)
+        //logToRenderer(log)
 
         console.log(`open ${status.tmp_path}`)
 
@@ -302,7 +302,7 @@ app.on('ready', async (event) => {
         msg: 'Opening file directly!!',
         filePath: shared.openPath
       }
-      setTimeout(() => logToRenderer(log), 500);
+      //setTimeout(() => logToRenderer(log), 500);
       setTimeout(() => openDirectProject(shared.openPath), 500);
 
     }
@@ -1108,6 +1108,12 @@ app.on('quit', () => {
   removeTmpFolder()
 })
 
+const getResourceDirectory = () => {
+  return process.env.NODE_ENV === "development"
+    ? path.join(process.cwd())
+    : path.join(process.resourcesPath, "app.asar.unpacked");
+};
+
 app.setAboutPanelOptions({
   applicationName: name, 
   applicationVersion: version,
@@ -1116,6 +1122,7 @@ app.setAboutPanelOptions({
   authors: contributors,
   copyright: copyright,
   website: website,
+  iconPath: path.resolve(getResourceDirectory(), "favicon.png"),
   // NOT WORKING NEITHER FOR WIN NOR LINUX
   // THE WAY TO FIX THAT IS TO UNPACK THE app.asar FILE AND CHECK THE ICONS PATH THERE
   //iconPath: path.join(__dirname, 'build/')
