@@ -155,7 +155,8 @@ export default {
             })*/
             //console.log(`mounted ${props.parentName}`)
             shortcuts_range.value = true
-            var isMac = await ipcRenderer.invoke('platform')
+            var platform = await ipcRenderer.invoke('platform')
+            var isMac = platform.isMac
             ctrl_cmd.value = isMac ? '⌘' : 'Ctrl'
             alt_cmd.value = isMac ? '⌥' : 'Alt'
 
@@ -182,7 +183,8 @@ export default {
             //console.log(trajSettings.value.settingsFit)
             //console.log(`mounted ${props.parentName}`)
             shortcuts_range.value = true
-            var isMac = await ipcRenderer.invoke('platform')
+            var platform = await ipcRenderer.invoke('platform')
+            var isMac = platform.isMac
             ctrl_cmd.value = isMac ? '⌘' : 'Ctrl'
             alt_cmd.value = isMac ? '⌥' : 'Alt'
         })

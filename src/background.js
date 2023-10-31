@@ -733,8 +733,14 @@ app.on('ready', async (event) => {
 
   // check platform and send to front end
   ipcMain.handle('platform', (event) => {
-    const isMac = process.platform === 'darwin'
-    return isMac
+    /*const isMac = process.platform === 'darwin'
+    return isMac*/
+    const platform = {
+      isMac: process.platform === 'darwin',
+      isLinux: process.platform === 'linux',
+      isWindows: process.platform === 'win32'
+    }
+    return platform;
   })
 
   // check platform and send to front end

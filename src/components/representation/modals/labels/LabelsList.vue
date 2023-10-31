@@ -76,7 +76,8 @@ export default {
         let alt_cmd = ref('')
         onMounted(async () => {
             // check platform
-            var isMac = await ipcRenderer.invoke('platform')
+            var platform = await ipcRenderer.invoke('platform')
+            var isMac = platform.isMac
             alt_cmd.value = isMac ? '⌥' : 'Alt'
         })
 

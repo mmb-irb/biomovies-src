@@ -233,6 +233,7 @@ export default {
       ipcRenderer.removeAllListeners("get-template-data")
       ipcRenderer.removeAllListeners("undo")
       ipcRenderer.removeAllListeners("redo")
+      ipcRenderer.removeAllListeners("shortcut")
       // TO CHECK ALL BELOW:
       ipcRenderer.removeAllListeners("start-record-low")
       ipcRenderer.removeAllListeners("stop-record-low")

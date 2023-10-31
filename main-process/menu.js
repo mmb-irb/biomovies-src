@@ -7,6 +7,8 @@ const settings = require('../main-process/settings');
 //const { loadRoute } = require('../main-process/routing')
 const { name } = require('../package.json');
 const isMac = process.platform === 'darwin';
+const isLinux = process.platform === 'linux';
+const isWindows = process.platform === 'win32';
 
 const path = require('path');
 const { stat } = require('fs');
@@ -259,7 +261,7 @@ const template = [
                     },
                     {
                         label: 'Create New Fade In Transition',
-                        accelerator: 'Shift+CommandOrControl+I',
+                        accelerator: isLinux ? 'CommandOrControl+Alt+I' : 'Shift+CommandOrControl+I',
                         click: ()  => {
                             const win = BrowserWindow.getFocusedWindow()
                             win.webContents.send('shortcut', 'new-fade-in')
@@ -275,7 +277,7 @@ const template = [
                     },
                     {
                         label: 'Create New Description',
-                        accelerator: 'Shift+CommandOrControl+D',
+                        accelerator: isLinux ? 'CommandOrControl+Shift+R' : 'Shift+CommandOrControl+D',
                         click: ()  => {
                             const win = BrowserWindow.getFocusedWindow()
                             win.webContents.send('shortcut', 'new-description')
@@ -319,7 +321,7 @@ const template = [
                 submenu: [
                     {
                         label: 'Align to First',
-                        accelerator: 'Alt+CommandOrControl+Shift+Left',
+                        accelerator: isLinux ? 'CommandOrControl+Left' : 'Alt+CommandOrControl+Shift+Left',
                         click: ()  => {
                             const win = BrowserWindow.getFocusedWindow()
                             win.webContents.send('shortcut', 'align-kfs-left')
@@ -327,7 +329,7 @@ const template = [
                     },
                     {
                         label: 'Align to Last',
-                        accelerator: 'Alt+CommandOrControl+Shift+Right',
+                        accelerator: isLinux ? 'CommandOrControl+Right' : 'Alt+CommandOrControl+Shift+Right',
                         click: ()  => {
                             const win = BrowserWindow.getFocusedWindow()
                             win.webContents.send('shortcut', 'align-kfs-right')
@@ -365,7 +367,7 @@ const template = [
                 submenu: [
                     {
                         label: 'Go to First Frame',
-                        accelerator: 'Alt+CommandOrControl+Up',
+                        accelerator: 'Shift+Up',
                         click: ()  => {
                             const win = BrowserWindow.getFocusedWindow()
                             win.webContents.send('shortcut', 'first')
@@ -373,7 +375,7 @@ const template = [
                     },
                     {
                         label: 'Go to Previous Frame',
-                        accelerator: 'Alt+CommandOrControl+Left',
+                        accelerator: 'Shift+Left',
                         click: ()  => {
                             const win = BrowserWindow.getFocusedWindow()
                             win.webContents.send('shortcut', 'previous')
@@ -381,7 +383,7 @@ const template = [
                     },
                     {
                         label: 'Play / Pause',
-                        accelerator: 'Alt+CommandOrControl+P',
+                        accelerator: 'Shift+P',
                         click: ()  => {
                             const win = BrowserWindow.getFocusedWindow()
                             win.webContents.send('shortcut', 'play')
@@ -389,7 +391,7 @@ const template = [
                     },
                     {
                         label: 'Go to Next Frame',
-                        accelerator: 'Alt+CommandOrControl+Right',
+                        accelerator: 'Shift+Right',
                         click: ()  => {
                             const win = BrowserWindow.getFocusedWindow()
                             win.webContents.send('shortcut', 'next')
@@ -397,7 +399,7 @@ const template = [
                     },
                     {
                         label: 'Go to Last Frame',
-                        accelerator: 'Alt+CommandOrControl+Down',
+                        accelerator: 'Shift+Down',
                         click: ()  => {
                             const win = BrowserWindow.getFocusedWindow()
                             win.webContents.send('shortcut', 'last')
@@ -773,23 +775,24 @@ const template2 = [
                     
                 }
             },
+            ...(isMac || isWindows)?[
             {
                 label: 'Open Recent',
                 accelerator: 'CommandOrControl+Shift+R',
                 role: 'recentdocuments',
                 submenu: [
-                  {
+                    {
                     label: 'Clear Recent',
                     role: 'clearrecentdocuments'
-                  }
+                    }
                 ]
-            },
+            }]:[], 
             {
                 type: 'separator'
             },
             {
                 label: 'Import Template',
-                accelerator: 'CommandOrControl+Shift+I',
+                accelerator: isLinux ? 'CommandOrControl+Alt+I' : 'CommandOrControl+Shift+I',
                 click: async ()  => {
                     if(!shared.projectStarted) {
                         console.log("import template")

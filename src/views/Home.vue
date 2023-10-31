@@ -34,7 +34,7 @@
           </div>
           <div class="grid">
               <div class="col" style="text-align:right">Import template</div>
-              <div class="col" style="text-align:left"><span class="keyboard">⇧</span> <span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">I</span></div>
+              <div class="col" style="text-align:left"><span class="keyboard">{{ import_trick }}</span> <span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">I</span></div>
           </div>
           <div class="grid">
               <div class="col" style="text-align:right">Create Movie</div>
@@ -152,10 +152,15 @@ export default {
     let trj_path = ref(null)
 
     let ctrl_cmd = ref('')
+    let import_trick  =ref('')
     onMounted(async () => {
       // check platform
-      var isMac = await ipcRenderer.invoke('platform')
+      var platform = await ipcRenderer.invoke('platform')
+      var isMac = platform.isMac
       ctrl_cmd.value = isMac ? '⌘' : 'Ctrl'
+
+      var isLinux = platform.isLinux
+      import_trick.value = isLinux ? 'Alt' : '⇧'
 
       document.title = `${pckg.name}`
       setProperty('projecTitle', `${pckg.name}`)
@@ -349,7 +354,7 @@ export default {
     return { 
       loadingProject,
       pckg,
-      ctrl_cmd,
+      ctrl_cmd, import_trick,
       createProject,
       openProject, importTemplate,
       new_version, release_url, docs_url, web_url

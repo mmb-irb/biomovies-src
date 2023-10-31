@@ -172,7 +172,8 @@ export default function useRecorder() {
       data = null
 
       // clean buffer
-      recordedChunks = [];
+      // ADDED FOR FIXING BIGS IN UBUNTU, CHECK IF NECESSARY IN MAC
+      //recordedChunks = [];
 
     }
 
