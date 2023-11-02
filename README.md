@@ -207,17 +207,47 @@ win: {
 
 ### mac
 
-Common macOS installation, double click **.dmg** file and drag application icon into Applications folder.
+#### Universal binary
+
+At the moment of launching the current release, the **Biomovies** macOS binaries are **unsigned**. That means that macOS treats them as untrusted software. 
+
+So, after performing the common macOS installation (double click **.dmg** file and drag application icon into **Applications** folder), and before opening the application, open **Settings > Security and Privacy** and click **Anywhere** under the *Allow apps downloaded from* section.
+
+Note that this option has disappeared from **Mac OS High Sierra** onwards, so in this case, select *App Store and identified developers*. After that, try to open the application and this message will be shown:
+
+**"Biomovies App" can't be opened because it was not downloaded from the App Store**
+
+Go back to **Settings > Security and Privacy** and, below *App Store and identified developers* a new message will be shown:
+
+**“Biomovies” was blocked from opening because it is not from an identified developer**
+
+**Click** the *Open Anyway* button at right and now the application should work.
+
+#### Apple silicon / ARM64 binary
+
+At the moment of launching the current release, the **Biomovies** macOS binaries are **unsigned**. That means that macOS treats them as untrusted software. 
+
+So, after performing the common macOS installation (double click **.dmg** file and drag application icon into **Applications** folder), and before opening the application, open the terminal, **type the following code** and press Enter:
+
+```
+xattr -r -d com.apple.quarantine /Applications/biomovies.app
+```
+
+Now the application should work properly.
 
 ### linux
 
 #### deb
 
-Get **.deb** file and install it (be sure to put the absolute / relative path, not just the file name):
+Right click on **.deb** file, select **Open With Other Application** and select **Software Install**. This opens Ubuntu Software. Click **Install** and now the application is installed in your computer.
+
+If not working, type on terminal:
 
 ```
 sudo apt install path_to_deb_file
 ```
+
+Be sure to put the absolute / relative path, not just the file name.
 
 Uninstall:
 
@@ -335,7 +365,7 @@ https://github.com/ievgennaida/animation-timeline-control
 
 [Visit the official website](https://gbayarri.github.io/biomovies/)
 
-[Visit the official documentation](https://biomovies-documentation.readthedocs.io/en/latest/?badge=latest)
+[Visit the official documentation](https://biomovies-documentation.readthedocs.io/en/latest/)
 
 ## Credits
 
@@ -347,4 +377,4 @@ This software has been developed by the [MMB group](https://mmb.irbbarcelona.org
 
 © 2023 **Institute for Research in Biomedicine**
 
-Licensed under the **MIT License**.
+Licensed under the **GNU General Public License v3.0**.
