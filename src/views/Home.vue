@@ -68,10 +68,10 @@
             <div class="col" ><a class="home-link" :href="`${docs_url}en/latest/get-started.html`" target="_blank">Get started with {{ pckg.name }}</a></div>
           </div>
           <div class="grid">
-            <div class="col" ><a class="home-link" :href="`${docs_url}en/latest/create-video.html`" target="_blank">Create a video with {{ pckg.name }}</a></div>
+            <div class="col" ><a class="home-link" :href="`${docs_url}en/latest/create-videos.html`" target="_blank">Create a video with {{ pckg.name }}</a></div>
           </div>
           <div class="grid">
-            <div class="col" ><a class="home-link" :href="`${docs_url}en/latest/faqs.html`" target="_blank">FAQs</a></div>
+            <div class="col" ><a class="home-link" :href="`${docs_url}en/latest/utilities.html#faqs`" target="_blank">FAQs</a></div>
           </div>
           <div class="grid">
             <div class="col" ><a class="home-link" :href="`${web_url}#gallery`" target="_blank">Gallery</a></div>
