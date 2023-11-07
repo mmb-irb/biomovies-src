@@ -257,6 +257,7 @@ export default {
       ipcRenderer.removeAllListeners("view-timeline")
       ipcRenderer.removeAllListeners("view-representations")
       ipcRenderer.removeAllListeners("view-tools")
+      //ipcRenderer.removeAllListeners("traj-content")
 
       mediaRecorder = null
 

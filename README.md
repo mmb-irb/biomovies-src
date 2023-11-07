@@ -257,7 +257,7 @@ sudo apt remove biomovies
 
 #### AppImage
 
-First of, be sure to have **FUSE** installed in your coumputer. If not, please, type on terminal:
+First off, be sure to have **FUSE** installed in your coumputer. If not, please, type on terminal:
 
 ```
 sudo apt-get install fuse libfuse2  # Ubuntu < 22.04

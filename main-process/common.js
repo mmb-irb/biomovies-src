@@ -2,6 +2,7 @@ const { dialog } = require('electron')
 const { name, version } = require('../package.json')
 const settings = require('./settings')
 const { removeFolder } = require('./fs-module')
+const shared = require('./shared-vars')
 
 const errorVersionMessage = (type, reccomended = null) => {
     let msg
@@ -26,6 +27,12 @@ const removePatch = (v) => {
 module.exports.checkVersion = (v) => {
     if(!v || v === undefined) {
         errorVersionMessage('undefined')
+        shared.projectStarted = false;
+        shared.projectCreated = false;
+        shared.currPath = null
+        shared.openPath = null
+        shared.trajPath = null
+        shared.isTraj = false
         return false;
     }
 
@@ -36,11 +43,23 @@ module.exports.checkVersion = (v) => {
 
     if(comp > 0) {
         errorVersionMessage('oldest', `${file_version}.x`)
+        shared.projectStarted = false;
+        shared.projectCreated = false;
+        shared.currPath = null
+        shared.openPath = null
+        shared.trajPath = null
+        shared.isTraj = false
         return false;
     }
 
     if(comp < 0) {
         errorVersionMessage('newest', `${file_version}.x`)
+        shared.projectStarted = false;
+        shared.projectCreated = false;
+        shared.currPath = null
+        shared.openPath = null
+        shared.trajPath = null
+        shared.isTraj = false
         return false;
     }
 

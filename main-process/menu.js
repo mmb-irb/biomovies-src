@@ -778,7 +778,7 @@ const template2 = [
             ...(isMac || isWindows)?[
             {
                 label: 'Open Recent',
-                accelerator: 'CommandOrControl+Shift+R',
+                //accelerator: 'CommandOrControl+Shift+R',
                 role: 'recentdocuments',
                 submenu: [
                     {

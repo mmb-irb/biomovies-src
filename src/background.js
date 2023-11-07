@@ -3,7 +3,7 @@ import { app, protocol, BrowserWindow, ipcMain, Menu, Notification, dialog, glob
 import installExtension, { VUEJS3_DEVTOOLS } from 'electron-devtools-installer'
 import unhandled from 'electron-unhandled';
 import { openNewGitHubIssue, debugInfo } from 'electron-util';
-import sharedVars from '../main-process/shared-vars';
+//import sharedVars from '../main-process/shared-vars';
 const isDevelopment = process.env.NODE_ENV !== 'production'
 
 const path = require('path');
@@ -753,7 +753,8 @@ app.on('ready', async (event) => {
     //return shared.isTraj
     return {
       isTraj: shared.isTraj,
-      trj_path: sharedVars.trajPath
+      //trj_path: sharedVars.trajPath
+      trj_path: shared.trajPath
     }
 
   })
@@ -787,7 +788,8 @@ app.on('ready', async (event) => {
       zip.addLocalFile(str_path);
 
       // add trajectory
-      if(sharedVars.isTraj && trj_path) zip.addLocalFile(trj_path);
+      //if(sharedVars.isTraj && trj_path) zip.addLocalFile(trj_path);
+      if(shared.isTraj && trj_path) zip.addLocalFile(trj_path);
 
     }
 
