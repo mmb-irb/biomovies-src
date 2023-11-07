@@ -23,54 +23,17 @@ const template = [
             { role: 'hide' },
             { role: 'hideOthers' },
             { role: 'unhide' },
-            /*{ type: 'separator' },
-            {
-                label: 'Status Bar',
-                type: 'checkbox', 
-                checked: true,
-                click(item) {
-                    const win = BrowserWindow.getFocusedWindow()
-                    win.webContents.send('status-bar', item.checked)
-                }
-            },
-            {
-                id: 'menu-theme',
-                label: 'Light Theme',
-                click() {
-                    const win = BrowserWindow.getFocusedWindow()
-                    win.webContents.send('change-theme')
-                }
-            },*/
             { type: 'separator' },
             { role: 'quit' }
         ]
     }] : [{
         label: name,
         submenu: [
-            //{ role: 'about' },
             {
                 role: 'about',
                 label: 'About',
                 click: () => app.showAboutPanel(),
             },
-            /*{ type: 'separator' },
-            {
-                label: 'Status Bar',
-                type: 'checkbox', 
-                checked: true,
-                click(item) {
-                    const win = BrowserWindow.getFocusedWindow()
-                    win.webContents.send('status-bar', item.checked)
-                }
-            },
-            {
-                id: 'menu-theme',
-                label: 'Light Theme',
-                click() {
-                    const win = BrowserWindow.getFocusedWindow()
-                    win.webContents.send('change-theme')
-                }
-            },*/
             { type: 'separator' },
             { role: 'quit' }
         ]
