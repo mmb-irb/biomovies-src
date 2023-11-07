@@ -30,6 +30,7 @@ export default function useRecorder() {
 
     let recordedChunks = [];
     let resolution = ref(null)
+    let platform = ref(null)
     let framerate = ref(null)
     let type = ref(null)
 
@@ -51,13 +52,14 @@ export default function useRecorder() {
 
     }
 
-    const getStream = async (id, res, fr, tp) => {
+    const getStream = async (id, res, fr, tp, pf) => {
 
       //console.log(id)
 
       resolution.value = res
       framerate.value = fr
       type.value = tp
+      platform.value = pf
 
       const constraints = {
         audio: false,
@@ -110,6 +112,7 @@ export default function useRecorder() {
 
       var pixelRatio = window.devicePixelRatio
       let data
+      let res_w, res_h, crop, v_crop
       if(type.value === 'low') {
 
         // write watermark to memory
@@ -118,11 +121,17 @@ export default function useRecorder() {
         // convert memory mp4 to output mp4
         // old recipe, no watermark
         //await ffmpeg.run('-i', 'screen.mp4', '-vf', `scale=${resolution.value}:-2`, '-c:v', 'libx264', '-r', `${framerate.value}`, 'output.mp4');
+        // TODO FOR WINDOWS??? COPY IN GIF
+        res_w = resolution.value
+        v_crop = platform.value.isWindows ? 50 : 0
+        res_h = (resolution.value / (screen.width / screen.height)) - v_crop
+        crop = `crop=${res_w}:${res_h}:0:${v_crop}`
+        console.log(crop)
         await ffmpeg.run(
           '-i', 'screen.mp4', 
           '-i', `tmp.wm.png`,  
           '-filter_complex', 
-          `[0:v]scale=${resolution.value}:-${pixelRatio}[video1];
+          `[0:v]scale=${resolution.value}:-${pixelRatio},${crop}[video1];
           [1:v]format=rgba,colorchannelmixer=aa=0.2[logo1];
           [logo1][video1]scale2ref=oh*mdar:ih*0.15[logo2][video2];
           [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10`, 

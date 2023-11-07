@@ -57,12 +57,15 @@ export default {
     let blob
     let mediaRecorder
     let stage
+    let platform = ref(null)
 
     setFlagStatus('stageLoaded', false)
 
     console.log('loading Viewport')
 
     onMounted(async() => {
+
+      platform.value = await ipcRenderer.invoke('platform')
 
       isProject.value = props.isProject
       isTraj.value = props.isTraj
@@ -188,7 +191,7 @@ export default {
     ipcRenderer.on("start-record-low", async (id, resolution, framerate, type) => {
       console.log(`starting record of a ${type} at ${resolution} & ${framerate}!!!!`)
 
-      mediaRecorder = await getStream(id, resolution, framerate, type);
+      mediaRecorder = await getStream(id, resolution, framerate, type, platform.value);
 
       mediaRecorder.start();
      

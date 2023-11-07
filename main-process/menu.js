@@ -377,8 +377,8 @@ const template = [
         label: 'Create Video',
         submenu: [
             {
-                label: 'New Movie',
-                accelerator: 'CommandOrControl+M',
+                label: 'New Preview',
+                accelerator: 'CommandOrControl+P',
                 click: async ()  => {
                     // ONLY IF PROJECT STARTED
                     if(shared.projectStarted) {
@@ -412,8 +412,8 @@ const template = [
                 }
             },
             {
-                label: 'New HD Movie',
-                accelerator: 'CommandOrControl+Shift+M',
+                label: 'New Movie',
+                accelerator: 'CommandOrControl+M',
                 click: async () => {
                     // ONLY IF PROJECT STARTED
                     if(shared.projectStarted) {
@@ -447,7 +447,7 @@ const template = [
                 }
             },
             {
-                label: 'New Animated GIF',
+                label: 'New GIF',
                 accelerator: 'CommandOrControl+G',
                 click: async () => {
                     // ONLY IF PROJECT STARTED
@@ -486,7 +486,7 @@ const template = [
             },
             {
                 id: 'close-movie-win',
-                label: 'Close Movie Window',
+                label: 'Close Video Window',
                 accelerator: 'CommandOrControl+Shift+W',
                 enabled: false,
                 click() {

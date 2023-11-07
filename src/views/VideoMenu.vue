@@ -1,7 +1,7 @@
 <template>
   <div id="container-video">
   <div class="grid">
-    <div class="col-12"><h2>{{ header }}</h2></div>
+    <div class="col-12"><h2><i :class="`fa-solid fa-${icon}`"></i> {{ header }}</h2></div>
     <div class="col-12">
       <Button
         :label="recording ? 'Stop' : 'Record'"
@@ -100,7 +100,8 @@ export default {
 
     const ipcRenderer = window.ipcRenderer
 
-    const header = globals.videoHeader[props.type]
+    const header = globals.videoHeader[props.type].header
+    const icon = globals.videoHeader[props.type].icon
 
     let timer = 0;
     let timerIntervalRen;
@@ -358,7 +359,7 @@ export default {
     })
 
     return { 
-      header,
+      header, icon,
       modelResolutions, listResolutions, selectResolution,
       modelFramerate, listFramerate, selectFramerate, selectHDFolder, selectedFolder,
       showProgress, showGeneration, progressGen, progressRen,

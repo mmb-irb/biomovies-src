@@ -37,15 +37,15 @@
               <div class="col" style="text-align:left"><span class="keyboard">{{ import_trick }}</span> <span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">I</span></div>
           </div>
           <div class="grid">
-              <div class="col" style="text-align:right">Create Movie</div>
+              <div class="col" style="text-align:right">Create New Preview</div>
+              <div class="col" style="text-align:left"><span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">P</span></div>
+          </div>
+          <div class="grid">
+              <div class="col" style="text-align:right">Create New Movie</div>
               <div class="col" style="text-align:left"><span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">M</span></div>
           </div>
           <div class="grid">
-              <div class="col" style="text-align:right">Create HD Movie</div>
-              <div class="col" style="text-align:left"><span class="keyboard">⇧</span> <span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">M</span></div>
-          </div>
-          <div class="grid">
-              <div class="col" style="text-align:right">Create animated GIF</div>
+              <div class="col" style="text-align:right">Create New GIF</div>
               <div class="col" style="text-align:left"><span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">G</span></div>
           </div>
           <div class="grid">

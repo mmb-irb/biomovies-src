@@ -278,9 +278,18 @@ module.exports = {
     }
   },
   videoHeader: {
-    low: 'New Movie',
-    gif: 'Animated GIF',
-    hd: 'New HD Movie',
+    low: {
+      icon: 'video',
+      header: 'Create Preview'
+    },
+    gif: {
+      icon: 'photo-film',
+      header: 'Create GIF'
+    },
+    hd: {
+      icon: 'film',
+      header: 'Create Movie'
+    }
   },
   themeColors: {
     css: {
