@@ -20,7 +20,7 @@ const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, /*deco
 const { openMainWindow, resizeWindow, onWindowClose, onNewWindow } = require('../main-process/windows-module')
 const { loadRoute } = require('../main-process/routing')
 const { checkVersion, removeTmpFolder } = require('../main-process/common');
-//const { logToRenderer } = require('../main-process/logger');
+const { logToRenderer } = require('../main-process/logger');
 const { checkReleases } = require('../main-process/updates');
 const { name, version, contributors, copyright, versionName, website } = require('../package.json')
 
@@ -57,14 +57,18 @@ const createWindow = async () => {
   // load routing
   await loadRoute(win, '')
 
+  shared.mainWindow = win;
+
   return win;
 
 }
 
 const openDirectProject = async(filePath) => {
 
-      let wndw = BrowserWindow.getFocusedWindow()
-      if(!wndw) wndw = await createWindow()
+      /*let wndw = BrowserWindow.getFocusedWindow()
+      if(!wndw) wndw = await createWindow()*/
+
+      let wndw = shared.mainWindow;
 
       // opens all the frontend links with target="_blank" in a browser
       wndw.webContents.on('new-window', (e, url) => {
@@ -93,7 +97,7 @@ const openDirectProject = async(filePath) => {
           msg: 'Opening recent',
           filePath: status.tmp_path
         }
-        //logToRenderer(log)
+        logToRenderer(log)
 
         console.log(`open ${status.tmp_path}`)
 
@@ -302,7 +306,7 @@ app.on('ready', async (event) => {
         msg: 'Opening file directly!!',
         filePath: shared.openPath
       }
-      //setTimeout(() => logToRenderer(log), 500);
+      setTimeout(() => logToRenderer(log), 500);
       setTimeout(() => openDirectProject(shared.openPath), 500);
 
     }

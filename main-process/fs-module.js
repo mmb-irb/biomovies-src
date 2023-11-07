@@ -14,7 +14,7 @@ decompressProject = (pth) => {
         msg: 'Opening project',
         filePath: pth
     }
-    //logToRenderer(log)
+    logToRenderer(log)
 
     // open .biomovies file
     try{
@@ -115,7 +115,7 @@ decompressTemplate = (pth) => {
         msg: 'Opening template',
         filePath: pth
     }
-    //logToRenderer(log)
+    logToRenderer(log)
 
     // open .tbiomovies file
     try{
@@ -270,7 +270,7 @@ module.exports.openSingleFile = (win, extensions) => {
             msg: 'Opening structure file',
             filePath: paths[0]
         }
-        //logToRenderer(log)
+        logToRenderer(log)
 
         //const content = fs.readFileSync(paths[0]).toString()
         
