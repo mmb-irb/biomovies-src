@@ -72,7 +72,7 @@ const openDirectProject = async(filePath) => {
       if(!wndw) wndw = await createWindow()*/
 
       let sleep = ms => new Promise(r => setTimeout(r, ms) )
-      if(!isMac) await sleep(5000)
+      if(!isMac) await sleep(500)
 
       let wndw = shared.mainWindow;
 
@@ -125,10 +125,49 @@ const openDirectProject = async(filePath) => {
       }
 }
 
+const controlOpenDirect = (event, filePath) => {
+
+  if(app.isReady()) {
+
+    if(!shared.projectStarted) {
+
+      event.preventDefault();
+
+      const fileExt = path.extname(filePath).substring(1);
+      if(fileExt === name) openDirectProject(filePath);
+      else {
+        console.log(filePath, fileExt)
+        dialog.showMessageBox({
+          title: 'Warning',
+          buttons: ['Ok'],
+          type: 'warning',
+          message: fileExt === `t${name}` ? `For opening a template, please click the "Import template" button` : `Incorrect extension, please try with a .${name} file.`,
+        });
+      }
+
+    } else {
+      dialog.showMessageBox({
+          title: 'Warning',
+          buttons: ['Ok'],
+          type: 'warning',
+          message: 'Before creating a new project, please save and close the current one.',
+      });
+    }
+
+  } else {
+
+    shared.openPath = filePath
+
+  }
+
+} 
+
 // when double clicking a .biomovies, dragging a pdb / biomovies to the icon or clicking in open recent
 app.on('open-file', async (event, filePath) => {
 
-  if(app.isReady()) {
+  controlOpenDirect(event, filePath)
+
+  /*if(app.isReady()) {
 
     if(!shared.projectStarted) {
 
@@ -145,57 +184,6 @@ app.on('open-file', async (event, filePath) => {
         });
       }
 
-      /*let wndw = BrowserWindow.getFocusedWindow()
-      if(!wndw) wndw = await createWindow()
-
-      // opens all the frontend links with target="_blank" in a browser
-      wndw.webContents.on('new-window', (e, url) => {
-        onNewWindow(e, url)
-      });
-
-      // window on close actions
-      wndw.on('close', async (e) => { 
-
-        if(!shared.projectStarted && !shared.projectCreated) {
-          return false;
-        }
-
-        console.log("window.close 1 (open file)")
-        await onWindowClose(e, wndw)
-      })
-
-      const status = openRecentFile(wndw, filePath);
-      if(status.error) {
-        console.log(`Error: ${status.msg}`)
-        dialog.showErrorBox('Error',`Error: ${status.msg}` )
-
-      } else {
-
-        const log = {
-          msg: 'Opening recent',
-          filePath: status.tmp_path
-        }
-        //logToRenderer(log)
-
-        console.log(`open ${status.tmp_path}`)
-
-        const fileExt = path.extname(filePath).substring(1);
-        if(settings.project_extensions.indexOf(fileExt) !== -1 && !checkVersion(status.files.json.version)) {
-          removeTmpFolder()
-          return false;
-        }
-
-        // send structure file path and json object
-        wndw.webContents.send('file-open', status.files.structure, status.files.json)
-        // send file name for putting it into window's title
-        wndw.webContents.send('file-path', path.basename(status.path))
-
-        shared.projectStarted = true
-
-        resizeWindow(wndw, 1)
-
-      }*/
-
     } else {
 
       dialog.showMessageBox({
@@ -211,7 +199,7 @@ app.on('open-file', async (event, filePath) => {
 
     shared.openPath = filePath
 
-  }
+  }*/
 
 });
 
@@ -257,7 +245,7 @@ app.on('activate', async () => {
 // Some APIs can only be used after this event occurs.
 app.on('ready', async (event) => {
 
-  // global shorcuts (out of menu) for changing trajectory range via keyboard
+  // global shortcuts (out of menu) for changing trajectory range via keyboard
   globalShortcut.register('CommandOrControl+Alt+1', () => {
     if(shared.projectStarted) win.webContents.send('traj-range', 'i', -1)
   })
@@ -285,12 +273,16 @@ app.on('ready', async (event) => {
 
   createWindow()
 
+  // the code below is for opening a file from the command line (double click, drag and drop, etc.)
+  // same as app.on('open-file', (event, filePath) => { ... }) but for linux and windows
   if (!isMac && process.env.DEBUG !== 'true' && process.argv.length >= 2) { // or electron.remote.process.argv
     let filePath = process.argv[1];
 
+    controlOpenDirect(event, filePath);    
+
     //console.log(filePath);
 
-    if(app.isReady()) {
+    /*if(app.isReady()) {
 
       if(!shared.projectStarted) {
 
@@ -321,7 +313,7 @@ app.on('ready', async (event) => {
  
       shared.openPath = filePath
  
-    }
+    }*/
 
   }
 

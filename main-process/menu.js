@@ -244,7 +244,7 @@ const template = [
                     },
                     {
                         label: 'Create New Description',
-                        accelerator: isLinux ? 'CommandOrControl+Shift+R' : 'Shift+CommandOrControl+D',
+                        accelerator: 'Shift+CommandOrControl+D',
                         click: ()  => {
                             const win = BrowserWindow.getFocusedWindow()
                             win.webContents.send('shortcut', 'new-description')
