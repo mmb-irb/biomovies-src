@@ -21,6 +21,7 @@
     "test:gh:ubuntu": "xvfb-run --auto-servernum npx playwright test tests/gh.test.js -g \"GitHub Actions Linux\"",
     "test:gh:win": "npx playwright test tests/gh.test.js -g \"GitHub Actions Windows\"",
     "electron:serve": "DEBUG=true vue-cli-service electron:serve",
+    "electron:serve:win": "set DEBUG=true& vue-cli-service electron:serve",
     "electron:build:mac": "vue-cli-service electron:build --mac",
     "electron:build:linux": "vue-cli-service electron:build --linux",
     "electron:build:win": "vue-cli-service electron:build --win"

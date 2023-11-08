@@ -23,6 +23,9 @@ const { checkVersion, removeTmpFolder } = require('../main-process/common');
 const { logToRenderer } = require('../main-process/logger');
 const { checkReleases } = require('../main-process/updates');
 const { name, version, contributors, copyright, versionName, website } = require('../package.json')
+const isMac = process.platform === 'darwin';
+const isLinux = process.platform === 'linux';
+const isWindows = process.platform === 'win32';
 
 // Scheme must be registered before the app is ready
 protocol.registerSchemesAsPrivileged([
@@ -67,6 +70,9 @@ const openDirectProject = async(filePath) => {
 
       /*let wndw = BrowserWindow.getFocusedWindow()
       if(!wndw) wndw = await createWindow()*/
+
+      let sleep = ms => new Promise(r => setTimeout(r, ms) )
+      if(!isMac) await sleep(5000)
 
       let wndw = shared.mainWindow;
 
@@ -278,6 +284,46 @@ app.on('ready', async (event) => {
   }
 
   createWindow()
+
+  if (!isMac && process.env.DEBUG !== 'true' && process.argv.length >= 2) { // or electron.remote.process.argv
+    let filePath = process.argv[1];
+
+    //console.log(filePath);
+
+    if(app.isReady()) {
+
+      if(!shared.projectStarted) {
+
+        event.preventDefault();
+
+        const fileExt = path.extname(filePath).substring(1);
+        if(fileExt === name) openDirectProject(filePath);
+        else {
+          console.log(filePath, fileExt)
+          dialog.showMessageBox({
+            title: 'Warning',
+            buttons: ['Ok'],
+            type: 'warning',
+            message: fileExt === `t${name}` ? `For opening a template, please click the "Import template" button` : `Incorrect extension, please try with a .${name} file.`,
+          });
+        }
+
+      } else {
+        dialog.showMessageBox({
+            title: 'Warning',
+            buttons: ['Ok'],
+            type: 'warning',
+            message: 'Before creating a new project, please save and close the current one.',
+        });
+      }
+ 
+    } else {
+ 
+      shared.openPath = filePath
+ 
+    }
+
+  }
 
   // check for new releases
   checkReleases(win);
@@ -740,9 +786,9 @@ app.on('ready', async (event) => {
     /*const isMac = process.platform === 'darwin'
     return isMac*/
     const platform = {
-      isMac: process.platform === 'darwin',
-      isLinux: process.platform === 'linux',
-      isWindows: process.platform === 'win32'
+      isMac: isMac,
+      isLinux: isLinux,
+      isWindows: isWindows
     }
     return platform;
   })

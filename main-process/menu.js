@@ -35,7 +35,11 @@ const template = [
                 click: () => app.showAboutPanel(),
             },
             { type: 'separator' },
-            { role: 'quit' }
+            { 
+                role: 'quit',
+                label: 'Exit',
+                accelerator: 'CommandOrControl+Q' 
+            }
         ]
     }]),
     {
@@ -224,7 +228,7 @@ const template = [
                     },
                     {
                         label: 'Create New Fade In Transition',
-                        accelerator: isLinux ? 'CommandOrControl+Alt+I' : 'Shift+CommandOrControl+I',
+                        accelerator: !isMac ? 'CommandOrControl+Alt+I' : 'Shift+CommandOrControl+I',
                         click: ()  => {
                             const win = BrowserWindow.getFocusedWindow()
                             win.webContents.send('shortcut', 'new-fade-in')
@@ -642,7 +646,11 @@ const template2 = [
                 click: () => app.showAboutPanel(),
             },
             { type: 'separator' },
-            { role: 'quit' }
+            { 
+                role: 'quit',
+                label: 'Exit',
+                accelerator: 'CommandOrControl+Q' 
+            }
         ]
     }]),
     {
@@ -738,7 +746,7 @@ const template2 = [
                     
                 }
             },
-            ...(isMac || isWindows)?[
+            ...(isMac)?[
             {
                 label: 'Open Recent',
                 //accelerator: 'CommandOrControl+Shift+R',
@@ -755,7 +763,7 @@ const template2 = [
             },
             {
                 label: 'Import Template',
-                accelerator: isLinux ? 'CommandOrControl+Alt+I' : 'CommandOrControl+Shift+I',
+                accelerator: !isMac ? 'CommandOrControl+Alt+I' : 'CommandOrControl+Shift+I',
                 click: async ()  => {
                     if(!shared.projectStarted) {
                         console.log("import template")

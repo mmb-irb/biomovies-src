@@ -123,10 +123,9 @@ export default function useRecorder() {
         //await ffmpeg.run('-i', 'screen.mp4', '-vf', `scale=${resolution.value}:-2`, '-c:v', 'libx264', '-r', `${framerate.value}`, 'output.mp4');
         // TODO FOR WINDOWS??? COPY IN GIF
         res_w = resolution.value
-        v_crop = platform.value.isWindows ? 50 : 0
+        v_crop = platform.value.isWindows ? 20 : 0
         res_h = (resolution.value / (screen.width / screen.height)) - v_crop
         crop = `crop=${res_w}:${res_h}:0:${v_crop}`
-        console.log(crop)
         await ffmpeg.run(
           '-i', 'screen.mp4', 
           '-i', `tmp.wm.png`,  
@@ -155,11 +154,15 @@ export default function useRecorder() {
         // convert memory mp4 to gif
         // old recipe, no watermark
         // await ffmpeg.run('-i', 'screen.mp4', '-vf', `scale=${resolution.value}:-1`, '-r', `${framerate.value}`, 'output.gif');
+        res_w = resolution.value
+        v_crop = platform.value.isWindows ? 20 : 0
+        res_h = (resolution.value / (screen.width / screen.height)) - v_crop
+        crop = `crop=${res_w}:${res_h}:0:${v_crop}`
         await ffmpeg.run(
           '-i', 'screen.mp4', 
           '-i', `tmp.wm.png`,  
           '-filter_complex', 
-          `[0:v]scale=${resolution.value}:-${pixelRatio}[video1];
+          `[0:v]scale=${resolution.value}:-${pixelRatio},${crop}[video1];
           [1:v]format=rgba,colorchannelmixer=aa=0.2[logo1];
           [logo1][video1]scale2ref=oh*mdar:ih*0.2[logo2][video2];
           [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10`, 

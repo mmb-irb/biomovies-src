@@ -158,9 +158,7 @@ export default {
       var platform = await ipcRenderer.invoke('platform')
       var isMac = platform.isMac
       ctrl_cmd.value = isMac ? '⌘' : 'Ctrl'
-
-      var isLinux = platform.isLinux
-      import_trick.value = isLinux ? 'Alt' : '⇧'
+      import_trick.value = !isMac ? 'Alt' : '⇧'
 
       document.title = `${pckg.name}`
       setProperty('projecTitle', `${pckg.name}`)
