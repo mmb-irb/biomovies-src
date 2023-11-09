@@ -51,6 +51,9 @@ module.exports = {
     quitting: false,
     tmpPath: null,
     newWin: null,
+    isMac: process.platform === 'darwin',
+    isLinux: process.platform === 'linux',
+    isWindows: process.platform === 'win32',
     web: 'https://gbayarri.github.io/biomovies/',
     readthedocs: 'https://biomovies-documentation.readthedocs.io/',
     repo: 'https://github.com/gbayarri/biomovies-src/'

@@ -6,16 +6,12 @@ const shared = require('./shared-vars');
 const settings = require('../main-process/settings');
 //const { loadRoute } = require('../main-process/routing')
 const { name } = require('../package.json');
-const isMac = process.platform === 'darwin';
-const isLinux = process.platform === 'linux';
-const isWindows = process.platform === 'win32';
-
 const path = require('path');
-const { stat } = require('fs');
+//const { stat } = require('fs');
 
 const template = [
     // { role: 'appMenu' }
-    ...(isMac ? [{
+    ...(settings.isMac ? [{
         label: name,
         submenu: [
             { role: 'about' },
@@ -228,7 +224,7 @@ const template = [
                     },
                     {
                         label: 'Create New Fade In Transition',
-                        accelerator: !isMac ? 'CommandOrControl+Alt+I' : 'Shift+CommandOrControl+I',
+                        accelerator: !settings.isMac ? 'CommandOrControl+Alt+I' : 'Shift+CommandOrControl+I',
                         click: ()  => {
                             const win = BrowserWindow.getFocusedWindow()
                             win.webContents.send('shortcut', 'new-fade-in')
@@ -288,7 +284,7 @@ const template = [
                 submenu: [
                     {
                         label: 'Align to First',
-                        accelerator: isLinux ? 'CommandOrControl+Left' : 'Alt+CommandOrControl+Shift+Left',
+                        accelerator: settings.isLinux ? 'CommandOrControl+Left' : 'Alt+CommandOrControl+Shift+Left',
                         click: ()  => {
                             const win = BrowserWindow.getFocusedWindow()
                             win.webContents.send('shortcut', 'align-kfs-left')
@@ -296,7 +292,7 @@ const template = [
                     },
                     {
                         label: 'Align to Last',
-                        accelerator: isLinux ? 'CommandOrControl+Right' : 'Alt+CommandOrControl+Shift+Right',
+                        accelerator: settings.isLinux ? 'CommandOrControl+Right' : 'Alt+CommandOrControl+Shift+Right',
                         click: ()  => {
                             const win = BrowserWindow.getFocusedWindow()
                             win.webContents.send('shortcut', 'align-kfs-right')
@@ -625,7 +621,7 @@ module.exports.template_in = template
 
 const template2 = [
     // { role: 'appMenu' }
-    ...(isMac ? [{
+    ...(settings.isMac ? [{
         label: name,
         submenu: [
             { role: 'about' },
@@ -746,7 +742,7 @@ const template2 = [
                     
                 }
             },
-            ...(isMac)?[
+            ...(settings.isMac)?[
             {
                 label: 'Open Recent',
                 //accelerator: 'CommandOrControl+Shift+R',
@@ -763,7 +759,7 @@ const template2 = [
             },
             {
                 label: 'Import Template',
-                accelerator: !isMac ? 'CommandOrControl+Alt+I' : 'CommandOrControl+Shift+I',
+                accelerator: !settings.isMac ? 'CommandOrControl+Alt+I' : 'CommandOrControl+Shift+I',
                 click: async ()  => {
                     if(!shared.projectStarted) {
                         console.log("import template")

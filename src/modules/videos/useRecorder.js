@@ -121,22 +121,36 @@ export default function useRecorder() {
         // convert memory mp4 to output mp4
         // old recipe, no watermark
         //await ffmpeg.run('-i', 'screen.mp4', '-vf', `scale=${resolution.value}:-2`, '-c:v', 'libx264', '-r', `${framerate.value}`, 'output.mp4');
-        // TODO FOR WINDOWS??? COPY IN GIF
-        res_w = resolution.value
-        v_crop = platform.value.isWindows ? 20 : 0
-        res_h = (resolution.value / (screen.width / screen.height)) - v_crop
-        crop = `crop=${res_w}:${res_h}:0:${v_crop}`
-        await ffmpeg.run(
-          '-i', 'screen.mp4', 
-          '-i', `tmp.wm.png`,  
-          '-filter_complex', 
-          `[0:v]scale=${resolution.value}:-${pixelRatio},${crop}[video1];
-          [1:v]format=rgba,colorchannelmixer=aa=0.2[logo1];
-          [logo1][video1]scale2ref=oh*mdar:ih*0.15[logo2][video2];
-          [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10`, 
-          '-c:v', 'libx264', 
-          '-r', `${framerate.value}`, 
-          'output.mp4');
+        // crop only for windows because it fails when pixelRatio is 2
+        if(platform.value.isWindows) {
+          res_w = resolution.value
+          v_crop = 20
+          res_h = (resolution.value / (screen.width / screen.height)) - v_crop
+          crop = `crop=${res_w}:${res_h}:0:${v_crop}`
+          await ffmpeg.run(
+            '-i', 'screen.mp4', 
+            '-i', `tmp.wm.png`,  
+            '-filter_complex', 
+            `[0:v]scale=${resolution.value}:-${pixelRatio},${crop}[video1];
+            [1:v]format=rgba,colorchannelmixer=aa=0.2[logo1];
+            [logo1][video1]scale2ref=oh*mdar:ih*0.15[logo2][video2];
+            [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10`, 
+            '-c:v', 'libx264', 
+            '-r', `${framerate.value}`, 
+            'output.mp4');
+        } else {
+          await ffmpeg.run(
+            '-i', 'screen.mp4', 
+            '-i', `tmp.wm.png`,  
+            '-filter_complex', 
+            `[0:v]scale=${resolution.value}:-${pixelRatio}[video1];
+            [1:v]format=rgba,colorchannelmixer=aa=0.2[logo1];
+            [logo1][video1]scale2ref=oh*mdar:ih*0.15[logo2][video2];
+            [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10`, 
+            '-c:v', 'libx264', 
+            '-r', `${framerate.value}`, 
+            'output.mp4');
+          }
         // read output from memory
         data = ffmpeg.FS('readFile', 'output.mp4');
 
@@ -154,20 +168,33 @@ export default function useRecorder() {
         // convert memory mp4 to gif
         // old recipe, no watermark
         // await ffmpeg.run('-i', 'screen.mp4', '-vf', `scale=${resolution.value}:-1`, '-r', `${framerate.value}`, 'output.gif');
-        res_w = resolution.value
-        v_crop = platform.value.isWindows ? 20 : 0
-        res_h = (resolution.value / (screen.width / screen.height)) - v_crop
-        crop = `crop=${res_w}:${res_h}:0:${v_crop}`
-        await ffmpeg.run(
-          '-i', 'screen.mp4', 
-          '-i', `tmp.wm.png`,  
-          '-filter_complex', 
-          `[0:v]scale=${resolution.value}:-${pixelRatio},${crop}[video1];
-          [1:v]format=rgba,colorchannelmixer=aa=0.2[logo1];
-          [logo1][video1]scale2ref=oh*mdar:ih*0.2[logo2][video2];
-          [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10`, 
-          '-r', `${framerate.value}`, 
-          'output.gif');
+        if(platform.value.isWindows) {
+          res_w = resolution.value
+          v_crop = platform.value.isWindows ? 20 : 0
+          res_h = (resolution.value / (screen.width / screen.height)) - v_crop
+          crop = `crop=${res_w}:${res_h}:0:${v_crop}`
+          await ffmpeg.run(
+            '-i', 'screen.mp4', 
+            '-i', `tmp.wm.png`,  
+            '-filter_complex', 
+            `[0:v]scale=${resolution.value}:-${pixelRatio},${crop}[video1];
+            [1:v]format=rgba,colorchannelmixer=aa=0.2[logo1];
+            [logo1][video1]scale2ref=oh*mdar:ih*0.2[logo2][video2];
+            [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10`, 
+            '-r', `${framerate.value}`, 
+            'output.gif');
+        } else {
+          await ffmpeg.run(
+            '-i', 'screen.mp4', 
+            '-i', `tmp.wm.png`,  
+            '-filter_complex', 
+            `[0:v]scale=${resolution.value}:-${pixelRatio}[video1];
+            [1:v]format=rgba,colorchannelmixer=aa=0.2[logo1];
+            [logo1][video1]scale2ref=oh*mdar:ih*0.2[logo2][video2];
+            [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10`, 
+            '-r', `${framerate.value}`, 
+            'output.gif');
+        }
         // read output from memory
         data = ffmpeg.FS('readFile', 'output.gif');
 

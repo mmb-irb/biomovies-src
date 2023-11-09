@@ -262,7 +262,9 @@ export default {
     // save file
     ipcRenderer.on("get-project-data", async (type, prj_path) => {
 
-      if(!getProperty('saved')) {
+      if(type === 'save-as' || (type === 'save' && !getProperty('saved'))) {
+
+        console.log(`saving project ${type}`)
 
         const jsonData = generateStructure(getStorage(), getTimeline(), getSettings())
         jsonData.structure = str_path.value.replace(/^.*[\\/]/, '') // only filename

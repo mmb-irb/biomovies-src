@@ -595,9 +595,25 @@ module.exports.saveProject = (win, extensions) => {
                 ]
             }
         
-            const path = dialog.showSaveDialogSync(win, option)
+            let path
+            // if linux, use async dialog (not supported yet)
+            if(settings.isLinux) {
+                dialog.showSaveDialog(win, option)
+                .then(result => {
+                    
+                    path = result.filePath
+                    if(path !== undefined) win.webContents.send('get-project-data', 'save', path)
 
-            if(path !== undefined) win.webContents.send('get-project-data', 'save', path)
+                }).catch(err => {
+                    console.log(err)
+                })
+
+            } else {
+
+                path = dialog.showSaveDialogSync(win, option)
+                if(path !== undefined) win.webContents.send('get-project-data', 'save', path)
+            
+            }
 
         }
 
@@ -613,11 +629,26 @@ module.exports.saveProject = (win, extensions) => {
                 }
             ]
         }
+
+        let path
+        // if linux, use async dialog (not supported yet)
+        if(settings.isLinux) {
+            dialog.showSaveDialog(win, option)
+            .then(result => {
+                
+                path = result.filePath
+                if(path !== undefined) win.webContents.send('get-project-data', 'save', path)
+
+            }).catch(err => {
+                console.log(err)
+            })
+
+        } else {
     
-        const path = dialog.showSaveDialogSync(win, option)
+            path = dialog.showSaveDialogSync(win, option)
+            if(path !== undefined) win.webContents.send('get-project-data', 'save', path)
 
-        if(path !== undefined) win.webContents.send('get-project-data', 'save', path)
-
+        }
     }
 
 }
@@ -634,9 +665,25 @@ module.exports.saveProjectAs = (win, extensions) => {
         ]
     }
 
-    const path = dialog.showSaveDialogSync(win, option)
-    
-    if(path !== undefined) win.webContents.send('get-project-data', 'save-as', path)
+    let path
+    // if linux, use async dialog (not supported yet)
+    if(settings.isLinux) {
+       dialog.showSaveDialog(win, option)
+       .then(result => {
+          
+           path = result.filePath
+           if(path !== undefined) win.webContents.send('get-project-data', 'save-as', path)
+
+       }).catch(err => {
+           console.log(err)
+       })
+
+   } else {
+
+       path = dialog.showSaveDialogSync(win, option)
+       if(path !== undefined) win.webContents.send('get-project-data', 'save-as', path)
+
+   }
 
 }
 
@@ -652,9 +699,25 @@ module.exports.exportTemplate = (win, extensions) => {
         ]
     }
 
-    const path = dialog.showSaveDialogSync(win, option)
-    
-    if(path !== undefined) win.webContents.send('get-template-data', path)
+    let path
+    // if linux, use async dialog (not supported yet)
+    if(settings.isLinux) {
+       dialog.showSaveDialog(win, option)
+       .then(result => {
+          
+           path = result.filePath
+           if(path !== undefined) win.webContents.send('get-template-data', path)
+
+       }).catch(err => {
+           console.log(err)
+       })
+
+    } else {
+
+        path = dialog.showSaveDialogSync(win, option)
+        if(path !== undefined) win.webContents.send('get-template-data', path)
+
+    } 
 
 }
 
@@ -685,25 +748,7 @@ module.exports.saveImageHD = async (win, name, hdPth, data) => {
     console.log(`saving HD ${hdPth}`)
 }
 
-
-module.exports.saveVideo = (win, data) => {
-    const option = {
-        title: 'Save video',
-        defaultPath: 'video.mp4',
-        filters: [
-            {
-                name: 'video',
-                extensions: ['mp4']
-            }
-        ]
-    }
-
-    //console.log(data)
-
-    const path = dialog.showSaveDialogSync(win, option)
-
-    //fs.writeFileSync(path, data)
-    
+writeVideo = (path, data) => {
     if (path) {
         fs.writeFile(path, data, () => {
            
@@ -724,24 +769,64 @@ module.exports.saveVideo = (win, data) => {
     shared.videowin.closable = true
 }
 
-module.exports.saveGIF = (win, data) => {
+
+module.exports.saveVideo = (win, data) => {
     const option = {
-        title: 'Save GIF',
-        defaultPath: 'animation.gif',
+        title: 'Save video',
+        defaultPath: 'video.mp4',
         filters: [
             {
-                name: 'animation',
-                extensions: ['gif']
+                name: 'video',
+                extensions: ['mp4']
             }
         ]
     }
 
     //console.log(data)
 
-    const path = dialog.showSaveDialogSync(win, option)
+    let path
+    // if linux, use async dialog (not supported yet)
+    if(settings.isLinux) {
+        dialog.showSaveDialog(win, option)
+        .then(result => {
+            
+            path = result.filePath
+            if(path !== undefined) writeVideo(path, data)
+
+        }).catch(err => {
+            console.log(err)
+        })
+
+    } else {
+
+        path = dialog.showSaveDialogSync(win, option)
+        writeVideo(path, data)
+
+    }
 
     //fs.writeFileSync(path, data)
     
+    /*if (path) {
+        fs.writeFile(path, data, () => {
+           
+            const options = {
+                title: 'Video succesfully saved',
+                body: `Your video has been saved in ${path}`,
+                silent: false,
+                timeoutType: 'never'
+            }
+            new Notification(options).show()
+
+            console.log('video saved successfully!')
+        });
+      }
+    
+    console.log(`saving ${path}`)
+
+    shared.videowin.closable = true*/
+}
+
+writeGIF = (path, data) => {
     if (path) {
         fs.writeFile(path, data, () => {
            
@@ -760,6 +845,64 @@ module.exports.saveGIF = (win, data) => {
     console.log(`saving ${path}`)
 
     shared.videowin.closable = true
+}
+        
+
+module.exports.saveGIF = (win, data) => {
+    const option = {
+        title: 'Save GIF',
+        defaultPath: 'animation.gif',
+        filters: [
+            {
+                name: 'animation',
+                extensions: ['gif']
+            }
+        ]
+    }
+
+    //console.log(data)
+
+    let path
+    // if linux, use async dialog (not supported yet)
+    if(settings.isLinux) {
+        dialog.showSaveDialog(win, option)
+        .then(result => {
+            
+            path = result.filePath
+            if(path !== undefined) writeGIF(path, data)
+
+        }).catch(err => {
+            console.log(err)
+        })
+
+    } else {
+
+        path = dialog.showSaveDialogSync(win, option)
+        writeGIF(path, data)
+
+    }
+
+    //fs.writeFileSync(path, data)
+    
+    /*if (path) {
+        fs.writeFile(path, data, () => {
+           
+            const options = {
+                title: 'GIF succesfully saved',
+                body: `Your animated GIF has been saved in ${path}`,
+                silent: false,
+                timeoutType: 'never'
+            }
+            new Notification(options).show()
+
+            console.log('GIF saved successfully!')
+        });
+      }
+    
+    console.log(`saving ${path}`)
+
+    shared.videowin.closable = true*/
+
 }
 
 module.exports.removeFolder = (dir) => {

@@ -23,9 +23,9 @@ const { checkVersion, removeTmpFolder } = require('../main-process/common');
 const { logToRenderer } = require('../main-process/logger');
 const { checkReleases } = require('../main-process/updates');
 const { name, version, contributors, copyright, versionName, website } = require('../package.json')
-const isMac = process.platform === 'darwin';
+/*const isMac = process.platform === 'darwin';
 const isLinux = process.platform === 'linux';
-const isWindows = process.platform === 'win32';
+const isWindows = process.platform === 'win32';*/
 
 // Scheme must be registered before the app is ready
 protocol.registerSchemesAsPrivileged([
@@ -72,7 +72,7 @@ const openDirectProject = async(filePath) => {
       if(!wndw) wndw = await createWindow()*/
 
       let sleep = ms => new Promise(r => setTimeout(r, ms) )
-      if(!isMac) await sleep(500)
+      if(!settings.isMac) await sleep(500)
 
       let wndw = shared.mainWindow;
 
@@ -275,7 +275,7 @@ app.on('ready', async (event) => {
 
   // the code below is for opening a file from the command line (double click, drag and drop, etc.)
   // same as app.on('open-file', (event, filePath) => { ... }) but for linux and windows
-  if (!isMac && process.env.DEBUG !== 'true' && process.argv.length >= 2) { // or electron.remote.process.argv
+  if (!settings.isMac && process.env.DEBUG !== 'true' && process.argv.length >= 2) { // or electron.remote.process.argv
     let filePath = process.argv[1];
 
     controlOpenDirect(event, filePath);    
@@ -778,9 +778,9 @@ app.on('ready', async (event) => {
     /*const isMac = process.platform === 'darwin'
     return isMac*/
     const platform = {
-      isMac: isMac,
-      isLinux: isLinux,
-      isWindows: isWindows
+      isMac: settings.isMac,
+      isLinux: settings.isLinux,
+      isWindows: settings.isWindows
     }
     return platform;
   })
