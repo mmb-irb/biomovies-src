@@ -60,7 +60,7 @@ export default {
     const ipcRenderer = window.ipcRenderer
 
     const { loading, setProperty, getProperty, /* timeline, getKeyframe, getKeyframeC, setKeyframe, setKeyframeC, setLoading, setStructureSettings*/ } = structureSettings()
-    const { flags } = useFlags()
+    const { flags, setFlagStatus } = useFlags()
     const { getStage } = useStage()
     const { changeTheme } = useStatusBar()
 
@@ -71,10 +71,12 @@ export default {
     const is_traj = ref(props.isTraj);
     const is_temp = ref(props.isTemplate);
     const first_resize = ref(false)
+    const has_letterboxing = ref(false)
 
     const loadingProject = computed(() => loading.value)
     const stageLoaded = computed(() => flags.stageLoaded)
     const timelineLoaded = computed(() => flags.timelineLoaded)
+    const letterboxingEnabled = computed(() => flags.letterboxingEnabled)
     //const winsize = computed(() => { return { w: window.innerWidth, h: window.innerHeight }})
 
     // BACKGROUND LOG
@@ -88,9 +90,10 @@ export default {
     })*/
     
     let instance_h, instance_v
-    let stage
+    let stage = computed(() => stageLoaded.value ? getStage() : null)
     onMounted(() => {
-      stage = getStage()
+      //stage = computed(() => { if(stageLoaded.value) return getStage() })
+      console.log(stage.value)
       // let currKF, currKFC
       //console.log(window.innerHeight)
       instance_h = Split(['#split-top', '#split-tml'], {
@@ -127,8 +130,19 @@ export default {
               setKeyframeC(currKFC)
             }, 1)
           },*/
+          onDragStart: () => {
+            if(letterboxingEnabled.value) {
+              has_letterboxing.value = true
+              setFlagStatus('letterboxingEnabled', false)
+            } 
+          },
+          onDragEnd: (e) => {
+            if(has_letterboxing.value) setFlagStatus('letterboxingEnabled', true)
+
+            has_letterboxing.value = false
+          },
           onDrag: (e) => {
-            stage.handleResize()
+            stage.value.handleResize()
           }
       })
       instance_v = Split(['#split-stg', '#split-ctrl'], {
@@ -144,8 +158,19 @@ export default {
             // e = sizes
             // console.log(e)
           },*/
+          onDragStart: () => {
+            if(letterboxingEnabled.value) {
+              has_letterboxing.value = true
+              setFlagStatus('letterboxingEnabled', false)
+            } 
+          },
+          onDragEnd: (e) => {
+            if(has_letterboxing.value) setFlagStatus('letterboxingEnabled', true)
+
+            has_letterboxing.value = false
+          },
           onDrag: (e) => {
-            stage.handleResize()
+            stage.value.handleResize()
             var ctrls_w = document.querySelector("#controls").clientWidth
             if(ctrls_w < 180) {
               document.querySelectorAll(".block-repr").forEach(item => item.style.visibility = 'hidden')
@@ -194,17 +219,17 @@ export default {
     ipcRenderer.on("view-stage", () => {
       instance_h.setSizes([100, 0])
       instance_v.setSizes([100, 0])
-      stage.handleResize()
+      stage.value.handleResize()
     });
 
     ipcRenderer.on("view-timeline", () => {
       instance_h.setSizes([82, 18])
-      stage.handleResize()   
+      stage.value.handleResize()   
     });
 
     ipcRenderer.on("view-representations", () => {
       instance_v.setSizes([80, 20])
-      stage.handleResize()   
+      stage.value.handleResize()   
     });
 
     // set tools 
@@ -239,8 +264,8 @@ export default {
       setProperty('statusBar', status)
       document.querySelector("#status-bar").style.display = status ? 'flex' : 'none'
       document.querySelector("#main-container").style.height =  status ? 'calc(100vh - 20px)' : '100%'
-      const stage = getStage()
-      stage.handleResize()
+      const stg = getStage()
+      stg.handleResize()
     });
 
     ipcRenderer.on("change-theme", () => {
@@ -279,6 +304,8 @@ export default {
     }
 
     .gutter {
+        position: relative;
+        z-index: 3;
         background-repeat: no-repeat;
         background-position: 50%;
     }

@@ -1172,10 +1172,7 @@ app.setAboutPanelOptions({
   authors: contributors,
   copyright: copyright,
   website: website,
-  iconPath: path.resolve(getResourceDirectory(), "favicon.png"),
-  // NOT WORKING NEITHER FOR WIN NOR LINUX
-  // THE WAY TO FIX THAT IS TO UNPACK THE app.asar FILE AND CHECK THE ICONS PATH THERE
-  //iconPath: path.join(__dirname, 'build/')
+  iconPath: path.resolve(getResourceDirectory(), "favicon.png")
 });
 
 // workaround for fixing the SharedArrayBuffer problem (it couldn't work with newer versions of electron JS):
