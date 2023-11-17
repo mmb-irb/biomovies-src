@@ -41,6 +41,7 @@ module.exports = {
     trajectory_extensions: ['xtc', 'netcdf', 'nc', 'dcd'],
     project_extensions: ['biomovies'],
     template_extensions: ['tbiomovies'],
+    docs_extensions: ['pdf'],
     trajectory_equivalences: {
         xtc: 'xtc',
         netcdf: 'nc',

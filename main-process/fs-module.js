@@ -5,6 +5,7 @@ const AdmZip = require('adm-zip');
 const settings = require('./settings');
 const shared = require('./shared-vars');
 const { logToRenderer } = require('./logger')
+const { getResourceDirectory } = require('./common')
 
 decompressProject = (pth) => {
 
@@ -905,11 +906,19 @@ module.exports.saveGIF = (win, data) => {
 
 }
 
-module.exports.removeFolder = (dir) => {
+const removeFolder = (dir) => {
 
     fs.rmSync(dir, { recursive: true, force: true });
 
 }
+
+module.exports.removeTmpFolder = () => {
+    if(settings.tmpPath) {
+      console.log(`removing tmp folder ${settings.tmpPath}`)
+      removeFolder(settings.tmpPath)
+      settings.tmpPath = null;
+    }
+  }
 
 module.exports.createHDFolder = async (dir) => {
 
@@ -990,4 +999,38 @@ module.exports.openFolder = (win) => {
         
     }
     
+}
+
+const writeFile = (path, data) => {
+    if(path) {
+        fs.writeFile(path, data, () => {
+            console.log(`${path} saved successfully!`)
+        });
+    }
+}
+
+module.exports.saveContent = (fn, extensions) => {
+
+    var pth = path.resolve(getResourceDirectory('public'), fn)
+    var fileContent = fs.readFileSync(pth);
+    
+    const option = {
+        title: 'Save file',
+        filters: [
+            {
+                name: 'file',
+                extensions: extensions
+            }
+        ]
+    }
+
+    dialog.showSaveDialog(shared.mainWindow, option)
+        .then(result => {
+            
+            let rpath = result.filePath
+            if(rpath !== undefined) writeFile(rpath, fileContent)
+
+        }).catch(err => {
+            console.log(err)
+        })
 }

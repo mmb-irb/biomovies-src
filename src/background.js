@@ -16,10 +16,10 @@ const shared = require('../main-process/shared-vars')
 const { getVideoSources } = require('../main-process/render')
 const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, /*decompressProject,*/ openFolder,
         openFileContent, openTrajectoryContent, createHDFolder, saveImage, 
-        saveImageHD, saveVideo, saveGIF, /*checkDirectory,*/ createArrayOfImages, saveProject, openTemplate, getFileStat } = require('../main-process/fs-module')
+        saveImageHD, saveVideo, saveGIF, /*checkDirectory,*/ createArrayOfImages, saveProject, openTemplate, getFileStat, removeTmpFolder } = require('../main-process/fs-module')
 const { openMainWindow, resizeWindow, onWindowClose, onNewWindow } = require('../main-process/windows-module')
 const { loadRoute } = require('../main-process/routing')
-const { checkVersion, removeTmpFolder } = require('../main-process/common');
+const { checkVersion, getResourceDirectory } = require('../main-process/common');
 const { logToRenderer } = require('../main-process/logger');
 const { checkReleases } = require('../main-process/updates');
 const { name, version, contributors, copyright, versionName, website } = require('../package.json')
@@ -1158,12 +1158,6 @@ app.on('quit', () => {
   removeTmpFolder()
 })
 
-const getResourceDirectory = () => {
-  return process.env.NODE_ENV === "development"
-    ? path.join(process.cwd())
-    : path.join(process.resourcesPath, "app.asar.unpacked");
-};
-
 app.setAboutPanelOptions({
   applicationName: name, 
   applicationVersion: version,
@@ -1172,7 +1166,7 @@ app.setAboutPanelOptions({
   authors: contributors,
   copyright: copyright,
   website: website,
-  iconPath: path.resolve(getResourceDirectory(), "favicon.png")
+  iconPath: path.resolve(getResourceDirectory('public', 'unpacked'), "favicon.png")
 });
 
 // workaround for fixing the SharedArrayBuffer problem (it couldn't work with newer versions of electron JS):

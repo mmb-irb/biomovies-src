@@ -1,7 +1,8 @@
 const { dialog } = require('electron')
+const path = require('path');
 const { name, version } = require('../package.json')
-const settings = require('./settings')
-const { removeFolder } = require('./fs-module')
+/*const settings = require('./settings')
+const { removeFolder } = require('./fs-module')*/
 const shared = require('./shared-vars')
 
 const errorVersionMessage = (type, reccomended = null) => {
@@ -66,11 +67,8 @@ module.exports.checkVersion = (v) => {
     return true;
 }
 
-module.exports.removeTmpFolder = () => {
-    if(settings.tmpPath) {
-      console.log(`removing tmp folder ${settings.tmpPath}`)
-      removeFolder(settings.tmpPath)
-      settings.tmpPath = null;
-    }
-  }
-
+module.exports.getResourceDirectory = (internal = '', type = '') => {
+    return process.env.NODE_ENV === "development"
+      ? path.join(process.cwd(), internal)
+      : path.join(process.resourcesPath, `app.asar${ type != '' ? `.${type}` : '' }`);
+};

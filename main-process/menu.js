@@ -1,7 +1,7 @@
 const { /*ipcMain,*/ Menu, shell, BrowserWindow, dialog, app } = require('electron');
-const { openSingleFile, openTrajectoryFiles, openProject, saveProject, saveProjectAs, exportTemplate, openTemplate } = require('./fs-module');
+const { openSingleFile, openTrajectoryFiles, openProject, saveProject, saveProjectAs, exportTemplate, openTemplate, saveContent, removeTmpFolder } = require('./fs-module');
 const { /*openMainWindow,*/ resizeWindow, openLowResVideo, openGIFVideo, openHDVideo } = require('./windows-module');
-const { checkVersion, removeTmpFolder } = require('./common');
+const { checkVersion  } = require('./common');
 const shared = require('./shared-vars');
 const settings = require('../main-process/settings');
 //const { loadRoute } = require('../main-process/routing')
@@ -514,6 +514,12 @@ const template = [
                 }
             },
             {
+                label: 'Offline Documentation',
+                click() {
+                    saveContent('manual.pdf', settings.docs_extensions)
+                }
+            },
+            {
                 label: 'Release Notes',
                 click() {
                     // link to read the docs release notes
@@ -819,6 +825,12 @@ const template2 = [
                 click() {
                     // link to read the docs
                     shell.openExternal(settings.readthedocs)
+                }
+            },
+            {
+                label: 'Offline Documentation',
+                click() {
+                    saveContent('manual.pdf', settings.docs_extensions)
                 }
             },
             {
