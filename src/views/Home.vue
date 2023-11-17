@@ -276,6 +276,9 @@ export default {
         setBlockUI(block_ui_status, prj_path ? prj_path.replace(/^.*[\\/]/, '') : `.${pckg.name}`)
         openModal('block')
 
+        // hack for title
+        jsonData.settings.projecTitle = `${pckg.name} - ${prj_path ? prj_path.replace(/^.*[\\/]/, '') : str_path.value.replace(/^.*[\\/]/, '')}`
+
         console.log(prj_path, str_path.value, trj_path.value, jsonData, type)
         var prj_created = await ipcRenderer.invoke("save-project", { prj_path: prj_path, str_path: str_path.value, trj_path: trj_path.value, jsonData: jsonData, type: type })
 
