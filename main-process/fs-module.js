@@ -805,6 +805,8 @@ module.exports.saveVideo = (win, data) => {
 
     }
 
+    shared.videowin.webContents.send('video-recording-finished');
+
     //fs.writeFileSync(path, data)
     
     /*if (path) {
@@ -882,6 +884,8 @@ module.exports.saveGIF = (win, data) => {
         writeGIF(path, data)
 
     }
+
+    shared.videowin.webContents.send('video-recording-finished');
 
     //fs.writeFileSync(path, data)
     

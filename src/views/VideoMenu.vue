@@ -114,6 +114,7 @@ export default {
       ipcRenderer.send('ask-timeline-length');
     });
 
+    // gets timeline length from main process via Viewport
     ipcRenderer.on("get-timeline-lenght", (tmlLength) => {
       totalTimelineLenghtMS = tmlLength
       totalTimelineLenghtFR = tmlLength / globals.timeline.step
@@ -356,6 +357,20 @@ export default {
       //showGeneration.value = true
       provProgressGen.value = prgss
       console.log(prgss)
+    })
+
+    ipcRenderer.on("video-recording-finished", () => {
+      console.log("recording process finished!!")
+      showGeneration.value = false
+      recording.value = false
+      showProgress.value = false
+      progressRen.value = 0
+      progressGen.value = 0
+      provProgressGen.value = 0
+      provProgressRen.value = 0
+      selectedFolder.value = null
+      clearInterval(timerIntervalGen)
+      clearInterval(timerIntervalRen)
     })
 
     return { 

@@ -6,7 +6,7 @@
           v-for="msg of messages"
           :key="msg.id"
           :message="msg"
-          @close="remove($event)"
+          @close="remove($event)/*;lifeEnd($event)*/"
         />
       </transition-group>
     </div>
@@ -22,6 +22,14 @@ export default {
     CustomToastMessage,
   },
   setup() {
+
+    /*const lifeEnd = (e) => {
+      console.log(e)
+    }
+
+    return {
+      lifeEnd
+    }*/
 
   }
 };
