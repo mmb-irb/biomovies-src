@@ -1,6 +1,6 @@
 <template>
   <div id="controls">
-    <div style="height:100%;" v-if="isKeyFrame && !isTransition && !isKeyFrameCaption">
+    <div style="height:100%;" v-if="isKeyFrame && currRepr && !isTransition && !isKeyFrameCaption">
 
         <img src="@/assets/error.png" class="controls-error" />
 
@@ -29,21 +29,21 @@
 
     </div>
 
-    <div v-if="!isKeyFrame && !isKeyFrameCaption"> <img src="@/assets/error.png" class="controls-error" /> </div>
+    <div v-if="!isKeyFrame && !isKeyFrameCaption && !currCaption || !currRepr"> <img src="@/assets/error.png" class="controls-error" /> </div>
 
-    <div class="mt-3 px-4 controls-message" v-if="!isKeyFrame && !isKeyFrameCaption" style="padding: 1rem!important;">
+    <div class="mt-3 px-4 controls-message" v-if="!isKeyFrame && !isKeyFrameCaption && !currCaption || !currRepr" style="padding: 1rem!important;" id="ctrls-err">
       <img :src="tip_kf_img" >
-      <span>Please, select a keyframe in the timeline to edit representations or descriptions</span>
+      <span>Please, select a <strong>clip</strong> keyframe in the timeline to edit representations or descriptions</span>
     </div>
 
-    <div v-if="isKeyFrame && isTransition && !isKeyFrameCaption"> <img src="@/assets/error.png" class="controls-error" /> </div>
+    <!--<div v-if="isKeyFrame && isTransition && !isKeyFrameCaption"> <img src="@/assets/error.png" class="controls-error" /> </div>
 
     <div class="mt-3 px-4 controls-message" v-if="isKeyFrame && isTransition && !isKeyFrameCaption" style="padding: 1rem!important;">
       <img :src="tip_kf_img" >
       <span>The representations of the transitions can't be edited, please select a keyframe</span>
-    </div>
+    </div>-->
 
-    <div v-if="isKeyFrameCaption && currCaption">
+    <div v-if="isKeyFrameCaption && currCaption /*&& currRep === null*/">
       <img src="@/assets/error.png" class="controls-error" />
       <Caption :caption="currCaption" />
     </div>
@@ -120,6 +120,7 @@ export default {
         return []
       }*/
     })
+    const currRepr = computed(() => currentRepresentationName.value )
     const isKeyFrame = computed(() => getKeyframe() !== null)
     const isKeyFrameCaption = computed(() => getKeyframeC() !== null)
     const isTransition = computed(() => getKeyframe() !== null && getKeyframe() !== undefined && getKeyframe().includes('trans'))
@@ -208,7 +209,7 @@ export default {
     return {
       ...toRefs(tooltips),
       representationsList,
-      isKeyFrame, isKeyFrameCaption, isTransition, currCaption, tip_kf_img,
+      currRepr, isKeyFrame, isKeyFrameCaption, isTransition, currCaption, tip_kf_img,
       allVisible, allShown,
       createNewRepresentation, toggleVisibility, toggleCollapsed,
       currentRepresentationName, parentName

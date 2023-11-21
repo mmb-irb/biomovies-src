@@ -67,6 +67,13 @@ export default function useRepresentations() {
                 console.log('setting current representation to ', name)
             }
         }
+
+        if(value === null && name === null) {
+            currentRepresentation.value = null
+            currentRepresentationName.value = null
+
+            console.log('setting current representation to null')
+        }
     }
 
     const checkIfKfsSameClip = () => {

@@ -502,6 +502,8 @@ export default function useTimeline() {
 
             } else {
 
+                setCurrentCaption(null)
+
                 // resetting remove representation
                 /*removeRepresentation.status = false
                 removeRepresentation.name = null*/
@@ -612,6 +614,15 @@ export default function useTimeline() {
                             // reselect only the 2 keyframes
                             setKeyframe(obj.selected[0].id)
                             setKeyframe(obj.selected[1].id)
+                            // this fixes the error of the controls, but it leaves "unselected" both kfs in the timeline
+                            /*if(!obj.selected[0].id.includes('trans') && !obj.selected[1].id.includes('trans')) {
+                                setKeyframe(obj.selected[0].id)
+                                setKeyframe(obj.selected[1].id)
+                            } else {
+                                setKeyframe(null)
+                            }*/
+
+                            setCurrentRepresentation(null, null)
 
                             /*if(suitable.consecutive && !suitable.gap)
                                 console.log(`${obj.selected[0].id} and ${obj.selected[1].id} are consecutive but the gap is too small`)

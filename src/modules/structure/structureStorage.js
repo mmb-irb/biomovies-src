@@ -2063,7 +2063,7 @@ export default function structureStorage() {
         representations.value.filter(item => item.id === trans)[0].labels = representations.value.filter(item => item.id === trans)[0]
                                                                                     .labels.filter(item => !item.copy_of.includes(clip))
 
-        console.log(representations.value)
+        //console.log(representations.value)
 
         return {
             transitions: tr,
