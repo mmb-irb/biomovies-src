@@ -46,7 +46,7 @@ export default function useRepresentations() {
     const { drawNewRepresentation } = drawRepresentation()
     //const { createDistance, createAngle, getMeasurements, deleteMeasurement } = useMeasurements()
     const { getLabelsByClip, cloneLabel, deleteClipLabels } = useLabels()
-    const { cloneListOfRepresentations, cloneListOfMeasurements, removeClipRepresentations } = commonRepresentations()
+    const { cloneListOfRepresentations, cloneRepresentation, cloneListOfMeasurements, removeClipRepresentations } = commonRepresentations()
 
     const stage = getStage()
     const currCompName = computed(() => currentComponentName.value)
@@ -265,7 +265,7 @@ export default function useRepresentations() {
         if(lbls.length) {
             lbls.forEach(o => {
                 var nil = o.name.match(globals.timeline.m_regex)[3]
-                // pass new label id (previously cerated in representations)
+                // pass new label id (previously created in representations)
                 cloneLabel(currComp, prev_clip_name, new_clip_name, nil, labelsOldNew.filter(item => item.old === nil)[0].new)
             })
         }
@@ -495,7 +495,7 @@ export default function useRepresentations() {
             return false;
         }
 
-        //console.log(kf1.id, kf2.id)
+        //console.log(kf1, kf2)
 
         let transition_to_associate, kf_trans, clip_to_associate, kf_clip
 
@@ -529,16 +529,73 @@ export default function useRepresentations() {
         let clip_type = kf_clip.match(globals.timeline.kf_type_regex)[1] === '1' ? 'end' : 'init'
         //console.log('type of clip: ' + clip_type)
 
-        reassociateClipTrans(transition_to_associate, clip_to_associate, trans_type, clip_type)
+        // update storage structure
+        const result_storage = reassociateClipTrans(transition_to_associate, clip_to_associate, trans_type, clip_type)
+        const trans_representations = result_storage.tr
 
-        // do all stuff in stage :____(
-        // see removeClip()??? what a fucking shit tot plegat
+        // CLEAN STAGE FROM DISCARDED REPRESENTATIONS
+        // remove all representations in stage
+        const currComp = stage.getComponentsByName(currCompName.value).list[0]
+        const ret = new RegExp(`\\b${trans_representations.transitions.join('\\b|\\b')}\\b`, 'gm')
+        for(const item of stage.getRepresentationsByName(ret).list) {
+            currComp.removeRepresentation(item)
+        }
+        // remove measurements in transition
+        if(trans_representations.measurements.length > 0) {
+            const rem = new RegExp(`\\b${trans_representations.measurements.join('\\b|\\b')}\\b`, 'gm')
+            for(const item of stage.getRepresentationsByName(rem).list) {
+                currComp.removeRepresentation(item)
+            }
+        }
+        // remove labels in transition
+        trans_representations.labels.forEach(item => {
+            currComp.eachAnnotation( (annotation) => {
+                if(annotation.id === item) currComp.removeAnnotation(annotation)
+            })
+        })
 
-        console.log(getAllRepresentations())
+        // DRAW NEW REPRESENTATIONS
+        const clip_to_clone = result_storage.nc
+        const clip_trans_relation = result_storage.rel
+        clip_to_clone.list.forEach(o => {
+            let sele = ''
+            if(o.properties.selection.id === 'custom') {
+                sele = (o.properties.distBased) ? o.properties.distSelection : o.properties.selectionText
+            } else {
+                sele = o.properties.selection.id
+            }
+
+            var newProps = {
+                sele: sele,
+                radius: o.properties.radius / 10,
+                opacity: o.properties.opacity,
+                visible: o.visible,
+                color: (o.properties.colorScheme.id === 'uniform') ? o.properties.color : o.properties.colorScheme.id,
+            }
+            
+            var new_trans_name = clip_trans_relation.filter(item => item.clp === o.id)[0].trns
+            cloneRepresentation(stage, new_trans_name, o.properties.style.id, newProps)
+        })
+
+        // DRAW NEW MEASUREMENTS
+        var new_trans_params = result_storage.nt
+        cloneListOfMeasurements(new_trans_params, stage, transition_to_associate, 'trans', 't')
+
+        // DRAW NEW LABELS
+        new_trans_params.labels.forEach(o => {
+            var old_nil = o.copy_of.match(globals.timeline.m_regex)[3]
+            var new_nil = o.id.match(globals.timeline.mt_regex)[3]
+            // pass new label id (previously created in representations)
+            cloneLabel(currComp, clip_to_clone.id, transition_to_associate, old_nil, new_nil, o.initial)
+        })
+
+        // console.log(getAllRepresentations())
+
+        timeline.object.setTime(kf1.val)
 
         // set saved to false & update history
-        //setSaved(false)
-        //pushToHistory('timeline', { item_type: 'group', action: 'associate' })
+        setSaved(false)
+        pushToHistory('timeline', { item_type: 'group', action: 'associate' })
         
     }
 
