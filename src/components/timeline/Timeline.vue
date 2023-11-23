@@ -205,6 +205,9 @@ export default {
         case 'select-all-kfs': 
           selectAllKfs()
           break;
+        case 'associate-trans-clip': 
+          linkTransition()
+          break;
         case 'move-right': 
           pushFrames(1)
           break;

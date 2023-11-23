@@ -2545,17 +2545,22 @@ export default function structureStorage() {
         let clip_to_discard = representations.value.filter(item => item.id === transition_to_associate)[0][clip_type]
         console.log('clip to discard ' + clip_to_discard)
 
-        // go to representations > transition and modify init / end with clip_to_associate 
-        representations.value.filter(item => item.id === transition_to_associate)[0][clip_type] = clip_to_associate
+        let trans_representations = null
+        if(clip_to_discard !== null) {
 
-        // go to representations > clip_to_discard and put trans_in / trans_out to null
-        representations.value.filter(item => item.id === clip_to_discard)[0][`trans_${trans_type}`] = null
+            // go to representations > transition and modify init / end with clip_to_associate 
+            representations.value.filter(item => item.id === transition_to_associate)[0][clip_type] = clip_to_associate
 
-        // go to representations > clip_to_associate and put trans_in / trans_out to transition_to_associate
-        representations.value.filter(item => item.id === clip_to_associate)[0][`trans_${trans_type}`] = transition_to_associate
+            // go to representations > clip_to_discard and put trans_in / trans_out to null
+            representations.value.filter(item => item.id === clip_to_discard)[0][`trans_${trans_type}`] = null
 
-        // remove all instances of clip_to_discard.N in representations.value.transition.list.copy_of
-        const trans_representations = cleanClipStorage(clip_to_discard, transition_to_associate)
+            // go to representations > clip_to_associate and put trans_in / trans_out to transition_to_associate
+            representations.value.filter(item => item.id === clip_to_associate)[0][`trans_${trans_type}`] = transition_to_associate
+
+            // remove all instances of clip_to_discard.N in representations.value.transition.list.copy_of
+            trans_representations = cleanClipStorage(clip_to_discard, transition_to_associate)
+
+        }
         
         // get values from clip_to_associate
         var clp1 = JSON.parse(JSON.stringify(representations.value.filter(item => item.id === clip_to_associate)[0]))

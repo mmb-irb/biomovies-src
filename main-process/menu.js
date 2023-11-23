@@ -307,6 +307,14 @@ const template = [
                         }
                     },
                     {
+                        label: 'Associate Transition to Clip',
+                        accelerator: 'CommandOrControl+Shift+A',
+                        click: ()  => {
+                            const win = BrowserWindow.getFocusedWindow()
+                            win.webContents.send('shortcut', 'associate-trans-clip')
+                        }
+                    },
+                    {
                         label: 'Move to Left',
                         accelerator: 'CommandOrControl+Shift+Left',
                         click: ()  => {

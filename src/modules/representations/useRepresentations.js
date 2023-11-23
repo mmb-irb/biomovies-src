@@ -534,25 +534,27 @@ export default function useRepresentations() {
         const trans_representations = result_storage.tr
 
         // CLEAN STAGE FROM DISCARDED REPRESENTATIONS
-        // remove all representations in stage
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
-        const ret = new RegExp(`\\b${trans_representations.transitions.join('\\b|\\b')}\\b`, 'gm')
-        for(const item of stage.getRepresentationsByName(ret).list) {
-            currComp.removeRepresentation(item)
-        }
-        // remove measurements in transition
-        if(trans_representations.measurements.length > 0) {
-            const rem = new RegExp(`\\b${trans_representations.measurements.join('\\b|\\b')}\\b`, 'gm')
-            for(const item of stage.getRepresentationsByName(rem).list) {
+        if(trans_representations) {
+            // remove all representations in stage
+            const ret = new RegExp(`\\b${trans_representations.transitions.join('\\b|\\b')}\\b`, 'gm')
+            for(const item of stage.getRepresentationsByName(ret).list) {
                 currComp.removeRepresentation(item)
             }
-        }
-        // remove labels in transition
-        trans_representations.labels.forEach(item => {
-            currComp.eachAnnotation( (annotation) => {
-                if(annotation.id === item) currComp.removeAnnotation(annotation)
+            // remove measurements in transition
+            if(trans_representations.measurements.length > 0) {
+                const rem = new RegExp(`\\b${trans_representations.measurements.join('\\b|\\b')}\\b`, 'gm')
+                for(const item of stage.getRepresentationsByName(rem).list) {
+                    currComp.removeRepresentation(item)
+                }
+            }
+            // remove labels in transition
+            trans_representations.labels.forEach(item => {
+                currComp.eachAnnotation( (annotation) => {
+                    if(annotation.id === item) currComp.removeAnnotation(annotation)
+                })
             })
-        })
+        }
 
         // DRAW NEW REPRESENTATIONS
         const clip_to_clone = result_storage.nc
