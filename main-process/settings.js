@@ -57,5 +57,5 @@ module.exports = {
     isWindows: process.platform === 'win32',
     web: 'https://gbayarri.github.io/biomovies/',
     readthedocs: 'https://biomovies-documentation.readthedocs.io/',
-    repo: 'https://github.com/gbayarri/biomovies-src/'
+    repo: 'https://github.com/gbayarri/biomovies-app/'
 }

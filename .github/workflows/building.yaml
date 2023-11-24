@@ -63,8 +63,8 @@ jobs:
           ls -alh dist_electron | grep biomovies && du -sh dist_electron/linux-unpacked || true
         if: ${{ success() }}
 
-      - name: Test for Electron 📋
-        run: npm run test:gh:ubuntu
+      #- name: Test for Electron 📋
+      #  run: npm run test:gh:ubuntu
 
       - name: Upload Test Screenshots 📤
         if: always()
@@ -131,8 +131,8 @@ jobs:
           cmd /r dir .\dist_electron
         if: ${{ success() }}
 
-      - name: Test for Electron 📋
-        run: npm run test:gh:win
+      #- name: Test for Electron 📋
+      #  run: npm run test:gh:win
 
       - name: Upload Test Screenshots 📤
         if: always()

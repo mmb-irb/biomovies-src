@@ -531,7 +531,7 @@ const template = [
                 label: 'Release Notes',
                 click() {
                     // link to read the docs release notes
-                    shell.openExternal(`${settings.readthedocs}en/latest/changelog.html`)
+                    shell.openExternal(`${settings.readthedocs}en/latest/releases.html`)
                 }
             },
             {
@@ -554,12 +554,12 @@ const template = [
             {
                 type: 'separator'
             },
-            {
+            /*{
                 label: 'Source Code',
                 click() {
                     shell.openExternal(settings.repo)
                 }
-            },
+            },*/
             {
                 label: 'Report Issue',
                 click() {
@@ -845,7 +845,7 @@ const template2 = [
                 label: 'Release Notes',
                 click() {
                     // link to read the docs release notes
-                    shell.openExternal(`${settings.readthedocs}en/latest/changelog.html`)
+                    shell.openExternal(`${settings.readthedocs}en/latest/releases.html`)
                 }
             },
             {
@@ -868,12 +868,12 @@ const template2 = [
             {
                 type: 'separator'
             },
-            {
+            /*{
                 label: 'Source Code',
                 click() {
                     shell.openExternal(settings.repo)
                 }
-            },
+            },*/
             {
                 label: 'Report Issue',
                 click() {

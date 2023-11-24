@@ -468,6 +468,6 @@ module.exports = {
     }
   },
   web: 'https://gbayarri.github.io/biomovies/',
-  repo: 'https://github.com/gbayarri/biomovies-src/',
+  repo: 'https://github.com/gbayarri/biomovies-app/',
   readthedocs: 'https://biomovies-documentation.readthedocs.io/',
 }
