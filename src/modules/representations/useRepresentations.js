@@ -595,6 +595,14 @@ export default function useRepresentations() {
 
         timeline.object.setTime(kf1.val)
 
+        toast.add({ 
+            severity:'info', 
+            summary: 'Association completed', 
+            detail: `The selected transition and clip have been properly associated.`,
+            group: 'bc',
+            life: 10000
+        });
+
         // set saved to false & update history
         setSaved(false)
         pushToHistory('timeline', { item_type: 'group', action: 'associate' })

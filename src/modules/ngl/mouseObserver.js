@@ -164,7 +164,7 @@ export default function mouseObserver() {
     }
 
     const getDistance = (stage, pickingProxy) => {
-        if (pickingProxy && pickingProxy.atom) {
+        if (currReprName.value && pickingProxy && pickingProxy.atom) {
 
             const model = pickingProxy.atom.modelIndex
             const chain = chainImpostor(pickingProxy.atom.chainname)
@@ -248,7 +248,7 @@ export default function mouseObserver() {
     }
 
     const getAngle = (stage, pickingProxy) => {
-        if (pickingProxy && pickingProxy.atom) {
+        if (currReprName.value && pickingProxy && pickingProxy.atom) {
 
             const model = pickingProxy.atom.modelIndex
             const chain = chainImpostor(pickingProxy.atom.chainname)
@@ -332,7 +332,7 @@ export default function mouseObserver() {
     }
 
     const addNewLabel = (stage, pickingProxy) => {
-        if (pickingProxy && pickingProxy.atom) {
+        if (currReprName.value && pickingProxy && pickingProxy.atom) {
             const model = pickingProxy.atom.modelIndex
             const chain = chainImpostor(pickingProxy.atom.chainname)
             //const chain = pickingProxy.atom.chainname
