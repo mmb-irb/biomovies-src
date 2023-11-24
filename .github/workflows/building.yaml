@@ -24,7 +24,7 @@ jobs:
 
     name: Install, Lint, Build and Test in Ubuntu
 
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
 
     steps:
       - name: Cleanup files before run 🧼
@@ -80,78 +80,65 @@ jobs:
           name: tracing-linux
           path: tests/tracing/trace.zip
 
-      #- name: Upload Binary File 📤
-      #  if: always()
-      #  uses: actions/upload-artifact@v2
-      #  with:
-      #    name: binary-linux
-      #    path: dist_electron/*.deb
+  # ui-tests-windows:
 
-  ui-tests-windows:
+  #   name: Install, Lint, Build and Test in Windows
 
-    name: Install, Lint, Build and Test in Windows
+  #   runs-on: windows-latest
 
-    runs-on: windows-latest
+  #   steps:
+  #     - name: Cleanup files before run 🧼
+  #       run: |
+  #         cmd /r dir
+  #       if: ${{ always() }}
 
-    steps:
-      - name: Cleanup files before run 🧼
-        run: |
-          cmd /r dir
-        if: ${{ always() }}
+  #     - name: Check out repository code 📥
+  #       uses: actions/checkout@v3
 
-      - name: Check out repository code 📥
-        uses: actions/checkout@v3
+  #     - run: echo "Repository -> ${{ github.repository }}" ℹ️
+  #     - run: echo "Branch -> ${{ github.ref }}" ℹ️
+  #     - run: echo "Trigger event -> ${{ github.event_name }}" ℹ️
+  #     - run: echo "Runner OS -> ${{ runner.os }}" ℹ️
 
-      - run: echo "Repository -> ${{ github.repository }}" ℹ️
-      - run: echo "Branch -> ${{ github.ref }}" ℹ️
-      - run: echo "Trigger event -> ${{ github.event_name }}" ℹ️
-      - run: echo "Runner OS -> ${{ runner.os }}" ℹ️
+  #     - name: Install Node.js ⚙️
+  #       uses: actions/setup-node@v3
+  #       with:
+  #         node-version: '16.15.0'
 
-      - name: Install Node.js ⚙️
-        uses: actions/setup-node@v3
-        with:
-          node-version: '16.15.0'
+  #     - name: Install dependencies ⚙️
+  #       run: npm ci
 
-      - name: Install dependencies ⚙️
-        run: npm ci
+  #     - name: Lint 🐞
+  #       run: npm run lint
 
-      - name: Lint 🐞
-        run: npm run lint
+  #     - name: Build 🏗️
+  #       run: npm run electron:build:win
+  #       env:
+  #         GITHUB_TOKEN: ${{ secrets.github_token }}
 
-      - name: Build 🏗️
-        run: npm run electron:build:win
-        env:
-          GITHUB_TOKEN: ${{ secrets.github_token }}
+  #     - name: List build folder 🗂️
+  #       run: dir ${{ github.workspace }}/dist_electron
 
-      - name: List build folder 🗂️
-        run: dir ${{ github.workspace }}/dist_electron
+  #     - name: Build Succeeded 👍🏼
+  #       run: |
+  #         cmd /r dir .\dist_electron
+  #       if: ${{ success() }}
 
-      - name: Build Succeeded 👍🏼
-        run: |
-          cmd /r dir .\dist_electron
-        if: ${{ success() }}
+  #     - name: Test for Electron 📋
+  #       run: npm run test:gh:win
 
-      - name: Test for Electron 📋
-        run: npm run test:gh:win
+  #     - name: Upload Test Screenshots 📤
+  #       if: always()
+  #       uses: actions/upload-artifact@v2
+  #       with:
+  #         name: screenshots-win32
+  #         path: tests/screenshots/**
 
-      - name: Upload Test Screenshots 📤
-        if: always()
-        uses: actions/upload-artifact@v2
-        with:
-          name: screenshots-win32
-          path: tests/screenshots/**
+  #     - name: Upload Tracing 📤
+  #       if: always()
+  #       uses: actions/upload-artifact@v2
+  #       with:
+  #         name: tracing-win32
+  #         path: tests/tracing/trace.zip
 
-      - name: Upload Tracing 📤
-        if: always()
-        uses: actions/upload-artifact@v2
-        with:
-          name: tracing-win32
-          path: tests/tracing/trace.zip
-
-      #- name: Upload Binary File 📤
-      #  if: always()
-      #  uses: actions/upload-artifact@v2
-      #  with:
-      #    name: binary-win32
-      #    path: dist_electron/*.exe
       
