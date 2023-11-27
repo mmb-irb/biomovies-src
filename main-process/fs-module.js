@@ -588,6 +588,7 @@ module.exports.saveProject = (win, extensions) => {
             // something weird happened??? open dialog
             const option = {
                 title: 'Save file',
+                defaultPath: 'project.biomovies',
                 filters: [
                     {
                         name: 'file',
@@ -603,7 +604,7 @@ module.exports.saveProject = (win, extensions) => {
                 .then(result => {
                     
                     path = result.filePath
-                    if(path !== undefined) win.webContents.send('get-project-data', 'save', path)
+                    if(path !== undefined && !result.canceled) win.webContents.send('get-project-data', 'save', path)
 
                 }).catch(err => {
                     console.log(err)
@@ -623,6 +624,7 @@ module.exports.saveProject = (win, extensions) => {
         // else, open dialog
         const option = {
             title: 'Save file',
+            defaultPath: 'project.biomovies',
             filters: [
                 {
                     name: 'file',
@@ -638,7 +640,7 @@ module.exports.saveProject = (win, extensions) => {
             .then(result => {
                 
                 path = result.filePath
-                if(path !== undefined) win.webContents.send('get-project-data', 'save', path)
+                if(path !== undefined && !result.canceled) win.webContents.send('get-project-data', 'save', path)
 
             }).catch(err => {
                 console.log(err)
@@ -658,6 +660,7 @@ module.exports.saveProjectAs = (win, extensions) => {
 
     const option = {
         title: 'Save file',
+        defaultPath: 'project.biomovies',
         filters: [
             {
                 name: 'file',
@@ -673,7 +676,7 @@ module.exports.saveProjectAs = (win, extensions) => {
        .then(result => {
           
            path = result.filePath
-           if(path !== undefined) win.webContents.send('get-project-data', 'save-as', path)
+           if(path !== undefined && !result.canceled) win.webContents.send('get-project-data', 'save-as', path)
 
        }).catch(err => {
            console.log(err)
@@ -692,6 +695,7 @@ module.exports.exportTemplate = (win, extensions) => {
 
     const option = {
         title: 'Save file',
+        defaultPath: 'template.tbiomovies',
         filters: [
             {
                 name: 'file',
@@ -707,7 +711,7 @@ module.exports.exportTemplate = (win, extensions) => {
        .then(result => {
           
            path = result.filePath
-           if(path !== undefined) win.webContents.send('get-template-data', path)
+           if(path !== undefined && !result.canceled) win.webContents.send('get-template-data', path)
 
        }).catch(err => {
            console.log(err)
@@ -792,7 +796,7 @@ module.exports.saveVideo = (win, data) => {
         .then(result => {
             
             path = result.filePath
-            if(path !== undefined) writeVideo(path, data)
+            if(path !== undefined && !result.canceled) writeVideo(path, data)
 
         }).catch(err => {
             console.log(err)
@@ -872,7 +876,7 @@ module.exports.saveGIF = (win, data) => {
         .then(result => {
             
             path = result.filePath
-            if(path !== undefined) writeGIF(path, data)
+            if(path !== undefined && !result.canceled) writeGIF(path, data)
 
         }).catch(err => {
             console.log(err)
@@ -1020,6 +1024,7 @@ module.exports.saveContent = (fn, extensions) => {
     
     const option = {
         title: 'Save file',
+        defaultPath: fn,
         filters: [
             {
                 name: 'file',
@@ -1032,7 +1037,7 @@ module.exports.saveContent = (fn, extensions) => {
         .then(result => {
             
             let rpath = result.filePath
-            if(rpath !== undefined) writeFile(rpath, fileContent)
+            if(rpath !== undefined && !result.canceled) writeFile(rpath, fileContent)
 
         }).catch(err => {
             console.log(err)

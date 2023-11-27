@@ -212,8 +212,8 @@ export default function useRecorder() {
 
       // clean buffer
       // ADDED FOR FIXING BUGS IN UBUNTU, CHECK IF NECESSARY IN MAC
-      var platform = await ipcRenderer.invoke('platform')
-      if(!platform.isLinux) recordedChunks = [];
+      // var platform = await ipcRenderer.invoke('platform')
+      if(!platform.value.isLinux) recordedChunks = [];
 
       // TRY FOR LINUX!!!
       //recordedChunks.splice(0, recordedChunks.length);
