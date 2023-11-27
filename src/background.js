@@ -1166,7 +1166,7 @@ app.setAboutPanelOptions({
   authors: contributors,
   copyright: copyright,
   website: website,
-  iconPath: path.resolve(getResourceDirectory('public', 'unpacked'), "favicon.png")
+  iconPath: path.resolve(getResourceDirectory('public', settings.isWindows ? '' : 'unpacked'), "favicon.png")
 });
 
 // workaround for fixing the SharedArrayBuffer problem (it couldn't work with newer versions of electron JS):
