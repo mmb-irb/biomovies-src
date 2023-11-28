@@ -57,11 +57,11 @@
     </div>
     <div class="col-12" v-if="showProgress">
       <div v-if="showGeneration">
-        <label class="label-video">Generating video</label>
+        <label class="label-video">Generating video <i class="ml-1 fa-solid fa-cog fa-spin" style="position:relative;top:-2px;padding:.1rem;"></i></label>
         <ProgressBar :value="progressGen" />
       </div>
       <div v-else>
-        <label class="label-video">Rendering video</label>
+        <label class="label-video">Rendering video <i class="ml-1 fa-solid fa-spinner fa-spin-pulse" style="position:relative;top:-2px;padding:.1rem;"></i></label>
         <ProgressBar :value="progressRen" />
       </div>
     </div>
