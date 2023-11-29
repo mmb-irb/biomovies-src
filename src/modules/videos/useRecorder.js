@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import globals from '@/globals'
 import { createFFmpeg, fetchFile } from "@ffmpeg/ffmpeg"
 //import useStage from '@/modules/ngl/useStage'
 import image from "@/assets/watermark.png"
@@ -225,7 +226,7 @@ export default function useRecorder() {
         recordedChunks = [];
 
       } else {
-        ipcRenderer.send("open-warning-dialog", { msg: 'Something wrong happened during the process of video generation, please close the Video window and try it again.' })
+        ipcRenderer.send("open-warning-dialog", { msg: `Something wrong happened during the process of video generation, please close the ${globals.videoHeader[type.value].header} window and try it again.` })
         ipcRenderer.send("status-close-videowin", { status: true })
       } 
 
