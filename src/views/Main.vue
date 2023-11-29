@@ -93,7 +93,7 @@ export default {
     let stage = computed(() => stageLoaded.value ? getStage() : null)
     onMounted(() => {
       //stage = computed(() => { if(stageLoaded.value) return getStage() })
-      console.log(stage.value)
+      //console.log(stage.value)
       // let currKF, currKFC
       //console.log(window.innerHeight)
       instance_h = Split(['#split-top', '#split-tml'], {

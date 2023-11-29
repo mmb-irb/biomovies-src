@@ -1,15 +1,14 @@
 import { ref } from 'vue'
 import { createFFmpeg, fetchFile } from "@ffmpeg/ffmpeg"
-import useStage from '@/modules/ngl/useStage'
+//import useStage from '@/modules/ngl/useStage'
 import image from "@/assets/watermark.png"
 
 export default function useRecorder() {
 
     const ipcRenderer = window.ipcRenderer
 
-    const { getStage } = useStage()
-
-    const stage = getStage()
+    /*const { getStage } = useStage()
+    const stage = getStage()*/
 
     // convert watermark image into blob
     let watermark
@@ -34,6 +33,8 @@ export default function useRecorder() {
     let framerate = ref(null)
     let type = ref(null)
 
+    let go_ahead = false
+
     const ffmpeg = createFFmpeg({ 
       // ************
       //log: true,
@@ -55,6 +56,8 @@ export default function useRecorder() {
     const getStream = async (id, res, fr, tp, pf) => {
 
       //console.log(id)
+
+      go_ahead = true
 
       resolution.value = res
       framerate.value = fr
@@ -97,126 +100,134 @@ export default function useRecorder() {
     }
 
     const handleDataAvailable = (e) => {
+      //console.log(e.data);
+
+      if(e.data.size === 0) go_ahead = false
+
       //console.log("video data available");
       recordedChunks.push(e.data);
     }
 
     // save data
     const handleStop = async (e) => {
-      const blob = new Blob(recordedChunks, { });
 
-      // write recorded chunck from screen to memory in mp4 format
-      ffmpeg.FS('writeFile', 'blob.mp4', await fetchFile(blob));
+      if(go_ahead) {
 
-      await ffmpeg.run('-i', 'blob.mp4', '-c', 'copy', 'screen.mp4');
+        const blob = new Blob(recordedChunks, { });
 
-      var pixelRatio = window.devicePixelRatio
-      let data
-      let res_w, res_h, crop, v_crop
-      if(type.value === 'low') {
+        // write recorded chunck from screen to memory in mp4 format
+        ffmpeg.FS('writeFile', 'blob.mp4', await fetchFile(blob));
 
-        // write watermark to memory
-        ffmpeg.FS('writeFile', `tmp.wm.png`, await fetchFile(watermark));
+        await ffmpeg.run('-i', 'blob.mp4', '-c', 'copy', 'screen.mp4');
 
-        // convert memory mp4 to output mp4
-        // old recipe, no watermark
-        //await ffmpeg.run('-i', 'screen.mp4', '-vf', `scale=${resolution.value}:-2`, '-c:v', 'libx264', '-r', `${framerate.value}`, 'output.mp4');
-        // crop only for windows because it fails when pixelRatio is 2
-        if(platform.value.isWindows) {
-          res_w = resolution.value
-          v_crop = 20
-          res_h = (resolution.value / (screen.width / screen.height)) - v_crop
-          crop = `crop=${res_w}:${res_h}:0:${v_crop}`
-          await ffmpeg.run(
-            '-i', 'screen.mp4', 
-            '-i', `tmp.wm.png`,  
-            '-filter_complex', 
-            `[0:v]scale=${resolution.value}:-${pixelRatio},${crop}[video1];
-            [1:v]format=rgba,colorchannelmixer=aa=0.2[logo1];
-            [logo1][video1]scale2ref=oh*mdar:ih*0.15[logo2][video2];
-            [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10`, 
-            '-c:v', 'libx264', 
-            '-r', `${framerate.value}`, 
-            'output.mp4');
-        } else {
-          await ffmpeg.run(
-            '-i', 'screen.mp4', 
-            '-i', `tmp.wm.png`,  
-            '-filter_complex', 
-            `[0:v]scale=${resolution.value}:-${pixelRatio}[video1];
-            [1:v]format=rgba,colorchannelmixer=aa=0.2[logo1];
-            [logo1][video1]scale2ref=oh*mdar:ih*0.15[logo2][video2];
-            [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10`, 
-            '-c:v', 'libx264', 
-            '-r', `${framerate.value}`, 
-            'output.mp4');
+        var pixelRatio = window.devicePixelRatio
+        let data
+        let res_w, res_h, crop, v_crop
+        if(type.value === 'low') {
+
+          // write watermark to memory
+          ffmpeg.FS('writeFile', `tmp.wm.png`, await fetchFile(watermark));
+
+          // convert memory mp4 to output mp4
+          // old recipe, no watermark
+          //await ffmpeg.run('-i', 'screen.mp4', '-vf', `scale=${resolution.value}:-2`, '-c:v', 'libx264', '-r', `${framerate.value}`, 'output.mp4');
+          // crop only for windows because it fails when pixelRatio is 2
+          if(platform.value.isWindows) {
+            res_w = resolution.value
+            v_crop = 20
+            res_h = (resolution.value / (screen.width / screen.height)) - v_crop
+            crop = `crop=${res_w}:${res_h}:0:${v_crop}`
+            await ffmpeg.run(
+              '-i', 'screen.mp4', 
+              '-i', `tmp.wm.png`,  
+              '-filter_complex', 
+              `[0:v]scale=${resolution.value}:-${pixelRatio},${crop}[video1];
+              [1:v]format=rgba,colorchannelmixer=aa=0.2[logo1];
+              [logo1][video1]scale2ref=oh*mdar:ih*0.15[logo2][video2];
+              [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10`, 
+              '-c:v', 'libx264', 
+              '-r', `${framerate.value}`, 
+              'output.mp4');
+          } else {
+            await ffmpeg.run(
+              '-i', 'screen.mp4', 
+              '-i', `tmp.wm.png`,  
+              '-filter_complex', 
+              `[0:v]scale=${resolution.value}:-${pixelRatio}[video1];
+              [1:v]format=rgba,colorchannelmixer=aa=0.2[logo1];
+              [logo1][video1]scale2ref=oh*mdar:ih*0.15[logo2][video2];
+              [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10`, 
+              '-c:v', 'libx264', 
+              '-r', `${framerate.value}`, 
+              'output.mp4');
+            }
+          // read output from memory
+          data = ffmpeg.FS('readFile', 'output.mp4');
+
+          // Delete files in MEMFS
+          ffmpeg.FS('unlink', 'blob.mp4');
+          ffmpeg.FS('unlink', 'screen.mp4');
+          ffmpeg.FS('unlink', 'tmp.wm.png');
+          ffmpeg.FS('unlink', 'output.mp4');
+
+        } else if(type.value === 'gif') {
+
+          // write watermark to memory
+          ffmpeg.FS('writeFile', `tmp.wm.png`, await fetchFile(watermark));
+
+          // convert memory mp4 to gif
+          // old recipe, no watermark
+          // await ffmpeg.run('-i', 'screen.mp4', '-vf', `scale=${resolution.value}:-1`, '-r', `${framerate.value}`, 'output.gif');
+          if(platform.value.isWindows) {
+            res_w = resolution.value
+            v_crop = platform.value.isWindows ? 20 : 0
+            res_h = (resolution.value / (screen.width / screen.height)) - v_crop
+            crop = `crop=${res_w}:${res_h}:0:${v_crop}`
+            await ffmpeg.run(
+              '-i', 'screen.mp4', 
+              '-i', `tmp.wm.png`,  
+              '-filter_complex', 
+              `[0:v]scale=${resolution.value}:-${pixelRatio},${crop}[video1];
+              [1:v]format=rgba,colorchannelmixer=aa=0.2[logo1];
+              [logo1][video1]scale2ref=oh*mdar:ih*0.2[logo2][video2];
+              [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10`, 
+              '-r', `${framerate.value}`, 
+              'output.gif');
+          } else {
+            await ffmpeg.run(
+              '-i', 'screen.mp4', 
+              '-i', `tmp.wm.png`,  
+              '-filter_complex', 
+              `[0:v]scale=${resolution.value}:-${pixelRatio}[video1];
+              [1:v]format=rgba,colorchannelmixer=aa=0.2[logo1];
+              [logo1][video1]scale2ref=oh*mdar:ih*0.2[logo2][video2];
+              [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10`, 
+              '-r', `${framerate.value}`, 
+              'output.gif');
           }
-        // read output from memory
-        data = ffmpeg.FS('readFile', 'output.mp4');
+          // read output from memory
+          data = ffmpeg.FS('readFile', 'output.gif');
 
-        // Delete files in MEMFS
-        ffmpeg.FS('unlink', 'blob.mp4');
-        ffmpeg.FS('unlink', 'screen.mp4');
-        ffmpeg.FS('unlink', 'tmp.wm.png');
-        ffmpeg.FS('unlink', 'output.mp4');
+          // Delete files in MEMFS----------------------------------
+          ffmpeg.FS('unlink', 'blob.mp4');
+          ffmpeg.FS('unlink', 'screen.mp4');
+          ffmpeg.FS('unlink', 'tmp.wm.png');
+          ffmpeg.FS('unlink', 'output.gif');
 
-      } else if(type.value === 'gif') {
-
-        // write watermark to memory
-        ffmpeg.FS('writeFile', `tmp.wm.png`, await fetchFile(watermark));
-
-        // convert memory mp4 to gif
-        // old recipe, no watermark
-        // await ffmpeg.run('-i', 'screen.mp4', '-vf', `scale=${resolution.value}:-1`, '-r', `${framerate.value}`, 'output.gif');
-        if(platform.value.isWindows) {
-          res_w = resolution.value
-          v_crop = platform.value.isWindows ? 20 : 0
-          res_h = (resolution.value / (screen.width / screen.height)) - v_crop
-          crop = `crop=${res_w}:${res_h}:0:${v_crop}`
-          await ffmpeg.run(
-            '-i', 'screen.mp4', 
-            '-i', `tmp.wm.png`,  
-            '-filter_complex', 
-            `[0:v]scale=${resolution.value}:-${pixelRatio},${crop}[video1];
-            [1:v]format=rgba,colorchannelmixer=aa=0.2[logo1];
-            [logo1][video1]scale2ref=oh*mdar:ih*0.2[logo2][video2];
-            [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10`, 
-            '-r', `${framerate.value}`, 
-            'output.gif');
-        } else {
-          await ffmpeg.run(
-            '-i', 'screen.mp4', 
-            '-i', `tmp.wm.png`,  
-            '-filter_complex', 
-            `[0:v]scale=${resolution.value}:-${pixelRatio}[video1];
-            [1:v]format=rgba,colorchannelmixer=aa=0.2[logo1];
-            [logo1][video1]scale2ref=oh*mdar:ih*0.2[logo2][video2];
-            [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10`, 
-            '-r', `${framerate.value}`, 
-            'output.gif');
         }
-        // read output from memory
-        data = ffmpeg.FS('readFile', 'output.gif');
 
-        // Delete files in MEMFS----------------------------------
-        ffmpeg.FS('unlink', 'blob.mp4');
-        ffmpeg.FS('unlink', 'screen.mp4');
-        ffmpeg.FS('unlink', 'tmp.wm.png');
-        ffmpeg.FS('unlink', 'output.gif');
+        ipcRenderer.send('video-save', { data: data, type: type.value });
 
-      }
+        data = null
 
-      ipcRenderer.send('video-save', { data: data, type: type.value });
+        // clean buffer
+        //if(platform.value.isMac) recordedChunks = [];
+        recordedChunks = [];
 
-      data = null
-
-      // clean buffer
-      // ADDED FOR FIXING BUGS IN UBUNTU, CHECK IF NECESSARY IN MAC
-      // var platform = await ipcRenderer.invoke('platform')
-      if(platform.value.isMac) recordedChunks = [];
-
-      // TRY FOR LINUX!!!
-      //recordedChunks.splice(0, recordedChunks.length);
+      } else {
+        ipcRenderer.send("open-warning-dialog", { msg: 'Something wrong happened during the process of video generation, please close the Video window and try it again.' })
+        ipcRenderer.send("status-close-videowin", { status: true })
+      } 
 
     }
 

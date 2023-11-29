@@ -1119,6 +1119,23 @@ app.on('ready', async (event) => {
     Menu.setApplicationMenu(mn);
   })
 
+  // open warning dialog with custom message
+  ipcMain.on('open-warning-dialog', async(event, obj) => {
+    dialog.showMessageBox({
+      title: 'Warning',
+      buttons: ['Ok'],
+      type: 'warning',
+      message: obj.msg,
+    });
+  }) 
+
+  ipcMain.on('status-close-videowin', async(event, obj) => {
+
+    shared.videowin.closable = obj.status
+
+  })
+  
+
   // opens all the frontend links with target="_blank" in a browser
   win.webContents.on('new-window', function(e, url) {
     onNewWindow(e, url)

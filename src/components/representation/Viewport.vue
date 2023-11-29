@@ -183,6 +183,9 @@ export default {
         document.querySelector("#split-top").style.height = old_top_h
         document.querySelector("#status-bar").style.display = 'flex'
         document.querySelector("#main-container").style.height = 'calc(100vh - 20px)'
+
+        mediaRecorder = null
+
       }
       setTimeout(() => setLoading(false), 1000)
     });
@@ -202,6 +205,8 @@ export default {
       console.log("stopping low-res record!!!!")
 
       mediaRecorder.stop();
+
+      mediaRecorder = null
      
     });
 
