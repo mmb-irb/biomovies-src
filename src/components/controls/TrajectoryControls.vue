@@ -23,9 +23,9 @@
             </div>
             <!--<div class="col-6 slider-value">{{ rangeFramesFit[0] }} - {{ rangeFramesFit[1] }}</div>-->
             <div class="col-6 slider-traj-value">
-                <InputNumber inputId="rng0" v-model="rangeFramesFit[0]" :format="false" :step="1" :min="minRangeFit" :max="maxRangeFit" inputClass="slider-traj-input" inputStyle="text-align:right; margin-right:.15rem!important;" /> 
+                <InputNumber inputId="rng0" v-model="rangeFramesFit[0]" :format="false" :step="1" :min="minRangeFit" :max="maxRangeFit" inputClass="slider-traj-input" inputStyle="text-align:right; margin-right:.15rem!important;" @input="modifyRange($event, 0)" /> 
                 <span id="st-hyphen">-</span>
-                <InputNumber inputId="rng1" v-model="rangeFramesFit[1]" :format="false" :step="1" :min="minRangeFit" :max="maxRangeFit" inputClass="slider-traj-input" inputStyle="text-align:left; margin-left:.15rem!important;" />
+                <InputNumber inputId="rng1" v-model="rangeFramesFit[1]" :format="false" :step="1" :min="minRangeFit" :max="maxRangeFit" inputClass="slider-traj-input" inputStyle="text-align:left; margin-left:.15rem!important;" @input="modifyRange($event, 1)" />
             </div>
             <div class="col-12">
                 <Slider v-model="rangeFramesFit" range class="opacity-slider" :min="minRangeFit" :max="maxRangeFit" :step="1" />
@@ -280,6 +280,21 @@ export default {
             set: val => changeRangeFit(val)
         })
 
+        // change range from input number
+        const modifyRange = (e, t) => {
+
+            let r = []
+
+            if(t === 0) {
+                r = [ e.value, rangeFramesFit.value[1] ]
+            } else {
+                r = [ rangeFramesFit.value[0], e.value ]
+            }
+
+            changeRangeFit(r)
+
+        }
+
         // step
 
         // change step from input number
@@ -380,6 +395,7 @@ export default {
             //modelLoopFrames,
             //modelBounceFrames,
             rangeFramesFit,
+            modifyRange,
             stepFrameFit,
             timeoutFit,
             //modelLoopFramesFit,
