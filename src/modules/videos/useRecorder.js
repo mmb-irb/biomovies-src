@@ -52,6 +52,13 @@ export default function useRecorder() {
         }
      })
 
+     ffmpeg.setLogger(({ tp, message }) => {
+        if(message.indexOf('Uncaught') > -1) {
+          ipcRenderer.send("open-error-dialog", { msg: `Memory error, please close the ${globals.videoHeader[type.value].header} window and try to render the video in lower resolution. If the problem persists, try reloading the application.` })
+          ipcRenderer.send("status-close-videowin", { status: true })
+        }
+      });
+
     }
 
     const getStream = async (id, res, fr, tp, pf) => {
@@ -718,6 +725,8 @@ export default function useRecorder() {
 
     const generateHDVideo = async(arrayOfImages, w, h, bg) => {
 
+      type.value = 'hd'
+
       let i = 1
       let c
       // write to FFmpeg each png/blob
@@ -744,25 +753,67 @@ export default function useRecorder() {
         '-b:v', '10M',
         //, '-shortest', '-c:v', 'libx264'
         'out.mp4');*/
-      await ffmpeg.run(
-        '-framerate', '25', 
-        '-i', 'tmp.%5d.png', 
-        '-i', `wm.png`,  
-        '-filter_complex', 
-        `color=size=${w}x${h}:color=${bg} [bg]; 
-        [bg][0:v] overlay=shortest=1 [video1];
-        [1:v]format=rgba,colorchannelmixer=aa=0.2[logo1];
-        [logo1][video1]scale2ref=oh*mdar:ih*0.15[logo2][video2];
-        [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10 [out]`, 
-        '-map', '[out]', 
-        '-c:v', 'libx264',
-        '-b:v', '20M',
-        // theoretically better quality, but I'm not sure (and the weight increases)
-        //'-crf', '10',
-        'output.mp4');
+
+      try{
+
+        await ffmpeg.run(
+          '-framerate', '25', 
+          '-i', 'tmp.%5d.png', 
+          '-i', `wm.png`,  
+          '-filter_complex', 
+          `color=size=${w}x${h}:color=${bg} [bg]; 
+          [bg][0:v] overlay=shortest=1 [video1];
+          [1:v]format=rgba,colorchannelmixer=aa=0.2[logo1];
+          [logo1][video1]scale2ref=oh*mdar:ih*0.15[logo2][video2];
+          [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10 [out]`, 
+          '-map', '[out]', 
+          '-c:v', 'libx264',
+          '-b:v', '20M',
+          // theoretically better quality, but I'm not sure (and the weight increases)
+          //'-crf', '10',
+          'output.mp4');
+
+        } catch (e) {
+
+          console.error(e)
+          ipcRenderer.send("open-error-dialog", { msg: `Memory error, please close the ${globals.videoHeader[type.value].header} window and try to render the video in lower resolution. If the problem persists, try reloading the application.` })
+          ipcRenderer.send("status-close-videowin", { status: true })
+
+          // clean memory
+          for (let i = 1; i <= arrayOfImages.length; i ++) {
+            c = i.toString().padStart(5, '0')
+            await ffmpeg.FS('unlink', `tmp.${c}.png`);
+          }
+          ffmpeg.FS('unlink', 'wm.png');
+          ffmpeg.FS('unlink', 'output.mp4');
+
+          return
+ 
+        }
 
       // read output and put it into a buffer for sending it to the background
-      let data = ffmpeg.FS('readFile', 'output.mp4');
+      let data
+      try{
+
+        data = ffmpeg.FS('readFile', 'output.mp4');
+
+      } catch (e) {
+
+        //console.error(e)
+        ipcRenderer.send("open-error-dialog", { msg: `Memory error, please close the ${globals.videoHeader[type.value].header} window and try to render the video in lower resolution. If the problem persists, try reloading the application.` })
+        ipcRenderer.send("status-close-videowin", { status: true })
+
+        // clean memory
+        for (let i = 1; i <= arrayOfImages.length; i ++) {
+          c = i.toString().padStart(5, '0')
+          await ffmpeg.FS('unlink', `tmp.${c}.png`);
+        }
+        ffmpeg.FS('unlink', 'wm.png');
+        ffmpeg.FS('unlink', 'output.mp4');
+
+        return
+
+      }
 
       // clean memory
       for (let i = 1; i <= arrayOfImages.length; i ++) {

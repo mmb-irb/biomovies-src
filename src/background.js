@@ -1129,6 +1129,16 @@ app.on('ready', async (event) => {
     });
   }) 
 
+  // open error dialog with custom message
+  ipcMain.on('open-error-dialog', async(event, obj) => {
+    dialog.showMessageBox({
+      title: 'Error',
+      buttons: ['Ok'],
+      type: 'error',
+      message: obj.msg,
+    });
+  }) 
+
   ipcMain.on('status-close-videowin', async(event, obj) => {
 
     shared.videowin.closable = obj.status
