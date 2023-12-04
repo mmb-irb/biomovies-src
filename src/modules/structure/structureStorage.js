@@ -2539,6 +2539,22 @@ export default function structureStorage() {
         return JSON.parse(JSON.stringify(allKFs))
     } 
 
+    const getAllKeyframesC = () => {
+
+        let allKFs = []
+        storedCaptions.forEach(item => {
+            allKFs.push(...item.keyframes)
+        })
+
+        allKFs = allKFs.map((item) => ({ 
+            id: item.id,
+            val: item.val,
+            orientation: item.orientation
+        }))
+
+        return JSON.parse(JSON.stringify(allKFs))
+    } 
+
     const reassociateClipTrans = (transition_to_associate, clip_to_associate, trans_type, clip_type) => {
 
         // go to representations > transition and get init / end (the one to modify), save as clip_to_discard
@@ -2767,6 +2783,7 @@ export default function structureStorage() {
         setAllFrameCount,
         adjustTrajectorySettings,
         getAllKeyframes,
+        getAllKeyframesC,
         reassociateClipTrans
     }
 

@@ -88,7 +88,7 @@ export default {
     const { /*storedRepresentations,*/ getAllKeyframes, getRowKeyframes, getLastKeyframe, /*mapFrames,*/ checkTimer, checkTimerC, getTrajectoryStatus, getTrajectorySettingsPropFit } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty, setSaved, getControlFrames } = structureSettings()
-    const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds, moveFrames/*, moveFramesC*/ } = useTimeline()
+    const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds, moveFrames, recalculateAllMaxMin/*, moveFramesC*/ } = useTimeline()
     //const { enableControls, disableControls } = mouseControls()
     const { setStageOrientation } = animationControls()
     const { getStage } = useStage()
@@ -332,6 +332,9 @@ export default {
       timeline.object.setTime(timer.value)
       timeline.object.setZoom(init_zoom)
       timeline.object.setInteractionMode(null)
+      // recalculates max and min for all kf's
+      recalculateAllMaxMin()
+
     }
 
     // drag and drop timeline

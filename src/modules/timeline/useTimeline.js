@@ -54,6 +54,8 @@ export default function useTimeline() {
         //getNextTimelineGap,
         getNextTimelineGapSingle,
         getTrajectoryClip,
+        getAllKeyframes,
+        getAllKeyframesC,
         //setTrajectorySettingsPropFit
     } = structureStorage()
     const { pushToHistory } = structureHistory()
@@ -963,6 +965,23 @@ export default function useTimeline() {
         timeline.object.redraw()
     }
 
+    const recalculateAllMaxMin = () => {
+        var aks = getAllKeyframes(true)
+        var aksc = getAllKeyframesC()
+
+        Object.keys(aks).forEach(key => {
+            var kf_id = aks[key].id
+            recalculateMaxMinKF(kf_id, aks[key].val)        
+            timeline.object.redraw()
+        });
+
+        Object.keys(aksc).forEach(key => {
+            var kf_id = aksc[key].id
+            recalculateMaxMinKFC(kf_id, aks[key].val)
+            timeline.object.redraw()
+        });
+    }
+
     return { 
         //removeRepresentation,
         playerStatus,
@@ -977,7 +996,8 @@ export default function useTimeline() {
         createRows,
         moveTimelineIntoTheBounds,
         moveFrames,
-        fitToTimeline
+        fitToTimeline,
+        recalculateAllMaxMin
     }
 
 }
