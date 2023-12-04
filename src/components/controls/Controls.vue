@@ -7,6 +7,11 @@
         <div class="controls-repr">
           <div>
             <Button icon="fa-solid fa-plus" @click="createNewRepresentation" v-tooltip.bottom="newr" />
+
+            <!-- **************** -->
+            <Button icon="fa-regular fa-circle-check" @click="showStage" v-tooltip.bottom="'TEST BUTTON'" />
+            <!-- **************** -->
+
           </div>
           <div>
             <Button :icon="allVisible ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash'" class="mr-2" @click="toggleVisibility" v-tooltip.bottom="allVisible ? visibility[0] : visibility[1]" />
@@ -67,6 +72,8 @@ import DynamicRepresentation from '@/components/controls/DynamicRepresentation'
 import Caption from '@/components/controls/Caption'
 import TrajectoryControls from '@/components/controls/TrajectoryControls'
 
+import commonRepresentations from '@/modules/representations/commonRepresentations'
+
 export default {
   components: { DynamicRepresentation, Caption, TrajectoryControls },
   props: ["isTraj"],
@@ -83,6 +90,8 @@ export default {
     const { drawNewRepresentation, drawTransitionRepresentations } = drawRepresentation()
     const { generateStructure } = commonUtils()
     const { pushToHistory } = structureHistory()
+
+    const { cloneRepresentation } = commonRepresentations()
 
     console.log("controls loaded")
 
@@ -202,6 +211,45 @@ export default {
       updateShow(show)
     }
 
+    const showStage = () => {
+      console.log(stage)
+
+      const currComp = stage.getComponentsByName(currCompName.value).list[0]
+
+      let newProps
+      const re = new RegExp(`${currRepr.value}.*`, 'gm')
+      for(const item of stage.getRepresentationsByName(re).list) {
+          //currComp.removeRepresentation(item)
+          console.log(item)
+
+          newProps = {
+            sele: item.repr.selection.string,
+            radius: item.repr.radiusSize,
+            opacity: item.repr.opacity,
+            visible: item.repr.visible,
+            color: (item.repr.colorScheme === 'uniform') ? item.repr.colorValue : item.repr.colorScheme
+          }
+
+          cloneRepresentation(stage, item.parameters.name, item.repr.type, newProps)
+
+
+          currComp.removeRepresentation(item)
+
+      }
+
+      /*var newProps = {
+          //sele: (o.properties.selection.id === 'custom') ? o.properties.selectionText : o.properties.selection.id,
+          sele: sele,
+          radius: o.properties.radius / 10,
+          opacity: o.properties.opacity,
+          visible: o.visible,
+          color: (o.properties.colorScheme.id === 'uniform') ? o.properties.color : o.properties.colorScheme.id,
+      }
+      cloneRepresentation(stage, o.name, o.properties.style.id, newProps)*/
+
+
+    }
+
     /*onMounted(async () => {
 
     });*/
@@ -212,7 +260,9 @@ export default {
       currRepr, isKeyFrame, isKeyFrameCaption, isTransition, currCaption, tip_kf_img,
       allVisible, allShown,
       createNewRepresentation, toggleVisibility, toggleCollapsed,
-      currentRepresentationName, parentName
+      currentRepresentationName, parentName,
+      // **********
+      showStage
     }
 
   }
