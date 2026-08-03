@@ -1,9 +1,10 @@
 name: releases
 
-on: 
+on:
   workflow_dispatch: {}
-  release:
-    types: created
+  # Temporarily disabled - all triggers commented out
+  # release:
+  #   types: created
 
 jobs:
   release-ubuntu:

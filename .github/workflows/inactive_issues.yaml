@@ -1,7 +1,9 @@
 name: Close inactive issues
 on:
-  schedule:
-    - cron: "30 0 * * *"
+  workflow_dispatch: {}
+  # Temporarily disabled - all triggers commented out
+  # schedule:
+  #   - cron: "30 0 * * *"
 
 jobs:
   close-issues:

@@ -1,17 +1,18 @@
 name: building
 
-on: 
+on:
   workflow_dispatch: {}
-  push:
-    tags:
-      - '*'
-    # branches: [ master ]
-    paths-ignore:
-      - '.gitignore'
-      - 'LICENSE'
-      - 'README.md'
-      - .github/ISSUE_TEMPLATE/**
-      - 'build/**'
+  # Temporarily disabled - all triggers commented out
+  # push:
+  #   tags:
+  #     - '*'
+  #   # branches: [ master ]
+  #   paths-ignore:
+  #     - '.gitignore'
+  #     - 'LICENSE'
+  #     - 'README.md'
+  #     - .github/ISSUE_TEMPLATE/**
+  #     - 'build/**'
 
 jobs:
 
