@@ -597,9 +597,8 @@ export default function useRecorder() {
         let reader = new FileReader();
         reader.onload = function () {
           if (reader.readyState == 2) {
-            // send to background
-            var buffer = Buffer.from(reader.result);
-            ipcRenderer.send("save-image-hd", { fileName: fileName, buffer: buffer, frame: frame });
+            // send to background (main process wraps it in a Buffer before writing to disk)
+            ipcRenderer.send("save-image-hd", { fileName: fileName, buffer: reader.result, frame: frame });
             console.log(
               `Saving ${JSON.stringify({ fileName, size: blob.size })}`
             );

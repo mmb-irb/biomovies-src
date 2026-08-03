@@ -1,6 +1,9 @@
 import { computed } from 'vue'
 import globals from '@/globals'
 import structureSettings from '@/modules/structure/structureSettings'
+import leftMouseImg from '@/assets/statusbar/left-mouse.png'
+import wheelMouseImg from '@/assets/statusbar/wheel-mouse.png'
+import rightMouseImg from '@/assets/statusbar/right-mouse.png'
 
 export default function useStatusBar() {
 
@@ -31,9 +34,9 @@ export default function useStatusBar() {
         }),
         stage: computed(() => {
             if(isKeyFrame.value) {
-                return `<img src="${require("@/assets/statusbar/left-mouse.png")}" class="img-sbar" style="height:15px; position:relative; top:-1px; margin-right:3px; " /> <span style="position:relative; top:-5px;">Mouse left click for <strong>rotation</strong></span>
-                        <img src="${require("@/assets/statusbar/wheel-mouse.png")}" class="img-sbar" style="height:15px; position:relative; top:-1px; margin:0 3px 0 10px;" /> <span style="position:relative; top:-5px;">Mouse wheel for <strong>zoom</strong></span>
-                        <img src="${require("@/assets/statusbar/right-mouse.png")}" class="img-sbar" style="height:15px; position:relative; top:-1px; margin:0 3px 0 10px;" /> <span style="position:relative; top:-5px;">Mouse right click for <strong>translation</strong></span>`
+                return `<img src="${leftMouseImg}" class="img-sbar" style="height:15px; position:relative; top:-1px; margin-right:3px; " /> <span style="position:relative; top:-5px;">Mouse left click for <strong>rotation</strong></span>
+                        <img src="${wheelMouseImg}" class="img-sbar" style="height:15px; position:relative; top:-1px; margin:0 3px 0 10px;" /> <span style="position:relative; top:-5px;">Mouse wheel for <strong>zoom</strong></span>
+                        <img src="${rightMouseImg}" class="img-sbar" style="height:15px; position:relative; top:-1px; margin:0 3px 0 10px;" /> <span style="position:relative; top:-5px;">Mouse right click for <strong>translation</strong></span>`
             } else {
                 return `<i class="fa-solid fa-square fa-rotate-by" style="--fa-rotate-angle: 45deg; font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> Click on a single <strong>clip keyframe</strong> for modifying Stage`
             }

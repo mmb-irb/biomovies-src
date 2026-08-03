@@ -1,4 +1,4 @@
-module.exports = {
+export default {
   timeline: {
     step: 40,
     model: { 

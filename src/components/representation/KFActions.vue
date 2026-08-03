@@ -66,6 +66,10 @@ import structureSettings from '@/modules/structure/structureSettings'
 import mouseObserver from '@/modules/ngl/mouseObserver'
 import structureHistory from '@/modules/structure/structureHistory'
 import globals from '@/globals'
+import axisImg from '@/assets/axis/axis.png'
+import axisXImg from '@/assets/axis/axis_x.png'
+import axisYImg from '@/assets/axis/axis_y.png'
+import axisZImg from '@/assets/axis/axis_z.png'
 export default {
     setup() {
 
@@ -96,10 +100,10 @@ export default {
         let timeOutKFA
 
         const img_axis = {
-            n: require("@/assets/axis/axis.png"),
-            x: require("@/assets/axis/axis_x.png"),
-            y: require("@/assets/axis/axis_y.png"),
-            z: require("@/assets/axis/axis_z.png")
+            n: axisImg,
+            x: axisXImg,
+            y: axisYImg,
+            z: axisZImg
         }
         const currentAxis = ref('n')
 

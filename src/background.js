@@ -1,6 +1,4 @@
-import { app, protocol, BrowserWindow, ipcMain, Menu, Notification, dialog, globalShortcut } from 'electron'
-//import { createProtocol } from 'vue-cli-plugin-electron-builder/lib'
-import installExtension, { VUEJS3_DEVTOOLS } from 'electron-devtools-installer'
+import { app, BrowserWindow, ipcMain, Menu, Notification, dialog, globalShortcut } from 'electron'
 import unhandled from 'electron-unhandled';
 import { openNewGitHubIssue, debugInfo } from 'electron-util';
 //import sharedVars from '../main-process/shared-vars';
@@ -26,11 +24,6 @@ const { name, version, contributors, copyright, versionName, website } = require
 /*const isMac = process.platform === 'darwin';
 const isLinux = process.platform === 'linux';
 const isWindows = process.platform === 'win32';*/
-
-// Scheme must be registered before the app is ready
-protocol.registerSchemesAsPrivileged([
-  { scheme: 'app', privileges: { secure: true, standard: true, supportFetchAPI: true } }
-])
 
 process.env['ELECTRON_DISABLE_SECURITY_WARNINGS'] = true;
 process.setMaxListeners(0);
@@ -77,8 +70,9 @@ const openDirectProject = async(filePath) => {
       let wndw = shared.mainWindow;
 
       // opens all the frontend links with target="_blank" in a browser
-      wndw.webContents.on('new-window', (e, url) => {
-        onNewWindow(e, url)
+      wndw.webContents.setWindowOpenHandler(({ url }) => {
+        onNewWindow(url)
+        return { action: 'deny' }
       });
 
       // window on close actions
@@ -223,8 +217,9 @@ app.on('activate', async () => {
     checkReleases(win)
 
     // opens all the frontend links with target="_blank" in a browser
-    win.webContents.on('new-window', (e, url) => {
-      onNewWindow(e, url)
+    win.webContents.setWindowOpenHandler(({ url }) => {
+      onNewWindow(url)
+      return { action: 'deny' }
     });
 
     // window on close actions when closing after opening from dock icon (app open but no window)
@@ -263,8 +258,10 @@ app.on('ready', async (event) => {
   Menu.setApplicationMenu(menu_init)
 
   if (isDevelopment && !process.env.IS_TEST) {
-    // Install Vue Devtools
+    // Install Vue Devtools (imported lazily so it can't crash startup by
+    // touching `app` before it's ready, as electron-devtools-installer 3.2.0 did)
     try {
+      const { default: installExtension, VUEJS3_DEVTOOLS } = require('electron-devtools-installer')
       await installExtension(VUEJS3_DEVTOOLS)
     } catch (e) {
       console.error('Vue Devtools failed to install:', e.toString())
@@ -1147,8 +1144,9 @@ app.on('ready', async (event) => {
   
 
   // opens all the frontend links with target="_blank" in a browser
-  win.webContents.on('new-window', function(e, url) {
-    onNewWindow(e, url)
+  win.webContents.setWindowOpenHandler(function({ url }) {
+    onNewWindow(url)
+    return { action: 'deny' }
   });
 
   win.on('close', async (e) => { 

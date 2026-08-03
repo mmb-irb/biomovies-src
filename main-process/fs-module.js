@@ -7,7 +7,7 @@ const shared = require('./shared-vars');
 const { logToRenderer } = require('./logger')
 const { getResourceDirectory } = require('./common')
 
-decompressProject = (pth) => {
+const decompressProject = (pth) => {
 
     console.log(`opening ${pth} project`)
 
@@ -108,7 +108,7 @@ decompressProject = (pth) => {
 
 }
 
-decompressTemplate = (pth) => {
+const decompressTemplate = (pth) => {
 
     console.log(`opening ${pth} template`)
 
@@ -178,7 +178,7 @@ decompressTemplate = (pth) => {
 
 }
 
-checkTrajectoryAndStructure = (paths) => {
+const checkTrajectoryAndStructure = (paths) => {
     // two files mandatory
     if(paths.length !== 2) {
         dialog.showMessageBox({
@@ -350,7 +350,7 @@ module.exports.openTrajectoryFiles = (win, extensions) => {
 
     if(paths === undefined) return false;
 
-    obj_chk = checkTrajectoryAndStructure(paths)
+    const obj_chk = checkTrajectoryAndStructure(paths)
 
     if(!obj_chk) return false;
 
@@ -518,7 +518,7 @@ module.exports.openTemplate = async (win, t_extensions, s_extensions, trj_extens
                     status.files.json.structure = paths2[0].replace(/^.*[\\/]/, '');
 
                 } else {
-                    obj_chk = checkTrajectoryAndStructure(paths2)
+                    const obj_chk = checkTrajectoryAndStructure(paths2)
 
                     if(!obj_chk) return false;
 
@@ -748,12 +748,12 @@ module.exports.saveImage = (win, name, data) => {
 
 module.exports.saveImageHD = async (win, name, hdPth, data) => {
 
-    fs.writeFileSync(hdPth, data)
+    fs.writeFileSync(hdPth, Buffer.from(data))
 
     console.log(`saving HD ${hdPth}`)
 }
 
-writeVideo = (path, data) => {
+const writeVideo = (path, data) => {
     if (path) {
         fs.writeFile(path, data, () => {
            
@@ -833,7 +833,7 @@ module.exports.saveVideo = (win, data) => {
     shared.videowin.closable = true*/
 }
 
-writeGIF = (path, data) => {
+const writeGIF = (path, data) => {
     if (path) {
         fs.writeFile(path, data, () => {
            

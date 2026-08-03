@@ -16,17 +16,63 @@
   "website": "https://gbayarri.github.io/biomovies",
   "versionName": "Alpha release",
   "scripts": {
-    "lint": "vue-cli-service lint",
+    "lint": "eslint --ext .js,.vue src main-process",
     "test": "npx playwright test tests/local.test.js --update-snapshots",
     "test:gh:ubuntu": "xvfb-run --auto-servernum npx playwright test tests/gh.test.js -g \"GitHub Actions Linux\"",
     "test:gh:win": "npx playwright test tests/gh.test.js -g \"GitHub Actions Windows\"",
-    "electron:serve": "DEBUG=true vue-cli-service electron:serve",
-    "electron:serve:win": "set DEBUG=true& vue-cli-service electron:serve",
-    "electron:build:mac": "vue-cli-service electron:build --mac",
-    "electron:build:linux": "vue-cli-service electron:build --linux",
-    "electron:build:win": "vue-cli-service electron:build --win"
+    "electron:serve": "DEBUG=true electron-vite dev",
+    "electron:serve:win": "set DEBUG=true& electron-vite dev",
+    "electron:build:mac": "electron-vite build && electron-builder --mac",
+    "electron:build:linux": "electron-vite build && electron-builder --linux",
+    "electron:build:win": "electron-vite build && electron-builder --win"
   },
-  "main": "background.js",
+  "main": "dist_electron/bundled/main/background.js",
+  "build": {
+    "appId": "com.biomovies.app",
+    "directories": {
+      "output": "dist_electron"
+    },
+    "files": [
+      "dist_electron/bundled/**/*",
+      "package.json"
+    ],
+    "fileAssociations": [
+      {
+        "ext": "biomovies",
+        "name": "Biomovies File",
+        "role": "Editor",
+        "icon": "build/biomovies.icns"
+      },
+      {
+        "ext": "tbiomovies",
+        "name": "Biomovies Template File",
+        "role": "Editor",
+        "icon": "build/tbiomovies.icns"
+      }
+    ],
+    "win": {
+      "icon": "build/icon.png"
+    },
+    "linux": {
+      "icon": "build/",
+      "category": "Science",
+      "asarUnpack": "dist_electron/bundled/renderer/favicon.png",
+      "target": [
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "mac": {
+      "icon": "build/icon.icns",
+      "identity": null,
+      "strictVerify": false,
+      "type": "development"
+    }
+  },
   "dependencies": {
     "@ffmpeg/core": "^0.10.0",
     "@ffmpeg/ffmpeg": "^0.9.8",
@@ -36,7 +82,6 @@
     "animation-timeline-js": "^2.3.0",
     "core-js": "^3.6.5",
     "dotenv": "^16.0.0",
-    "electron-db": "^0.15.7",
     "electron-unhandled": "^4.0.1",
     "electron-util": "^0.17.2",
     "ngl": "2.0.0-dev.36",
@@ -50,25 +95,19 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.32.3",
-    "@vue/cli-plugin-babel": "~4.5.0",
-    "@vue/cli-plugin-eslint": "~4.5.0",
-    "@vue/cli-plugin-router": "~4.5.0",
-    "@vue/cli-service": "~4.5.0",
+    "@rollup/plugin-commonjs": "^29.0.3",
+    "@vitejs/plugin-vue": "^6.0.8",
     "@vue/compiler-sfc": "^3.0.0",
     "babel-eslint": "^10.1.0",
-    "electron": "^17.0.0",
-    "electron-builder": "^23.0.3",
+    "electron": "^43.2.0",
+    "electron-builder": "^26.15.3",
     "electron-devtools-installer": "3.1.0",
-    "electron-playwright-helpers": "^1.5.4",
+    "electron-playwright-helpers": "^2.1.0",
+    "electron-vite": "^5.0.0",
     "eslint": "^6.7.2",
     "eslint-plugin-vue": "^7.0.0",
     "playwright": "^1.32.3",
-    "vue-cli-plugin-electron-builder": "~2.1.1"
-  },
-  "overrides": {
-    "vue-cli-plugin-electron-builder": {
-      "electron-builder": "^23.0.3"
-    }
+    "vite": "^7.3.6"
   },
   "eslintConfig": {
     "root": true,

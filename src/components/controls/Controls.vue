@@ -66,6 +66,8 @@ import globals from '@/globals'
 import DynamicRepresentation from '@/components/controls/DynamicRepresentation'
 import Caption from '@/components/controls/Caption'
 import TrajectoryControls from '@/components/controls/TrajectoryControls'
+import tipKfDarkImg from '@/assets/representations/tip_kf_dark.png'
+import tipKfLightImg from '@/assets/representations/tip_kf_light.png'
 
 export default {
   components: { DynamicRepresentation, Caption, TrajectoryControls },
@@ -126,7 +128,7 @@ export default {
     const isTransition = computed(() => getKeyframe() !== null && getKeyframe() !== undefined && getKeyframe().includes('trans'))
     const currCompName = computed(() => currentComponentName.value)
     const currCaption = computed(() => getProperty('currentCaption'))
-    const tip_kf_img = computed(() => require(`@/assets/representations/tip_kf_${getProperty('theme')}.png`))
+    const tip_kf_img = computed(() => getProperty('theme') === 'dark' ? tipKfDarkImg : tipKfLightImg)
 
     const parentName = computed(() => currentRepresentationName.value ? currentRepresentationName.value : 'repr_1')
     //const parentName = currentRepresentationName.value

@@ -6,8 +6,6 @@ const { loadRoute } = require('./routing')
 const { checkReleases } = require('./updates');
 const path = require('path')
 
-const isDevelopment = process.env.NODE_ENV !== 'production'
-
 module.exports.openMainWindow = () => {
     const win = new BrowserWindow({
         width: settings.main_window.width,
@@ -16,10 +14,8 @@ module.exports.openMainWindow = () => {
         minHeight: settings.main_window.height,
         //icon: __dirname + "assets/icon.png",
         webPreferences: {
-          // put preload.js into public folder seems to be the only solution for loading it in production...
-          preload: isDevelopment ? path.join(process.cwd(), 'public/preload.js') : path.join(__dirname, './preload.js'),
+          preload: path.join(__dirname, '../preload/preload.js'),
           nodeIntegration: false,
-          enableRemoteModule: false,
           contextIsolation: true,
           webSecurity: false
         }
@@ -78,10 +74,8 @@ module.exports.openLowResVideo = async (parent) => {
             modal: false,
             ////////////////////
             webPreferences: {
-                // put preload.js into public folder seems to be the only solution for loading it in production...
-                preload: isDevelopment ? path.join(process.cwd(), 'public/preload.js') : path.join(__dirname, './preload.js'),
+                preload: path.join(__dirname, '../preload/preload.js'),
                 nodeIntegration: false,
-                enableRemoteModule: false,
                 contextIsolation: true,
                 webSecurity: false
             }
@@ -158,10 +152,8 @@ module.exports.openGIFVideo = async (parent) => {
           fullscreen: false,
           modal: false,
           webPreferences: {
-              // put preload.js into public folder seems to be the only solution for loading it in production...
-              preload: isDevelopment ? path.join(process.cwd(), 'public/preload.js') : path.join(__dirname, './preload.js'),
+              preload: path.join(__dirname, '../preload/preload.js'),
               nodeIntegration: false,
-              enableRemoteModule: false,
               contextIsolation: true,
               webSecurity: false
           }
@@ -209,10 +201,8 @@ module.exports.openHDVideo = async (parent) => {
           fullscreen: false,
           modal: false,
           webPreferences: {
-              // put preload.js into public folder seems to be the only solution for loading it in production...
-              preload: isDevelopment ? path.join(process.cwd(), 'public/preload.js') : path.join(__dirname, './preload.js'),
+              preload: path.join(__dirname, '../preload/preload.js'),
               nodeIntegration: false,
-              enableRemoteModule: false,
               contextIsolation: true,
               webSecurity: false
           }
@@ -295,7 +285,6 @@ module.exports.onWindowClose = async (e, win) => {
 
 }
 
-module.exports.onNewWindow = (e, url) => {
-  e.preventDefault();
+module.exports.onNewWindow = (url) => {
   shell.openExternal(url);
 }
