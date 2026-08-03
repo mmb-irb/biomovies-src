@@ -75,13 +75,18 @@ export default {
       stage = createStage("viewport");
 
       let extension
-      await (async () => {
+      try {
           console.log(pdb_path.value)
           // send  / on in one instruction
           const content = await ipcRenderer.invoke('file-content', pdb_path.value);
           extension = pdb_path.value.split('.').pop()
           blob = new Blob([content], { type: "text/plain" });
-      })();
+      } catch(error) {
+          console.error(`Could not open file: ${error.message}`)
+          window.alert(`Could not open file: ${error.message}`)
+          $router.push({ name: 'Home' })
+          return
+      }
 
       // CHECK IF OPEN PROJECT AND PASS JSON DATA?
       // THIS settingsRepr.first_name and '1' AS REPRESENTATION ID ONLY WHEN WE OPEN NEW FILE
@@ -143,9 +148,10 @@ export default {
     });
 
     // call to stage.handleResize() in any resize of the main window (full screen or common resize)
-		window.addEventListener( "resize", () => {
+    const resizeHandler = () => {
       stage.handleResize()
-    }, false ); 
+    }
+    window.addEventListener("resize", resizeHandler, false);
 
     // fixing bug when mouseup out of the handler
     const grabHandler = () =>  document.querySelector("#handler").style.cursor = 'grab'
@@ -270,6 +276,7 @@ export default {
       mediaRecorder = null
 
       window.removeEventListener('mouseup', grabHandler)
+      window.removeEventListener('resize', resizeHandler)
 
       //console.warn("CLOSING PROJECT")
       setLoading(true)

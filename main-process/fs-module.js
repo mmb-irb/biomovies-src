@@ -27,27 +27,25 @@ const decompressProject = (pth) => {
         }
     }
 
-    // create folder in temp
+    // create folder in temp and extract files into it
     const tmp_folder = app.getPath("temp")
     const project_folder = (Math.random()*100).toString(36)
     const tmp_path = path.join(tmp_folder, project_folder)
-    fs.mkdir(tmp_path, (err) => {
-        if (err) {
-            return {
-                error: true,
-                msg: err.message
-            }
+    try {
+        fs.mkdirSync(tmp_path)
+        zip.extractAllTo(tmp_path, true);
+    } catch(error) {
+        return {
+            error: true,
+            msg: error.message
         }
-    });
-
-    // extract files into tmp folder
-    zip.extractAllTo(tmp_path, true);
+    }
 
     // get files inside .biomovies file
-    const zipEntries = zip.getEntries(); 
+    const zipEntries = zip.getEntries();
     const files = zipEntries.map(item => item.entryName);
 
-    // search json file 
+    // search json file
     const has_json = files.find(item => item.includes('json'));
     if(has_json === undefined) {
         return {
@@ -59,9 +57,17 @@ const decompressProject = (pth) => {
     // get json file name
     const json_file = files[files.indexOf(has_json)]
     // get json file content and convert to object
-    let json_path = fs.readFileSync(path.join(tmp_path, json_file));
-    let json_obj = JSON.parse(json_path);
-    
+    let json_obj
+    try {
+        const json_path = fs.readFileSync(path.join(tmp_path, json_file));
+        json_obj = JSON.parse(json_path);
+    } catch(error) {
+        return {
+            error: true,
+            msg: 'Malformed project file'
+        }
+    }
+
     // check if structure file has the same name than in json
     const has_structure = files.find(item => item.includes(json_obj.structure));
     if(has_structure === undefined) {
@@ -128,27 +134,25 @@ const decompressTemplate = (pth) => {
         }
     }
 
-    // create folder in temp
+    // create folder in temp and extract files into it
     const tmp_folder = app.getPath("temp")
     const project_folder = (Math.random()*100).toString(36)
     const tmp_path = path.join(tmp_folder, project_folder)
-    fs.mkdir(tmp_path, (err) => {
-        if (err) {
-            return {
-                error: true,
-                msg: err.message
-            }
+    try {
+        fs.mkdirSync(tmp_path)
+        zip.extractAllTo(tmp_path, true);
+    } catch(error) {
+        return {
+            error: true,
+            msg: error.message
         }
-    });
-
-    // extract files into tmp folder
-    zip.extractAllTo(tmp_path, true);
+    }
 
     // get files inside .biomovies file
-    const zipEntries = zip.getEntries(); 
+    const zipEntries = zip.getEntries();
     const files = zipEntries.map(item => item.entryName);
 
-    // search json file 
+    // search json file
     const has_json = files.find(item => item.includes('json'));
     if(has_json === undefined) {
         return {
@@ -160,8 +164,16 @@ const decompressTemplate = (pth) => {
     // get json file name
     const json_file = files[files.indexOf(has_json)]
     // get json file content and convert to object
-    let json_path = fs.readFileSync(path.join(tmp_path, json_file));
-    let json_obj = JSON.parse(json_path);
+    let json_obj
+    try {
+        const json_path = fs.readFileSync(path.join(tmp_path, json_file));
+        json_obj = JSON.parse(json_path);
+    } catch(error) {
+        return {
+            error: true,
+            msg: 'Malformed project file'
+        }
+    }
 
     settings.tmpPath = tmp_path;
 
@@ -234,7 +246,12 @@ const checkTrajectoryAndStructure = (paths) => {
 module.exports.openFileContent = (pth, win) => {
     //console.log(`getting ${pth} content`)
 
-    const content = fs.readFileSync(pth).toString()
+    let content
+    try {
+        content = fs.readFileSync(pth).toString()
+    } catch(error) {
+        throw new Error(`Could not read file ${pth}: ${error.message}`)
+    }
     //win.webContents.send('file-content', content)
 
     return content
@@ -243,7 +260,12 @@ module.exports.openFileContent = (pth, win) => {
 module.exports.openTrajectoryContent = (pth) => {
     console.log(`getting ${pth} trajectory`)
 
-    const content = fs.readFileSync(pth)
+    let content
+    try {
+        content = fs.readFileSync(pth)
+    } catch(error) {
+        throw new Error(`Could not read trajectory file ${pth}: ${error.message}`)
+    }
     //win.webContents.send('file-content', content)
 
     return content
@@ -543,7 +565,11 @@ module.exports.openTemplate = async (win, t_extensions, s_extensions, trj_extens
 
                 // closing dialog without selecting structure / trajectory
                 console.log(`removing tmp folder ${settings.tmpPath}`)
-                fs.rmSync(settings.tmpPath, { recursive: true, force: true });
+                try {
+                    fs.rmSync(settings.tmpPath, { recursive: true, force: true });
+                } catch(error) {
+                    console.error(`could not remove folder ${settings.tmpPath}: ${error.message}`)
+                }
                 settings.tmpPath = null;
         
                 dialog.showMessageBox({
@@ -741,14 +767,34 @@ module.exports.saveImage = (win, name, data) => {
     //const path = dialog.showSaveDialogSync(win, option)
     const path = `${__dirname}/../videos/highres/${name}`
 
-    fs.writeFileSync(path, data)
+    try {
+        fs.writeFileSync(path, data)
+    } catch(error) {
+        dialog.showMessageBox({
+            title: 'Error',
+            buttons: ['Ok'],
+            type: 'error',
+            message: `Could not save image: ${error.message}`,
+        });
+        return
+    }
 
     console.log(`saving ${path}`)
 }
 
 module.exports.saveImageHD = async (win, name, hdPth, data) => {
 
-    fs.writeFileSync(hdPth, Buffer.from(data))
+    try {
+        fs.writeFileSync(hdPth, Buffer.from(data))
+    } catch(error) {
+        dialog.showMessageBox({
+            title: 'Error',
+            buttons: ['Ok'],
+            type: 'error',
+            message: `Could not save HD image: ${error.message}`,
+        });
+        return
+    }
 
     console.log(`saving HD ${hdPth}`)
 }
@@ -916,7 +962,11 @@ module.exports.saveGIF = (win, data) => {
 
 const removeFolder = (dir) => {
 
-    fs.rmSync(dir, { recursive: true, force: true });
+    try {
+        fs.rmSync(dir, { recursive: true, force: true });
+    } catch(error) {
+        console.error(`could not remove folder ${dir}: ${error.message}`)
+    }
 
 }
 
@@ -950,7 +1000,12 @@ module.exports.createHDFolder = async (dir) => {
 }
 
 module.exports.getFileStat = (pth) => {
-    return fs.statSync(pth)
+    try {
+        return fs.statSync(pth)
+    } catch(error) {
+        console.error(`could not stat file ${pth}: ${error.message}`)
+        return null
+    }
 }
 
 module.exports.checkDirectory = (dir) => {
@@ -971,11 +1026,14 @@ module.exports.createArrayOfImages = async(dir) => {
     //console.log(imageFiles)
 
     const arrayOfImages = []
-    imageFiles.forEach(async(item) => {
-      var img = fs.readFileSync(path.join(dir, item))
-      arrayOfImages.push(img)
-    });
-    
+    for (const item of imageFiles) {
+      try {
+        arrayOfImages.push(fs.readFileSync(path.join(dir, item)))
+      } catch(error) {
+        throw new Error(`Could not read frame ${item}: ${error.message}`)
+      }
+    }
+
     // IDK why, but I generate the 1st image duplicated, so remove it
     arrayOfImages.shift()
 
@@ -1020,8 +1078,19 @@ const writeFile = (path, data) => {
 module.exports.saveContent = (fn, extensions) => {
 
     var pth = path.resolve(getResourceDirectory('public'), fn)
-    var fileContent = fs.readFileSync(pth);
-    
+    var fileContent
+    try {
+        fileContent = fs.readFileSync(pth);
+    } catch(error) {
+        dialog.showMessageBox({
+            title: 'Error',
+            buttons: ['Ok'],
+            type: 'error',
+            message: `Could not read ${fn}: ${error.message}`,
+        });
+        return
+    }
+
     const option = {
         title: 'Save file',
         defaultPath: fn,

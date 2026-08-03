@@ -10,7 +10,7 @@
 </template>
 
 <script>
-import { computed, onUpdated, ref } from 'vue'
+import { computed, onUpdated, onUnmounted, ref } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import useFlags from '@/modules/common/useFlags'
 import useLetterbox from '@/modules/videos/useLetterbox'
@@ -133,15 +133,20 @@ export default {
             }
         })
 
-        window.addEventListener( "resize", () => {
+        const resizeHandler = () => {
             if(letterboxingEnabled.value && !disableByFS.value) {
                 createMattes()
             }
             if(!letterboxingEnabled.value ) {
                 updateCaptions()
             }
+        }
+        window.addEventListener("resize", resizeHandler)
+
+        onUnmounted(() => {
+            window.removeEventListener("resize", resizeHandler)
         })
-        
+
         return { 
             letterboxingEnabled
         }

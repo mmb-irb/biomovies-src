@@ -236,7 +236,7 @@ export default {
             setProperty('lastSaved', `Remember to save your project!`)
           } else {
             var fStat = await ipcRenderer.invoke('file-stat')
-            setProperty('lastSaved', `Last saved: ${getDateTime(fStat.mtime)}`)
+            if(fStat) setProperty('lastSaved', `Last saved: ${getDateTime(fStat.mtime)}`)
           }
 
         }, 100)
@@ -282,14 +282,17 @@ export default {
         console.log(prj_path, str_path.value, trj_path.value, jsonData, type)
         var prj_created = await ipcRenderer.invoke("save-project", { prj_path: prj_path, str_path: str_path.value, trj_path: trj_path.value, jsonData: jsonData, type: type })
 
-        if(prj_created) closeModal('block')
-        // WHAT IF ERROR???
+        closeModal('block')
 
-        setProperty('projecTitle', `${pckg.name} - ${prj_path ? prj_path.replace(/^.*[\\/]/, '') : str_path.value.replace(/^.*[\\/]/, '')}`)
-        setSaved(true)
+        // if saving failed, the main process already showed an error dialog; leave
+        // state untouched so the user can retry rather than mark it saved
+        if(prj_created) {
+          setProperty('projecTitle', `${pckg.name} - ${prj_path ? prj_path.replace(/^.*[\\/]/, '') : str_path.value.replace(/^.*[\\/]/, '')}`)
+          setSaved(true)
 
-        setProperty('lastSaved', `Last saved: ${getDateTime()}`)
-      
+          setProperty('lastSaved', `Last saved: ${getDateTime()}`)
+        }
+
       }
 
     });
@@ -309,8 +312,8 @@ export default {
       //console.log(temp_path, str_path.value, trj_path.value, jsonData, type)
       var prj_created = await ipcRenderer.invoke("save-template", { temp_path: temp_path, jsonData: jsonData })
 
-      if(prj_created) closeModal('block')
-      // WHAT IF ERROR???
+      // if saving failed, the main process already showed an error dialog
+      closeModal('block')
 
     });
 

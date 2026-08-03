@@ -12,10 +12,6 @@
             <Tooltips />
             <Rotations />
             <Letterboxing />
-            <!--<Picture />-->
-            <!--<PictureNGL />-->
-            <!--<Notification />
-            <Notification2 />-->
         </div>
         </div>
     </div>
@@ -33,26 +29,18 @@ import CenterAtom from '@/components/representation/tools/CenterAtom'
 import Tooltips from '@/components/representation/tools/Tooltips'
 import Rotations from '@/components/representation/tools/Rotations'
 import Letterboxing from '@/components/representation/tools/Letterboxing'
-import Picture from '@/components/representation/tools/Picture'
-/*import PictureNGL from '@/components/representation/tools/PictureNGL'
-import Notification from '@/components/representation/tools/Notification'
-import Notification2 from '@/components/representation/tools/Notification2'*/
 export default {
-    components: { 
+    components: {
         Handler,
-        Center, 
-        Background, 
-        Measurements, 
-        Label, 
-        Camera, 
+        Center,
+        Background,
+        Measurements,
+        Label,
+        Camera,
         CenterAtom,
-        Tooltips, 
+        Tooltips,
         Rotations,
         Letterboxing,
-        Picture, 
-        /*PictureNGL, 
-        Notification, 
-        Notification2 */
     },
     setup() {
 

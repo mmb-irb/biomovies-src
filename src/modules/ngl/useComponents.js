@@ -244,10 +244,14 @@ export default function useComponents() {
 
                     // get trajectory from FS
                     let trj
-                    await (async () => {
+                    try {
                         trj = await ipcRenderer.invoke('traj-content')
-                        blob_trj = new Blob([trj.content], { type: "application/octet-stream" })              
-                    })();
+                        blob_trj = new Blob([trj.content], { type: "application/octet-stream" })
+                    } catch(error) {
+                        console.error(`Could not load trajectory: ${error.message}`)
+                        window.alert(`Could not load trajectory: ${error.message}`)
+                        return
+                    }
 
                     // load trajectory to NGL component
                     const t = await createTrajectory(component, blob_trj, trj.extension)

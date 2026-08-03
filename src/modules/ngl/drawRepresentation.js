@@ -1,8 +1,4 @@
-//import processStructure from '@/modules/ngl/processStructure'
-
 export default function drawRepresentation() {
-
-  //const { getType } = processStructure()
 
   const drawNewRepresentation = (component, mol_repr, repname, props, visibility = true) => {
       console.log(`drawing ${repname} ${mol_repr}`)
@@ -149,12 +145,12 @@ export default function drawRepresentation() {
               } )
             break
           default:
-            
+            console.error(`unrecognized representation type: ${mol_repr}`)
             break
       }
 
       //console.log(component)
-      new_repr.setVisibility(visibility)
+      if(new_repr) new_repr.setVisibility(visibility)
 
     }
 

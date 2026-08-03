@@ -70,5 +70,5 @@ module.exports.checkVersion = (v) => {
 module.exports.getResourceDirectory = (internal = '', type = '') => {
     return process.env.NODE_ENV === "development"
       ? path.join(process.cwd(), internal)
-      : path.join(process.resourcesPath, `app.asar${ type != '' ? `.${type}` : '' }`);
+      : path.join(process.resourcesPath, `app.asar${ type != '' ? `.${type}` : '' }`, 'dist_electron/bundled/renderer');
 };

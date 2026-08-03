@@ -808,32 +808,42 @@ app.on('ready', async (event) => {
     const type = obj.type
 
     var zip
-    // project it's created, save to existing file (only modify .json)
-    if(shared.projectCreated && type === 'save') {
+    try {
+      // project it's created, save to existing file (only modify .json)
+      if(shared.projectCreated && type === 'save') {
 
-      zip = new AdmZip(prj_path);
+        zip = new AdmZip(prj_path);
 
-      // update project.json
-      zip.updateFile("project.json", Buffer.from(JSON.stringify(jsonData), "utf8"));
+        // update project.json
+        zip.updateFile("project.json", Buffer.from(JSON.stringify(jsonData), "utf8"));
 
-    // project not created or save as, save to new file (save .json and .pdb)
-    } else {
+      // project not created or save as, save to new file (save .json and .pdb)
+      } else {
 
-      zip = new AdmZip();
-      
-      // add project.json
-      zip.addFile("project.json", Buffer.from(JSON.stringify(jsonData), "utf8"));
-      // add pdb
-      zip.addLocalFile(str_path);
+        zip = new AdmZip();
 
-      // add trajectory
-      //if(sharedVars.isTraj && trj_path) zip.addLocalFile(trj_path);
-      if(shared.isTraj && trj_path) zip.addLocalFile(trj_path);
+        // add project.json
+        zip.addFile("project.json", Buffer.from(JSON.stringify(jsonData), "utf8"));
+        // add pdb
+        zip.addLocalFile(str_path);
 
+        // add trajectory
+        //if(sharedVars.isTraj && trj_path) zip.addLocalFile(trj_path);
+        if(shared.isTraj && trj_path) zip.addLocalFile(trj_path);
+
+      }
+
+      // write everything to disk
+      zip.writeZip(prj_path);
+    } catch(error) {
+      dialog.showMessageBox({
+        title: 'Error',
+        buttons: ['Ok'],
+        type: 'error',
+        message: `Could not save project: ${error.message}`,
+      });
+      return false
     }
-
-    // write everything to disk
-    zip.writeZip(prj_path);
 
     console.log(`saving current project to ${prj_path}`)
 
@@ -853,13 +863,23 @@ app.on('ready', async (event) => {
     const jsonData = obj.jsonData
 
     var zip
-    zip = new AdmZip();
-    
-    // add only project.json
-    zip.addFile("project.json", Buffer.from(JSON.stringify(jsonData), "utf8"));
+    try {
+      zip = new AdmZip();
 
-    // write everything to disk
-    zip.writeZip(temp_path);
+      // add only project.json
+      zip.addFile("project.json", Buffer.from(JSON.stringify(jsonData), "utf8"));
+
+      // write everything to disk
+      zip.writeZip(temp_path);
+    } catch(error) {
+      dialog.showMessageBox({
+        title: 'Error',
+        buttons: ['Ok'],
+        type: 'error',
+        message: `Could not save template: ${error.message}`,
+      });
+      return false
+    }
 
     console.log(`saving current template to ${temp_path}`)
 
