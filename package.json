@@ -58,7 +58,7 @@
     "babel-eslint": "^10.1.0",
     "electron": "^17.0.0",
     "electron-builder": "^23.0.3",
-    "electron-devtools-installer": "^3.1.0",
+    "electron-devtools-installer": "3.1.0",
     "electron-playwright-helpers": "^1.5.4",
     "eslint": "^6.7.2",
     "eslint-plugin-vue": "^7.0.0",
