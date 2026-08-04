@@ -1,4 +1,4 @@
-const { /*ipcMain,*/ Menu, shell, BrowserWindow, dialog, app } = require('electron');
+const { /*ipcMain,*/ Menu, shell, dialog, app } = require('electron');
 const { openSingleFile, openTrajectoryFiles, openProject, saveProject, saveProjectAs, exportTemplate, openTemplate, saveContent, removeTmpFolder } = require('./fs-module');
 const { /*openMainWindow,*/ resizeWindow, openLowResVideo, openGIFVideo, openHDVideo } = require('./windows-module');
 const { checkVersion  } = require('./common');
@@ -46,7 +46,7 @@ const template = [
                 label: 'Undo',
                 accelerator: 'CommandOrControl+Z',
                 click() {
-                    const win = BrowserWindow.getFocusedWindow()
+                    const win = shared.mainWindow
                     win.webContents.send('undo')
                 }
             },
@@ -54,7 +54,7 @@ const template = [
                 label: 'Redo',
                 accelerator: 'CommandOrControl+Shift+Z',
                 click() {
-                    const win = BrowserWindow.getFocusedWindow()
+                    const win = shared.mainWindow
                     win.webContents.send('redo')
                 }
             },
@@ -75,7 +75,7 @@ const template = [
                 click() {
                     if(shared.projectStarted) {
                         // ONLY IF PROJECT STARTED
-                        const win = BrowserWindow.getFocusedWindow()
+                        const win = shared.mainWindow
                         saveProject(win, settings.project_extensions)
                     } 
                 }
@@ -86,7 +86,7 @@ const template = [
                 click() {
                     if(shared.projectStarted) {
                         // ONLY IF PROJECT STARTED
-                        const win = BrowserWindow.getFocusedWindow()
+                        const win = shared.mainWindow
                         saveProjectAs(win, settings.project_extensions)
                     } 
                 }
@@ -100,7 +100,7 @@ const template = [
                 click() {
                     if(shared.projectStarted) {
                         // ONLY IF PROJECT STARTED
-                        const win = BrowserWindow.getFocusedWindow()
+                        const win = shared.mainWindow
                         exportTemplate(win, settings.template_extensions)
                     } 
                 }
@@ -116,7 +116,7 @@ const template = [
 
                     if(shared.projectStarted) {
 
-                        const wdw = BrowserWindow.getFocusedWindow()
+                        const wdw = shared.mainWindow
                         // check to renderer if project is saved or not
                         wdw.webContents.send('get-saved-status', 'project');
 
@@ -136,7 +136,7 @@ const template = [
                 label: 'Stage',
                 accelerator: 'Alt+Shift+S',
                 click() {
-                    const win = BrowserWindow.getFocusedWindow()
+                    const win = shared.mainWindow
                     win.webContents.send('view-stage')
                 }
             },
@@ -144,7 +144,7 @@ const template = [
                 label: 'Timeline',
                 accelerator: 'Alt+Shift+T',
                 click() {
-                    const win = BrowserWindow.getFocusedWindow()
+                    const win = shared.mainWindow
                     win.webContents.send('view-timeline')
                 }
             },
@@ -152,7 +152,7 @@ const template = [
                 label: 'Representations',
                 accelerator: 'Alt+Shift+R',
                 click() {
-                    const win = BrowserWindow.getFocusedWindow()
+                    const win = shared.mainWindow
                     win.webContents.send('view-representations')
                 }
             },
@@ -163,7 +163,7 @@ const template = [
                 type: 'checkbox', 
                 checked: true,
                 click() {
-                    const win = BrowserWindow.getFocusedWindow()
+                    const win = shared.mainWindow
                     win.webContents.send('view-tools')
                 }
             },
@@ -174,7 +174,7 @@ const template = [
                 type: 'checkbox', 
                 checked: true,
                 click(item) {
-                    const win = BrowserWindow.getFocusedWindow()
+                    const win = shared.mainWindow
                     win.webContents.send('status-bar', item.checked)
                 }
             },
@@ -184,7 +184,7 @@ const template = [
                 accelerator: 'Alt+Shift+H',
                 label: 'Light Theme',
                 click() {
-                    const win = BrowserWindow.getFocusedWindow()
+                    const win = shared.mainWindow
                     win.webContents.send('change-theme')
                 }
             },
@@ -202,7 +202,7 @@ const template = [
                         label: 'Create New Clip',
                         accelerator: 'Shift+CommandOrControl+C',
                         click: ()  => {
-                            const win = BrowserWindow.getFocusedWindow()
+                            const win = shared.mainWindow
                             win.webContents.send('shortcut', 'new-clip')
                         }
                     },
@@ -210,7 +210,7 @@ const template = [
                         label: 'Create New Cloned Clip',
                         accelerator: 'Alt+CommandOrControl+C',
                         click: ()  => {
-                            const win = BrowserWindow.getFocusedWindow()
+                            const win = shared.mainWindow
                             win.webContents.send('shortcut', 'new-cloned-clip')
                         }
                     },
@@ -218,7 +218,7 @@ const template = [
                         label: 'Create New Transition',
                         accelerator: 'Shift+CommandOrControl+T',
                         click: ()  => {
-                            const win = BrowserWindow.getFocusedWindow()
+                            const win = shared.mainWindow
                             win.webContents.send('shortcut', 'new-transition')
                         }
                     },
@@ -226,7 +226,7 @@ const template = [
                         label: 'Create New Fade In Transition',
                         accelerator: !settings.isMac ? 'CommandOrControl+Alt+I' : 'Shift+CommandOrControl+I',
                         click: ()  => {
-                            const win = BrowserWindow.getFocusedWindow()
+                            const win = shared.mainWindow
                             win.webContents.send('shortcut', 'new-fade-in')
                         }
                     },
@@ -234,7 +234,7 @@ const template = [
                         label: 'Create New Fade Out Transition',
                         accelerator: 'Shift+CommandOrControl+O',
                         click: ()  => {
-                            const win = BrowserWindow.getFocusedWindow()
+                            const win = shared.mainWindow
                             win.webContents.send('shortcut', 'new-fade-out')
                         }
                     },
@@ -242,7 +242,7 @@ const template = [
                         label: 'Create New Description',
                         accelerator: 'Shift+CommandOrControl+D',
                         click: ()  => {
-                            const win = BrowserWindow.getFocusedWindow()
+                            const win = shared.mainWindow
                             win.webContents.send('shortcut', 'new-description')
                         }
                     }
@@ -256,7 +256,7 @@ const template = [
                         label: 'Reset Timeline',
                         accelerator: 'Alt+CommandOrControl+R',
                         click: ()  => {
-                            const win = BrowserWindow.getFocusedWindow()
+                            const win = shared.mainWindow
                             win.webContents.send('shortcut', 'reset')
                         }
                     },
@@ -264,7 +264,7 @@ const template = [
                         label: 'Pan Mode',
                         accelerator: 'Alt+CommandOrControl+A',
                         click: ()  => {
-                            const win = BrowserWindow.getFocusedWindow()
+                            const win = shared.mainWindow
                             win.webContents.send('shortcut', 'pan')
                         }
                     },
@@ -272,7 +272,7 @@ const template = [
                         label: 'Zoom Mode',
                         accelerator: 'Alt+CommandOrControl+Z',
                         click: ()  => {
-                            const win = BrowserWindow.getFocusedWindow()
+                            const win = shared.mainWindow
                             win.webContents.send('shortcut', 'zoom')
                         }
                     }
@@ -286,7 +286,7 @@ const template = [
                         label: 'Align to First',
                         accelerator: settings.isLinux ? 'CommandOrControl+Left' : 'Alt+CommandOrControl+Shift+Left',
                         click: ()  => {
-                            const win = BrowserWindow.getFocusedWindow()
+                            const win = shared.mainWindow
                             win.webContents.send('shortcut', 'align-kfs-left')
                         }
                     },
@@ -294,7 +294,7 @@ const template = [
                         label: 'Align to Last',
                         accelerator: settings.isLinux ? 'CommandOrControl+Right' : 'Alt+CommandOrControl+Shift+Right',
                         click: ()  => {
-                            const win = BrowserWindow.getFocusedWindow()
+                            const win = shared.mainWindow
                             win.webContents.send('shortcut', 'align-kfs-right')
                         }
                     },
@@ -302,7 +302,7 @@ const template = [
                         label: 'Select all Keyframes',
                         accelerator: 'CommandOrControl+Shift+K',
                         click: ()  => {
-                            const win = BrowserWindow.getFocusedWindow()
+                            const win = shared.mainWindow
                             win.webContents.send('shortcut', 'select-all-kfs')
                         }
                     },
@@ -310,7 +310,7 @@ const template = [
                         label: 'Associate Transition to Clip',
                         accelerator: 'CommandOrControl+Shift+A',
                         click: ()  => {
-                            const win = BrowserWindow.getFocusedWindow()
+                            const win = shared.mainWindow
                             win.webContents.send('shortcut', 'associate-trans-clip')
                         }
                     },
@@ -318,7 +318,7 @@ const template = [
                         label: 'Move to Left',
                         accelerator: 'CommandOrControl+Shift+Left',
                         click: ()  => {
-                            const win = BrowserWindow.getFocusedWindow()
+                            const win = shared.mainWindow
                             win.webContents.send('shortcut', 'move-left')
                         }
                     },
@@ -326,7 +326,7 @@ const template = [
                         label: 'Move to Right',
                         accelerator: 'CommandOrControl+Shift+Right',
                         click: ()  => {
-                            const win = BrowserWindow.getFocusedWindow()
+                            const win = shared.mainWindow
                             win.webContents.send('shortcut', 'move-right')
                         }
                     }
@@ -340,7 +340,7 @@ const template = [
                         label: 'Go to First Frame',
                         accelerator: 'Shift+Up',
                         click: ()  => {
-                            const win = BrowserWindow.getFocusedWindow()
+                            const win = shared.mainWindow
                             win.webContents.send('shortcut', 'first')
                         }
                     },
@@ -348,7 +348,7 @@ const template = [
                         label: 'Go to Previous Frame',
                         accelerator: 'Shift+Left',
                         click: ()  => {
-                            const win = BrowserWindow.getFocusedWindow()
+                            const win = shared.mainWindow
                             win.webContents.send('shortcut', 'previous')
                         }
                     },
@@ -356,7 +356,7 @@ const template = [
                         label: 'Play / Pause',
                         accelerator: 'Shift+P',
                         click: ()  => {
-                            const win = BrowserWindow.getFocusedWindow()
+                            const win = shared.mainWindow
                             win.webContents.send('shortcut', 'play')
                         }
                     },
@@ -364,7 +364,7 @@ const template = [
                         label: 'Go to Next Frame',
                         accelerator: 'Shift+Right',
                         click: ()  => {
-                            const win = BrowserWindow.getFocusedWindow()
+                            const win = shared.mainWindow
                             win.webContents.send('shortcut', 'next')
                         }
                     },
@@ -372,7 +372,7 @@ const template = [
                         label: 'Go to Last Frame',
                         accelerator: 'Shift+Down',
                         click: ()  => {
-                            const win = BrowserWindow.getFocusedWindow()
+                            const win = shared.mainWindow
                             win.webContents.send('shortcut', 'last')
                         }
                     }
@@ -405,7 +405,7 @@ const template = [
                         // if videowin exists and is this one, do nothing
                         if(shared.videowin && shared.typeVideoWin === 'Fast Video') return;
                         // if videowin doesn't exist, open it
-                        const win = BrowserWindow.getFocusedWindow()
+                        const win = shared.mainWindow
                         shared.videowin = await openLowResVideo(win)
                         shared.typeVideoWin = 'Fast Video'
                     } else {
@@ -440,7 +440,7 @@ const template = [
                         // if videowin exists and is this one, do nothing
                         if(shared.videowin && shared.typeVideoWin === 'HD Video') return;
                         // if videowin doesn't exist, open it
-                        const win = BrowserWindow.getFocusedWindow()
+                        const win = shared.mainWindow
                         shared.videowin = await openHDVideo(win)
                         shared.typeVideoWin = 'HD Video'
                     } else {
@@ -475,7 +475,7 @@ const template = [
                         // if videowin exists and is this one, do nothing
                         if(shared.videowin && shared.typeVideoWin === 'Animated GIF') return;
                         // if videowin doesn't exist, open it
-                        const win = BrowserWindow.getFocusedWindow()
+                        const win = shared.mainWindow
                         shared.videowin = await openGIFVideo(win)
                         shared.typeVideoWin = 'Animated GIF'
                     } else {
@@ -673,7 +673,7 @@ const template2 = [
                 click() {
                     if(!shared.projectStarted) {
                         console.log("create new project")
-                        const win = BrowserWindow.getFocusedWindow()
+                        const win = shared.mainWindow
                         const path = openSingleFile(win, settings.structure_extensions)
                         if(path !== undefined) resizeWindow(win, 1)
                     } else {
@@ -692,7 +692,7 @@ const template2 = [
                 click() {
                     if(!shared.projectStarted) {
                         console.log("create new project with trajectory")
-                        const win = BrowserWindow.getFocusedWindow()
+                        const win = shared.mainWindow
                         const status = openTrajectoryFiles(win, [...settings.structure_extensions, ...settings.trajectory_extensions])
                         if(status) resizeWindow(win, 1)
                     } else {
@@ -713,7 +713,7 @@ const template2 = [
                 accelerator: 'CommandOrControl+Shift+O',
                 click() {
                     if(!shared.projectStarted) {
-                        const win = BrowserWindow.getFocusedWindow()
+                        const win = shared.mainWindow
                         const status = openProject(win, settings.project_extensions)
 
                         if(status !== undefined) {
@@ -777,7 +777,7 @@ const template2 = [
                 click: async ()  => {
                     if(!shared.projectStarted) {
                         console.log("import template")
-                        const win = BrowserWindow.getFocusedWindow()
+                        const win = shared.mainWindow
                         const status = await openTemplate(win, settings.template_extensions, settings.structure_extensions, settings.trajectory_extensions)
 
                         if(status !== undefined) {

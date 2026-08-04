@@ -61,7 +61,7 @@ const createWindow = async () => {
 
 const openDirectProject = async(filePath) => {
 
-      /*let wndw = BrowserWindow.getFocusedWindow()
+      /*let wndw = shared.mainWindow
       if(!wndw) wndw = await createWindow()*/
 
       let sleep = ms => new Promise(r => setTimeout(r, ms) )
@@ -355,14 +355,14 @@ app.on('ready', async (event) => {
   // open new pdb from home button
   ipcMain.on('new-project', (event) => {
     console.log("create new project")
-    const win = BrowserWindow.getFocusedWindow()
+    const win = shared.mainWindow
     const path = openSingleFile(win, settings.structure_extensions)
     if(path !== undefined) resizeWindow(win, 1)
   })
 
   // mock 'new-project' for test purpose
   ipcMain.on('new-project-test', (event, filePath) => {
-    const win = BrowserWindow.getFocusedWindow()
+    const win = shared.mainWindow
     // send file path (not content for now)
     win.webContents.send('file-open', filePath)
     // send file name for putting it into window's title
@@ -374,14 +374,14 @@ app.on('ready', async (event) => {
   // open new pdb + traj from home button
   ipcMain.on('new-project-traj', (event) => {
     console.log("create new project with trajectory")
-    const win = BrowserWindow.getFocusedWindow()
+    const win = shared.mainWindow
     const status = openTrajectoryFiles(win, [...settings.structure_extensions, ...settings.trajectory_extensions])
     if(status) resizeWindow(win, 1)
   })
 
   // mock 'new-project-traj' for test purpose
   ipcMain.on('new-project-traj-test', (event, filePath, trajPath) => {
-    const win = BrowserWindow.getFocusedWindow()
+    const win = shared.mainWindow
     // send file path (not content for now)
     win.webContents.send('file-open', filePath)
     // send file name for putting it into window's title
@@ -395,7 +395,7 @@ app.on('ready', async (event) => {
   // open existing project
   ipcMain.on('open-project', (event/*, message*/) => {
     
-    const win = BrowserWindow.getFocusedWindow()
+    const win = shared.mainWindow
     const status = openProject(win, settings.project_extensions)
 
     if(status) {
@@ -435,7 +435,7 @@ app.on('ready', async (event) => {
   // mock 'open-project' for test purpose
   ipcMain.on('open-project-test', (event, filePath, structure, json) => {
     //const status = decompressProject(filePath)
-    const win = BrowserWindow.getFocusedWindow()
+    const win = shared.mainWindow
     // send structure file path and json object
     win.webContents.send('file-open', structure, /*null,*/ json)
     // send file name for putting it into window's title
@@ -449,7 +449,7 @@ app.on('ready', async (event) => {
   ipcMain.on('import-template', async (event/*, message*/) => {
   
     console.log("import template")
-    const win = BrowserWindow.getFocusedWindow()
+    const win = shared.mainWindow
     const status = await openTemplate(win, settings.template_extensions, settings.structure_extensions, settings.trajectory_extensions)
 
     if(status !== undefined) {
@@ -487,7 +487,7 @@ app.on('ready', async (event) => {
   // mock 'import-template' for test purpose
   ipcMain.on('import-template-test', (event, filePath, structure, json) => {
     //const status = decompressProject(filePath)
-    const win = BrowserWindow.getFocusedWindow()
+    const win = shared.mainWindow
     // send structure file path and json object
     win.webContents.send('file-open', structure, /*null,*/ json)
     // send file name for putting it into window's title
@@ -525,7 +525,7 @@ app.on('ready', async (event) => {
     const pth = obj.path
     const buffer = obj.buffer
 
-    //const win = BrowserWindow.getFocusedWindow()
+    //const win = shared.mainWindow
     saveImage(win, pth, buffer)
   })
   // *************
@@ -555,7 +555,7 @@ app.on('ready', async (event) => {
   // save video
   ipcMain.on('video-save', async(event, obj) => {
         
-    //const win = BrowserWindow.getFocusedWindow()
+    //const win = shared.mainWindow
     
     // if videowin has been closed before, do nothing!
     if(!shared.videowin) {
@@ -605,7 +605,7 @@ app.on('ready', async (event) => {
   // stop recording low-res video
   ipcMain.on('stop-record-low', async(event) => {
       
-      //const win = BrowserWindow.getFocusedWindow()
+      //const win = shared.mainWindow
       win.webContents.send('stop-record-low');
 
       win.webContents.send('stop-play-timeline');
@@ -689,7 +689,7 @@ app.on('ready', async (event) => {
   // stop recording low-res video
   ipcMain.on('stop-record-hd', async(event) => {
       
-    //const win = BrowserWindow.getFocusedWindow()
+    //const win = shared.mainWindow
     win.webContents.send('stop-record-hd');
     shared.hd.running = false
 
@@ -720,7 +720,7 @@ app.on('ready', async (event) => {
 
     const hdImgPth = shared.hd.custom_path ? path.join(shared.hd.custom_path, fileName) : path.join(shared.hd.path, fileName)
 
-    //const win = BrowserWindow.getFocusedWindow()
+    //const win = shared.mainWindow
     await saveImageHD(win, fileName, hdImgPth, buffer)
 
     if(frame <= shared.hd.frames && shared.hd.running) {
@@ -933,7 +933,7 @@ app.on('ready', async (event) => {
           /*try{ 
             win.close()
           } catch(error) {
-            let wndw = BrowserWindow.getFocusedWindow()
+            let wndw = shared.mainWindow
             wndw.close()
           }*/
           win.close()
@@ -965,7 +965,7 @@ app.on('ready', async (event) => {
           /*try{ 
             win.close()
           } catch(error) {
-            let wndw = BrowserWindow.getFocusedWindow()
+            let wndw = shared.mainWindow
             try {
               wndw.close()
             } catch {}
@@ -1002,7 +1002,7 @@ app.on('ready', async (event) => {
       /*try{ 
         win.close()
       } catch(error) {
-        let wndw = BrowserWindow.getFocusedWindow()
+        let wndw = shared.mainWindow
         try {
           wndw.close()
         } catch {}
@@ -1023,7 +1023,7 @@ app.on('ready', async (event) => {
   // check from renderer if project has been saved
   ipcMain.on('is-saved-project', async(event, obj) => {
 
-    let win = BrowserWindow.getFocusedWindow()
+    let win = shared.mainWindow
 
     const saved = obj.saved
 
