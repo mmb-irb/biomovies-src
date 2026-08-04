@@ -33,7 +33,7 @@ export default function useTransitions() {
         getNextTimelineGapSingle
     } = structureStorage()
     const { pushToHistory } = structureHistory()
-    const { settings, timeline, timelineModel, setKeyframe, getProperty, setProperty, setCurrentClip, setSaved } = structureSettings()
+    const { settings, timeline, setKeyframe, getProperty, setProperty, setCurrentClip, setSaved, getTimelineRow, pushKeyframesToRow, setKeyframeBound } = structureSettings()
     //const { enableControls } = mouseControls()
     const { /*cloneRepresentation,*/ setCurrentRepresentation } = useRepresentations()
     const { createDistance, createAngle, getMeasurements } = useMeasurements()
@@ -154,18 +154,13 @@ export default function useTransitions() {
         // get keyframes from new clip
         const newKeyframes = getRowKeyframes(new_trans_name)
         // update timeline model
-        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes.push(...newKeyframes)
-
-        // START FORM HERE
-        //console.log(kfPair.value.kfs[0].val, kfPair.value.kfs[1].val)
+        pushKeyframesToRow(getProperty('currentFile'), newKeyframes)
 
         // sets previous clip maximum value
-        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
-                        .keyframes.filter(item => item.id === kfPair.value.kfs[0].id)[0].max = kfPair.value.kfs[0].val
+        setKeyframeBound(getProperty('currentFile'), kfPair.value.kfs[0].id, 'max', kfPair.value.kfs[0].val)
         // sets next clip minimum value
-        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
-                        .keyframes.filter(item => item.id === kfPair.value.kfs[1].id)[0].min = kfPair.value.kfs[1].val
-        
+        setKeyframeBound(getProperty('currentFile'), kfPair.value.kfs[1].id, 'min', kfPair.value.kfs[1].val)
+
         //console.log(newKeyframes)
 
         // if setTime is set to the current time, the timeline does not refreshes, so this little trick compares
@@ -217,9 +212,8 @@ export default function useTransitions() {
         // remove labels
         deleteClipLabels(stage, trans)
 
-        const new_kfs = timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
-                            .keyframes.filter(item => item.clip !== trans)
-        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes = new_kfs
+        const row = getTimelineRow(getProperty('currentFile'))
+        row.keyframes = row.keyframes.filter(item => item.clip !== trans)
 
         // TODO: setTime TO LAST FRAME? TO LAST BEFORE REMOVED?
         timeline.object.setTime(0)
@@ -360,11 +354,10 @@ export default function useTransitions() {
         // get keyframes from new clip
         const newKeyframes = getRowKeyframes(new_trans_name)
         // update timeline model
-        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes.push(...newKeyframes)
+        pushKeyframesToRow(getProperty('currentFile'), newKeyframes)
 
         // sets next clip maximum value
-        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
-                        .keyframes.filter(item => item.id === cKF.id)[0].min = cKF.val
+        setKeyframeBound(getProperty('currentFile'), cKF.id, 'min', cKF.val)
 
         // if setTime is set to the current time, the timeline does not refreshes, so this little trick compares
         // the current time with the first frame of the transition and if the crash, moves the ticker to the last frame of the transition
@@ -509,11 +502,10 @@ export default function useTransitions() {
         // get keyframes from new clip
         const newKeyframes = getRowKeyframes(new_trans_name)
         // update timeline model
-        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes.push(...newKeyframes)
+        pushKeyframesToRow(getProperty('currentFile'), newKeyframes)
 
         // sets next clip maximum value
-        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
-                        .keyframes.filter(item => item.id === cKF.id)[0].max = cKF.val
+        setKeyframeBound(getProperty('currentFile'), cKF.id, 'max', cKF.val)
 
         // if setTime is set to the current time, the timeline does not refreshes, so this little trick compares
         // the current time with the first frame of the transition and if the crash, moves the ticker to the last frame of the transition

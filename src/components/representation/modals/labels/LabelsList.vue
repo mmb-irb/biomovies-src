@@ -143,6 +143,13 @@ export default {
                 updateLabelProperty(stage, labels.filter(item => item.name === trans.out)[0])
                 updateLabels(labels)
             }
+
+            // set saved to false & update history
+            clearTimeout(timeOutLb)
+            timeOutLb = setTimeout(() => {
+                setSaved(false)
+                pushToHistory('stage', { item_type: 'label', action: 'modify' })
+            }, globals.timeOutHistory)
         }
 
         /* COLOR */
@@ -179,6 +186,13 @@ export default {
                 updateLabelProperty(stage, labels.filter(item => item.name === trans.out)[0])
                 updateLabels(labels)
             }
+
+            // set saved to false & update history
+            clearTimeout(timeOutLb)
+            timeOutLb = setTimeout(() => {
+                setSaved(false)
+                pushToHistory('stage', { item_type: 'label', action: 'modify' })
+            }, globals.timeOutHistory)
         }
 
         /* BACKGROUND */
@@ -217,6 +231,13 @@ export default {
                 updateLabelProperty(stage, labels.filter(item => item.name === trans.out)[0])
                 updateLabels(labels)
             }
+
+            // set saved to false & update history
+            clearTimeout(timeOutLb)
+            timeOutLb = setTimeout(() => {
+                setSaved(false)
+                pushToHistory('stage', { item_type: 'label', action: 'modify' })
+            }, globals.timeOutHistory)
         }
 
         const clickPicker = (id) => {
@@ -251,7 +272,7 @@ export default {
                 //var id_out = trans.out.match(globals.timeline.mt_regex)[3]
                 //console.log(trans.out)
                 deleteLabel(stage, trans.out)
-                labels = labels.filter(item => item.id !== trans.out)
+                labels = labels.filter(item => item.name !== trans.out)
                 updateLabels(labels)
             }
 
@@ -290,8 +311,11 @@ export default {
             }
 
             // set saved to false & update history
-            /*setSaved(false)
-            pushToHistory('stage', { item_type: 'labelbg', action: 'modify' })*/
+            clearTimeout(timeOutLb)
+            timeOutLb = setTimeout(() => {
+                setSaved(false)
+                pushToHistory('stage', { item_type: 'label', action: 'modify' })
+            }, globals.timeOutHistory)
         }
 
 

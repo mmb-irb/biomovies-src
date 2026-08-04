@@ -9,7 +9,7 @@ import commonRepresentations from '@/modules/representations/commonRepresentatio
 export default function useCaptions() {
 
     const toast = useToast()
-    const { settings, timeline, timelineModel, setKeyframeC, setProperty, getProperty, setCurrentCaption, setSaved } = structureSettings()
+    const { settings, timeline, setKeyframeC, setProperty, getProperty, setCurrentCaption, setSaved, getTimelineRow, pushKeyframesToRow, setKeyframeBound } = structureSettings()
     const { 
         storeNewCaption, 
         getNextTimelineGapC, 
@@ -65,22 +65,18 @@ export default function useCaptions() {
         const new_capt = storeNewCaption(new_capt_name, new_capt_kfs)
 
         // update timeline model
-        timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0].keyframes.push(...new_capt.keyframes)
+        pushKeyframesToRow(globals.timeline.captions, new_capt.keyframes)
 
         // avoid in the first creation (only calculate limits from the second one onwards)
         if(prevKeyframes) {
             // sets previous clip maximum value
-            timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0]
-                            .keyframes.filter(item => item.id === prevKeyframes[1].id)[0].max = prevKeyframes[1].val
+            setKeyframeBound(globals.timeline.captions, prevKeyframes[1].id, 'max', prevKeyframes[1].val)
             // sets new clip minimum value
-            timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0]
-                            .keyframes.filter(item => item.id === new_capt.keyframes[0].id)[0].min = new_capt.keyframes[0].val
+            setKeyframeBound(globals.timeline.captions, new_capt.keyframes[0].id, 'min', new_capt.keyframes[0].val)
             // if new clip between clips, set max value for new and min for next clip
             if(nxt_tml_gp.limits.limit_new) {
-                timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0]
-                            .keyframes.filter(item => item.id === new_capt.keyframes[1].id)[0].max = nxt_tml_gp.limits.limit_new
-                timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0]
-                            .keyframes.filter(item => item.id === nxt_tml_gp.limits.next_clip)[0].min = nxt_tml_gp.limits.limit_next
+                setKeyframeBound(globals.timeline.captions, new_capt.keyframes[1].id, 'max', nxt_tml_gp.limits.limit_new)
+                setKeyframeBound(globals.timeline.captions, nxt_tml_gp.limits.next_clip, 'min', nxt_tml_gp.limits.limit_next)
             }
         }
 
@@ -178,9 +174,8 @@ export default function useCaptions() {
         removeCaptionStorage(caption)
 
         // remove from timeline
-        const new_kfs = timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0]
-                            .keyframes.filter(item => item.caption !== caption)
-        timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0].keyframes = new_kfs
+        const row = getTimelineRow(globals.timeline.captions)
+        row.keyframes = row.keyframes.filter(item => item.caption !== caption)
 
         timeline.object.redraw()
 

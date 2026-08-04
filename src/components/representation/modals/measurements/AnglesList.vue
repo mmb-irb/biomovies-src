@@ -40,172 +40,25 @@
 </template>
 
 <script>
-import { computed, watch } from 'vue'
-import globals from '@/globals'
-import useMeasurements from '@/modules/structure/useMeasurements'
-import useStage from '@/modules/ngl/useStage'
-import useRepresentations from '@/modules/representations/useRepresentations'
-import structureStorage from '@/modules/structure/structureStorage'
-import structureSettings from '@/modules/structure/structureSettings'
-import structureHistory from '@/modules/structure/structureHistory'
+import useMeasurementEditor from '@/modules/utils/useMeasurementEditor'
 export default {
     setup() {
 
-        const { getStage } = useStage()
-        const { getMeasurements, updateMeasurements, deleteMeasurement, updatePropsMeasurement } = useMeasurements()
-        const { currentRepresentationName } = useRepresentations()
-        const { removeMeasurementFromClip, checkTransAndDelDist, checkTransAndModifyDist, updateDistance } = structureStorage()
-        const { setSaved } = structureSettings()
-        const { pushToHistory } = structureHistory()
-        
-        const stage = getStage()
-        const currReprName = computed(() => currentRepresentationName.value)
-        let angles = getMeasurements('angles', 'clip')
-        const anglesList = computed(() => getMeasurements('angles', 'clip').filter(item => item.repr === currReprName.value))
-        let timeOutAng
-
-        /* LABEL SIZE */
-
-        const changeSize = (id, e) => {
-            //check min / max
-            let val = e.value
-            if(val < 0) val = 0
-            if(val > 10) val = 10
-            // update angles
-            const angls = getMeasurements('angles')
-            angls.filter(item => item.id === id)[0].size = val
-            // get atom pair (NGL trick)
-            const ap = angls.filter(item => item.id === id)[0].sele
-            // update size
-            updatePropsMeasurement(stage, `${currReprName.value}.angle.${id}`, { atomTriple: [ [ap[0], ap[1], ap[2]] ], labelSize: val } )
-            updateMeasurements('angles', angls)
-            updateDistance(currReprName.value, `${currReprName.value}.angle.${id}`, 'labelSize', val)
-            // check if associated transition
-            const trans = checkTransAndModifyDist(currReprName.value, `${currReprName.value}.angle.${id}`, 'labelSize', val)
-            if(trans.in) {
-                var id_in = trans.in.match(globals.timeline.mt_regex)[3]
-                let angls_in = getMeasurements('angles')
-                angls_in.filter(item => item.id === id_in)[0].size = val
-                updateMeasurements('angles', angls_in)
-                updatePropsMeasurement(stage, trans.in, { atomTriple: [ [ap[0], ap[1], ap[2]] ], labelSize: val } )
-            }
-            if(trans.out) {
-                var id_out = trans.out.match(globals.timeline.mt_regex)[3]
-                let angls_out = getMeasurements('angles')
-                angls_out.filter(item => item.id === id_out)[0].size = val
-                updateMeasurements('angles', angls_out)
-                updatePropsMeasurement(stage, trans.out, { atomTriple: [ [ap[0], ap[1], ap[2]] ], labelSize: val } )
-            }
-
-            // set saved to false & update history
-            clearTimeout(timeOutAng)
-            timeOutAng = setTimeout(() => {
-                setSaved(false)
-                pushToHistory('stage', { item_type: 'dist', action: 'modify' })
-            }, globals.timeOutHistory)
-        }
-
-        /* COLOR */
-
-        let currentIndex = null
-
-        const colors = computed({
-            get: () => {
-                const c = []
-                for(const d of anglesList.value) {
-                    c.push({ id: d.id, color: d.color})
-                }
-                return c
-            },
-            set: val => console.log(val)
+        const { list: anglesList, changeSize, colors, clickPicker, removeMeasurement } = useMeasurementEditor({
+            key: 'angles',
+            pathSegment: 'angle',
+            atomProp: 'atomTriple',
+            atomCount: 3,
+            sizeMin: 0,
+            sizeMax: 10,
+            historyItemType: 'dist'
         })
 
-        const changeBackground = (color) => {
-            const id = currentIndex
-            const nc = (!color.startsWith('#') && color.length < 7) ? `#${color}` : color
-            // update angles
-            const angls = getMeasurements('angles')
-            angls.filter(item => item.id === id)[0].color = nc
-            // get atom pair (NGL trick)
-            const ap = angls.filter(item => item.id === id)[0].sele
-            // update size
-            updatePropsMeasurement(stage, `${currReprName.value}.angle.${id}`, { atomTriple: [ [ap[0], ap[1], ap[2]] ], labelBackgroundColor: nc, labelBorderColor: nc, color: nc } )
-            updateMeasurements('angles', angls)
-            updateDistance(currReprName.value, `${currReprName.value}.angle.${id}`, 'labelBackgroundColor', nc)
-            updateDistance(currReprName.value, `${currReprName.value}.angle.${id}`, 'labelBorderColor', nc)
-            updateDistance(currReprName.value, `${currReprName.value}.angle.${id}`, 'color', nc)
-            // check if associated transition
-            checkTransAndModifyDist(currReprName.value, `${currReprName.value}.angle.${id}`, 'labelBackgroundColor', nc)
-            checkTransAndModifyDist(currReprName.value, `${currReprName.value}.angle.${id}`, 'labelBorderColor', nc)
-            const trans = checkTransAndModifyDist(currReprName.value, `${currReprName.value}.angle.${id}`, 'color', nc)
-            if(trans.in) {
-                var id_in = trans.in.match(globals.timeline.mt_regex)[3]
-                let angls_in = getMeasurements('angles')
-                angls_in.filter(item => item.id === id_in)[0].color = nc
-                updateMeasurements('angles', angls_in)
-                updatePropsMeasurement(stage, trans.in, { atomTriple: [ [ap[0], ap[1], ap[2]] ], labelBackgroundColor: nc, labelBorderColor: nc, color: nc } )
-            }
-            if(trans.out) {
-                var id_out = trans.out.match(globals.timeline.mt_regex)[3]
-                let angls_out = getMeasurements('angles')
-                angls_out.filter(item => item.id === id_out)[0].color = nc
-                updateMeasurements('angles', angls_out)
-                updatePropsMeasurement(stage, trans.out, { atomTriple: [ [ap[0], ap[1], ap[2]] ], labelBackgroundColor: nc, labelBorderColor: nc, color: nc } )
-            }
-
-            // set saved to false & update history
-            clearTimeout(timeOutAng)
-            timeOutAng = setTimeout(() => {
-                setSaved(false)
-                pushToHistory('stage', { item_type: 'dist', action: 'modify' })
-            }, globals.timeOutHistory)
-        }
-
-        const clickPicker = (id) => {
-            currentIndex = id
-        }
-
-        /* REMOVE */
-
-        const removeMeasurement = (id) => {
-            angles = angles.filter(item => item.id !== id)
-            deleteMeasurement(stage, `${currReprName.value}.angle.${id}`)
-            currentIndex = null
-            removeMeasurementFromClip(currReprName.value, `${currReprName.value}.angle.${id}`)
-            updateMeasurements('angles', angles)
-
-            // check if associated transition
-            const trans = checkTransAndDelDist(currReprName.value, `${currReprName.value}.angle.${id}`)
-            if(trans.in) {
-                var id_in = trans.in.match(globals.timeline.mt_regex)[3]
-                deleteMeasurement(stage, trans.in)
-                angles = angles.filter(item => item.id !== id_in)
-                updateMeasurements('angles', angles)
-            }
-            if(trans.out) {
-                var id_out = trans.out.match(globals.timeline.mt_regex)[3]
-                deleteMeasurement(stage, trans.out)
-                angles = angles.filter(item => item.id !== id_out)
-                updateMeasurements('angles', angles)
-            }
-
-            // set saved to false & update history
-            setSaved(false)
-            pushToHistory('stage', { item_type: 'dist', action: 'modify' })
-        }
-
-        /* WATCHERS */
-
-        watch(colors, (newValues, prevValues) => {
-            if( currentIndex !== null ) changeBackground(newValues.filter(item => item.id === currentIndex)[0].color)
-        })
-
-
-        return { 
-            anglesList, 
+        return {
+            anglesList,
             changeSize,
             colors, clickPicker,
-            removeMeasurement 
+            removeMeasurement
         }
     }
 
@@ -213,5 +66,12 @@ export default {
 </script>
 
 <style>
+    .custom-panel .p-colorpicker-overlay-panel {
+        transform-origin: right bottom!important;
+        top: auto!important;
+        left:auto!important;
+        bottom: 32px!important;
+        right: 0px!important;
+    }
     #angle-size.p-inputtext.p-component.p-inputnumber-input { pointer-events: none; }
 </style>

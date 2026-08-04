@@ -41,7 +41,7 @@ export default function useRepresentations() {
         reassociateClipTrans
     } = structureStorage()
     const { pushToHistory } = structureHistory()
-    const { settings, timeline, timelineModel, setKeyframe, getProperty, setProperty, setCurrentClip, setSaved } = structureSettings()
+    const { settings, timeline, setKeyframe, getProperty, setProperty, setCurrentClip, setSaved, getTimelineRow, pushKeyframesToRow, setKeyframeBound } = structureSettings()
     const { enableControls } = mouseControls()
     const { drawNewRepresentation } = drawRepresentation()
     //const { createDistance, createAngle, getMeasurements, deleteMeasurement } = useMeasurements()
@@ -154,20 +154,16 @@ export default function useRepresentations() {
         // get keyframes from new clip
         const newKeyframes = getRowKeyframes(new_repr_name)
         // update timeline model
-        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes.push(...newKeyframes)
+        pushKeyframesToRow(getProperty('currentFile'), newKeyframes)
 
         // sets previous clip maximum value
-        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
-                        .keyframes.filter(item => item.id === prevKeyframes[1].id)[0].max = prevKeyframes[1].val
+        setKeyframeBound(getProperty('currentFile'), prevKeyframes[1].id, 'max', prevKeyframes[1].val)
         // sets new clip minimum value
-        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
-                        .keyframes.filter(item => item.id === newKeyframes[0].id)[0].min = newKeyframes[0].val
+        setKeyframeBound(getProperty('currentFile'), newKeyframes[0].id, 'min', newKeyframes[0].val)
         // if new clip between clips, set max value for new and min for next clip
         if(nxt_tml_gp.limits.limit_new) {
-            timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
-                        .keyframes.filter(item => item.id === newKeyframes[1].id)[0].max = nxt_tml_gp.limits.limit_new
-            timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
-                        .keyframes.filter(item => item.id === nxt_tml_gp.limits.next_clip)[0].min = nxt_tml_gp.limits.limit_next
+            setKeyframeBound(getProperty('currentFile'), newKeyframes[1].id, 'max', nxt_tml_gp.limits.limit_new)
+            setKeyframeBound(getProperty('currentFile'), nxt_tml_gp.limits.next_clip, 'min', nxt_tml_gp.limits.limit_next)
         }
 
         // if setTime is set to the current time, the timeline does not refreshes, so this little trick compares
@@ -175,7 +171,7 @@ export default function useRepresentations() {
         const new_time = timeline.object.getTime() === newKeyframes[0].val ? newKeyframes[1].val : newKeyframes[0].val
         // same of new_time =)
         const new_kf = timeline.object.getTime() === newKeyframes[0].val ? newKeyframes[1].id : newKeyframes[0].id
-        
+
         // set keyframe to first frame of the new clip
         setKeyframe(new_kf)
 
@@ -286,20 +282,16 @@ export default function useRepresentations() {
         // get keyframes from new clip
         const newKeyframes = getRowKeyframes(new_clip_name)
         // update timeline model
-        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes.push(...newKeyframes)
+        pushKeyframesToRow(getProperty('currentFile'), newKeyframes)
 
         // sets previous clip maximum value
-        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
-                        .keyframes.filter(item => item.id === prevKeyframes[1].id)[0].max = prevKeyframes[1].val
+        setKeyframeBound(getProperty('currentFile'), prevKeyframes[1].id, 'max', prevKeyframes[1].val)
         // sets new clip minimum value
-        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
-                        .keyframes.filter(item => item.id === newKeyframes[0].id)[0].min = newKeyframes[0].val
+        setKeyframeBound(getProperty('currentFile'), newKeyframes[0].id, 'min', newKeyframes[0].val)
         // if new clip between clips, set max value for new and min for next clip
         if(nxt_tml_gp.limits.limit_new) {
-            timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
-                        .keyframes.filter(item => item.id === newKeyframes[1].id)[0].max = nxt_tml_gp.limits.limit_new
-            timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
-                        .keyframes.filter(item => item.id === nxt_tml_gp.limits.next_clip)[0].min = nxt_tml_gp.limits.limit_next
+            setKeyframeBound(getProperty('currentFile'), newKeyframes[1].id, 'max', nxt_tml_gp.limits.limit_new)
+            setKeyframeBound(getProperty('currentFile'), nxt_tml_gp.limits.next_clip, 'min', nxt_tml_gp.limits.limit_next)
         }
 
         // if setTime is set to the current time, the timeline does not refreshes, so this little trick compares
@@ -445,9 +437,8 @@ export default function useRepresentations() {
         // remove labels
         deleteClipLabels(stage, clip)
 
-        const new_kfs = timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
-                            .keyframes.filter(item => item.clip !== clip)
-        timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes = new_kfs
+        const row = getTimelineRow(getProperty('currentFile'))
+        row.keyframes = row.keyframes.filter(item => item.clip !== clip)
 
         timeline.object.redraw()
 
@@ -609,41 +600,6 @@ export default function useRepresentations() {
         
     }
 
-    /*const reorientClip = (clip, type) => {
-
-        if(!currClip.value) {
-            toast.add({ 
-                severity:'warn', 
-                summary: 'No clip selected', 
-                detail: `Please <strong>select the clip</strong> in wich you want to reorient its keyframes.`,
-                group: 'bc',
-                life: 10000
-            });
-            return false;
-        }
-
-        if(!checkIfKfsSameClip()) {
-            toast.add({ 
-                severity:'warn', 
-                summary: 'Keyframes must belong to the same clip', 
-                detail: `In order to reorient two keyframes, both of them must belong to the <strong>same clip</strong>.`,
-                group: 'bc',
-                life: 10000
-            });
-            return false;
-        }
-
-        // kf id to change (opposite of type)
-        let to_change = (type === 1) ? 2 : 1
-        // get clip keyframes
-        const kfs = getRowKeyframes(clip)
-        // get kf from which we need to take the orientation
-        const init_kf = kfs.filter(item => item.id === `kf_${clip}_${type}`)[0]
-        // set KF orientation for the other kf of the clip
-        setKeyframeOrientation(`kf_${clip}_${to_change}`, init_kf.orientation) 
-
-    }*/
-
     const reorientFrames = (type) => {
 
         const multKfs = getProperty('multipleKFs')
@@ -751,17 +707,6 @@ export default function useRepresentations() {
         }
     }
 
-    /*const cloneRepresentation = (stage, repname, style, props) => {
-
-        //console.log(currentRepresentationName.value)
-
-        // get current component
-        var comp = stage.getComponentsByName(currCompName.value).list[0]
-        // create new representation
-        drawNewRepresentation(comp, style, repname, props)
-
-    }*/
-
     const setMolecularRepresentation = (stage, repname, mol_repr, props, visibility = true) => {
         // get current component
         var comp = stage.getComponentsByName(currCompName.value).list[0]
@@ -801,20 +746,13 @@ export default function useRepresentations() {
         }
     }
 
-    /*const deleteRepresentation = (stage, repname) => {
-        for(const item of stage.getRepresentationsByName(repname).list) {
-            item.dispose()
-        }
-    }*/
-
-    return { 
+    return {
         currentRepresentation,
         currentRepresentationName,
         setCurrentRepresentation,
         createNewClip,
         cloneClip,
         removeClip,
-        //reorientClip,
         reorientFrames,
         associateClipTrans,
         setRepresentationsVisibility,
@@ -824,11 +762,9 @@ export default function useRepresentations() {
         setOpacityRepresentation,
         setRadiusRepresentation,
         setColorRepresentation,
-        //cloneRepresentation,
         setMolecularRepresentation,
         setVisibilityRepresentation,
-        setVisibilityClip,
-        //deleteRepresentation
+        setVisibilityClip
     }
 
 }

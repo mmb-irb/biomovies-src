@@ -59,6 +59,22 @@ export default function structureSettings() {
         loading.value = val
     }
 
+    // shared helpers for the "push new keyframes / clamp adjacent keyframes" idiom
+    // repeated across useTransitions.js/useRepresentations.js/useCaptions.js.
+    // not memoized: timelineModel.rows is replaced wholesale on project load
+    // (see setStructureSettings below), so a cached row reference could go stale.
+    const getTimelineRow = (rowId) => {
+        return timelineModel.rows.filter(item => item.id === rowId)[0]
+    }
+
+    const pushKeyframesToRow = (rowId, keyframes) => {
+        getTimelineRow(rowId).keyframes.push(...keyframes)
+    }
+
+    const setKeyframeBound = (rowId, kfId, bound, val) => {
+        getTimelineRow(rowId).keyframes.filter(item => item.id === kfId)[0][bound] = val
+    }
+
     const setKeyframe = (kf) => {
         settings.currentKeyframe = kf
         if(kf)
@@ -340,6 +356,9 @@ export default function structureSettings() {
         timeline,
         timelineModel,
         setLoading,
+        getTimelineRow,
+        pushKeyframesToRow,
+        setKeyframeBound,
         setKeyframe,
         setKeyframeC,
         setClip,
