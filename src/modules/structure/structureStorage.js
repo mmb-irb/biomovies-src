@@ -1470,15 +1470,25 @@ export default function structureStorage() {
 
         var t_in = null
         if(trans_in) {
-            t_in = representations.value.filter(item => item.id === trans_in)[0].others.filter(item => item.copy_of === repr)[0].id
-            var others_in = representations.value.filter(item => item.id === trans_in)[0].others.filter(item => item.copy_of !== repr)
-            representations.value.filter(item => item.id === trans_in)[0].others = others_in
+            const copy_in = representations.value.filter(item => item.id === trans_in)[0].others.filter(item => item.copy_of === repr)[0]
+            if(copy_in) {
+                t_in = copy_in.id
+                var others_in = representations.value.filter(item => item.id === trans_in)[0].others.filter(item => item.copy_of !== repr)
+                representations.value.filter(item => item.id === trans_in)[0].others = others_in
+            } else {
+                console.error(`checkTransAndDelDist: no transition clone of ${repr} found in trans_in ${trans_in}, skipping`)
+            }
         }
         var t_out = null
         if(trans_out) {
-            t_out = representations.value.filter(item => item.id === trans_out)[0].others.filter(item => item.copy_of === repr)[0].id
-            var others_out = representations.value.filter(item => item.id === trans_out)[0].others.filter(item => item.copy_of !== repr)
-            representations.value.filter(item => item.id === trans_out)[0].others = others_out
+            const copy_out = representations.value.filter(item => item.id === trans_out)[0].others.filter(item => item.copy_of === repr)[0]
+            if(copy_out) {
+                t_out = copy_out.id
+                var others_out = representations.value.filter(item => item.id === trans_out)[0].others.filter(item => item.copy_of !== repr)
+                representations.value.filter(item => item.id === trans_out)[0].others = others_out
+            } else {
+                console.error(`checkTransAndDelDist: no transition clone of ${repr} found in trans_out ${trans_out}, skipping`)
+            }
         }
 
         // TODO: LABELS
@@ -1501,21 +1511,31 @@ export default function structureStorage() {
 
         var t_in = null
         if(trans_in) {
-            t_in = representations.value.filter(item => item.id === trans_in)[0].labels.filter(item => item.copy_of === repr)[0].id
-            var labels_in = representations.value.filter(item => item.id === trans_in)[0].labels.filter(item => item.copy_of !== repr)
-            representations.value.filter(item => item.id === trans_in)[0].labels = labels_in
+            const copy_in = representations.value.filter(item => item.id === trans_in)[0].labels.filter(item => item.copy_of === repr)[0]
+            if(copy_in) {
+                t_in = copy_in.id
+                var labels_in = representations.value.filter(item => item.id === trans_in)[0].labels.filter(item => item.copy_of !== repr)
+                representations.value.filter(item => item.id === trans_in)[0].labels = labels_in
+            } else {
+                console.error(`checkTransAndDelLbl: no transition clone of ${repr} found in trans_in ${trans_in}, skipping`)
+            }
         }
         var t_out = null
         if(trans_out) {
-            t_out = representations.value.filter(item => item.id === trans_out)[0].labels.filter(item => item.copy_of === repr)[0].id
-            var labels_out = representations.value.filter(item => item.id === trans_out)[0].labels.filter(item => item.copy_of !== repr)
-            representations.value.filter(item => item.id === trans_out)[0].labels = labels_out
+            const copy_out = representations.value.filter(item => item.id === trans_out)[0].labels.filter(item => item.copy_of === repr)[0]
+            if(copy_out) {
+                t_out = copy_out.id
+                var labels_out = representations.value.filter(item => item.id === trans_out)[0].labels.filter(item => item.copy_of !== repr)
+                representations.value.filter(item => item.id === trans_out)[0].labels = labels_out
+            } else {
+                console.error(`checkTransAndDelLbl: no transition clone of ${repr} found in trans_out ${trans_out}, skipping`)
+            }
         }
 
         console.log(representations.value)
 
-        return { 
-            in: t_in, 
+        return {
+            in: t_in,
             out: t_out
         }
 
@@ -1600,23 +1620,29 @@ export default function structureStorage() {
 
         var t_in = null
         if(trans_in) {
-            representations.value.filter(item => item.id === trans_in)[0].others.filter(item => item.copy_of === repr)[0]
-                .properties[property] = value
-
-            t_in = representations.value.filter(item => item.id === trans_in)[0].others.filter(item => item.copy_of === repr)[0].id
+            const copy_in = representations.value.filter(item => item.id === trans_in)[0].others.filter(item => item.copy_of === repr)[0]
+            if(copy_in) {
+                copy_in.properties[property] = value
+                t_in = copy_in.id
+            } else {
+                console.error(`checkTransAndModifyDist: no transition clone of ${repr} found in trans_in ${trans_in}, skipping`)
+            }
         }
         var t_out = null
         if(trans_out) {
-            representations.value.filter(item => item.id === trans_out)[0].others.filter(item => item.copy_of === repr)[0]
-                .properties[property] = value
-
-            t_out = representations.value.filter(item => item.id === trans_out)[0].others.filter(item => item.copy_of === repr)[0].id
+            const copy_out = representations.value.filter(item => item.id === trans_out)[0].others.filter(item => item.copy_of === repr)[0]
+            if(copy_out) {
+                copy_out.properties[property] = value
+                t_out = copy_out.id
+            } else {
+                console.error(`checkTransAndModifyDist: no transition clone of ${repr} found in trans_out ${trans_out}, skipping`)
+            }
         }
 
         console.log(representations.value)
 
-        return { 
-            in: t_in, 
+        return {
+            in: t_in,
             out: t_out
         }
 
@@ -1629,23 +1655,29 @@ export default function structureStorage() {
 
         var t_in = null
         if(trans_in) {
-            representations.value.filter(item => item.id === trans_in)[0].labels.filter(item => item.copy_of === repr)[0]
-                .properties[property] = value
-
-            t_in = representations.value.filter(item => item.id === trans_in)[0].labels.filter(item => item.copy_of === repr)[0].id
+            const copy_in = representations.value.filter(item => item.id === trans_in)[0].labels.filter(item => item.copy_of === repr)[0]
+            if(copy_in) {
+                copy_in.properties[property] = value
+                t_in = copy_in.id
+            } else {
+                console.error(`checkTransAndModifyLbl: no transition clone of ${repr} found in trans_in ${trans_in}, skipping`)
+            }
         }
         var t_out = null
         if(trans_out) {
-            representations.value.filter(item => item.id === trans_out)[0].labels.filter(item => item.copy_of === repr)[0]
-                .properties[property] = value
-
-            t_out = representations.value.filter(item => item.id === trans_out)[0].labels.filter(item => item.copy_of === repr)[0].id
+            const copy_out = representations.value.filter(item => item.id === trans_out)[0].labels.filter(item => item.copy_of === repr)[0]
+            if(copy_out) {
+                copy_out.properties[property] = value
+                t_out = copy_out.id
+            } else {
+                console.error(`checkTransAndModifyLbl: no transition clone of ${repr} found in trans_out ${trans_out}, skipping`)
+            }
         }
 
         console.log(representations.value)
 
-        return { 
-            in: t_in, 
+        return {
+            in: t_in,
             out: t_out
         }
 
@@ -1997,8 +2029,16 @@ export default function structureStorage() {
         
         const trans_params = representations.value.filter(item => item.id === trans)[0]
         //console.log(trans_params.init, trans_params.end)
-        if(trans_params.init) representations.value.filter(item => item.id === trans_params.init)[0].trans_out = null
-        if(trans_params.end) representations.value.filter(item => item.id === trans_params.end)[0].trans_in = null
+        if(trans_params.init) {
+            const init_clip = representations.value.filter(item => item.id === trans_params.init)[0]
+            if(init_clip) init_clip.trans_out = null
+            else console.error(`removeTransitionStorage: init clip ${trans_params.init} not found, skipping`)
+        }
+        if(trans_params.end) {
+            const end_clip = representations.value.filter(item => item.id === trans_params.end)[0]
+            if(end_clip) end_clip.trans_in = null
+            else console.error(`removeTransitionStorage: end clip ${trans_params.end} not found, skipping`)
+        }
 
         // representations list from the trans to remove (NOT NECESSARY???)
         //var reprs_list = representations.value.filter(item => item.id === trans)[0].list

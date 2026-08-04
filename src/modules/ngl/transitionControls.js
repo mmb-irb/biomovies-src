@@ -13,7 +13,10 @@ export default function transitionControls() {
 
         //console.log(trans_id, opacity)
 
-        const re = new RegExp(`${trans_id}.*`, 'gm')
+        // anchor on trans_id followed by a literal '.' (or end of string) so e.g. "trans_1"
+        // doesn't also match "trans_10.1", "trans_11.2", etc.
+        const escaped_trans_id = trans_id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        const re = new RegExp(`^${escaped_trans_id}(\\..*)?$`)
         for(const item of stage.getRepresentationsByName(re).list) {
 
             //console.log(item.name)

@@ -212,20 +212,27 @@ export default {
         console.log(json)
         //console.log(json.representations[0].trajectory.status)
         //console.log(json.representations[0].trajectory.settingsFit.range)
-        setStructureSettings(json.settings, json.timeline, json.timelineGroups)
-        setStructureStorage(
-          json.representations, 
-          json.storedRepresentations, 
-          json.representationNames, 
-          json.transitionNames, 
-          json.mappedKeyframes, 
-          json.mappedFrames, 
-          json.captions,
-          json.storedCaptions,
-          json.captionNames,
-          json.mappedKeyframesC,
-          json.mappedFramesC,
-          json.timelineGroups)
+        try {
+          setStructureSettings(json.settings, json.timeline, json.timelineGroups)
+          setStructureStorage(
+            json.representations,
+            json.storedRepresentations,
+            json.representationNames,
+            json.transitionNames,
+            json.mappedKeyframes,
+            json.mappedFrames,
+            json.captions,
+            json.storedCaptions,
+            json.captionNames,
+            json.mappedKeyframesC,
+            json.mappedFramesC,
+            json.timelineGroups)
+        } catch(error) {
+          console.error(`Could not open project: ${error.message}`)
+          window.alert(`Could not open project: ${error.message}`)
+          setLoading(false)
+          return
+        }
 
         isProject = true
 

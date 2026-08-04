@@ -5,23 +5,23 @@ import commonRepresentations from '@/modules/representations/commonRepresentatio
 import useModals from '@/modules/common/useModals'
 import useMeasurements from '@/modules/structure/useMeasurements'
 
-const { history, getIndex, incIndex, decIndex, addItemToHistory } = structureHistory()
-const { timeline, setStructureSettings, setSaved } = structureSettings()
-const { setStructureStorage, getAllRepresentations, setKeyframeValue } = structureStorage()
-const { 
-    cloneListOfRepresentations, 
-    cloneAllMeasurements,
-    cloneAllLabels,
-    cloneAllTransLabels,
-    deleteRepresentation,
-    deleteAllLabels,
-    drawAllCaptions,
-    removeAllCaptions
-} = commonRepresentations()
-const { closeModal } = useModals()
-const { setMeasurements } = useMeasurements()
-
 export default function useStructureHistory() {
+
+    const { history, getIndex, incIndex, decIndex, addItemToHistory } = structureHistory()
+    const { timeline, setStructureSettings, setSaved } = structureSettings()
+    const { setStructureStorage, getAllRepresentations, setKeyframeValue } = structureStorage()
+    const {
+        cloneListOfRepresentations,
+        cloneAllMeasurements,
+        cloneAllLabels,
+        cloneAllTransLabels,
+        deleteRepresentation,
+        deleteAllLabels,
+        drawAllCaptions,
+        removeAllCaptions
+    } = commonRepresentations()
+    const { closeModal } = useModals()
+    const { setMeasurements } = useMeasurements()
 
     const initHistory = (structure) => {
         addItemToHistory(structure, 'first', {})

@@ -151,18 +151,18 @@ export default function structureSettings() {
 
     const getFirstKeyframe = () => {
 
-        let fkf
-
-        try {
-            fkf = timelineModel.rows.filter(item => item.id === settings.currentFile)[0].keyframes
-                                    .filter(item => item.selected === true)[0].id
-        } catch (e) {
-            // if no KF selected, select first one
-            fkf = timelineModel.rows.filter(item => item.id === settings.currentFile)[0].keyframes[0].id
-            timelineModel.rows.filter(item => item.id === settings.currentFile)[0].keyframes[0].selected = true
+        const row = timelineModel.rows.filter(item => item.id === settings.currentFile)[0]
+        if(!row || !row.keyframes.length) {
+            console.error(`getFirstKeyframe: no row/keyframes found for currentFile ${settings.currentFile}`)
+            return null
         }
 
-        return fkf
+        const selected = row.keyframes.filter(item => item.selected === true)[0]
+        if(selected) return selected.id
+
+        // if no KF selected, select first one
+        row.keyframes[0].selected = true
+        return row.keyframes[0].id
     }
 
     const getKeyframe = () => {
@@ -258,13 +258,19 @@ export default function structureSettings() {
         }
 
         // update _timelineModel with _timelineGroups from JSON file (it must be done because it loses reactivity when loading from JSON)
+        const currentFileRow = _timelineModel.rows.filter(item => item.id === settings.currentFile)[0]
+        const captionsRow = _timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0]
+        if(!currentFileRow || !captionsRow) {
+            throw new Error(`This project file looks corrupted or was saved with an incompatible version (missing timeline row for "${settings.currentFile}").`)
+        }
+
         Object.keys(_timelineGroups).forEach(key => {
-            _timelineModel.rows.filter(item => item.id === settings.currentFile)[0].keyframes
+            currentFileRow.keyframes
                                 .filter(item => item.clip === key)
                                 .forEach(item => {
                                     item.group = _timelineGroups[key].group
                                 })
-            _timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0].keyframes
+            captionsRow.keyframes
                                 .filter(item => item.caption === key)
                                 .forEach(item => {
                                     item.group = _timelineGroups[key].group
