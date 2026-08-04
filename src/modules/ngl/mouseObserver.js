@@ -163,6 +163,49 @@ export default function mouseObserver() {
 
     }
 
+    // creates a distance measurement everywhere it needs to exist: the NGL
+    // representation, the central store, structureStorage.js, and (if the clip has an
+    // associated transition) the same three for the transition clone.
+    const createDistanceEverywhere = (stage, ap) => {
+        // get current component
+        const component = stage.getComponentsByName(currCompName.value).list[0]
+        // create new representation
+        const nd = createDistance(ap, component, currReprName.value)
+        addNewDistance(currReprName.value, nd.name, nd.props, 'dist', ap.dist)
+        addMeasurement('distances', ap)
+
+        // check if associated transition
+        const trans = checkTransAndInsertDist(currReprName.value, nd.props, 'dist')
+        if(trans.in) {
+            const ap_in = {
+                id: trans.in.match(globals.timeline.mt_regex)[3],
+                repr: trans.in.match(globals.timeline.mt_regex)[1],
+                sele: ap.sele,
+                dist: ap.dist,
+                color: ap.color,
+                type: 'trans',
+                size: ap.size
+            }
+            createDistance(ap_in, component, trans.in.match(globals.timeline.mt_regex)[1])
+            addMeasurement('distances', ap_in)
+        }
+        if(trans.out) {
+            const ap_out = {
+                id: trans.out.match(globals.timeline.mt_regex)[3],
+                repr: trans.out.match(globals.timeline.mt_regex)[1],
+                sele: ap.sele,
+                dist: ap.dist,
+                color: ap.color,
+                type: 'trans',
+                size: ap.size
+            }
+            createDistance(ap_out, component, trans.out.match(globals.timeline.mt_regex)[1])
+            addMeasurement('distances', ap_out)
+        }
+
+        return nd
+    }
+
     const getDistance = (stage, pickingProxy) => {
         if (currReprName.value && pickingProxy && pickingProxy.atom) {
 
@@ -182,7 +225,7 @@ export default function mouseObserver() {
                 }
             })
 
-            if(atomPair.length === 2) {        
+            if(atomPair.length === 2) {
 
                 //console.log(atomPair)
 
@@ -201,43 +244,9 @@ export default function mouseObserver() {
                     size: 5
                 }
 
-                // get current component
-                var component = stage.getComponentsByName(currCompName.value).list[0]
-                // create new representation
-                const nd = createDistance(ap, component, currReprName.value)
-                addNewDistance(currReprName.value, nd.name, nd.props, 'dist', dist)
-                addMeasurement('distances', ap)
+                const nd = createDistanceEverywhere(stage, ap)
 
                 atomPair = []
-
-                // check if associated transition
-                const trans = checkTransAndInsertDist(currReprName.value, nd.props, 'dist')
-                if(trans.in) {
-                    const ap_in = {
-                        id: trans.in.match(globals.timeline.mt_regex)[3],
-                        repr: trans.in.match(globals.timeline.mt_regex)[1],
-                        sele: ap.sele,
-                        dist: ap.dist,
-                        color: ap.color,
-                        type: 'trans',
-                        size: ap.size
-                    }
-                    createDistance(ap_in, component, trans.in.match(globals.timeline.mt_regex)[1])
-                    addMeasurement('distances', ap_in)
-                }
-                if(trans.out) {
-                    const ap_out = {
-                        id: trans.out.match(globals.timeline.mt_regex)[3],
-                        repr: trans.out.match(globals.timeline.mt_regex)[1],
-                        sele: ap.sele,
-                        dist: ap.dist,
-                        color: ap.color,
-                        type: 'trans',
-                        size: ap.size
-                    }
-                    createDistance(ap_out, component, trans.out.match(globals.timeline.mt_regex)[1])
-                    addMeasurement('distances', ap_out)
-                }
 
                 // set saved to false & update history
                 setSaved(false)
@@ -245,6 +254,48 @@ export default function mouseObserver() {
             }
 
         }
+    }
+
+    // creates an angle measurement everywhere it needs to exist, mirroring
+    // createDistanceEverywhere above.
+    const createAngleEverywhere = (stage, at) => {
+        // get current component
+        const component = stage.getComponentsByName(currCompName.value).list[0]
+        // create new representation
+        const nd = createAngle(at, component, currReprName.value)
+        addNewDistance(currReprName.value, nd.name, nd.props, 'angle', at.angle)
+        addMeasurement('angles', at)
+
+        // check if associated transition
+        const trans = checkTransAndInsertDist(currReprName.value, nd.props, 'angle')
+        if(trans.in) {
+            const at_in = {
+                id: trans.in.match(globals.timeline.mt_regex)[3],
+                repr: trans.in.match(globals.timeline.mt_regex)[1],
+                sele: at.sele,
+                angle: at.angle,
+                color: at.color,
+                type: 'trans',
+                size: at.size
+            }
+            createAngle(at_in, component, trans.in.match(globals.timeline.mt_regex)[1])
+            addMeasurement('angles', at_in)
+        }
+        if(trans.out) {
+            const at_out = {
+                id: trans.out.match(globals.timeline.mt_regex)[3],
+                repr: trans.out.match(globals.timeline.mt_regex)[1],
+                sele: at.sele,
+                angle: at.angle,
+                color: at.color,
+                type: 'trans',
+                size: at.size
+            }
+            createAngle(at_out, component, trans.out.match(globals.timeline.mt_regex)[1])
+            addMeasurement('angles', at_out)
+        }
+
+        return nd
     }
 
     const getAngle = (stage, pickingProxy) => {
@@ -284,43 +335,9 @@ export default function mouseObserver() {
                     size: 5
                 }
 
-                // get current component
-                var component = stage.getComponentsByName(currCompName.value).list[0]
-                // create new representation
-                const nd = createAngle(at, component, currReprName.value)
-                addNewDistance(currReprName.value, nd.name, nd.props, 'angle', angle)
-                addMeasurement('angles', at)
+                const nd = createAngleEverywhere(stage, at)
 
                 atomTriple = []
-
-                // check if associated transition
-                const trans = checkTransAndInsertDist(currReprName.value, nd.props, 'angle')
-                if(trans.in) {
-                    const at_in = {
-                        id: trans.in.match(globals.timeline.mt_regex)[3],
-                        repr: trans.in.match(globals.timeline.mt_regex)[1],
-                        sele: at.sele,
-                        angle: at.angle,
-                        color: at.color,
-                        type: 'trans',
-                        size: at.size
-                    }
-                    createAngle(at_in, component, trans.in.match(globals.timeline.mt_regex)[1])
-                    addMeasurement('angles', at_in)
-                }
-                if(trans.out) {
-                    const at_out = {
-                        id: trans.out.match(globals.timeline.mt_regex)[3],
-                        repr: trans.out.match(globals.timeline.mt_regex)[1],
-                        sele: at.sele,
-                        dist: at.dist,
-                        color: at.color,
-                        type: 'trans',
-                        size: at.size
-                    }
-                    createAngle(at_out, component, trans.out.match(globals.timeline.mt_regex)[1])
-                    addMeasurement('angles', at_out)
-                }
 
                 // set saved to false & update history
                 setSaved(false)
@@ -328,7 +345,35 @@ export default function mouseObserver() {
 
             }
 
-        }        
+        }
+    }
+
+    // creates a label everywhere it needs to exist, mirroring createDistanceEverywhere
+    // and createAngleEverywhere above.
+    const createLabelEverywhere = (stage, clip, selection) => {
+        const component = stage.getComponentsByName(currCompName.value).list[0]
+        const lb = createLabel(selection, component, clip)
+        lb.type = 'clip'
+
+        addLabel(lb)
+        addStorageLabel(lb)
+
+        // check if associated transition
+        const trans = checkTransAndInsertLbl(clip, lb)
+        if(trans.in) {
+            console.log('trans in')
+            const nlbin = createLabelInTransition(trans.in, lb, component, 'in')
+            addLabel(nlbin)
+            //addStorageLabel(nlbout)
+        }
+        if(trans.out) {
+            console.log('trans out')
+            const nlbout = createLabelInTransition(trans.out, lb, component, 'out')
+            addLabel(nlbout)
+            //addStorageLabel(nlbout)
+        }
+
+        return lb
     }
 
     const addNewLabel = (stage, pickingProxy) => {
@@ -340,32 +385,12 @@ export default function mouseObserver() {
             const atomname = pickingProxy.atom.atomname
 
             var selection = `${resnum}:${chain}.${atomname}/${model}`
-            var component = stage.getComponentsByName(currCompName.value).list[0]
-            const lb = createLabel(selection, component, currReprName.value)
-            lb.type = 'clip'
-            
-            addLabel(lb)
-            addStorageLabel(lb)
-            
-            // check if associated transition
-            const trans = checkTransAndInsertLbl(currReprName.value, lb)
-            if(trans.in) {
-                console.log('trans in')
-                const nlbin = createLabelInTransition(trans.in, lb, component, 'in')
-                addLabel(nlbin)
-                //addStorageLabel(nlbout)
-            }
-            if(trans.out) {
-                console.log('trans out')
-                const nlbout = createLabelInTransition(trans.out, lb, component, 'out')
-                addLabel(nlbout)
-                //addStorageLabel(nlbout)
-            }
+            const lb = createLabelEverywhere(stage, currReprName.value, selection)
 
             // set saved to false & update history
             setSaved(false)
             pushToHistory('stage', { item_type: 'label', action: 'add', item_name: lb.name })
-            
+
         }
     }
 
@@ -399,6 +424,9 @@ export default function mouseObserver() {
         getDistance,
         getAngle,
         addNewLabel,
+        createDistanceEverywhere,
+        createAngleEverywhere,
+        createLabelEverywhere,
         selectAtom
     }
 

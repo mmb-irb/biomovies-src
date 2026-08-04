@@ -73,6 +73,17 @@ export default {
         const labelsList = computed(() => getLabels().filter(item => item.repr === currReprName.value))
         let timeOutLb
 
+        // mirrors a single props[prop] change onto a transition clone: for each of
+        // trans.in/trans.out present, updates its props on the label, NGL, and central store.
+        const propagateToClone = (trans, prop, val) => {
+            for(const transKey of [trans.in, trans.out].filter(Boolean)) {
+                const item = labels.filter(item => item.name === transKey)[0]
+                item.props[prop] = val
+                updateLabelProperty(stage, item)
+                updateLabels(labels)
+            }
+        }
+
         let alt_cmd = ref('')
         onMounted(async () => {
             // check platform
@@ -106,16 +117,7 @@ export default {
 
             // check if associated transition
             const trans = checkTransAndModifyLbl(currReprName.value, id, 'text', txt)
-            if(trans.in) {
-                labels.filter(item => item.name === trans.in)[0].props.text = txt
-                updateLabelProperty(stage, labels.filter(item => item.name === trans.in)[0])
-                updateLabels(labels)
-            }
-            if(trans.out) {
-                labels.filter(item => item.name === trans.out)[0].props.text = txt
-                updateLabelProperty(stage, labels.filter(item => item.name === trans.out)[0])
-                updateLabels(labels)
-            }
+            propagateToClone(trans, 'text', txt)
         }
 
         /* LABEL SIZE */
@@ -133,16 +135,7 @@ export default {
 
             // check if associated transition
             const trans = checkTransAndModifyLbl(currReprName.value, id, 'size', val)
-            if(trans.in) {
-                labels.filter(item => item.name === trans.in)[0].props.size = val
-                updateLabelProperty(stage, labels.filter(item => item.name === trans.in)[0])
-                updateLabels(labels)
-            }
-            if(trans.out) {
-                labels.filter(item => item.name === trans.out)[0].props.size = val
-                updateLabelProperty(stage, labels.filter(item => item.name === trans.out)[0])
-                updateLabels(labels)
-            }
+            propagateToClone(trans, 'size', val)
 
             // set saved to false & update history
             clearTimeout(timeOutLb)
@@ -176,16 +169,7 @@ export default {
 
             // check if associated transition
             const trans = checkTransAndModifyLbl(currReprName.value, id, 'color', nc)
-            if(trans.in) {
-                labels.filter(item => item.name === trans.in)[0].props.color = nc
-                updateLabelProperty(stage, labels.filter(item => item.name === trans.in)[0])
-                updateLabels(labels)
-            }
-            if(trans.out) {
-                labels.filter(item => item.name === trans.out)[0].props.color = nc
-                updateLabelProperty(stage, labels.filter(item => item.name === trans.out)[0])
-                updateLabels(labels)
-            }
+            propagateToClone(trans, 'color', nc)
 
             // set saved to false & update history
             clearTimeout(timeOutLb)
@@ -221,16 +205,7 @@ export default {
 
             // check if associated transition
             const trans = checkTransAndModifyLbl(currReprName.value, id, 'background', nc)
-            if(trans.in) {
-                labels.filter(item => item.name === trans.in)[0].props.background = nc
-                updateLabelProperty(stage, labels.filter(item => item.name === trans.in)[0])
-                updateLabels(labels)
-            }
-            if(trans.out) {
-                labels.filter(item => item.name === trans.out)[0].props.background = nc
-                updateLabelProperty(stage, labels.filter(item => item.name === trans.out)[0])
-                updateLabels(labels)
-            }
+            propagateToClone(trans, 'background', nc)
 
             // set saved to false & update history
             clearTimeout(timeOutLb)
@@ -299,16 +274,7 @@ export default {
 
             // check if associated transition
             const trans = checkTransAndModifyLbl(currReprName.value, id, 'opaque', value)
-            if(trans.in) {
-                labels.filter(item => item.name === trans.in)[0].props.opaque = value
-                updateLabelProperty(stage, labels.filter(item => item.name === trans.in)[0])
-                updateLabels(labels)
-            }
-            if(trans.out) {
-                labels.filter(item => item.name === trans.out)[0].props.opaque = value
-                updateLabelProperty(stage, labels.filter(item => item.name === trans.out)[0])
-                updateLabels(labels)
-            }
+            propagateToClone(trans, 'opaque', value)
 
             // set saved to false & update history
             clearTimeout(timeOutLb)

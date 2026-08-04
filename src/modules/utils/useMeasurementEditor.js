@@ -31,6 +31,19 @@ export default function useMeasurementEditor(config) {
 
     const atomProps = (ap) => ({ [config.atomProp]: [ap.slice(0, config.atomCount)] })
 
+    // mirrors a change onto a transition clone: for each of trans.in/trans.out present,
+    // finds the clone in the central store, lets `mutate` apply the change and return the
+    // matching NGL props, then updates the store and the NGL representation.
+    const propagateToClone = (trans, mutate) => {
+        for(const transKey of [trans.in, trans.out].filter(Boolean)) {
+            const id = transKey.match(globals.timeline.mt_regex)[3]
+            const its = getMeasurements(config.key)
+            const props = mutate(its.filter(item => item.id === id)[0])
+            updateMeasurements(config.key, its)
+            updatePropsMeasurement(stage, transKey, props)
+        }
+    }
+
     const scheduleHistoryPush = () => {
         clearTimeout(timeOut)
         timeOut = setTimeout(() => {
@@ -56,20 +69,10 @@ export default function useMeasurementEditor(config) {
         updateDistance(currReprName.value, propKey(id), 'labelSize', val)
         // check if associated transition
         const trans = checkTransAndModifyDist(currReprName.value, propKey(id), 'labelSize', val)
-        if(trans.in) {
-            var id_in = trans.in.match(globals.timeline.mt_regex)[3]
-            let its_in = getMeasurements(config.key)
-            its_in.filter(item => item.id === id_in)[0].size = val
-            updateMeasurements(config.key, its_in)
-            updatePropsMeasurement(stage, trans.in, { ...atomProps(ap), labelSize: val })
-        }
-        if(trans.out) {
-            var id_out = trans.out.match(globals.timeline.mt_regex)[3]
-            let its_out = getMeasurements(config.key)
-            its_out.filter(item => item.id === id_out)[0].size = val
-            updateMeasurements(config.key, its_out)
-            updatePropsMeasurement(stage, trans.out, { ...atomProps(ap), labelSize: val })
-        }
+        propagateToClone(trans, item => {
+            item.size = val
+            return { ...atomProps(ap), labelSize: val }
+        })
 
         scheduleHistoryPush()
     }
@@ -107,20 +110,10 @@ export default function useMeasurementEditor(config) {
         checkTransAndModifyDist(currReprName.value, propKey(id), 'labelBackgroundColor', nc)
         checkTransAndModifyDist(currReprName.value, propKey(id), 'labelBorderColor', nc)
         const trans = checkTransAndModifyDist(currReprName.value, propKey(id), 'color', nc)
-        if(trans.in) {
-            var id_in = trans.in.match(globals.timeline.mt_regex)[3]
-            let its_in = getMeasurements(config.key)
-            its_in.filter(item => item.id === id_in)[0].color = nc
-            updateMeasurements(config.key, its_in)
-            updatePropsMeasurement(stage, trans.in, { ...atomProps(ap), labelBackgroundColor: nc, labelBorderColor: nc, color: nc })
-        }
-        if(trans.out) {
-            var id_out = trans.out.match(globals.timeline.mt_regex)[3]
-            let its_out = getMeasurements(config.key)
-            its_out.filter(item => item.id === id_out)[0].color = nc
-            updateMeasurements(config.key, its_out)
-            updatePropsMeasurement(stage, trans.out, { ...atomProps(ap), labelBackgroundColor: nc, labelBorderColor: nc, color: nc })
-        }
+        propagateToClone(trans, item => {
+            item.color = nc
+            return { ...atomProps(ap), labelBackgroundColor: nc, labelBorderColor: nc, color: nc }
+        })
 
         scheduleHistoryPush()
     }
