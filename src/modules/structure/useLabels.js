@@ -213,6 +213,8 @@ export default function useLabels() {
                 if(annotation.repr === clip)  component.removeAnnotation(annotation)
             })
         })
+        // also remove this clip's labels from the central store, not just NGL's DOM annotations
+        annotations.labels = annotations.labels.filter(item => item.repr !== clip)
     }
 
     const resetLabels = () => {

@@ -7,7 +7,7 @@ import structureHistory from '@/modules/structure/structureHistory'
 import structureSettings from '@/modules/structure/structureSettings'
 import mouseControls from '@/modules/ngl/mouseControls'
 import drawRepresentation from '@/modules/ngl/drawRepresentation'
-//import useMeasurements from '@/modules/structure/useMeasurements'
+import useMeasurements from '@/modules/structure/useMeasurements'
 import useLabels from '@/modules/structure/useLabels'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
 import globals from '@/globals'
@@ -44,7 +44,7 @@ export default function useRepresentations() {
     const { settings, timeline, setKeyframe, getProperty, setProperty, setCurrentClip, setSaved, getTimelineRow, pushKeyframesToRow, setKeyframeBound } = structureSettings()
     const { enableControls } = mouseControls()
     const { drawNewRepresentation } = drawRepresentation()
-    //const { createDistance, createAngle, getMeasurements, deleteMeasurement } = useMeasurements()
+    const { deleteClipMeasurements } = useMeasurements()
     const { getLabelsByClip, cloneLabel, deleteClipLabels } = useLabels()
     const { cloneListOfRepresentations, cloneRepresentation, cloneListOfMeasurements, removeClipRepresentations } = commonRepresentations()
 
@@ -434,8 +434,9 @@ export default function useRepresentations() {
             //console.log(item)
             currComp.removeRepresentation(item)
         }*/
-        // remove labels
+        // remove labels & measurements
         deleteClipLabels(stage, clip)
+        deleteClipMeasurements(clip)
 
         const row = getTimelineRow(getProperty('currentFile'))
         row.keyframes = row.keyframes.filter(item => item.clip !== clip)

@@ -118,6 +118,14 @@ export default function useMeasurements() {
 
     }
 
+    // removes this clip's measurements from the central store (NGL-side removal of the
+    // representations themselves is already handled by removeClipRepresentations, which
+    // sweeps by clip name and catches distance/angle representations too)
+    const deleteClipMeasurements = (clip) => {
+        measurements.distances = measurements.distances.filter(item => item.repr !== clip)
+        measurements.angles = measurements.angles.filter(item => item.repr !== clip)
+    }
+
     return {
         setMeasurements,
         getMeasurements,
@@ -127,6 +135,7 @@ export default function useMeasurements() {
         createDistance,
         createAngle,
         deleteMeasurement,
+        deleteClipMeasurements,
         updatePropsMeasurement,
         resetMeasurements
     }

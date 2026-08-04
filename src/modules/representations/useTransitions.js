@@ -36,7 +36,7 @@ export default function useTransitions() {
     const { settings, timeline, setKeyframe, getProperty, setProperty, setCurrentClip, setSaved, getTimelineRow, pushKeyframesToRow, setKeyframeBound } = structureSettings()
     //const { enableControls } = mouseControls()
     const { /*cloneRepresentation,*/ setCurrentRepresentation } = useRepresentations()
-    const { createDistance, createAngle, getMeasurements } = useMeasurements()
+    const { createDistance, createAngle, getMeasurements, deleteClipMeasurements } = useMeasurements()
     const { getLabelsByClip, cloneLabel, deleteClipLabels } = useLabels()
     const { cloneListOfRepresentations } = commonRepresentations()
 
@@ -209,8 +209,9 @@ export default function useTransitions() {
         for(const item of stage.getRepresentationsByName(re).list) {
              currComp.removeRepresentation(item)
         }
-        // remove labels
+        // remove labels & measurements
         deleteClipLabels(stage, trans)
+        deleteClipMeasurements(trans)
 
         const row = getTimelineRow(getProperty('currentFile'))
         row.keyframes = row.keyframes.filter(item => item.clip !== trans)
