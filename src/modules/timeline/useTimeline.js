@@ -977,7 +977,7 @@ export default function useTimeline() {
 
         Object.keys(aksc).forEach(key => {
             var kf_id = aksc[key].id
-            recalculateMaxMinKFC(kf_id, aks[key].val)
+            recalculateMaxMinKFC(kf_id, aksc[key].val)
             timeline.object.redraw()
         });
     }

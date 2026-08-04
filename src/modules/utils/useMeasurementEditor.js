@@ -23,7 +23,6 @@ export default function useMeasurementEditor(config) {
 
     const stage = getStage()
     const currReprName = computed(() => currentRepresentationName.value)
-    let items = getMeasurements(config.key, 'clip')
     const list = computed(() => getMeasurements(config.key, 'clip').filter(item => item.repr === currReprName.value))
     let timeOut
 
@@ -125,25 +124,25 @@ export default function useMeasurementEditor(config) {
     /* REMOVE */
 
     const removeMeasurement = (id) => {
-        items = items.filter(item => item.id !== id)
         deleteMeasurement(stage, propKey(id))
         currentIndex = null
         removeMeasurementFromClip(currReprName.value, propKey(id))
-        updateMeasurements(config.key, items)
+        let its = getMeasurements(config.key).filter(item => item.id !== id)
+        updateMeasurements(config.key, its)
 
         // check if associated transition
         const trans = checkTransAndDelDist(currReprName.value, propKey(id))
         if(trans.in) {
             var id_in = trans.in.match(globals.timeline.mt_regex)[3]
             deleteMeasurement(stage, trans.in)
-            items = items.filter(item => item.id !== id_in)
-            updateMeasurements(config.key, items)
+            its = its.filter(item => item.id !== id_in)
+            updateMeasurements(config.key, its)
         }
         if(trans.out) {
             var id_out = trans.out.match(globals.timeline.mt_regex)[3]
             deleteMeasurement(stage, trans.out)
-            items = items.filter(item => item.id !== id_out)
-            updateMeasurements(config.key, items)
+            its = its.filter(item => item.id !== id_out)
+            updateMeasurements(config.key, its)
         }
 
         // set saved to false & update history

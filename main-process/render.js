@@ -8,6 +8,7 @@ module.exports.getVideoSources = async () => {
     });
 
     // get main app window
-    return inputSources.filter( item => item.name.includes(`${name} - `))[0].id
+    const source = inputSources.find( item => item.name.includes(`${name} - `))
+    return source ? source.id : undefined
 
 }

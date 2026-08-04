@@ -587,6 +587,12 @@ app.on('ready', async (event) => {
     const type = obj.type
     const id = await getVideoSources()
 
+    if(!id) {
+      shared.videowin.closable = true
+      dialog.showErrorBox('Error', 'Could not find the app window to record. Please check your OS screen-recording permissions and try again.')
+      return
+    }
+
     // start recording on viewport
     win.webContents.send('start-record-low', id, resolution, framerate, type);
     // start playing on Timeline.vue

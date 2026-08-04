@@ -254,7 +254,14 @@ export default function useComponents() {
                     }
 
                     // load trajectory to NGL component
-                    const t = await createTrajectory(component, blob_trj, trj.extension)
+                    let t
+                    try {
+                        t = await createTrajectory(component, blob_trj, trj.extension)
+                    } catch(error) {
+                        console.error(`Could not load trajectory: ${error.message}`)
+                        window.alert(`Could not load trajectory: ${error.message}`)
+                        return
+                    }
 
                     // create trajectory player
                     // *******************

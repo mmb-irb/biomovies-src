@@ -2675,11 +2675,12 @@ export default function structureStorage() {
             const uuid = Math.random().toString(36).slice(-6)
             other_trans_item.copy_of = item.id
             other_trans_item.properties = JSON.parse(JSON.stringify(item.properties))
-            other_trans_item.dist = item.dist
             other_trans_item.show = item.show
             other_trans_item.visible = item.visible
 
             var suffix = (item.id.indexOf('dist') !== -1) ? 'dist' : 'angle'
+            if(suffix === 'dist') other_trans_item.dist = item.dist
+            else other_trans_item.angle = item.angle
             other_trans_item.id = `${transition_to_associate}.${suffix}.${uuid}`
             other_trans_item.name = `${transition_to_associate}.${suffix}.${uuid}`
             other_trans_item.properties.name = `${transition_to_associate}.${suffix}.${uuid}`

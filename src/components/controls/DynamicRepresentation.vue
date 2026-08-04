@@ -400,7 +400,6 @@ export default {
             //customSelection.value = false
             // back to last selection before custom
             modelSelection.value = globals.selection.filter(item => item.id === lastSel)[0]
-            settings.value.properties.selection.id === lastSel
 
             //console.log(modelSelection.value, modelSelection.value.id)
 

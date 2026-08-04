@@ -502,10 +502,12 @@ module.exports.openTemplate = async (win, t_extensions, s_extensions, trj_extens
 
         const status = decompressTemplate(paths[0])
 
+        if(status.error) return status
+
         const trj = 'trajectory' in status.files.json
 
         if(!status.error) {
-            
+
             await dialog.showMessageBox({
                 'type': 'info',
                 'title': 'Structure',
@@ -542,7 +544,16 @@ module.exports.openTemplate = async (win, t_extensions, s_extensions, trj_extens
                 } else {
                     const obj_chk = checkTrajectoryAndStructure(paths2)
 
-                    if(!obj_chk) return false;
+                    if(!obj_chk) {
+                        console.log(`removing tmp folder ${settings.tmpPath}`)
+                        try {
+                            fs.rmSync(settings.tmpPath, { recursive: true, force: true });
+                        } catch(error) {
+                            console.error(`could not remove folder ${settings.tmpPath}: ${error.message}`)
+                        }
+                        settings.tmpPath = null;
+                        return undefined;
+                    }
 
                     const structure = obj_chk.str
                     const trajectory = obj_chk.trj
@@ -840,28 +851,29 @@ module.exports.saveVideo = (win, data) => {
     if(settings.isLinux) {
         dialog.showSaveDialog(win, option)
         .then(result => {
-            
+
             path = result.filePath
             if(path !== undefined && !result.canceled) writeVideo(path, data)
+            shared.videowin.webContents.send('video-recording-finished');
 
         }).catch(err => {
             console.log(err)
+            shared.videowin.webContents.send('video-recording-finished');
         })
 
     } else {
 
         path = dialog.showSaveDialogSync(win, option)
         writeVideo(path, data)
+        shared.videowin.webContents.send('video-recording-finished');
 
     }
 
-    shared.videowin.webContents.send('video-recording-finished');
-
     //fs.writeFileSync(path, data)
-    
+
     /*if (path) {
         fs.writeFile(path, data, () => {
-           
+
             const options = {
                 title: 'Video succesfully saved',
                 body: `Your video has been saved in ${path}`,
@@ -873,7 +885,7 @@ module.exports.saveVideo = (win, data) => {
             console.log('video saved successfully!')
         });
       }
-    
+
     console.log(`saving ${path}`)
 
     shared.videowin.closable = true*/
@@ -920,22 +932,23 @@ module.exports.saveGIF = (win, data) => {
     if(settings.isLinux) {
         dialog.showSaveDialog(win, option)
         .then(result => {
-            
+
             path = result.filePath
             if(path !== undefined && !result.canceled) writeGIF(path, data)
+            shared.videowin.webContents.send('video-recording-finished');
 
         }).catch(err => {
             console.log(err)
+            shared.videowin.webContents.send('video-recording-finished');
         })
 
     } else {
 
         path = dialog.showSaveDialogSync(win, option)
         writeGIF(path, data)
+        shared.videowin.webContents.send('video-recording-finished');
 
     }
-
-    shared.videowin.webContents.send('video-recording-finished');
 
     //fs.writeFileSync(path, data)
     

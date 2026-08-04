@@ -25,9 +25,10 @@ export default function useStage() {
         /*NGL.setListingDatasource(mdsrvDatasource)
         NGL.setTrajectoryDatasource(mdsrvDatasource)*/
 
+        if(stage && stage.dispose) stage.dispose()
         stage = new NGL.Stage(layer, { tooltip:false })
         //console.log('stage created')
-        return stage 
+        return stage
     }
     
     const getStage = function () {
@@ -42,12 +43,13 @@ export default function useStage() {
 
     const createTrajectory =  async (component, blob, extension) => {
         let trajectory
-        return await new Promise((resolve) => {
+        return await new Promise((resolve, reject) => {
             NGL.autoLoad( blob, { ext: extension })
                 .then( function( frames ){
                     trajectory = component.addTrajectory( frames ).trajectory;
                     resolve(trajectory)
                 })
+                .catch(reject)
         })
 
         /*var framesPromise = NGL.autoLoad( blob, { ext: extension })
