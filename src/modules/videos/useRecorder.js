@@ -286,9 +286,18 @@ export default function useRecorder() {
       const xPadding = pixelRatio === 1 ? 0 : padding
       const yPadding = pixelRatio === 1 ? -2 : -padding/2
 
-      ctx.shadowColor="black";
+      // match the outline's alpha to the text's own current (possibly transition-
+      // faded) alpha -- without this, strokeText draws with canvas's default opaque
+      // black stroke style regardless of the fade, so the text's outline stays
+      // fully visible through a fade while the background (which does set
+      // fillStyle explicitly below) fades correctly
+      const colorAlphaMatch = /rgba?\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*(?:,\s*([\d.]+)\s*)?\)/.exec(label.firstChild.style.color)
+      const textAlpha = (colorAlphaMatch && colorAlphaMatch[1] !== undefined) ? parseFloat(colorAlphaMatch[1]) : 1
+
+      ctx.shadowColor = `rgba(0, 0, 0, ${textAlpha})`;
       ctx.shadowBlur=1;
       ctx.lineWidth=2;
+      ctx.strokeStyle = `rgba(0, 0, 0, ${textAlpha})`;
       //ctx.strokeText(label.innerText, x + padding * ( pixelRatio / 2), y + parseInt(font, 10) / 2)
       ctx.strokeText(label.innerText, x + padding * ( pixelRatio / 2) + xPadding, y + parseInt(font, 10) + yPadding)
       ctx.fillStyle = label.firstChild.style.color;
@@ -739,7 +748,29 @@ export default function useRecorder() {
 
     }*/
 
-    const generateHDVideo = async(arrayOfImages, w, h, bg) => {
+    // produces a single solid-color frame at the export resolution, used to
+    // replace HD export's unreliable first captured frame when the movie opens on
+    // a fade in (see Viewport.vue's startsWithFadeIn -- that first frame should be
+    // fully transparent/background-only anyway, so a genuinely blank frame is both
+    // a fix and the visually correct content, rather than whatever NGL happened to
+    // render before its state had fully settled).
+    const createBlankFrame = (w, h, bg) => {
+      return new Promise((resolve) => {
+        const canvas = document.createElement('canvas')
+        canvas.width = w
+        canvas.height = h
+        const ctx = canvas.getContext('2d')
+        // structureSettings stores bgColor as a bare hex string with no leading '#'
+        // (e.g. 'f1f1f1') -- ffmpeg's color filter accepts that form as-is, but
+        // Canvas's fillStyle silently ignores it as invalid and falls back to its
+        // default (black) instead, which is why the blank frame came out black.
+        ctx.fillStyle = /^[0-9a-f]{3,8}$/i.test(bg) ? `#${bg}` : bg
+        ctx.fillRect(0, 0, w, h)
+        canvas.toBlob(resolve, 'image/png')
+      })
+    }
+
+    const generateHDVideo = async(arrayOfImages, w, h, bg, blankStart = false) => {
 
       type.value = 'hd'
 
@@ -747,7 +778,7 @@ export default function useRecorder() {
       let c
       // write to FFmpeg each png/blob
       for await (const item of arrayOfImages) {
-        var blob = new Blob([item], { type: "image/png" })
+        var blob = (i === 1 && blankStart) ? await createBlankFrame(w, h, bg) : new Blob([item], { type: "image/png" })
         // add zero-padding in order to fix the issue with the order of the images
         c = i.toString().padStart(5, '0')
         ffmpeg.FS('writeFile', `tmp.${c}.png`, await fetchFile(blob));

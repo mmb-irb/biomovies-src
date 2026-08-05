@@ -35,7 +35,23 @@ export default {
     const { setCurrentRepresentation } = useRepresentations()
     const { drawCaptions } = useCaptions()
     const { setLoading, getProperty } = structureSettings()
-    const { getAllCaptions, getFirstClip, getFirstRepresentation, getLastKeyframe } = structureStorage()
+    const { getAllCaptions, getFirstClip, getFirstRepresentation, getLastKeyframe, checkTimer, getTransitionTypes } = structureStorage()
+
+    // true if the timeline's very first moment (t=0) is a transition whose "real"
+    // clip side computes to fully transparent -- i.e. the movie opens on a fade in.
+    // HD export's first captured frame is unreliable (see the "jumping labels"/
+    // forceSetTime history around this), so when this is the case we replace it
+    // with a genuinely blank frame instead of whatever NGL happened to render.
+    const startsWithFadeIn = () => {
+      const moment = checkTimer(0)
+      if(moment.type !== 'kf' || !moment.representation.includes('trans')) return false
+      const type = moment.frame.match(globals.timeline.kf_type_regex)[1]
+      const opacity_kf = type == 1 ? { init: 1, end: 0 } : { init: 0, end: 1 }
+      const clipEntry = getTransitionTypes(moment.representation).find(o => !o.id.includes('dist') && !o.id.includes('angle'))
+      if(!clipEntry) return false
+      const clipType = clipEntry.initial ? 'init' : 'end'
+      return (clipEntry.opacity * opacity_kf[clipType]) === 0
+    }
     const { undo, redo } = useStructureHistory()
     const { getStream, initFFmpeg, generateHDVideo } = useRecorder()
     const { checkMouseSignals, getDistance, getAngle, addNewLabel, selectAtom } = mouseObserver()
@@ -228,8 +244,8 @@ export default {
     });
 
     ipcRenderer.on("hd-raw-images", async (arrayOfImages, w, h) => {
-      
-      generateHDVideo(arrayOfImages, w, h, getProperty('bgColor'))
+
+      generateHDVideo(arrayOfImages, w, h, getProperty('bgColor'), startsWithFadeIn())
 
     });
 

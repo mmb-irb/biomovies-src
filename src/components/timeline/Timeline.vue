@@ -173,6 +173,26 @@ export default {
     const snapStep = computed(() => getProperty('timelineStep'))
     customOptions.snapStep = getProperty('timelineStep')
 
+    // animation-timeline-js's setTime() only fires its change callback
+    // (setFrameActions, which applies fade opacity/orientation/etc for that time)
+    // when the value actually differs from the timeline's current one -- if the
+    // editor was left sitting exactly at the requested time before an export
+    // starts (most commonly t=0), the callback silently never runs and the stage
+    // keeps showing whatever it was already showing. Forcing a guaranteed-different
+    // value first makes the real setTime always register as a change.
+    // The dummy value must land on an actually-mapped frame/keyframe of the
+    // timeline (a multiple of the step, within range) -- landing in a gap makes
+    // checkTimer classify it as blank ('bk'), which hides the whole component via
+    // setComponentVisibility(false) right before this function restores it,
+    // and that transient hide/show was clobbering the opacity we're about to set.
+    const forceSetTime = (time) => {
+        if(timeline.object.getTime() === time) {
+            const dummy = time > 0 ? time - globals.timeline.step : time + globals.timeline.step
+            timeline.object.setTime(dummy)
+        }
+        timeline.object.setTime(time)
+    }
+
     //let timeline
     //const timeline = timeline
     let init_zoom
@@ -553,8 +573,11 @@ export default {
 
     let interval_auto
     ipcRenderer.on("start-play-timeline", async () => {
-      // go to begginning of timeline
-      timeline.object.setTime(0)
+      // go to begginning of timeline -- reset timer too (the interval below
+      // increments from it) so a stale value left over from earlier scrubbing
+      // can't make the first tick jump away from the real start
+      timer.value = 0
+      forceSetTime(0)
       player_auto.value = true
       playing.value = true
       playerStatus.playing = true
@@ -565,7 +588,7 @@ export default {
           // keep showing whatever the previous tick left on screen (e.g. a fade-out
           // frozen mid-fade) right up until the recording actually stops
           timer.value = Math.min(timer.value + snapStep.value, getLastKeyframe())
-          timeline.object.setTime(timer.value)
+          forceSetTime(timer.value)
           // check if cursor reaches timeline bounds
           moveTimelineIntoTheBounds(timeline)
 
@@ -601,7 +624,17 @@ export default {
 
     ipcRenderer.on("record-hd", async (w, h, frame) => {
 
-      timeline.object.setTime(frame * globals.timeline.step)
+      // frame 0 is requested right as the main window is triggered into fullscreen
+      // (the same "start HD export" action calls parent.setFullScreen(true)) -- that
+      // OS-level window animation takes real time, and if the canvas/viewport is
+      // still resizing when this first frame is captured, the wait below can catch
+      // an intermediate render rather than the final, settled one. Give it a moment
+      // to finish before doing anything else.
+      if(frame === 0) {
+        await new Promise(resolve => setTimeout(resolve, 500))
+      }
+
+      forceSetTime(frame * globals.timeline.step)
 
       // wait for NGL to actually render the new orientation before capturing --
       // label (annotation) positions are only recalculated on NGL's render pass,

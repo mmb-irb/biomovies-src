@@ -721,7 +721,12 @@ app.on('ready', async (event) => {
     //const win = shared.mainWindow
     await saveImageHD(win, fileName, hdImgPth, buffer)
 
-    if(frame <= shared.hd.frames && shared.hd.running) {
+    // shared.hd.frames (getLastKeyframe()/step) IS the index of the last real frame
+    // (e.g. 676 for a 27040ms timeline at a 40ms step) -- continuing once frame
+    // reaches that value requested one frame past the end (676 < 676 is false, so
+    // this now correctly stops there instead of also capturing a blank frame at
+    // frame+1, past the timeline's defined content)
+    if(frame < shared.hd.frames && shared.hd.running) {
 
       shared.hd.current = frame + 1
 
