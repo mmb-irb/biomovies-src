@@ -17,7 +17,13 @@ module.exports.openMainWindow = () => {
           preload: path.join(__dirname, '../preload/preload.js'),
           nodeIntegration: false,
           contextIsolation: true,
-          webSecurity: false
+          webSecurity: false,
+          // keep requestAnimationFrame running at full speed even when this window
+          // loses focus or is occluded by another window (e.g. the HD export popup)
+          // -- otherwise Chromium throttles it, and the render this window's own NGL
+          // viewport needs for correct per-frame label positions during HD export
+          // slows down drastically.
+          backgroundThrottling: false
         }
       })
 

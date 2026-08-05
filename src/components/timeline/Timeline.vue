@@ -91,7 +91,7 @@ export default {
     const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds, moveFrames, recalculateAllMaxMin/*, moveFramesC*/ } = useTimeline()
     //const { enableControls, disableControls } = mouseControls()
     const { setStageOrientation } = animationControls()
-    const { getStage } = useStage()
+    const { getStage, waitForRender } = useStage()
     const { setFlagStatus } = useFlags()
     const { currentRepresentationName, removeClip, reorientFrames, associateClipTrans /*reorientClip, getRepresentationByName, setCurrentRepresentation*/ } = useRepresentations()
     const { removeTransition } = useTransitions()
@@ -590,8 +590,14 @@ export default {
 
       timeline.object.setTime(frame * globals.timeline.step)
 
+      // wait for NGL to actually render the new orientation before capturing --
+      // label (annotation) positions are only recalculated on NGL's render pass,
+      // which is requestAnimationFrame-deferred and so never done yet at this point.
+      // Skipping this wait is the cause of the "jumping labels" bug in HD video export.
+      await waitForRender(stage)
+
       await saveRawFrame(w, h, frame)
-      
+
     })
 
     ipcRenderer.on("reset-timeline", () => {

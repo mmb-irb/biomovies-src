@@ -35,7 +35,24 @@ export default function useStage() {
         //console.log('return stage')
         return stage
     }
-    
+
+    // resolves after NGL actually completes its next render pass. NGL schedules
+    // rendering via requestAnimationFrame, so it never happens synchronously within a
+    // call like stage.animationControls.orient(...) -- and annotation (label) DOM
+    // positions are only recalculated in response to the viewer's 'rendered' signal
+    // (see NGL's Annotation._update). Capturing a frame before this resolves reads the
+    // label's previous position, which is the "jumping labels" bug in HD video export.
+    const waitForRender = function (s) {
+        return new Promise((resolve) => {
+            const onRendered = () => {
+                s.viewer.signals.rendered.remove(onRendered)
+                resolve()
+            }
+            s.viewer.signals.rendered.add(onRendered)
+        })
+    }
+
+
     const createSelection = function (sel) {
         selection = new NGL.Selection(sel)
         return selection 
@@ -126,15 +143,16 @@ export default function useStage() {
         return outputAS
     }
   
-    return { 
-        stage, 
-        selection, 
-        createStage, 
-        getStage, 
-        createSelection, 
+    return {
+        stage,
+        selection,
+        createStage,
+        getStage,
+        createSelection,
         distanceBasedSelection,
         createTrajectory,
-        createTrajectoryPlayer
+        createTrajectoryPlayer,
+        waitForRender
 
 
         /*createTrajectoryPlayer, 
