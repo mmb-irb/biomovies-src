@@ -63,8 +63,6 @@ export default function useRecorder() {
 
     const getStream = async (id, res, fr, tp, pf) => {
 
-      //console.log(id)
-
       go_ahead = true
 
       resolution.value = res
@@ -72,12 +70,25 @@ export default function useRecorder() {
       type.value = tp
       platform.value = pf
 
+      // without explicit width/height/frameRate bounds, Chromium's desktop capture
+      // defaults to a resolution/rate unrelated to the requested one -- ffmpeg then
+      // has to upscale that already-blurry source up to `res`/`fr` later, which is
+      // the main cause of the soft, blocky look during motion (worst on fine detail
+      // like label text). Ask for at least the target resolution/frame rate up front.
+      // (getDisplayMedia + cursor:'never' was tried to also keep the OS cursor out of
+      // the recording, but the cursor still showed up in testing, so back to this.)
       const constraints = {
         audio: false,
         video: {
           mandatory: {
             chromeMediaSource: "desktop",
             chromeMediaSourceId: id,
+            minWidth: res,
+            maxWidth: res,
+            minHeight: 1,
+            maxHeight: 4320,
+            minFrameRate: fr,
+            maxFrameRate: fr
           },
         },
       };
@@ -97,7 +108,13 @@ export default function useRecorder() {
 
       // Create the Media Recorder object (vp8 is compressed codec)
       //const options = compress ? { mimeType: "video/webm;codecs=vp8" } : { mimeType: "video/webm;codecs=h264" }
-      const options = { mimeType: "video/webm;codecs=h264" }
+      // MediaRecorder's default bitrate heuristic is tuned for real-time camera
+      // streams, not desktop-capture content -- it under-allocates for motion,
+      // which is the other half of the "resolution in movement" complaint. Give it
+      // a generous, resolution/framerate-scaled target instead.
+      const heightEstimate = res * 0.6
+      const videoBitsPerSecond = Math.max(3000000, Math.round(res * heightEstimate * fr * 0.15))
+      const options = { mimeType: "video/webm;codecs=h264", videoBitsPerSecond }
       let medR = new MediaRecorder(stream, options);
 
       // Register Event Handlers

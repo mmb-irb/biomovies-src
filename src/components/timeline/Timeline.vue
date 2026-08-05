@@ -560,7 +560,11 @@ export default {
       playerStatus.playing = true
       // start interval
       interval_auto = setInterval(function () {
-          timer.value += snapStep.value
+          // clamp to the last keyframe instead of letting it overshoot: past that point
+          // there's no mapped frame/keyframe for this exact time, so the stage would
+          // keep showing whatever the previous tick left on screen (e.g. a fade-out
+          // frozen mid-fade) right up until the recording actually stops
+          timer.value = Math.min(timer.value + snapStep.value, getLastKeyframe())
           timeline.object.setTime(timer.value)
           // check if cursor reaches timeline bounds
           moveTimelineIntoTheBounds(timeline)
@@ -568,12 +572,21 @@ export default {
           // if last frame, stop
           if(!playerStatus.playing) {
 
-            console.log("stop recording video autom timeline!!");
-            ipcRenderer.send("stop-record-low-timeline");
-
             playing.value = false
             clearInterval(interval_auto)
-            
+
+            // hold the final (fully rendered) frame on screen for a few extra
+            // real-time frame-periods before actually stopping the recorder.
+            // The output video's frame count comes from dividing its total real
+            // duration by the frame period, so if the recorder stops the instant
+            // this last tick is drawn, that division can land one frame short of
+            // ever including this final state (e.g. a fade-out never reaching
+            // full transparency) -- this margin guarantees it's actually captured.
+            setTimeout(() => {
+              console.log("stop recording video autom timeline!!");
+              ipcRenderer.send("stop-record-low-timeline");
+            }, Math.max(snapStep.value * 5, 200))
+
           }
 
       }, snapStep.value)

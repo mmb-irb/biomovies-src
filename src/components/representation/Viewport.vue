@@ -203,7 +203,7 @@ export default {
       mediaRecorder = await getStream(id, resolution, framerate, type, platform.value);
 
       mediaRecorder.start();
-     
+
     });
 
     // when stopping low res video recording

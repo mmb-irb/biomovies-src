@@ -579,7 +579,7 @@ app.on('ready', async (event) => {
 
   // start recording low-res video
   ipcMain.on('start-record-low', async(event, obj) => {
-      
+
     shared.videowin.closable = false
 
     const resolution = obj.resolution
@@ -597,8 +597,6 @@ app.on('ready', async (event) => {
     win.webContents.send('start-record-low', id, resolution, framerate, type);
     // start playing on Timeline.vue
     win.webContents.send('start-play-timeline');
-
-    console.log(id)
 
   })
 
