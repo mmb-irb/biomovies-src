@@ -32,20 +32,16 @@ export default function useMeasurements() {
         }
         if(k === 'distances') newM.dist = oldm.dist
         else newM.angle = oldm.angle
-        
-        console.log(newM)
 
         measurements[k].push(newM)
     }
 
     const addMeasurement = (k, v) => {
         measurements[k].push(v)
-        console.log(measurements)
     }
 
     const updateMeasurements = (k, v) => {
         measurements[k] = v
-        console.log(measurements)
     }
 
     const createDistance = (ap, component, repr) => {

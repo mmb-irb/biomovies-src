@@ -106,6 +106,11 @@ test.describe('Check Application', async () => {
 
     page = await electronApp.firstWindow()
 
+    // move the cursor off any hover-sensitive button as soon as the window exists --
+    // the OS-level cursor position at launch is otherwise whatever it happened to be
+    // left at, and can land on a :hover-styled button, bleeding into later screenshots
+    await page.mouse.move(960, 5);
+
     // check page title
     const title = await page.title()
     expect(title).toBe(name)
@@ -364,9 +369,7 @@ test.describe('Check Application', async () => {
     // status bar hint and clip highlight are in their default, non-hovered state
     await page.mouse.move(960, 5);
     //await page.screenshot({ path: 'tests/screenshots/main_new.png', fullPage: false });
-    // trajectory rendering carries a bit more WebGL noise than a static structure, so this
-    // snapshot gets a slightly higher pixel budget than the suite-wide default
-    expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_new_traj.png', { maxDiffPixels: 2000 });
+    expect(await page.screenshot({ fullPage: false })).toMatchSnapshot('main_new_traj.png');
   });
 
   // CLOSE APP

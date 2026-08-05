@@ -23,7 +23,7 @@
             </div>
             <div class="col-4">
                 <div class="p-inputgroup">
-                    <InputText type="text" v-model="item.props.text" placeholder="Label text" />
+                    <InputText type="text" v-model="item.props.text" placeholder="Label text" @input="changeText(item.name, item.props.text)" />
                 </div>
             </div>
             <div class="col-2">
@@ -94,20 +94,6 @@ export default {
 
         /* LABEL TEXT */
 
-        watch(labelsList.value, (newValues, prevValues) => {
-            newValues.forEach(item => {
-                changeText(item.name, item.props.text)
-            });
-
-            // set saved to false & update history
-            clearTimeout(timeOutLb)
-            timeOutLb = setTimeout(() => {
-                setSaved(false)
-                pushToHistory('stage', { item_type: 'label', action: 'modify' })
-            }, globals.timeOutHistory)
-
-        })
-        
         const changeText = (id, txt) => {
             // update labels
             labels.filter(item => item.name === id)[0].props.text = txt
@@ -118,6 +104,13 @@ export default {
             // check if associated transition
             const trans = checkTransAndModifyLbl(currReprName.value, id, 'text', txt)
             propagateToClone(trans, 'text', txt)
+
+            // set saved to false & update history
+            clearTimeout(timeOutLb)
+            timeOutLb = setTimeout(() => {
+                setSaved(false)
+                pushToHistory('stage', { item_type: 'label', action: 'modify' })
+            }, globals.timeOutHistory)
         }
 
         /* LABEL SIZE */
