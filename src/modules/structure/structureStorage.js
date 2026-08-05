@@ -700,7 +700,8 @@ export default function structureStorage() {
     }
 
     const getRowKeyframesC = (repr_id) => {
-        return storedCaptions.filter(item => item.id === repr_id)[0].keyframes
+        const row = storedCaptions.filter(item => item.id === repr_id)[0]
+        return row ? row.keyframes : undefined
     }
 
     const getLastKeyframe = () => {

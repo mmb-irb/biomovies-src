@@ -25,19 +25,23 @@ export default function useCaptions() {
 
     const currCaption = computed(() => settings.currentCaption)
 
+    const warnNoCaptionSelected = () => {
+        toast.add({
+            severity:'warn',
+            summary: 'No caption selected',
+            detail: `Before creating a new caption, an existing one must be selected. The new caption will be added <strong>after this selected caption</strong>. If there
+            is not enough space, the new caption will be added at <strong>the end of the timeline</strong>.`,
+            group: 'bc',
+            life: 15000
+        });
+    }
+
     const createNewCaption = () => {
 
         console.log(currCaption.value, getProperty('firstCaption'))
 
         if(!currCaption.value && getProperty('firstCaption')) {
-            toast.add({ 
-                severity:'warn', 
-                summary: 'No caption selected', 
-                detail: `Before creating a new caption, an existing one must be selected. The new caption will be added <strong>after this selected caption</strong>. If there
-                is not enough space, the new caption will be added at <strong>the end of the timeline</strong>.`,
-                group: 'bc',
-                life: 15000
-            });
+            warnNoCaptionSelected()
             return false;
         }
 
@@ -56,6 +60,14 @@ export default function useCaptions() {
         if(max_capt > 0) {
             const prev_capt_name = currCaption.value
             prevKeyframes = getRowKeyframesC(prev_capt_name)
+
+            // currentCaption can end up stale (pointing at a caption that no
+            // longer exists) -- fall back to the same warning instead of
+            // crashing on the lookups below
+            if(!prevKeyframes) {
+                warnNoCaptionSelected()
+                return false;
+            }
 
             nxt_tml_gp = getNextTimelineGapC(prevKeyframes)
             new_capt_kfs = nxt_tml_gp.new_keyframes

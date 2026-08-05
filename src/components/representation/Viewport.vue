@@ -152,11 +152,17 @@ export default {
 
       // be sure that tools are always inside stage and there is not overlapping with timeline
       const checkStageSize = () => {
-        if(document.querySelector("#stage")){
-          let stgh = document.querySelector("#stage").clientHeight
-          let tpos = document.querySelector("#tools").offsetTop
-          let th = document.querySelector("#tools").clientHeight
-          if((stgh - th) < tpos) document.querySelector("#tools").style.top = `${stgh - th}px`
+        const stageEl = document.querySelector("#stage")
+        const toolsEl = document.querySelector("#tools")
+        // #tools can still be unmounted when this fires -- the observer callback
+        // runs on the browser's own schedule, not Vue's, so it can land before
+        // Tools has mounted (timing depends on how fast the trajectory format
+        // loads, which is why this only showed up with some formats and not others)
+        if(stageEl && toolsEl){
+          let stgh = stageEl.clientHeight
+          let tpos = toolsEl.offsetTop
+          let th = toolsEl.clientHeight
+          if((stgh - th) < tpos) toolsEl.style.top = `${stgh - th}px`
         }
       }
       new ResizeObserver(checkStageSize).observe(document.querySelector("#stage"))

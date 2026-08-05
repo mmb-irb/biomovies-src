@@ -247,6 +247,15 @@ export default function structureSettings() {
         settings.multipleKFs = []
         settings.multipleKFsPush = []
         settings.multipleKFsPushC = []
+        // firstCaption/currentCaption are deliberately hardcoded rather than
+        // restored from _settings: several UI conditions (see Controls.vue) rely
+        // on currentCaption always being truthy at this point, and different saved
+        // projects have genuinely different saved values here (some falsy) -- so
+        // restoring them varies this UI behavior per-project in a way that isn't
+        // this fix's job to redesign. The actual bug this was chasing -- a stale
+        // currentCaption crashing createNewCaption -- is fixed directly at
+        // getRowKeyframesC/createNewCaption instead, which now degrade to a
+        // warning instead of crashing regardless of what currentCaption holds.
         settings.firstCaption = false
         settings.currentCaption = 'caption_1'
         settings.bgColor = _settings.bgColor

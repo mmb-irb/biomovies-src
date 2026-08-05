@@ -131,14 +131,15 @@ export default {
         
         // shortcuts for changing range via keyboard
         const shortcuts_range = ref(false)
-        ipcRenderer.on("traj-range", (type, inc) => {
+        const onTrajRange = (type, inc) => {
             if(shortcuts_range.value && show.value && modelPlayer.value) {
                 const t = type === 'i' ? 0 : 1
                 const r = JSON.parse(JSON.stringify(rangeFramesFit.value))
                 r[t] += inc
                 if(r[0] <= r[1]) changeRangeFit(r)
             }
-        })
+        }
+        ipcRenderer.on("traj-range", onTrajRange)
 
         let ctrl_cmd = ref('')
         let alt_cmd = ref('')
@@ -167,6 +168,11 @@ export default {
         onUnmounted(() => {
             //console.log(`unmounted ${props.parentName}`)
             shortcuts_range.value = false
+            // the preload bridge only exposes removeAllListeners, not
+            // removeListener (and its own `on` wraps every callback in a fresh
+            // closure anyway, so a real removeListener couldn't have matched it)
+            // -- safe here since this component is the only "traj-range" listener
+            ipcRenderer.removeAllListeners("traj-range")
         })
 
         onUpdated(async () => {
