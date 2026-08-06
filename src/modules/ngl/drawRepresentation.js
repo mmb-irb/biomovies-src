@@ -1,4 +1,8 @@
+import useEntityRefs from '@/modules/ngl/useEntityRefs'
+
 export default function drawRepresentation() {
+
+  const { registerRef } = useEntityRefs()
 
   const drawNewRepresentation = (component, mol_repr, repname, props, visibility = true) => {
       console.log(`drawing ${repname} ${mol_repr}`)
@@ -150,7 +154,10 @@ export default function drawRepresentation() {
       }
 
       //console.log(component)
-      if(new_repr) new_repr.setVisibility(visibility)
+      if(new_repr) {
+        new_repr.setVisibility(visibility)
+        registerRef(repname, new_repr)
+      }
 
     }
 

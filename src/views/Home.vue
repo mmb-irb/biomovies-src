@@ -114,6 +114,7 @@ import structureHistory from '@/modules/structure/structureHistory'
 import useLabels from '@/modules/structure/useLabels'
 import useMeasurements from '@/modules/structure/useMeasurements'
 import useTrajectories from '@/modules/ngl/useTrajectories'
+import useEntityRefs from '@/modules/ngl/useEntityRefs'
 import LoaderProject from '@/components/common/LoaderProject'
 import useFlags from '@/modules/common/useFlags'
 import useModals from '@/modules/common/useModals'
@@ -133,6 +134,7 @@ export default {
     const { resetTrajectories } = useTrajectories()
     const { resetLabels } = useLabels()
     const { resetMeasurements } = useMeasurements()
+    const { clearRefs } = useEntityRefs()
 
     const $router = inject('$router')
     const pckg = inject('$package')
@@ -182,6 +184,7 @@ export default {
         resetTrajectories()
         resetLabels()
         resetMeasurements()
+        clearRefs()
         //console.warn(str_path.value)
       }
 

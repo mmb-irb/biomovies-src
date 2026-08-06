@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
 import commonUtils from '@/modules/utils/common'
 import globals from '@/globals'
+import useEntityRefs from '@/modules/ngl/useEntityRefs'
 //import vector3Utils from '@/modules/utils/vector3'
 
 let annotations = reactive({
@@ -10,6 +11,7 @@ let annotations = reactive({
 export default function useLabels() {
 
     const { hex2rgba } = commonUtils()
+    const { registerRef } = useEntityRefs()
     //const { arrayToVector3 } = vector3Utils()
 
     const setLabels = (lbs) => {
@@ -71,6 +73,7 @@ export default function useLabels() {
         const ann = component.addAnnotation(ap, elm)
         ann.id = name
         ann.repr = repr
+        registerRef(name, ann)
 
         return { name, repr, selection, props }
 
@@ -103,6 +106,7 @@ export default function useLabels() {
         const ann = component.addAnnotation(ap, elm)
         ann.id = transition
         ann.repr = trans
+        registerRef(transition, ann)
 
         // new label for adding to annotations.labels
         const newLbl = {
@@ -164,9 +168,10 @@ export default function useLabels() {
         elm.setAttribute('id',`${new_clip}.label.${uuid}`)
 
         const ann = component.addAnnotation(ap, elm)
-        
+
         ann.id = `${new_clip}.label.${uuid}`
         ann.repr = new_clip
+        registerRef(ann.id, ann)
 
         //console.log(old_offset)
 

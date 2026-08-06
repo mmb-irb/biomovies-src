@@ -1,4 +1,5 @@
 import { reactive } from 'vue'
+import useEntityRefs from '@/modules/ngl/useEntityRefs'
 
 const measurements = reactive({
     distances: [],
@@ -6,6 +7,8 @@ const measurements = reactive({
 })
 
 export default function useMeasurements() {
+
+    const { registerRef } = useEntityRefs()
 
     const setMeasurements = (m) => {
         measurements.distances = m.distances
@@ -65,7 +68,8 @@ export default function useMeasurements() {
             labelAttachment: 'middle-right',
             linewidth: 10
         }
-        component.addRepresentation("distance", props)
+        const new_repr = component.addRepresentation("distance", props)
+        registerRef(name, new_repr)
 
         //console.log(component)
 
@@ -91,7 +95,8 @@ export default function useMeasurements() {
             arcVisible: true,
             linewidth: 10
         }
-        component.addRepresentation("angle", props)
+        const new_repr = component.addRepresentation("angle", props)
+        registerRef(name, new_repr)
 
         return { name, props }
     }
