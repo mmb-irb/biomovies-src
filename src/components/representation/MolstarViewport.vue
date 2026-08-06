@@ -1,6 +1,8 @@
 <template>
   <div ref="containerEl" style="position: relative; width: 100%; height: 100vh;">
     <canvas ref="canvasEl" style="width: 100%; height: 100%; display: block;"></canvas>
+    <!-- Phase 5 debug overlay -- shows frames captured via window.__molstarPhase2.captureFrames() -->
+    <div ref="framesEl" style="position: absolute; top: 8px; left: 8px; display: flex; gap: 4px; flex-wrap: wrap; max-width: 90%;"></div>
   </div>
 </template>
 
@@ -17,6 +19,8 @@ import drawRepresentation from '@/modules/molstar/drawRepresentation'
 import useRepresentations from '@/modules/molstar/useRepresentations'
 import useSelections from '@/modules/molstar/useSelections'
 import useMeasurements from '@/modules/molstar/useMeasurements'
+import useCamera from '@/modules/molstar/useCamera'
+import useRecorder from '@/modules/molstar/useRecorder'
 
 export default {
   name: 'MolstarViewport',
@@ -24,17 +28,22 @@ export default {
   setup(props) {
     const canvasEl = ref(null)
     const containerEl = ref(null)
+    const framesEl = ref(null)
     const { createStage } = useStage()
     const { loadFileToStage } = useComponents()
     const { drawNewRepresentation } = drawRepresentation()
     const { removeRepresentation, setRepresentationColor, setRepresentationOpacity, toggleRepresentationVisibility } = useRepresentations()
     const { getKeywordSelection, createAtomGroupSelection, createComponentFromSelection } = useSelections()
     const { createDistance, createAngle, createLabel, removeMeasurement } = useMeasurements()
+    const { getCameraSnapshot } = useCamera()
+    const { captureKeyframedFrames } = useRecorder()
     let stage = null
     let structureRef = null
     let selectionCount = 0
     let clickSub = null
     const pickBuffer = []
+    let keyframeA = null
+    let keyframeB = null
 
     // Phase 2/3 debug harness -- throwaway, DevTools-console-only test wiring to
     // exercise create/color/opacity/visibility/remove via refs, no real UI (see the
@@ -65,7 +74,25 @@ export default {
       addDistance: () => createDistance(stage, ...takeLastPicks(2)),
       addAngle: () => createAngle(stage, ...takeLastPicks(3)),
       addLabel: () => createLabel(stage, ...takeLastPicks(1)),
-      removeMeasurement: (measRef) => removeMeasurement(stage, measRef)
+      removeMeasurement: (measRef) => removeMeasurement(stage, measRef),
+      // Phase 5 -- orbit/zoom to a view (mouse controls already work), then mark it;
+      // captureFrames interpolates between the two marked keyframes and renders the
+      // result as <img> elements in the top-left overlay for quick visual inspection.
+      markKeyframeA: () => { keyframeA = getCameraSnapshot(stage) },
+      markKeyframeB: () => { keyframeB = getCameraSnapshot(stage) },
+      captureFrames: async (frameCount = 5, durationInMs = 2000) => {
+        if(!keyframeA || !keyframeB) throw new Error('Call markKeyframeA() and markKeyframeB() first')
+        const frames = await captureKeyframedFrames(stage, keyframeA, keyframeB, frameCount, durationInMs)
+        framesEl.value.innerHTML = ''
+        frames.forEach((dataUri) => {
+          const img = document.createElement('img')
+          img.src = dataUri
+          img.style.width = '120px'
+          img.style.border = '1px solid white'
+          framesEl.value.appendChild(img)
+        })
+        return frames
+      }
     }
 
     const takeLastPicks = (n) => {
@@ -108,7 +135,7 @@ export default {
       delete window.__molstarPhase2
     })
 
-    return { canvasEl, containerEl }
+    return { canvasEl, containerEl, framesEl }
   }
 }
 </script>

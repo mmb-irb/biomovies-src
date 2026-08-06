@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
 import { PluginContext } from 'molstar/lib/mol-plugin/context'
 import { DefaultPluginSpec } from 'molstar/lib/mol-plugin/spec'
+import useCameraAnimation from '@/modules/molstar/useCameraAnimation'
 
 let stage = reactive({})
 
@@ -22,6 +23,10 @@ export default function useStage() {
         // regardless of which representation is shown -- confirmed via the reference
         // project (BioBB/webs/checking/components/checking/PdbViewer.vue:180).
         plugin.managers.interactivity.setProps({ granularity: 'element' })
+
+        // Phase 5 -- register the custom keyframed-camera animation once per plugin
+        // instance, so it's available for plugin.managers.animation.play(...) later.
+        useCameraAnimation().registerCameraAnimation(plugin)
 
         stage = plugin
         return stage
