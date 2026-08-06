@@ -16,6 +16,7 @@ import useComponents from '@/modules/molstar/useComponents'
 import drawRepresentation from '@/modules/molstar/drawRepresentation'
 import useRepresentations from '@/modules/molstar/useRepresentations'
 import useSelections from '@/modules/molstar/useSelections'
+import useMeasurements from '@/modules/molstar/useMeasurements'
 
 export default {
   name: 'MolstarViewport',
@@ -28,9 +29,12 @@ export default {
     const { drawNewRepresentation } = drawRepresentation()
     const { removeRepresentation, setRepresentationColor, setRepresentationOpacity, toggleRepresentationVisibility } = useRepresentations()
     const { getKeywordSelection, createAtomGroupSelection, createComponentFromSelection } = useSelections()
+    const { createDistance, createAngle, createLabel, removeMeasurement } = useMeasurements()
     let stage = null
     let structureRef = null
     let selectionCount = 0
+    let clickSub = null
+    const pickBuffer = []
 
     // Phase 2/3 debug harness -- throwaway, DevTools-console-only test wiring to
     // exercise create/color/opacity/visibility/remove via refs, no real UI (see the
@@ -50,9 +54,23 @@ export default {
         return drawNewRepresentation(stage, structureRef, type, { color }, selectionRef)
       },
       setColor: (repRef, colorThemeName) => setRepresentationColor(stage, repRef, colorThemeName),
-      setOpacity: (repRef, value) => setRepresentationOpacity(stage, structureRef, repRef, value),
+      // alpha is a common param on every representation's geometry -- works the same
+      // way for plain representations (Phase 2) and measurements (Phase 4), any ref.
+      setOpacity: (repRef, value) => setRepresentationOpacity(stage, repRef, value),
       toggleVisibility: (repRef) => toggleRepresentationVisibility(stage, repRef),
-      remove: (repRef) => removeRepresentation(stage, repRef)
+      remove: (repRef) => removeRepresentation(stage, repRef),
+      // Phase 4 -- fed by real atom clicks, buffered below. Each throws a clear
+      // "not enough picks" error rather than a confusing downstream failure (same
+      // principle as the Phase 3 empty-selection fix).
+      addDistance: () => createDistance(stage, ...takeLastPicks(2)),
+      addAngle: () => createAngle(stage, ...takeLastPicks(3)),
+      addLabel: () => createLabel(stage, ...takeLastPicks(1)),
+      removeMeasurement: (measRef) => removeMeasurement(stage, measRef)
+    }
+
+    const takeLastPicks = (n) => {
+      if(pickBuffer.length < n) throw new Error(`Need ${n} atom click(s), only have ${pickBuffer.length} -- click ${n - pickBuffer.length} more atom(s) first`)
+      return pickBuffer.slice(-n)
     }
 
     onMounted(async () => {
@@ -62,9 +80,30 @@ export default {
       const content = await ipcRenderer.invoke('file-content', props.path)
       const ext = props.path.split('.').pop()
       structureRef = await loadFileToStage(stage, content, ext)
+
+      // Phase 4 -- rolling buffer of the last 3 alt-clicked atom picks, used by
+      // window.__molstarPhase2.addDistance/addAngle/addLabel above. Shift is a bad
+      // choice here -- Molstar's own default bindings already reserve it for
+      // "extend selection along polymer" (clickFocusExtend, confirmed in
+      // node_modules/molstar/lib/mol-plugin/behavior/dynamic/representation.js),
+      // which is why shift+click highlighted the whole residue instead of the
+      // clicked atom. Ctrl/Cmd are reserved too (clickFocusAdd). Alt is unreserved
+      // by any default binding -- also matches this app's own NGL-side convention
+      // (mouseObserver.js's 'clickPick+left-alt' for adding a label). A plain click
+      // (no modifier) is left alone to do Molstar's own default focus/preview
+      // behavior (the zoomed ball+stick "[Focus] Target" repr) -- only buffering
+      // alt+click as a measurement pick means that default behavior no longer
+      // interferes with picking two/three distinct atoms in a row.
+      clickSub = stage.behaviors.interaction.click.subscribe((e) => {
+        if(!e.modifiers?.alt) return
+        if(e.current?.loci?.kind === 'empty-loci') return
+        pickBuffer.push(e.current.loci)
+        if(pickBuffer.length > 3) pickBuffer.shift()
+      })
     })
 
     onBeforeUnmount(() => {
+      clickSub?.unsubscribe()
       stage?.dispose()
       delete window.__molstarPhase2
     })

@@ -1,13 +1,4 @@
-import { StructureElement } from 'molstar/lib/mol-model/structure'
-import { TransparencyStructureRepresentation3DFromBundle } from 'molstar/lib/mol-plugin-state/transforms/representation'
 import { PluginCommands } from 'molstar/lib/mol-plugin/commands'
-
-// Molstar has no direct "opacity" param on a base representation -- fading is done via
-// a Transparency overlay transform applied as a child of the representation (the same
-// mechanism the reference project uses, see PdbViewer.vue:367-419). Track each base
-// representation's overlay child ref here so a second opacity change updates it in
-// place instead of stacking overlays.
-const transparencyRefs = new Map()
 
 // mirrors src/modules/ngl/useRepresentations.js's shape, but every function takes the
 // representation's own ref directly -- no name-string/regex lookup anywhere.
@@ -17,7 +8,6 @@ export default function useRepresentations() {
         const update = plugin.build()
         update.delete(ref)
         await update.commit()
-        transparencyRefs.delete(ref)
     }
 
     const setRepresentationColor = async (plugin, ref, colorThemeName) => {
@@ -32,22 +22,17 @@ export default function useRepresentations() {
         await update.commit()
     }
 
-    const setRepresentationOpacity = async (plugin, structureRef, ref, value) => {
-        const structureData = plugin.state.data.cells.get(structureRef)?.obj?.data
-        if(!structureData) throw new Error('Could not resolve structure data for opacity update')
-
-        const loci = StructureElement.Loci.all(structureData)
-        const bundle = StructureElement.Bundle.fromLoci(loci)
-        const params = { layers: [{ bundle, value }] }
-
+    // `alpha` (0 = fully transparent, 1 = fully opaque) is a common param shared by
+    // every representation's geometry -- confirmed in
+    // node_modules/molstar/lib/mol-geo/geometry/base.js. An earlier draft of this
+    // function instead applied a Transparency overlay transform, which only accepts
+    // structure-representation parents and threw "No suitable parent found" when
+    // pointed at a measurement's representation (a Shape.Representation3D, not a
+    // Molecule.Structure.Representation3D) -- caught during Phase 4 verification.
+    // Setting `alpha` directly works uniformly for representations AND measurements.
+    const setRepresentationOpacity = async (plugin, ref, value) => {
         const update = plugin.build()
-        const existingRef = transparencyRefs.get(ref)
-        if(existingRef) {
-            update.to(existingRef).update(params)
-        } else {
-            const built = update.to(ref).apply(TransparencyStructureRepresentation3DFromBundle, params, { tags: 'phase2-opacity' })
-            transparencyRefs.set(ref, built.ref)
-        }
+        update.to(ref).update((old) => { old.alpha = value })
         await update.commit()
     }
 

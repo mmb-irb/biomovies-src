@@ -13,6 +13,16 @@ export default function useStage() {
         await plugin.init()
         const ok = await plugin.initViewerAsync(canvas, container)
         if(!ok) throw new Error('Molstar failed to initialize viewer')
+
+        // Molstar's default click/hover "Picking Level" is 'residue' -- clicking a
+        // cartoon/backbone representation (Molstar's own default preset) resolves to
+        // a whole-residue Loci, not a specific atom, which is why atom-level picks
+        // for measurements only worked once an atom-resolving representation
+        // (ball+stick) was drawn. 'element' keeps picks at atom granularity
+        // regardless of which representation is shown -- confirmed via the reference
+        // project (BioBB/webs/checking/components/checking/PdbViewer.vue:180).
+        plugin.managers.interactivity.setProps({ granularity: 'element' })
+
         stage = plugin
         return stage
     }
