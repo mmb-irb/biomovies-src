@@ -3,6 +3,9 @@ import Home from '../views/Home.vue'
 //import About from '../views/About.vue'
 import VideoMenu from '../views/VideoMenu.vue'
 import Main from '../views/Main.vue'
+// Dev-only Molstar migration route -- not reachable from the real app UI, used to
+// grow MolstarViewport.vue toward parity in isolation (see molstar-migration plan)
+import MolstarViewport from '../components/representation/MolstarViewport.vue'
 
 const routes = [
   {
@@ -22,6 +25,12 @@ const routes = [
     name: 'VideoMenu',
     component: VideoMenu,
     props: true
+  },
+  {
+    path: '/molstar-spike',
+    name: 'MolstarSpike',
+    component: MolstarViewport,
+    props: (route) => ({ path: route.query.path })
   }/*,
   {
     path: '/about',

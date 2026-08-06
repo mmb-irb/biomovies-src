@@ -149,9 +149,9 @@ up: `cartoon`, `base` (currently disabled), `licorice`, `hyperball`, `ball+stick
 | 12 representation types, dynamic add/remove/color/visibility | State-tree `build().apply().commit()` / `.update()` — functionally equivalent, different (declarative) mental model | High, but more verbose |
 | Camera orientation save/restore + animate between orientations | `camera.getSnapshot()` (plain serializable JSON) + `requestCameraReset({snapshot, durationMs})` gives interpolation for free — better than NGL, which the app currently hand-tweens itself | High |
 | Selection syntax + atom-click picking | MolQL/`Location`/`Loci`/`Bundle` model — supported, but meaningfully more abstract than NGL's selection strings; real re-architecture, not find-replace | High, different paradigm |
-| Distance/angle measurements, created programmatically from picks | `StructureMeasurementManager` exists by name (backs the UI panel), but no documented scripting example found | **Medium — needs a source-level check** |
-| Free-text labels anchored to atoms | Exists as a measurement type, but customizing label *content* beyond auto-generated atom/residue names may need a `CustomElementProperty` workaround | **Medium-low — needs a spike** |
-| Programmatic camera-path animation → captured video frames (this app's core "clip" export) | Headless server-side screenshot rendering is solid (`HeadlessPluginContext`). The in-browser equivalent of today's MediaRecorder-on-a-scripted-animation approach is the subject of an open, unresolved GitHub issue with no working example | **Low confidence — biggest risk** |
+| Distance/angle measurements, created programmatically from picks | **Confirmed.** `StructureMeasurementManager.addDistance(a, b)` / `.addAngle(a,b,c)` / `.addDihedral(...)` / `.addLabel(a)` / `.addOrientation(locis)` (`mol-plugin-state/manager/structure/measurement.d.ts`) take raw `StructureElement.Loci` directly — no UI object involved. Molstar's own "Add" button in `mol-plugin-ui/structure/measurements.js:46-79` calls exactly these methods with loci pulled from the selection-history array. A picking callback already yields a `Loci` per click, so this is a drop-in replacement for NGL's `addRepresentation("distance"/"angle")`/`addAnnotation(...)`. | **High — confirmed working, verified in installed source (molstar 5.6.1)** |
+| Free-text labels anchored to atoms | `measurement.addLabel(a)` takes a `Loci` the same way; label *content* customization still unverified beyond what `addLabel`'s `options` param exposes — not blocking, but worth a quick check during implementation rather than assuming full free-text control. | **Medium-high** |
+| Programmatic camera-path animation → captured video frames (this app's core "clip" export) | **Confirmed, in-browser, non-headless.** Molstar's own `mp4-export` extension (`extensions/mp4-export/encoder.js`, `encodeMp4Animation`) does precisely this against the live `plugin.canvas3d` in a normal browser tab: loop over frames, `loop.tick(t, {isSynchronous: true, manualDraw: true, ...})` to force a render, then `pass.getImageData(...)` to grab the frame — where `pass` is the *same* `ImagePass` object the built-in screenshot button uses (`ViewportScreenshotHelper`/`viewport-screenshot.js`). Camera-per-frame is driven via a custom `PluginStateAnimation` whose `apply()` computes a snapshot from the frame index and calls `canvas3d.requestCameraReset({snapshot, durationMs: 0})` — the built-in spin animation (`animation/built-in/camera-spin.js`) is a working template for exactly this shape, generalizable to an arbitrary keyframed path instead of a spin. Registered via `plugin.managers.animation.register(...)`. No `HeadlessPluginContext` needed. | **High — confirmed working, verified in installed source (molstar 5.6.1)** |
 
 ### Real-world precedent
 - **RCSB (rcsb.org) dropped NGL for Molstar** org-wide and published an
@@ -161,17 +161,42 @@ up: `cartoon`, `base` (currently disabled), `licorice`, `hyperball`, `ball+stick
   **already switched its frontend from NGL to Mol\*** while keeping
   xtc/trr/netcdf/dcd support — the most relevant real-world proof point found.
 - No dedicated third-party "NGL to Molstar developer porting guide" exists.
+- **Local Vue+Molstar precedent**: `/Users/gbayarri/projects/BioBB/webs/checking/`
+  (Nuxt 4 + `molstar@5.6.1` + Vuetify), single integration point
+  `components/checking/PdbViewer.vue`. Directly reusable pieces:
+  - **Embedding**: `window.molstar.Viewer.create(containerDiv, {layout flags})` mounted
+    on a static, childless `<div ref>` — Vue's vdom never reconciles inside it, cleanup
+    is just `viewer.dispose()` in `onBeforeUnmount`. Framework-agnostic, ports directly.
+  - **Delivery**: Molstar is loaded as a global `<script>` tag, with
+    `node_modules/molstar/build/viewer/*` manually copied into `public/molstar/` (no
+    build-time automation) — sidesteps bundler friction with Molstar's internal
+    React/webpack build. Importing `molstar` as a normal ES module through electron-vite
+    is **not** demonstrated anywhere in this reference project — treat as an open
+    question, not a known-good path.
+  - **Programmatic API usage confirmed working end-to-end in a live app**: camera
+    reset/focus (`managers.camera`, `managers.structure.focus`), hover highlighting
+    (`viewer.structureInteractivity`), and — directly relevant —
+    `viewer.plugin.managers.structure.measurement.addDistance(lociA, lociB)` called from
+    application code, not a UI click.
+  - **Gaps this reference project does NOT cover** (don't infer from it): no CIF
+    loading, no local file/blob upload, **no trajectory format handling at all**
+    (netcdf/xtc/dcd — it only loads one static PDB by URL), no screenshot/video export,
+    no state save/load. All of these still need this app's own spike.
 
 ## Bottom line
 
 - **Not a drop-in swap.** Molstar's state-tree/transform-graph model is a genuine
   re-architecture of the viewer integration layer — comparable in scope to (or larger
   than) the modernization work already done on this codebase.
-- **Two concrete unknowns should be spiked before committing**, since everything else
-  has a clear (if more verbose) path:
-  1. Scripted camera-path animation → captured video frames (replaces the app's core
-     recording pipeline).
-  2. Programmatic distance/angle/label creation from atom picks.
+- **The two biggest unknowns are now resolved, confirmed in installed Molstar 5.6.1
+  source** (see feasibility table above) — programmatic measurement/label creation and
+  in-browser scripted-camera frame capture both have concrete, traceable, working APIs.
+  No remaining blocker of that severity is known.
+- **Still open, lower-severity**: importing `molstar` as an ES module through
+  electron-vite (the reference project only demonstrates the global-script/manual-copy
+  approach) and real multi-frame trajectory loading (netcdf/xtc/dcd) — neither has a
+  working local precedent yet and both should be spiked early in implementation, but
+  neither showed any red flag in the source, either.
 - **Practical side-effect to plan for regardless of outcome**: camera orientation is
   serialized directly into `.biomovies` project files in NGL's matrix format — existing
   saved projects will need a conversion path.
@@ -179,4 +204,6 @@ up: `cartoon`, `base` (currently disabled), `licorice`, `hyperball`, `ball+stick
   representation-name identity scheme, and remove the undocumented-NGL-internals
   dependencies (`compList`/`trajList`, `_clientRect`, `offsetX`/`offsetY`).
 
-*Scoped 2026-08-04. No code changes made in this pass.*
+*Scoped 2026-08-04. Updated 2026-08-06 with confirmed API traces from installed Molstar
+5.6.1 source and a local Vue+Molstar reference project. No code changes made in either
+pass.*
