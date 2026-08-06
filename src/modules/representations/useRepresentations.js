@@ -32,6 +32,7 @@ export default function useRepresentations() {
         getMaxRepresentationNames,
         getLastRepresentationNames,
         setKeyframeOrientation,
+        getKeyframeInfo,
         cleanClipStorage,
         checkRepresentationVisibility,
         getNumberOfOnlyClips,
@@ -78,8 +79,8 @@ export default function useRepresentations() {
 
     const checkIfKfsSameClip = () => {
         if(kfPair.value) {
-            var g1 = kfPair.value.kfs[0].id.match(globals.timeline.kf_regex)[1]
-            return kfPair.value.kfs[1].id.includes(g1)
+            var g1 = getKeyframeInfo(kfPair.value.kfs[0].id).parentId
+            return getKeyframeInfo(kfPair.value.kfs[1].id).parentId === g1
         }
 
         //console.log(kfPair.value)
@@ -462,12 +463,15 @@ export default function useRepresentations() {
     }
 
     const associateClipTrans = (kf1, kf2) => {
-        
+
+        const kf1Info = getKeyframeInfo(kf1.id)
+        const kf2Info = getKeyframeInfo(kf2.id)
+
         // error when both of the kf's belong to a transition
-        if(kf1.id.includes('trans') && kf2.id.includes('trans')) {
-            toast.add({ 
-                severity: 'warn', 
-                summary: 'Two transition keyframes provided', 
+        if(kf1Info.parentKind === 'transition' && kf2Info.parentKind === 'transition') {
+            toast.add({
+                severity: 'warn',
+                summary: 'Two transition keyframes provided',
                 detail: `In order to <strong>associate</strong> a clip and a transition, <strong>one of the keyframes</strong> must belong to a <strong>clip</strong>.`,
                 group: 'bc',
                 life: 15000
@@ -476,10 +480,10 @@ export default function useRepresentations() {
         }
 
         // error when none of the kf's belong to a transition
-        if(!kf1.id.includes('trans') && !kf2.id.includes('trans')) {
-            toast.add({ 
-                severity: 'warn', 
-                summary: 'Two clip keyframes provided', 
+        if(kf1Info.parentKind !== 'transition' && kf2Info.parentKind !== 'transition') {
+            toast.add({
+                severity: 'warn',
+                summary: 'Two clip keyframes provided',
                 detail: `In order to <strong>associate</strong> a clip and a transition, <strong>one of the keyframes</strong> must belong to a <strong>transition</strong>.`,
                 group: 'bc',
                 life: 15000
@@ -492,33 +496,33 @@ export default function useRepresentations() {
         let transition_to_associate, kf_trans, clip_to_associate, kf_clip
 
         // get kf transition and save transition_to_associate
-        if(kf1.id.includes('trans')) {
+        if(kf1Info.parentKind === 'transition') {
             kf_trans = kf1.id
-            transition_to_associate = kf1.id.match(globals.timeline.kf_regex)[1]
+            transition_to_associate = kf1Info.parentId
         } else {
             kf_trans = kf2.id
-            transition_to_associate = kf2.id.match(globals.timeline.kf_regex)[1]
+            transition_to_associate = kf2Info.parentId
         }
 
         //console.log('transition to associate: ' + transition_to_associate)
 
-        // check type of trans kf (1: init / 2: end)
-        let trans_type = kf_trans.match(globals.timeline.kf_type_regex)[1] === '1' ? 'out' : 'in'
+        // check type of trans kf (start: init / end: end)
+        let trans_type = getKeyframeInfo(kf_trans).position === 'start' ? 'out' : 'in'
         //console.log('type of transition: ' + trans_type)
 
         // get kf clip and save clip_to_associate
-        if(kf1.id.includes('repr')) {
+        if(kf1Info.parentKind === 'clip') {
             kf_clip = kf1.id
-            clip_to_associate = kf1.id.match(globals.timeline.kf_regex)[1]
+            clip_to_associate = kf1Info.parentId
         } else {
             kf_clip = kf2.id
-            clip_to_associate = kf2.id.match(globals.timeline.kf_regex)[1]
+            clip_to_associate = kf2Info.parentId
         }
 
         //console.log('clip to associate: ' + clip_to_associate)
 
-        // check type of clip kf (1: init / 2: end)
-        let clip_type = kf_clip.match(globals.timeline.kf_type_regex)[1] === '1' ? 'end' : 'init'
+        // check type of clip kf (start: init / end: end)
+        let clip_type = getKeyframeInfo(kf_clip).position === 'start' ? 'end' : 'init'
         //console.log('type of clip: ' + clip_type)
 
         // update storage structure

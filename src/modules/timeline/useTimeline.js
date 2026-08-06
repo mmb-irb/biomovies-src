@@ -46,6 +46,7 @@ export default function useTimeline() {
         setKFTimeTrj,
         checkTimer,
         checkTimerC,
+        getKeyframeInfo,
         getKFMin,
         getKFMax,
         getTrajectoryStatus,
@@ -227,22 +228,22 @@ export default function useTimeline() {
                       // set keyframe to orientation according to storage
                       orientation = getKeyframeOrientation(moment.frame)
                       setStageOrientation(stage, orientation)
-                      if(moment.representation.includes('trans')) {
+                      if(moment.parentKind === 'transition') {
                         //console.log('In transition!!!!')
                         // get all transition's representations type (init or end)
                         var trans_types_kf = getTransitionTypes(moment.representation)
                         //console.log(trans_types)
                         // check if it's first or last frame
-                        var type = moment.frame.match(globals.timeline.kf_type_regex)[1]
+                        var type = moment.position
                         // set representation opacity depending on type
-                        var opacity_kf = type == 1 ? { init: 1, end: 0 } : { init: 0, end: 1 }
+                        var opacity_kf = type === 'start' ? { init: 1, end: 0 } : { init: 0, end: 1 }
                         // check if at the init part or at the end part of the transition
-                        var sector_kf = type == 1 ? 'init' : 'end'
+                        var sector_kf = type === 'start' ? 'init' : 'end'
                         // set opacity for all representations of the transition
                         setRepresentationsOpacity(stage, moment.representation, trans_types_kf, opacity_kf, sector_kf)
                       }
                       if(getProperty('isTraj')) {
-                        if(moment.representation.includes('trans')) {
+                        if(moment.parentKind === 'transition') {
                             //var trans_types_kf_trj = getTransitionTypes(moment.representation)
                             /*var type_trj_kf = moment.frame.match(globals.timeline.kf_type_regex)[1]
                             // check if at the init part or at the end part of the transition
@@ -396,7 +397,7 @@ export default function useTimeline() {
                                 val: item.val,
                                 orientation: item.orientation
                             }))
-                            .filter(item => !item.id.includes('trans') && !item.id.includes('caption'))
+                            .filter(item => getKeyframeInfo(item.id)?.parentKind === 'clip')
 
         // *********************************
         // *********************************
@@ -412,7 +413,7 @@ export default function useTimeline() {
                                 val: item.val,
                                 orientation: item.orientation
                             }))
-                            .filter(item => !item.id.includes('caption'))
+                            .filter(item => getKeyframeInfo(item.id)?.parentKind !== 'caption')
 
         if(obj.selected && obj.selected.length > 1) setProperty('multipleKFsPush', multKFsPush)
         else setProperty('multipleKFsPush', [])
@@ -423,7 +424,7 @@ export default function useTimeline() {
                                 val: item.val,
                                 orientation: item.orientation
                             }))
-                            .filter(item => item.id.includes('caption'))
+                            .filter(item => getKeyframeInfo(item.id)?.parentKind === 'caption')
 
         if(obj.selected && obj.selected.length > 1) setProperty('multipleKFsPushC', multKFsPushC)
         else setProperty('multipleKFsPushC', [])
@@ -546,7 +547,7 @@ export default function useTimeline() {
                     timeline.object.setTime(timer.value)
                     // ******************************
                     // enable controls only when selected KF belongs to a clip
-                    if(!obj.selected[0].id.includes('trans')) enableControls(stage)
+                    if(getKeyframeInfo(obj.selected[0].id)?.parentKind === 'clip') enableControls(stage)
                     // AIXÒ DEIXA DE FUNCIONAR EN ALGUN MOMENT!!!!!!!
                     setKeyframe(moment.value.frame)
                     // UNDEFINED SOME TIMES AFTER UNDO & TRAJECTORIES :_________(
@@ -583,10 +584,11 @@ export default function useTimeline() {
                         setCurrentClip(obj.selected[0].clip)
 
                         //console.log(`Selecting ${obj.selected[0].id} and ${obj.selected[1].id}`)
-                        //console.log(obj.selected[0].id.match(globals.timeline.kf_regex)[1])
-                        // check if both are part of the same representation
-                        var r = obj.selected[0].id.match(globals.timeline.kf_regex)[1]
-                        if(obj.selected[0].id.includes(r) && obj.selected[1].id.includes(r)) {
+                        //console.log(getKeyframeInfo(obj.selected[0].id).parentId)
+                        // check if both are part of the same representation (exact id match --
+                        // a substring check here would false-positive e.g. repr_1 against repr_10)
+                        var r = getKeyframeInfo(obj.selected[0].id).parentId
+                        if(getKeyframeInfo(obj.selected[1].id).parentId === r) {
                             //console.log('Both KFs are part of the same representation')
                             /*removeRepresentation.status = true
                             removeRepresentation.name = r*/

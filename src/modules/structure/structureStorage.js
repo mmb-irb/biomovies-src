@@ -261,8 +261,9 @@ export default function structureStorage() {
     const checkTimer = (t) => {
         if(mappedKeyframes[t]) {
             // CURRENT REPRESENTATION VISIBLE AND ABILITY TO INTERACT WITH THE STAGE
-            //console.log(`time: ${t} / keyframe / repr: ${getKeyframeInfo(mappedKeyframes[t]).parentId}`)
-            return { type: 'kf', frame: mappedKeyframes[t], representation: getKeyframeInfo(mappedKeyframes[t]).parentId }
+            const info = getKeyframeInfo(mappedKeyframes[t])
+            //console.log(`time: ${t} / keyframe / repr: ${info.parentId}`)
+            return { type: 'kf', frame: mappedKeyframes[t], representation: info.parentId, parentKind: info.parentKind, position: info.position }
         } else if(mappedFrames[t]) {
             // CURRENT REPRESENTATION VISIBLE, BUT NOT ABLE TO INTERACT WITH THE STAGE
             //console.log(`time: ${t} / frame / repr: ${mappedFrames[t].match(globals.timeline.f_regex)[1]}`)
@@ -277,8 +278,9 @@ export default function structureStorage() {
     const checkTimerC = (t) => {
         if(mappedKeyframesC[t]) {
             // CURRENT CAPTION VISIBLE AND ABILITY TO INTERACT WITH THE STAGE
-            //console.log(`time: ${t} / keyframe / repr: ${getKeyframeInfo(mappedKeyframesC[t]).parentId}`)
-            return { type: 'kf', frame: mappedKeyframesC[t], caption: getKeyframeInfo(mappedKeyframesC[t]).parentId }
+            const info = getKeyframeInfo(mappedKeyframesC[t])
+            //console.log(`time: ${t} / keyframe / repr: ${info.parentId}`)
+            return { type: 'kf', frame: mappedKeyframesC[t], caption: info.parentId, position: info.position }
         } else if(mappedFramesC[t]) {
             // CURRENT CAPTION VISIBLE, BUT NOT ABLE TO INTERACT WITH THE STAGE
             //console.log(`time: ${t} / frame / repr: ${mappedFrames[t].match(globals.timeline.f_regex)[1]}`)
@@ -2763,14 +2765,15 @@ export default function structureStorage() {
 
     }
 
-    return { 
+    return {
         storedRepresentations,
         representationNames,
-        mappedKeyframes, 
-        mappedFrames,        
-        mappedKeyframesC, 
+        mappedKeyframes,
+        mappedFrames,
+        mappedKeyframesC,
         mappedFramesC,
         representations,
+        getKeyframeInfo,
         getMapKeyFrames,
         getMapKeyFramesC,
         mapFrames,

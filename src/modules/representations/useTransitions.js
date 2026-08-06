@@ -30,7 +30,8 @@ export default function useTransitions() {
         removeTransitionStorage,
         getTransitionProperties,
         getPrevTimelineGapSingle,
-        getNextTimelineGapSingle
+        getNextTimelineGapSingle,
+        getKeyframeInfo
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { settings, timeline, setKeyframe, getProperty, setProperty, setCurrentClip, setSaved, getTimelineRow, pushKeyframesToRow, setKeyframeBound } = structureSettings()
@@ -58,7 +59,7 @@ export default function useTransitions() {
             return false;
         }
 
-        if(kfPair.value.kfs[0].id.includes('trans') || kfPair.value.kfs[0].id.includes('trans')) {
+        if(getKeyframeInfo(kfPair.value.kfs[0].id)?.parentKind === 'transition' || getKeyframeInfo(kfPair.value.kfs[1].id)?.parentKind === 'transition') {
             toast.add({ 
                 severity:'warn', 
                 summary: 'Bad keyframes', 
@@ -246,7 +247,7 @@ export default function useTransitions() {
             return false;
         }
 
-        if(cKF.id.includes('trans')) {
+        if(getKeyframeInfo(cKF.id)?.parentKind === 'transition') {
             toast.add({ 
                 severity:'warn', 
                 summary: 'Bad keyframe', 
@@ -269,8 +270,8 @@ export default function useTransitions() {
             return false;
         }
 
-        const type = cKF.id.match(globals.timeline.kf_type_regex)[1]
-        if(type !== '1') {
+        const type = getKeyframeInfo(cKF.id).position
+        if(type !== 'start') {
             toast.add({ 
                 severity:'warn', 
                 summary: 'No initial keyframe selected', 
@@ -394,7 +395,7 @@ export default function useTransitions() {
             return false;
         }
 
-        if(cKF.id.includes('trans')) {
+        if(getKeyframeInfo(cKF.id)?.parentKind === 'transition') {
             toast.add({ 
                 severity:'warn', 
                 summary: 'Bad keyframe', 
@@ -417,8 +418,8 @@ export default function useTransitions() {
             return false;
         }
 
-        const type = cKF.id.match(globals.timeline.kf_type_regex)[1]
-        if(type !== '2') {
+        const type = getKeyframeInfo(cKF.id).position
+        if(type !== 'end') {
             toast.add({ 
                 severity:'warn', 
                 summary: 'No final keyframe selected', 

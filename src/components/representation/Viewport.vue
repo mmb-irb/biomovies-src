@@ -44,9 +44,9 @@ export default {
     // with a genuinely blank frame instead of whatever NGL happened to render.
     const startsWithFadeIn = () => {
       const moment = checkTimer(0)
-      if(moment.type !== 'kf' || !moment.representation.includes('trans')) return false
-      const type = moment.frame.match(globals.timeline.kf_type_regex)[1]
-      const opacity_kf = type == 1 ? { init: 1, end: 0 } : { init: 0, end: 1 }
+      if(moment.type !== 'kf' || moment.parentKind !== 'transition') return false
+      const type = moment.position
+      const opacity_kf = type === 'start' ? { init: 1, end: 0 } : { init: 0, end: 1 }
       const clipEntry = getTransitionTypes(moment.representation).find(o => !o.id.includes('dist') && !o.id.includes('angle'))
       if(!clipEntry) return false
       const clipType = clipEntry.initial ? 'init' : 'end'
