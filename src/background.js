@@ -515,6 +515,14 @@ app.on('ready', async (event) => {
     }
   })
 
+  // Molstar migration dev tooling only (see molstar-migration plan, Phase 6) --
+  // reads an arbitrary binary file by path, unlike 'file-content' which .toString()s
+  // its result and would corrupt binary trajectory formats (xtc/dcd/etc). Reuses
+  // openTrajectoryContent, which already reads raw bytes with no .toString().
+  ipcMain.handle('molstar-dev-read-binary-file', (event, pth) => {
+    return openTrajectoryContent(pth)
+  })
+
   // *************
   // *************
   // save screenshot (PROVISIONAL)

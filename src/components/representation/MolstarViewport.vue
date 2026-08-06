@@ -21,22 +21,24 @@ import useSelections from '@/modules/molstar/useSelections'
 import useMeasurements from '@/modules/molstar/useMeasurements'
 import useCamera from '@/modules/molstar/useCamera'
 import useRecorder from '@/modules/molstar/useRecorder'
+import useTrajectories from '@/modules/molstar/useTrajectories'
 
 export default {
   name: 'MolstarViewport',
-  props: ["path", "isProject", "isTraj", "isTemplate"],
+  props: ["path", "trajPath", "isProject", "isTraj", "isTemplate"],
   setup(props) {
     const canvasEl = ref(null)
     const containerEl = ref(null)
     const framesEl = ref(null)
     const { createStage } = useStage()
-    const { loadFileToStage } = useComponents()
+    const { loadFileToStage, loadTrajectoryToStage } = useComponents()
     const { drawNewRepresentation } = drawRepresentation()
     const { removeRepresentation, setRepresentationColor, setRepresentationOpacity, toggleRepresentationVisibility } = useRepresentations()
     const { getKeywordSelection, createAtomGroupSelection, createComponentFromSelection } = useSelections()
     const { createDistance, createAngle, createLabel, removeMeasurement } = useMeasurements()
     const { getCameraSnapshot } = useCamera()
     const { captureKeyframedFrames } = useRecorder()
+    const { getModelRef, setFrame, getFrameCount } = useTrajectories()
     let stage = null
     let structureRef = null
     let selectionCount = 0
@@ -44,6 +46,8 @@ export default {
     const pickBuffer = []
     let keyframeA = null
     let keyframeB = null
+    let modelRef = null
+    let trajectoryRef = null
 
     // Phase 2/3 debug harness -- throwaway, DevTools-console-only test wiring to
     // exercise create/color/opacity/visibility/remove via refs, no real UI (see the
@@ -92,7 +96,10 @@ export default {
           framesEl.value.appendChild(img)
         })
         return frames
-      }
+      },
+      // Phase 6 -- manual seek-to-frame only (no auto-play/loop/bounce this pass).
+      setFrame: (frameIndex) => setFrame(stage, modelRef, frameIndex),
+      getFrameCount: () => getFrameCount(stage, trajectoryRef)
     }
 
     const takeLastPicks = (n) => {
@@ -106,7 +113,19 @@ export default {
       const ipcRenderer = window.ipcRenderer
       const content = await ipcRenderer.invoke('file-content', props.path)
       const ext = props.path.split('.').pop()
-      structureRef = await loadFileToStage(stage, content, ext)
+
+      if(props.trajPath) {
+        // molstar-dev-read-binary-file is dev-only tooling added for this phase --
+        // reads an arbitrary path's raw bytes (file-content would corrupt binary
+        // trajectory formats via its .toString()). See molstar-migration plan, Phase 6.
+        const trajContent = await ipcRenderer.invoke('molstar-dev-read-binary-file', props.trajPath)
+        const trajExt = props.trajPath.split('.').pop()
+        const trajectory = await loadTrajectoryToStage(stage, content, ext, trajContent, trajExt)
+        trajectoryRef = trajectory.ref
+        modelRef = getModelRef(stage)
+      } else {
+        structureRef = await loadFileToStage(stage, content, ext)
+      }
 
       // Phase 4 -- rolling buffer of the last 3 alt-clicked atom picks, used by
       // window.__molstarPhase2.addDistance/addAngle/addLabel above. Shift is a bad

@@ -30,7 +30,7 @@ const routes = [
     path: '/molstar-spike',
     name: 'MolstarSpike',
     component: MolstarViewport,
-    props: (route) => ({ path: route.query.path })
+    props: (route) => ({ path: route.query.path, trajPath: route.query.trajPath })
   }/*,
   {
     path: '/about',
