@@ -19,6 +19,11 @@ export default function useComponents() {
         const trajectory = await plugin.builders.structure.parseTrajectory(rawData, format)
         await plugin.builders.structure.hierarchy.applyPreset(trajectory, 'default')
         plugin.managers.camera.reset()
+
+        // structure ref, needed by drawRepresentation.js/useRepresentations.js to
+        // attach new representations -- this ref IS the identity Phase 2 builds on.
+        const structure = plugin.managers.structure.hierarchy.current.structures[0]
+        return structure?.cell.transform.ref
     }
 
     return {

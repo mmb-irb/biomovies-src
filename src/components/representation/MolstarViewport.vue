@@ -13,6 +13,8 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import useStage from '@/modules/molstar/useStage'
 import useComponents from '@/modules/molstar/useComponents'
+import drawRepresentation from '@/modules/molstar/drawRepresentation'
+import useRepresentations from '@/modules/molstar/useRepresentations'
 
 export default {
   name: 'MolstarViewport',
@@ -22,7 +24,21 @@ export default {
     const containerEl = ref(null)
     const { createStage } = useStage()
     const { loadFileToStage } = useComponents()
+    const { drawNewRepresentation } = drawRepresentation()
+    const { removeRepresentation, setRepresentationColor, setRepresentationOpacity, toggleRepresentationVisibility } = useRepresentations()
     let stage = null
+    let structureRef = null
+
+    // Phase 2 debug harness -- throwaway, DevTools-console-only test wiring to
+    // exercise create/color/opacity/visibility/remove via refs, no real UI (see the
+    // molstar-migration plan, Phase 2). Not for production use.
+    window.__molstarPhase2 = {
+      add: (type, color) => drawNewRepresentation(stage, structureRef, type, { color }),
+      setColor: (repRef, colorThemeName) => setRepresentationColor(stage, repRef, colorThemeName),
+      setOpacity: (repRef, value) => setRepresentationOpacity(stage, structureRef, repRef, value),
+      toggleVisibility: (repRef) => toggleRepresentationVisibility(stage, repRef),
+      remove: (repRef) => removeRepresentation(stage, repRef)
+    }
 
     onMounted(async () => {
       stage = await createStage(canvasEl.value, containerEl.value)
@@ -30,11 +46,12 @@ export default {
       const ipcRenderer = window.ipcRenderer
       const content = await ipcRenderer.invoke('file-content', props.path)
       const ext = props.path.split('.').pop()
-      await loadFileToStage(stage, content, ext)
+      structureRef = await loadFileToStage(stage, content, ext)
     })
 
     onBeforeUnmount(() => {
       stage?.dispose()
+      delete window.__molstarPhase2
     })
 
     return { canvasEl, containerEl }
