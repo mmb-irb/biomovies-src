@@ -87,6 +87,34 @@ export default function structureStorage() {
 
     const { decomposeMatrix4, getVector3Position, getQuaternionPosition, composeMatrix4 } = matrixUtils()
 
+    // Phase 7b-i: derived, non-persisted replacement for kf_regex/kf_type_regex
+    // (globals.js) -- keyframe objects already live nested under their owning clip/
+    // transition/caption entry (storedRepresentations[]/storedCaptions[]), so parentId
+    // and start/end position are recoverable structurally with zero string parsing.
+    // Deliberately a plain function, not a computed() -- storedRepresentations/
+    // storedCaptions are `let`-reassigned elsewhere in this file (e.g.
+    // `storedCaptions = storedCaptions.filter(...)`, `storedCaptions = []` in
+    // removeCaptionStorage/resetStructureStorage/setStructureStorage), and reassigning
+    // a `let` that held a reactive() proxy to a fresh plain array silently drops Vue's
+    // reactivity tracking -- a computed() here would go stale after exactly those
+    // calls. Every other lookup in this file already re-reads these variables fresh on
+    // every call for the same reason; this matches that existing pattern instead of
+    // fighting it. Never persisted via getStorage().
+    const getKeyframeInfo = (kf) => {
+        for (const entry of storedRepresentations) {
+            const idx = entry.keyframes.findIndex((item) => item.id === kf)
+            if(idx !== -1) {
+                const parentType = representations.value.find((item) => item.id === entry.id)?.type
+                return { parentId: entry.id, parentKind: parentType === 'trans' ? 'transition' : 'clip', position: idx === 0 ? 'start' : 'end' }
+            }
+        }
+        for (const entry of storedCaptions) {
+            const idx = entry.keyframes.findIndex((item) => item.id === kf)
+            if(idx !== -1) return { parentId: entry.id, parentKind: 'caption', position: idx === 0 ? 'start' : 'end' }
+        }
+        return undefined
+    }
+
     /********** */
     /* TIMELINE */
     /********** */
@@ -233,8 +261,8 @@ export default function structureStorage() {
     const checkTimer = (t) => {
         if(mappedKeyframes[t]) {
             // CURRENT REPRESENTATION VISIBLE AND ABILITY TO INTERACT WITH THE STAGE
-            //console.log(`time: ${t} / keyframe / repr: ${mappedKeyframes[t].match(globals.timeline.kf_regex)[1]}`)
-            return { type: 'kf', frame: mappedKeyframes[t], representation: mappedKeyframes[t].match(globals.timeline.kf_regex)[1] }
+            //console.log(`time: ${t} / keyframe / repr: ${getKeyframeInfo(mappedKeyframes[t]).parentId}`)
+            return { type: 'kf', frame: mappedKeyframes[t], representation: getKeyframeInfo(mappedKeyframes[t]).parentId }
         } else if(mappedFrames[t]) {
             // CURRENT REPRESENTATION VISIBLE, BUT NOT ABLE TO INTERACT WITH THE STAGE
             //console.log(`time: ${t} / frame / repr: ${mappedFrames[t].match(globals.timeline.f_regex)[1]}`)
@@ -249,8 +277,8 @@ export default function structureStorage() {
     const checkTimerC = (t) => {
         if(mappedKeyframesC[t]) {
             // CURRENT CAPTION VISIBLE AND ABILITY TO INTERACT WITH THE STAGE
-            //console.log(`time: ${t} / keyframe / repr: ${mappedKeyframes[t].match(globals.timeline.kf_regex)[1]}`)
-            return { type: 'kf', frame: mappedKeyframesC[t], caption: mappedKeyframesC[t].match(globals.timeline.kf_regex)[1] }
+            //console.log(`time: ${t} / keyframe / repr: ${getKeyframeInfo(mappedKeyframesC[t]).parentId}`)
+            return { type: 'kf', frame: mappedKeyframesC[t], caption: getKeyframeInfo(mappedKeyframesC[t]).parentId }
         } else if(mappedFramesC[t]) {
             // CURRENT CAPTION VISIBLE, BUT NOT ABLE TO INTERACT WITH THE STAGE
             //console.log(`time: ${t} / frame / repr: ${mappedFrames[t].match(globals.timeline.f_regex)[1]}`)
@@ -720,7 +748,7 @@ export default function structureStorage() {
     }
 
     const getKeyframeOrientation = (kf) => {
-        const repr_id = kf.match(globals.timeline.kf_regex)[1]
+        const repr_id = getKeyframeInfo(kf).parentId
         const orientation = storedRepresentations.filter(item => item.id === repr_id)[0]
                                 .keyframes.filter(item => item.id === kf)[0].orientation
 
@@ -881,18 +909,16 @@ export default function structureStorage() {
     }
 
     const setKeyframeOrientation = (kf, orientation) => {
-        const repr_id = kf.match(globals.timeline.kf_regex)[1]
+        const { parentId: repr_id, position } = getKeyframeInfo(kf)
         storedRepresentations.filter(item => item.id === repr_id)[0]
             .keyframes.filter(item => item.id === kf)[0].orientation = orientation
 
-        // check kf type
-        var type = kf.match(globals.timeline.kf_type_regex)[1]
         // check if this KF is linked to a transition
         var trans
-        trans = (type == 1) ? representations.value.filter(item => item.id === repr_id)[0].trans_in : representations.value.filter(item => item.id === repr_id)[0].trans_out
+        trans = (position === 'start') ? representations.value.filter(item => item.id === repr_id)[0].trans_in : representations.value.filter(item => item.id === repr_id)[0].trans_out
         // if repr_id has an associated transition, modify orientation of the previous or next keyframe of this transition
         if(trans) {
-            var trans_frame = (type == 1) ? 2 : 1
+            var trans_frame = (position === 'start') ? 2 : 1
             //console.log(`modify frame ${trans_frame} from ${trans}`)
             storedRepresentations.filter(item => item.id === trans)[0]
                 .keyframes.filter(item => item.id === `kf_${trans}_${trans_frame}`)[0].orientation = orientation
@@ -904,7 +930,7 @@ export default function structureStorage() {
 
     const setKeyframeValue = (kf, time) => {
         //console.log(kf, time)
-        const repr_id = kf.match(globals.timeline.kf_regex)[1]
+        const repr_id = getKeyframeInfo(kf).parentId
         // modify kf in storedRepresentations
         // ***********  
         // NEED TO STRINGIFY?????
@@ -921,7 +947,7 @@ export default function structureStorage() {
 
     const setKeyframeValueC = (kf, time) => {
         //console.log(kf, time)
-        const repr_id = kf.match(globals.timeline.kf_regex)[1]
+        const repr_id = getKeyframeInfo(kf).parentId
         // modify kf in storedCaptions
         var kfs_pair = storedCaptions.filter(item => item.id === repr_id)[0]
         .keyframes
@@ -939,19 +965,19 @@ export default function structureStorage() {
         var arrayTimes = Object.keys(mappedKeyframes)
         arrayTimes = arrayTimes.map((item) => parseInt(item))
 
-        // get keyframe type
-        var type = kf.match(globals.timeline.kf_type_regex)[1]
+        // get keyframe position (start = init KF, end = end KF)
+        var position = getKeyframeInfo(kf)?.position
 
         var curr_idx, prev_time, next_time
         curr_idx = arrayTimes.findIndex(element => element === time)
         prev_time = arrayTimes[curr_idx - 1]
         next_time = arrayTimes[curr_idx + 1]
 
-        //console.log(kf, type, time, prev_time, next_time)
+        //console.log(kf, position, time, prev_time, next_time)
         //console.log(kf, mappedKeyframes)
 
-        // if type == 1, it's an init KF, if type == 2, it's an end KF
-        if(type == 1) {
+        // if position === 'start', it's an init KF, if 'end', it's an end KF
+        if(position === 'start') {
             // check if there is previous frame or it's the first one
             var min_kf = Math.min(...arrayTimes)
             //console.log('min:', min_kf)
@@ -969,7 +995,7 @@ export default function structureStorage() {
                     .keyframes.filter(item => item.id === mappedKeyframes[prev_time])[0].max = time - timelineStep.value
             }
 
-        } else if (type == 2) {
+        } else if (position === 'end') {
             // check if there is next frame or it's the last one
             var max_kf = Math.max(...arrayTimes)
             //console.log('max:', max_kf)
@@ -977,7 +1003,7 @@ export default function structureStorage() {
             timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
                     .keyframes.filter(item => item.id === kf)[0].min = prev_time + globals.timeline.step * 2
 
-            if(time >= max_kf) { 
+            if(time >= max_kf) {
                 //it's last KF of the timeline, do nothing
                 //console.log("last KF")
             } else {
@@ -1000,15 +1026,15 @@ export default function structureStorage() {
         var arrayTimes = Object.keys(mappedKeyframesC)
         arrayTimes = arrayTimes.map((item) => parseInt(item))
 
-        // get keyframe type
-        var type = kf.match(globals.timeline.kf_type_regex)[1]
+        // get keyframe position (start = init KF, end = end KF)
+        var position = getKeyframeInfo(kf)?.position
 
         var curr_idx, prev_time, next_time
         curr_idx = arrayTimes.findIndex(element => element === time)
         prev_time = arrayTimes[curr_idx - 1]
         next_time = arrayTimes[curr_idx + 1]
-        // if type == 1, it's an init KF, if type == 2, it's an end KF
-        if(type == 1) {
+        // if position === 'start', it's an init KF, if 'end', it's an end KF
+        if(position === 'start') {
             // check if there is previous frame or it's the first one
             var min_kf = Math.min(...arrayTimes)
             //console.log('min:', min_kf)
@@ -1026,7 +1052,7 @@ export default function structureStorage() {
                     .keyframes.filter(item => item.id === mappedKeyframesC[prev_time])[0].max = time - timelineStep.value
             }
 
-        } else if (type == 2) {
+        } else if (position === 'end') {
             // check if there is next frame or it's the last one
             var max_kf = Math.max(...arrayTimes)
             //console.log('max:', max_kf)
@@ -2448,7 +2474,7 @@ export default function structureStorage() {
     }
 
     const getNumberOfOnlyClips = () => {
-        const nc = representations.value.filter(item => !item.id.includes('trans'))
+        const nc = representations.value.filter(item => item.type !== 'trans')
         return nc.length
     }
 
@@ -2475,7 +2501,7 @@ export default function structureStorage() {
     }
 
     const checkIfTimerInClip = (kf, time) => {
-        var clip = kf.match(globals.timeline.kf_regex)[1]
+        var clip = getKeyframeInfo(kf).parentId
         var t1 = Object.keys(mappedKeyframes).find(key => mappedKeyframes[key] === `kf_${clip}_1`)
         var t2 = Object.keys(mappedKeyframes).find(key => mappedKeyframes[key] === `kf_${clip}_2`)
         return (time >= t1 && time <= t2)
@@ -2599,7 +2625,7 @@ export default function structureStorage() {
             orientation: item.orientation
         }))
 
-        if(!trans) allKFs = allKFs.filter(item => !item.id.includes('trans'))
+        if(!trans) allKFs = allKFs.filter(item => getKeyframeInfo(item.id)?.parentKind !== 'transition')
 
         return JSON.parse(JSON.stringify(allKFs))
     } 
