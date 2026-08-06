@@ -15,6 +15,7 @@ import useStage from '@/modules/molstar/useStage'
 import useComponents from '@/modules/molstar/useComponents'
 import drawRepresentation from '@/modules/molstar/drawRepresentation'
 import useRepresentations from '@/modules/molstar/useRepresentations'
+import useSelections from '@/modules/molstar/useSelections'
 
 export default {
   name: 'MolstarViewport',
@@ -26,14 +27,28 @@ export default {
     const { loadFileToStage } = useComponents()
     const { drawNewRepresentation } = drawRepresentation()
     const { removeRepresentation, setRepresentationColor, setRepresentationOpacity, toggleRepresentationVisibility } = useRepresentations()
+    const { getKeywordSelection, createAtomGroupSelection, createComponentFromSelection } = useSelections()
     let stage = null
     let structureRef = null
+    let selectionCount = 0
 
-    // Phase 2 debug harness -- throwaway, DevTools-console-only test wiring to
+    // Phase 2/3 debug harness -- throwaway, DevTools-console-only test wiring to
     // exercise create/color/opacity/visibility/remove via refs, no real UI (see the
-    // molstar-migration plan, Phase 2). Not for production use.
+    // molstar-migration plan, Phases 2-3). Not for production use.
+    // `selection` (Phase 3, optional) is either a keyword string (e.g. "Water") or
+    // { chain: 'A', residue: 19 } (either field optional) -- when given, the
+    // representation is restricted to that sub-selection instead of the whole
+    // structure. Note chain/residue are the PDB-file ("author") ids, matching what
+    // you see printed in the file itself, not necessarily 1/A/etc.
     window.__molstarPhase2 = {
-      add: (type, color) => drawNewRepresentation(stage, structureRef, type, { color }),
+      add: async (type, color, selection) => {
+        let selectionRef = null
+        if(selection) {
+          const query = typeof selection === 'string' ? getKeywordSelection(selection) : createAtomGroupSelection(selection)
+          selectionRef = await createComponentFromSelection(stage, structureRef, query, `phase3-selection-${selectionCount++}`)
+        }
+        return drawNewRepresentation(stage, structureRef, type, { color }, selectionRef)
+      },
       setColor: (repRef, colorThemeName) => setRepresentationColor(stage, repRef, colorThemeName),
       setOpacity: (repRef, value) => setRepresentationOpacity(stage, structureRef, repRef, value),
       toggleVisibility: (repRef) => toggleRepresentationVisibility(stage, repRef),
