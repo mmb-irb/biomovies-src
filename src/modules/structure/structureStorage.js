@@ -1270,6 +1270,63 @@ export default function structureStorage() {
         console.log(representations.value)
     }
 
+    // Phase 7b-iii-a: read-only accessors deriving the live-store-shaped label/
+    // measurement view directly from representations.value[] -- the sole persisted/
+    // undo-redo-authoritative store (confirmed via getStorage()/setStructureStorage()
+    // only ever touching representations.value, never useLabels.js's annotations.labels
+    // or useMeasurements.js's measurements.distances/angles). Purely additive: nothing
+    // reads these yet. Migrating consumers to them is 7b-iii-b; removing the old
+    // caches and their hand-written dual-writes is 7b-iii-c.
+
+    const getLabels = () => {
+        return representations.value.flatMap(entry =>
+            entry.labels.map(label => ({
+                name: label.id,
+                repr: entry.id,
+                selection: label.properties.selection,
+                props: {
+                    text: label.properties.text,
+                    background: label.properties.background,
+                    size: label.properties.size,
+                    opaque: label.properties.opaque,
+                    color: label.properties.color
+                },
+                type: entry.type === 'trans' ? 'trans' : undefined,
+                initial: label.initial,
+                copy_of: label.copy_of
+            }))
+        )
+    }
+
+    const getLabelsByClip = (clip) => {
+        return getLabels().filter(item => item.repr === clip)
+    }
+
+    const getLabelById = (label_id) => {
+        return getLabels().filter(item => item.name === label_id)[0]
+    }
+
+    const getMeasurements = (k, type = null) => {
+        const suffix = k === 'distances' ? 'dist' : 'angle'
+        const all = representations.value.flatMap(entry => {
+            const regex = entry.type === 'trans' ? globals.timeline.mt_regex : globals.timeline.m_regex
+            return entry.others
+                .filter(item => item.id.indexOf(suffix) !== -1)
+                .map(item => ({
+                    id: item.id.match(regex)[3],
+                    repr: entry.id,
+                    sele: suffix === 'dist'
+                        ? [item.properties.atomPair[0][0], item.properties.atomPair[0][1]]
+                        : [item.properties.atomTriple[0][0], item.properties.atomTriple[0][1], item.properties.atomTriple[0][2]],
+                    [suffix === 'dist' ? 'dist' : 'angle']: item[suffix === 'dist' ? 'dist' : 'angle'],
+                    color: item.properties.color,
+                    type: entry.type === 'trans' ? 'trans' : 'clip',
+                    size: item.properties.labelSize
+                }))
+        })
+        return type !== null ? all.filter(item => item.type === type) : all
+    }
+
     const addNewRepresentation = (repr) => {
         var c = representations.value.filter(item => item.id === repr)[0].count
         c ++
@@ -2816,6 +2873,10 @@ export default function structureStorage() {
         addCaption,
         addNewDistance,
         updateDistance,
+        getLabels,
+        getLabelsByClip,
+        getLabelById,
+        getMeasurements,
         addNewRepresentation,
         checkTransAndInsertToRepr,
         checkTransAndInsertDist,
