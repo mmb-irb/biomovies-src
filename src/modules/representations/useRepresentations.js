@@ -10,6 +10,7 @@ import drawRepresentation from '@/modules/ngl/drawRepresentation'
 import useMeasurements from '@/modules/structure/useMeasurements'
 import useLabels from '@/modules/structure/useLabels'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
+import useEntityRefs from '@/modules/ngl/useEntityRefs'
 import globals from '@/globals'
 
 let currentRepresentation = ref(null)
@@ -48,6 +49,7 @@ export default function useRepresentations() {
     const { deleteClipMeasurements } = useMeasurements()
     const { getLabelsByClip, cloneLabel, deleteClipLabels } = useLabels()
     const { cloneListOfRepresentations, cloneRepresentation, cloneListOfMeasurements, removeClipRepresentations } = commonRepresentations()
+    const { registerRef, getRef, removeRef } = useEntityRefs()
 
     const stage = getStage()
     const currCompName = computed(() => currentComponentName.value)
@@ -138,6 +140,7 @@ export default function useRepresentations() {
             radius: globals.representations.initRepresentation.properties.radius,
             color: globals.representations.initRepresentation.properties.color
         } )
+        registerRef(`${new_repr_name}.1`, newRepr)
 
         // get keyframes from selected clip
         const prevKeyframes = getRowKeyframes(prev_repr_name)
@@ -688,40 +691,32 @@ export default function useRepresentations() {
     }
 
     const setSelectionRepresentation = (stage, repname, selection) => {
-        stage.getRepresentationsByName(repname).list.forEach(function( item ){
-            item.setSelection( selection )
-        })
+        getRef(repname)?.setSelection( selection )
     }
 
     const setOpacityRepresentation = (stage, repname, opacity) => {
-        for(const item of stage.getRepresentationsByName(repname).list) {
-            item.setParameters( { opacity: (opacity / 100) } )
-        }
+        getRef(repname)?.setParameters( { opacity: (opacity / 100) } )
     }
 
     const setRadiusRepresentation = (stage, repname, radius) => {
-        for(const item of stage.getRepresentationsByName(repname).list) {
-            item.setParameters( { radius: (radius / 10) } )
-        }
+        getRef(repname)?.setParameters( { radius: (radius / 10) } )
     }
 
     const setColorRepresentation = (stage, repname, colorScheme, color) => {
-        for(const item of stage.getRepresentationsByName(repname).list) {
-            if(colorScheme === 'uniform') item.setColor( color )
-            else item.setColor( colorScheme )
-        }
+        const item = getRef(repname)
+        if(!item) return
+        if(colorScheme === 'uniform') item.setColor( color )
+        else item.setColor( colorScheme )
     }
 
     const setMolecularRepresentation = (stage, repname, mol_repr, props, visibility = true) => {
         // get current component
         var comp = stage.getComponentsByName(currCompName.value).list[0]
-        // get current representation(s)
-        const re = new RegExp(`.*\\b${repname}\\b.*`, 'gm')
-        console.log(repname, re)
-        console.log(stage.getRepresentationsByName(re).list)
-        // remove current representation(s)
-        for(const item of stage.getRepresentationsByName(re).list) {
+        // remove current representation, if it already exists
+        const item = getRef(repname)
+        if(item) {
             comp.removeRepresentation(item)
+            removeRef(repname)
         }
         // create new representation
         drawNewRepresentation(comp, mol_repr, repname, props, visibility)
@@ -739,9 +734,7 @@ export default function useRepresentations() {
     }
 
     const setVisibilityRepresentation = (stage, repname, status) => {
-        for(const item of stage.getRepresentationsByName(repname).list) {
-            item.setVisibility( status )
-        }
+        getRef(repname)?.setVisibility( status )
     }
 
     const setVisibilityClip = (stage, groupname, status) => {

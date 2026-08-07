@@ -11,7 +11,7 @@ let annotations = reactive({
 export default function useLabels() {
 
     const { hex2rgba } = commonUtils()
-    const { registerRef } = useEntityRefs()
+    const { registerRef, getRef, removeRef } = useEntityRefs()
     //const { arrayToVector3 } = vector3Utils()
 
     const setLabels = (lbs) => {
@@ -84,10 +84,7 @@ export default function useLabels() {
         const trans = transition.match(globals.timeline.mt_regex)[1]
 
         // get atom position from the component (getCenterUntransformed does not work)
-        let ap
-        component.eachAnnotation( (annotation) => {
-            if(annotation.id === label.name) ap = annotation.position
-        })
+        const ap = getRef(label.name)?.position
 
         // dynamic properties
         const props = label.props
@@ -127,14 +124,10 @@ export default function useLabels() {
         var oldlb = annotations.labels.filter(item => item.name === `${prev_clip}.label.${old_id}`)[0]
         //console.log(oldlb)
 
-        let old_width, old_height, old_offset
-        component.eachAnnotation( (annotation) => {
-            if(annotation.id === `${prev_clip}.label.${old_id}`) {
-                old_width = annotation._clientRect.width
-                old_height = annotation._clientRect.height
-                old_offset = { offsetY: annotation.offsetY, offsetX: annotation.offsetX }
-            }
-        })
+        const oldAnn = getRef(`${prev_clip}.label.${old_id}`)
+        const old_width = oldAnn._clientRect.width
+        const old_height = oldAnn._clientRect.height
+        const old_offset = { offsetY: oldAnn.offsetY, offsetX: oldAnn.offsetX }
 
         // ******************
         // TODO: CHECK THAT????
@@ -185,31 +178,26 @@ export default function useLabels() {
     }
 
     const updateLabelProperty = (stage, label) => {
-        stage.eachComponent( ( component ) => {
-            component.eachAnnotation( (annotation) => {
-                if(annotation.id === label.name) {
-                    var opacity = label.props.opaque ? .5 : 0;
-                    // ???? NECESSARY ????
-                    //annotation.position = component.getCenterUntransformed(label.selection)
-                    // *****
-                    annotation.element.innerHTML = `<div id="${label.name}"
-                    style="color: ${label.props.color}; background-color: ${hex2rgba(label.props.background, opacity)}; 
-                    padding: 15px; font-size: ${label.props.size}px; font-family: Arial;
-                    text-shadow: rgb(0, 0, 0) -1px 1px 0px, rgb(0, 0, 0) 1px 1px 0px, rgb(0, 0, 0) 1px -1px 0px, rgb(0, 0, 0) -1px -1px 0px;">
-                        ${label.props.text}
-                    </div>`
-                }
-            })
-        })
+        const annotation = getRef(label.name)
+        if(!annotation) return
+        var opacity = label.props.opaque ? .5 : 0;
+        // ???? NECESSARY ????
+        //annotation.position = component.getCenterUntransformed(label.selection)
+        // *****
+        annotation.element.innerHTML = `<div id="${label.name}"
+        style="color: ${label.props.color}; background-color: ${hex2rgba(label.props.background, opacity)};
+        padding: 15px; font-size: ${label.props.size}px; font-family: Arial;
+        text-shadow: rgb(0, 0, 0) -1px 1px 0px, rgb(0, 0, 0) 1px 1px 0px, rgb(0, 0, 0) 1px -1px 0px, rgb(0, 0, 0) -1px -1px 0px;">
+            ${label.props.text}
+        </div>`
     }
 
     const deleteLabel = (stage, id) => {
         stage.eachComponent( ( component ) => {
-            component.eachAnnotation( (annotation) => {
-                //console.log(annotation.id, id)
-                if(annotation.id === id) component.removeAnnotation(annotation)
-            })
+            const annotation = getRef(id)
+            if(annotation) component.removeAnnotation(annotation)
         })
+        removeRef(id)
     }
 
     const deleteClipLabels = (stage, clip) => {

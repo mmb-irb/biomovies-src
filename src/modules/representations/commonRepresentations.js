@@ -5,6 +5,7 @@ import useComponents from '@/modules/ngl/useComponents'
 import useMeasurements from '@/modules/structure/useMeasurements'
 import useLabels from '@/modules/structure/useLabels'
 import commonUtils from '@/modules/utils/common'
+import useEntityRefs from '@/modules/ngl/useEntityRefs'
 export default function commonRepresentations() {
 
     const { drawNewRepresentation } = drawRepresentation()
@@ -12,6 +13,7 @@ export default function commonRepresentations() {
     const { createDistance, createAngle, getMeasurements, addMeasurement } = useMeasurements()
     const { createLabel, setLabels, addLabel, deleteClipLabels, createLabelInTransition, getLabelById } = useLabels()
     const { hex2rgba } = commonUtils()
+    const { getRef, removeRef, clearRefs } = useEntityRefs()
 
     const currCompName = computed(() => currentComponentName.value)
 
@@ -146,9 +148,21 @@ export default function commonRepresentations() {
     }
 
     const deleteRepresentation = (stage, repname) => {
-        for(const item of stage.getRepresentationsByName(repname).list) {
-            item.dispose()
-        }
+        const item = getRef(repname)
+        if(!item) return
+        item.dispose()
+        removeRef(repname)
+    }
+
+    // bulk teardown for a full stage rebuild (undo/redo, project reload) -- disposes
+    // every live representation (molecular reps and distance/angle measurements alike,
+    // since NGL treats both as `Component.reprList` entries) via NGL's own
+    // `removeAllRepresentations`, then wipes the whole ref map so the redraw that
+    // follows starts from empty instead of re-registering over stale entries
+    const deleteAllRepresentations = (stage) => {
+        const currComp = stage.getComponentsByName(currCompName.value).list[0]
+        currComp.removeAllRepresentations()
+        clearRefs()
     }
 
     const deleteAllLabels = (stage) => {
@@ -192,6 +206,7 @@ export default function commonRepresentations() {
         cloneAllTransLabels,
         removeLabelsFromClip,
         deleteRepresentation,
+        deleteAllRepresentations,
         deleteAllLabels,
         drawAllCaptions,
         removeAllCaptions

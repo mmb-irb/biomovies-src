@@ -6,11 +6,14 @@
 // bulk-selection pattern with a direct O(1) lookup. See the molstar-migration plan,
 // Phase 7b-ii.
 //
-// Phase 7b-ii-a (this pass): purely additive -- every creation site registers its
-// ref here, but nothing reads from this map yet, so this cannot change any existing
-// behavior. Removal wiring (at every NGL removeRepresentation/removeAnnotation call
-// site) and consumption (replacing the regex-based lookups themselves) are deferred
-// to 7b-ii-b, once removal correctness actually matters.
+// Phase 7b-ii-a: purely additive -- every creation site registers its ref here.
+// Phase 7b-ii-b (this pass): the direct-id consumers (a setter/deleter that already
+// holds the exact registered key) now read/remove through this map instead of a
+// regex-based `stage.getRepresentationsByName(...)`/`component.eachAnnotation(...)`
+// sweep. The group-enumeration consumers (clip/transition-wide visibility toggles,
+// bulk removal on clip/transition delete, the per-tick transition opacity crossfade)
+// still use the old regex sweep -- they need a persisted-data enumeration to supply
+// the id list, which is real new plumbing deferred to 7b-ii-b-cont.
 let refs = new Map()
 
 export default function useEntityRefs() {

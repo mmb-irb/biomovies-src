@@ -8,7 +8,7 @@ const measurements = reactive({
 
 export default function useMeasurements() {
 
-    const { registerRef } = useEntityRefs()
+    const { registerRef, getRef, removeRef } = useEntityRefs()
 
     const setMeasurements = (m) => {
         measurements.distances = m.distances
@@ -102,15 +102,14 @@ export default function useMeasurements() {
     }
 
     const deleteMeasurement = (stage, repr) => {
-        for(const item of stage.getRepresentationsByName(repr).list) {
-            item.parent.removeRepresentation(item)
-        }
+        const item = getRef(repr)
+        if(!item) return
+        item.parent.removeRepresentation(item)
+        removeRef(repr)
     }
 
     const updatePropsMeasurement = (stage, repr, props) => {
-        for(const item of stage.getRepresentationsByName(repr).list) {
-            item.setParameters( props )
-        }
+        getRef(repr)?.setParameters( props )
     }
 
     const resetMeasurements = () => {

@@ -8,6 +8,7 @@ import useMeasurements from '@/modules/structure/useMeasurements'
 import useStage from '@/modules/ngl/useStage'
 import useTrajectories from '@/modules/ngl/useTrajectories'
 import matrixUtils from '@/modules/utils/matrix'
+import useEntityRefs from '@/modules/ngl/useEntityRefs'
 //import vector3Utils from '@/modules/utils/vector3'
 
 let currentComponent = ref(null)
@@ -36,6 +37,7 @@ export default function useComponents() {
     const { createTrajectory, createTrajectoryPlayer } = useStage()
     const { setTrajectoryPlayer, updateCurrentFrame } = useTrajectories()
     const { decomposeMatrix4, composeMatrix4 } = matrixUtils()
+    const { registerRef } = useEntityRefs()
     //const { subVector, arrayToVector3 } = vector3Utils()
 
     const loadFileToStage = async (stage, blob, ext, id, repr_name, repr_id, isProject, isTraj, isTemplate) => {
@@ -215,12 +217,13 @@ export default function useComponents() {
 
                 } else {
                     // create 1st representation for this component (in case it's a new project)
-                    const newRepr = component.addRepresentation( globals.representations.initRepresentation.style, { 
-                        name: rname, 
-                        sele: globals.representations.initRepresentation.properties.sele, 
+                    const newRepr = component.addRepresentation( globals.representations.initRepresentation.style, {
+                        name: rname,
+                        sele: globals.representations.initRepresentation.properties.sele,
                         radius: globals.representations.initRepresentation.properties.radius,
                         color: globals.representations.initRepresentation.properties.color
                     } )
+                    registerRef(rname, newRepr)
                     // autoView
                     stage.autoView()
                     setProperty('initOrientation', stage.viewerControls.getOrientation())

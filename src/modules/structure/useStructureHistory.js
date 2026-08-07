@@ -15,7 +15,7 @@ export default function useStructureHistory() {
         cloneAllMeasurements,
         cloneAllLabels,
         cloneAllTransLabels,
-        deleteRepresentation,
+        deleteAllRepresentations,
         deleteAllLabels,
         drawAllCaptions,
         removeAllCaptions
@@ -132,8 +132,7 @@ export default function useStructureHistory() {
         //console.log(str)
 
         // delete all representations
-        const reti = new RegExp(`.*`, 'gm')
-        deleteRepresentation(stage, reti)
+        deleteAllRepresentations(stage)
 
         // clean measurements
         setMeasurements({
