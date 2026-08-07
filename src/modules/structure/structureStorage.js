@@ -4,7 +4,7 @@ import matrixUtils from '@/modules/utils/matrix'
 import structureSettings from '@/modules/structure/structureSettings'
 import commonUtils from '@/modules/utils/common'
 
-const { settings, getProperty, setProperty, timelineModel, setSaved, setCurrentCaption } = structureSettings()
+const { settings, getProperty, setProperty, timelineModel, setSaved, setCurrentCaption, registerKeyframeKindResolver } = structureSettings()
 const timelineStep = computed(() => settings.timelineStep)
 const { hex2rgba, createRandomLightColor } = commonUtils()
 
@@ -124,6 +124,14 @@ export default function structureStorage() {
         }
         return undefined
     }
+
+    // lets structureSettings.js's setKeyframe/setClip keep currentKeyframeKind in sync
+    // without a static import back to this file (which would cycle, since this file
+    // already imports structureSettings.js) -- see structureSettings.js's
+    // registerKeyframeKindResolver for the other half of this. Re-registering on every
+    // structureStorage() call is harmless: every instance's getKeyframeInfo closes over
+    // the same module-level state and behaves identically.
+    registerKeyframeKindResolver((kf) => getKeyframeInfo(kf)?.parentKind)
 
     /********** */
     /* TIMELINE */

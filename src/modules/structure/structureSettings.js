@@ -8,6 +8,10 @@ let settings = reactive({
     initOrientation: null,
     selectedKeyframe: null,
     currentKeyframe: null,
+    // 'clip'/'transition', mirrors getKeyframeInfo's parentKind convention -- kept in
+    // sync with currentKeyframe everywhere it's set, via keyframeKindResolver below,
+    // instead of parsing currentKeyframe's id string (see isReprKeyframe)
+    currentKeyframeKind: null,
     currentKeyframeC: null,
     currentClip: null,
     multipleKFs: [],
@@ -52,6 +56,16 @@ let timeline = reactive({
     object: new Timeline()
 })
 
+// structureStorage.js can't be imported here (it already imports this module, so a
+// static import back would cycle) -- structureStorage.js instead registers a resolver
+// (its own getKeyframeInfo) once, letting setKeyframe/setClip below keep
+// currentKeyframeKind in sync without ever needing to parse currentKeyframe's id string
+let keyframeKindResolver = null
+const registerKeyframeKindResolver = (fn) => {
+    keyframeKindResolver = fn
+}
+const resolveKeyframeKind = (kf) => (kf && keyframeKindResolver) ? keyframeKindResolver(kf) : null
+
 // navigation for settings module
 export default function structureSettings() {
 
@@ -77,6 +91,7 @@ export default function structureSettings() {
 
     const setKeyframe = (kf) => {
         settings.currentKeyframe = kf
+        settings.currentKeyframeKind = resolveKeyframeKind(kf)
         if(kf)
             timelineModel.rows.filter(item => item.id === settings.currentFile)[0].keyframes
                 .filter(item => item.id === kf)[0].selected = true
@@ -93,6 +108,7 @@ export default function structureSettings() {
     const setClip = (c, kf1) => {
         // ???????????
         settings.currentKeyframe = kf1
+        settings.currentKeyframeKind = resolveKeyframeKind(kf1)
         settings.currentClip = c
         //settings.currentKeyframeC = null // ???????????
         //settings.currentCaption = null // ???????????
@@ -190,7 +206,7 @@ export default function structureSettings() {
     }
 
     const isReprKeyframe = () => {
-        return (settings.currentKeyframe !== null && settings.currentKeyframe !== undefined) ? settings.currentKeyframe.includes('repr_') : null
+        return (settings.currentKeyframe !== null && settings.currentKeyframe !== undefined) ? settings.currentKeyframeKind === 'clip' : null
     }
 
     /*const keyPairSelected = () => {
@@ -242,6 +258,7 @@ export default function structureSettings() {
         settings.initOrientation = _settings.initOrientation
         settings.selectedKeyframe = null
         settings.currentKeyframe = null
+        settings.currentKeyframeKind = null
         settings.currentKeyframeC = null
         settings.currentClip = null
         settings.multipleKFs = []
@@ -317,6 +334,7 @@ export default function structureSettings() {
         settings.initOrientation = null
         settings.selectedKeyframe = null
         settings.currentKeyframe = null
+        settings.currentKeyframeKind = null
         settings.currentKeyframeC = null
         settings.currentClip = null
         settings.multipleKFs = []
@@ -363,6 +381,7 @@ export default function structureSettings() {
         loading,
         settings,
         timeline,
+        registerKeyframeKindResolver,
         timelineModel,
         setLoading,
         getTimelineRow,
