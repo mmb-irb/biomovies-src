@@ -31,12 +31,13 @@ export default function useTransitions() {
         getTransitionProperties,
         getPrevTimelineGapSingle,
         getNextTimelineGapSingle,
-        getKeyframeInfo
+        getKeyframeInfo,
+        getAllRepresentations
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { settings, timeline, setKeyframe, getProperty, setProperty, setCurrentClip, setSaved, getTimelineRow, pushKeyframesToRow, setKeyframeBound } = structureSettings()
     //const { enableControls } = mouseControls()
-    const { /*cloneRepresentation,*/ setCurrentRepresentation } = useRepresentations()
+    const { /*cloneRepresentation,*/ setCurrentRepresentation, removeRegisteredRepresentations } = useRepresentations()
     const { createDistance, createAngle, getMeasurements, deleteClipMeasurements } = useMeasurements()
     const { getLabelsByClip, cloneLabel, deleteClipLabels } = useLabels()
     const { cloneListOfRepresentations } = commonRepresentations()
@@ -194,22 +195,24 @@ export default function useTransitions() {
     const removeTransition = (trans) => {
         console.log(`removing transition ${trans}`)
 
-        // get current component
-        const currComp = stage.getComponentsByName(currCompName.value).list[0]
-        
         const trans_props = getTransitionProperties(trans)
 
         // get trans bounds for recalculating min / max further
         setClipBounds(trans)
 
-        // clean representations & representationNames from strutureStorage 
+        // capture this transition's own representation/measurement ids *before*
+        // removeTransitionStorage deletes its entry from persisted storage -- the
+        // live-NGL cleanup below runs after that deletion, so this is the last point
+        // the exact id list is still available
+        const transEntry = getAllRepresentations().filter(item => item.id === trans)[0]
+        const ownIds = [...transEntry.list.map(r => r.name), ...transEntry.others.map(o => o.id)]
+
+        // clean representations & representationNames from strutureStorage
         removeTransitionStorage(trans)
 
-        // remove trans representations
-        const re = new RegExp(`.*\\b${trans}\\b.*`, 'gm')
-        for(const item of stage.getRepresentationsByName(re).list) {
-             currComp.removeRepresentation(item)
-        }
+        // remove trans representations (ids captured above, before storage deletion)
+        removeRegisteredRepresentations(ownIds)
+
         // remove labels & measurements
         deleteClipLabels(stage, trans)
         deleteClipMeasurements(trans)

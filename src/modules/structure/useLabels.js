@@ -201,11 +201,14 @@ export default function useLabels() {
     }
 
     const deleteClipLabels = (stage, clip) => {
+        const ids = getLabelsByClip(clip).map(label => label.name)
         stage.eachComponent( ( component ) => {
-            component.eachAnnotation( (annotation) => {
-                if(annotation.repr === clip)  component.removeAnnotation(annotation)
+            ids.forEach(id => {
+                const annotation = getRef(id)
+                if(annotation) component.removeAnnotation(annotation)
             })
         })
+        ids.forEach(removeRef)
         // also remove this clip's labels from the central store, not just NGL's DOM annotations
         annotations.labels = annotations.labels.filter(item => item.repr !== clip)
     }

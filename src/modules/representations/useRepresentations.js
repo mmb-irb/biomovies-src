@@ -47,8 +47,8 @@ export default function useRepresentations() {
     const { enableControls } = mouseControls()
     const { drawNewRepresentation } = drawRepresentation()
     const { deleteClipMeasurements } = useMeasurements()
-    const { getLabelsByClip, cloneLabel, deleteClipLabels } = useLabels()
-    const { cloneListOfRepresentations, cloneRepresentation, cloneListOfMeasurements, removeClipRepresentations } = commonRepresentations()
+    const { getLabels, getLabelsByClip, cloneLabel, deleteClipLabels } = useLabels()
+    const { cloneListOfRepresentations, cloneRepresentation, cloneListOfMeasurements } = commonRepresentations()
     const { registerRef, getRef, removeRef } = useEntityRefs()
 
     const stage = getStage()
@@ -385,13 +385,16 @@ export default function useRepresentations() {
             return false;
         }
 
-        // get current component
-        const currComp = stage.getComponentsByName(currCompName.value).list[0]
-
         // get clip bounds for recalculating min / max further
         setClipBounds(clip)
 
-        // clean representations & representationNames from structureStorage 
+        // capture this clip's own representation/measurement ids *before* removeClipStorage
+        // deletes its entry from persisted storage -- the live-NGL cleanup below runs after
+        // that deletion, so this is the last point the exact id list is still available
+        const clipEntry = getAllRepresentations().filter(item => item.id === clip)[0]
+        const ownIds = [...clipEntry.list.map(r => r.name), ...clipEntry.others.map(o => o.id)]
+
+        // clean representations & representationNames from structureStorage
         const trans = removeClipStorage(clip)
 
         // if transition associated to clip, clean Storage representations 
@@ -420,15 +423,9 @@ export default function useRepresentations() {
             });
         }
 
-        // remove clip representations
-        removeClipRepresentations(clip, stage)
+        // remove clip's own representations (ids captured above, before storage deletion)
+        removeRegisteredRepresentations(ownIds)
 
-        /*const re = new RegExp(`.*\\b${clip}\\b.*`, 'gm')
-        console.log(re)
-        for(const item of stage.getRepresentationsByName(re).list) {
-            //console.log(item)
-            currComp.removeRepresentation(item)
-        }*/
         // remove labels & measurements
         deleteClipLabels(stage, clip)
         deleteClipMeasurements(clip)
@@ -448,8 +445,6 @@ export default function useRepresentations() {
         setProperty('removeClip', { status: false, name: null })
 
         setCurrentClip(null)
-
-        //console.log(currComp)
 
         // set saved to false & update history
         setSaved(false)
@@ -629,40 +624,34 @@ export default function useRepresentations() {
     }
 
     const setRepresentationsVisibility = (clip, status) => {
-        // set all representations in the group 'clip' to true
-        //const re = new RegExp(`${clip}.*`, 'gm')
-        const re = new RegExp(`.*\\b${clip}\\b.*`, 'gm')
-        for(const item of stage.getRepresentationsByName(re).list){
-            //console.log(item.parameters.name)
-            //console.log(item.parameters.name, item.parameters.visible)
-            if(checkRepresentationVisibility(clip, item.parameters.name) !== false)
-                item.setVisibility( status )
-        }
-        // set all representations that are not in the group 'clip' to false
-        //const re2 = new RegExp(`^((?!(${clip})).)*$`, 'gm')
-        const re2 = new RegExp(`^((?!(${clip}\\..*)).)*$`, 'gm')
-        //console.log(stage.getRepresentationsByName(re2).list)
-        for(const item of stage.getRepresentationsByName(re2).list){
-            //console.log(item.parameters.name)
-            item.setVisibility( !status )
-        }
+        // set all representations (and measurements) in the group 'clip' to status,
+        // unless explicitly marked non-visible in storage
+        const clipEntry = getAllRepresentations().filter(item => item.id === clip)[0]
+        const ownIds = [...clipEntry.list.map(r => r.name), ...clipEntry.others.map(o => o.id)]
+        ownIds.forEach(id => {
+            if(checkRepresentationVisibility(clip, id) !== false) getRef(id)?.setVisibility(status)
+        })
+
+        // set every representation (and measurement) NOT in 'clip' to the opposite status
+        const otherIds = getAllRepresentations().filter(item => item.id !== clip)
+            .flatMap(item => [...item.list.map(r => r.name), ...item.others.map(o => o.id)])
+        otherIds.forEach(id => getRef(id)?.setVisibility(!status))
     }
 
     const setLabelsVisibility = (representation, status) => {
-        stage.eachComponent( ( component ) => {
-            component.eachAnnotation( (annotation) => {
-                if(annotation.repr === representation) {
-                    annotation.setVisibility(status)
-                } else {
-                    annotation.setVisibility(!status)
-                }
-            })
+        getLabels().forEach(label => {
+            getRef(label.name)?.setVisibility(label.repr === representation ? status : !status)
         })
     }
 
+    // canonical "the representation" for a clip/transition id: its first-created
+    // representation (getClipRepresentations/getAllRepresentations' list is in
+    // creation order), replacing the old regex match that relied on NGL's own
+    // reprList ordering happening to return the same one
     const getRepresentationByName = (name) => {
-        const re = new RegExp(`${name}.*`, 'gm')
-        return stage.getRepresentationsByName(re).list[0]
+        const entry = getAllRepresentations().filter(item => item.id === name)[0]
+        if(!entry || !entry.list.length) return undefined
+        return getRef(entry.list[0].name)
     }
 
     const setSelectionRepresentation = (stage, repname, selection) => {
@@ -713,10 +702,8 @@ export default function useRepresentations() {
     }
 
     const setVisibilityClip = (stage, groupname, status) => {
-        const re = new RegExp('(' + groupname + '.\\d+)', 'g')
-        for(const item of stage.getRepresentationsByName(re).list) {
-            item.setVisibility( status )
-        }
+        const clipEntry = getAllRepresentations().filter(item => item.id === groupname)[0]
+        clipEntry.list.forEach(r => getRef(r.name)?.setVisibility(status))
     }
 
     return {
@@ -737,7 +724,9 @@ export default function useRepresentations() {
         setColorRepresentation,
         setMolecularRepresentation,
         setVisibilityRepresentation,
-        setVisibilityClip
+        setVisibilityClip,
+        removeRegisteredRepresentations,
+        removeRegisteredLabels
     }
 
 }

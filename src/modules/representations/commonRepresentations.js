@@ -52,15 +52,6 @@ export default function commonRepresentations() {
 
     }
 
-    const removeClipRepresentations = (clip, stage) => {
-        const currComp = stage.getComponentsByName(currCompName.value).list[0]
-
-        const re = new RegExp(`.*\\b${clip}\\b.*`, 'gm')
-        for(const item of stage.getRepresentationsByName(re).list) {
-            currComp.removeRepresentation(item)
-        }
-    }
-
     const cloneListOfMeasurements = (clip, stage, clip_name, typed, type = 'c') => {
 
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
@@ -199,7 +190,6 @@ export default function commonRepresentations() {
     return {
         cloneRepresentation,
         cloneListOfRepresentations,
-        removeClipRepresentations,
         cloneListOfMeasurements,
         cloneAllMeasurements,
         cloneAllLabels,
