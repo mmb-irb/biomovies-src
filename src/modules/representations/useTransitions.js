@@ -25,7 +25,7 @@ export default function useTransitions() {
         transitionExistsSingle,
         insertTransitionToRepresentations,
         insertFadeToRepresentations,
-        getMaxtransitionNames,
+        nextEntityId,
         setClipBounds,
         removeTransitionStorage,
         getTransitionProperties,
@@ -97,10 +97,8 @@ export default function useTransitions() {
 
         console.log("Create transition")
 
-        var max_trans = getMaxtransitionNames()
-
         // new transition name
-        const new_trans_name = `trans_${max_trans + 1}`
+        const new_trans_name = `trans_${nextEntityId()}`
         
         // get current component
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
@@ -313,10 +311,8 @@ export default function useTransitions() {
 
         console.log('fade in')
 
-        var max_trans = getMaxtransitionNames()
-
         // new transition name
-        const new_trans_name = `trans_${max_trans + 1}`
+        const new_trans_name = `trans_${nextEntityId()}`
         
         // get current component
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
@@ -461,10 +457,8 @@ export default function useTransitions() {
 
         console.log('fade out')
 
-        var max_trans = getMaxtransitionNames()
-
         // new transition name
-        const new_trans_name = `trans_${max_trans + 1}`
+        const new_trans_name = `trans_${nextEntityId()}`
         
         // get current component
         const currComp = stage.getComponentsByName(currCompName.value).list[0]

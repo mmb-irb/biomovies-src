@@ -11,9 +11,10 @@ export default function useCaptions() {
     const toast = useToast()
     const { settings, timeline, setKeyframeC, setProperty, getProperty, setCurrentCaption, setSaved, getTimelineRow, pushKeyframesToRow, setKeyframeBound } = structureSettings()
     const { 
-        storeNewCaption, 
-        getNextTimelineGapC, 
+        storeNewCaption,
+        getNextTimelineGapC,
         getMaxCaptionNames,
+        nextEntityId,
         getRowKeyframesC,
         addCaption,
         removeCaptionStorage,
@@ -49,15 +50,15 @@ export default function useCaptions() {
 
         //console.log(timelineModel)
 
-        var max_capt = getMaxCaptionNames()
+        var isFirstCaption = getMaxCaptionNames() === 0
         // new clip name
-        const new_capt_name = `caption_${max_capt + 1}`
+        const new_capt_name = `caption_${nextEntityId()}`
 
         let new_capt_kfs = [globals.representations.kf_min, globals.representations.kf_gap]
         let prevKeyframes = null
         let nxt_tml_gp = null
         // avoid in the first creation
-        if(max_capt > 0) {
+        if(!isFirstCaption) {
             const prev_capt_name = currCaption.value
             prevKeyframes = getRowKeyframesC(prev_capt_name)
 
@@ -92,7 +93,7 @@ export default function useCaptions() {
             }
         }
 
-        if(max_capt === 0) {
+        if(isFirstCaption) {
             timeline.object.redraw()
         }
 

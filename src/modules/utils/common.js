@@ -72,6 +72,7 @@ export default function commonUtils() {
             mappedKeyframesC: JSON.parse(JSON.stringify(storage.mappedKeyframesC)),
             mappedFramesC: JSON.parse(JSON.stringify(storage.mappedFramesC)),
             timelineGroups: JSON.parse(JSON.stringify(storage.timelineGroups)),
+            entityCounter: storage.entityCounter,
             timeline: JSON.parse(JSON.stringify(timeline)), // convert timeline object into plain old JS object (to avoid error sending through ipc)
             settings: JSON.parse(JSON.stringify(settings))
         }

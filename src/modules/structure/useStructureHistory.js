@@ -125,7 +125,8 @@ export default function useStructureHistory() {
           str.captionNames,
           str.mappedKeyframesC,
           str.mappedFramesC,
-          str.timelineGroups)
+          str.timelineGroups,
+          str.entityCounter)
 
         //console.log(str)
 

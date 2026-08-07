@@ -27,9 +27,9 @@ export default function useRepresentations() {
         getRowKeyframes, 
         addFirstRepresentation, 
         getNextTimelineGap, 
-        cloneRepresentationFromClip, 
+        cloneRepresentationFromClip,
         removeClipStorage,
-        getMaxRepresentationNames,
+        nextEntityId,
         getLastRepresentationNames,
         setKeyframeOrientation,
         getKeyframeInfo,
@@ -118,16 +118,9 @@ export default function useRepresentations() {
 
         console.log("New clip")
 
-        //console.log(representationNames)
-        // getting keys of representationNames
-        /*var keys = Object.keys(representationNames);
-        // getting max clip id (repr_X)
-        var max_repr = parseInt(Math.max(...keys))*/
-        var max_repr = getMaxRepresentationNames()
         // new clip name
-        const new_repr_name = `repr_${max_repr + 1}`
+        const new_repr_name = `repr_${nextEntityId()}`
         // previous clip name (the new one will be exactly after this one)
-        //const prev_repr_name = `repr_${max_repr}`
         const prev_repr_name = currClip.value
         
         // get current component
@@ -233,14 +226,8 @@ export default function useRepresentations() {
 
         console.log("Clone current clip")
 
-        // getting keys of representationNames
-        /* var keys = Object.keys(representationNames);
-        // getting max clip id (repr_X)
-        var max_repr = parseInt(Math.max(...keys))*/
-        var max_repr = getMaxRepresentationNames()
-
         // new clip name
-        const new_clip_name = `repr_${max_repr + 1}`
+        const new_clip_name = `repr_${nextEntityId()}`
         // previous clip name (the new one will be exactly after this one)
         const prev_clip_name = currClip.value
         

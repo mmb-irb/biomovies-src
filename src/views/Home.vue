@@ -223,7 +223,8 @@ export default {
             json.captionNames,
             json.mappedKeyframesC,
             json.mappedFramesC,
-            json.timelineGroups)
+            json.timelineGroups,
+            json.entityCounter)
         } catch(error) {
           console.error(`Could not open project: ${error.message}`)
           window.alert(`Could not open project: ${error.message}`)

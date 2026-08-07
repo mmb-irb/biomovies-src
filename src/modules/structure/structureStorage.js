@@ -31,6 +31,20 @@ let mappedFramesC = reactive({})
 let timelineGroups = reactive({})
 //const labels = computed(() => getLabels())
 
+// Phase 7b-ii-c-1: a single monotonic counter, shared across every entity kind
+// (clips, transitions, captions, representations, measurements, labels), replacing
+// the per-kind "parse every existing id via regex and take the max" mechanism
+// (getMaxRepresentationNames/getMaxtransitionNames/getMaxCaptionNames). Starts at 1
+// since the bootstrap clip below already consumes id 1 (globals.representations.
+// first_name === 'repr_1') -- resetStructureStorage() re-syncs this same starting
+// value when a project is closed/reset for the same reason.
+let entityCounter = 1
+
+const nextEntityId = () => {
+    entityCounter++
+    return entityCounter
+}
+
 let representations = reactive({
     value: [
         {
@@ -1212,9 +1226,10 @@ export default function structureStorage() {
         console.log(`create new distance ${name}`)
 
         representations.value.filter(item => item.id === repr)[0].others
-            .push({ 
+            .push({
                 id: name,
                 name: name,
+                kind: type,
                 show: true,
                 visible: true,
                 properties: props,
@@ -1439,9 +1454,11 @@ export default function structureStorage() {
             var props_in = JSON.parse(JSON.stringify(props))
             props_in.name = name_in
             representations.value.filter(item => item.id === trans_in)[0].others
-            .push({ 
+            .push({
                 id: name_in,
                 copy_of: old_name,
+                copy_of_parent: clip,
+                kind: type,
                 name: name_in,
                 show: true,
                 visible: true,
@@ -1458,9 +1475,11 @@ export default function structureStorage() {
             var props_out = JSON.parse(JSON.stringify(props))
             props_out.name = name_out
             representations.value.filter(item => item.id === trans_out)[0].others
-            .push({ 
+            .push({
                 id: name_out,
                 copy_of: old_name,
+                copy_of_parent: clip,
+                kind: type,
                 name: name_out,
                 show: true,
                 visible: true,
@@ -1491,9 +1510,10 @@ export default function structureStorage() {
         if(trans_in) {
             var name_in = `${trans_in}.label.${Math.random().toString(36).slice(-6)}`
             representations.value.filter(item => item.id === trans_in)[0].labels
-            .push({ 
+            .push({
                 id: name_in,
                 copy_of: old_name,
+                copy_of_parent: clip,
                 name: name_in,
                 properties: label.props,
                 initial: false
@@ -1504,9 +1524,10 @@ export default function structureStorage() {
         if(trans_out) {
             var name_out = `${trans_out}.label.${Math.random().toString(36).slice(-6)}`
             representations.value.filter(item => item.id === trans_out)[0].labels
-            .push({ 
+            .push({
                 id: name_out,
                 copy_of: old_name,
+                copy_of_parent: clip,
                 name: name_out,
                 properties: label.props,
                 initial: true
@@ -1836,6 +1857,7 @@ export default function structureStorage() {
         new_list.forEach(item => {
             item.initial = item.id.includes(kfPair.kfs[0].clip)
             item.copy_of = item.id
+            item.copy_of_parent = item.initial ? kfPair.kfs[0].clip : kfPair.kfs[1].clip
             item.id = `${new_trans_name}.${c}`
             item.name = `${new_trans_name}.${c}`
             c ++
@@ -1845,6 +1867,7 @@ export default function structureStorage() {
             var id = item.id.match(globals.timeline.m_regex)[3]
             const uuid = Math.random().toString(36).slice(-6)
             item.copy_of = item.id
+            item.copy_of_parent = item.initial ? kfPair.kfs[0].clip : kfPair.kfs[1].clip
 
             var suffix = (item.id.indexOf('dist') !== -1) ? 'dist' : 'angle'
             item.id = `${new_trans_name}.${suffix}.${uuid}`
@@ -1857,6 +1880,7 @@ export default function structureStorage() {
             item.initial = item.id.includes(kfPair.kfs[0].clip)
             const uuid = Math.random().toString(36).slice(-6)
             item.copy_of = item.id
+            item.copy_of_parent = item.initial ? kfPair.kfs[0].clip : kfPair.kfs[1].clip
 
             item.id = `${new_trans_name}.label.${uuid}`
             item.name = `${new_trans_name}.label.${uuid}`
@@ -1916,6 +1940,7 @@ export default function structureStorage() {
         new_list.forEach(item => {
             item.initial = initial
             item.copy_of = item.id
+            item.copy_of_parent = clip
             item.id = `${new_trans_name}.${c}`
             item.name = `${new_trans_name}.${c}`
             c ++
@@ -1925,6 +1950,7 @@ export default function structureStorage() {
             var id = item.id.match(globals.timeline.m_regex)[3]
             const uuid = Math.random().toString(36).slice(-6)
             item.copy_of = item.id
+            item.copy_of_parent = clip
 
             var suffix = (item.id.indexOf('dist') !== -1) ? 'dist' : 'angle'
             item.id = `${new_trans_name}.${suffix}.${uuid}`
@@ -1937,6 +1963,7 @@ export default function structureStorage() {
             item.initial = initial
             const uuid = Math.random().toString(36).slice(-6)
             item.copy_of = item.id
+            item.copy_of_parent = clip
 
             item.id = `${new_trans_name}.label.${uuid}`
             item.name = `${new_trans_name}.label.${uuid}`
@@ -2387,24 +2414,43 @@ export default function structureStorage() {
             captionNames: captionNames,
             mappedKeyframesC: mappedKeyframesC,
             mappedFramesC: mappedFramesC,
-            timelineGroups: timelineGroups
+            timelineGroups: timelineGroups,
+            entityCounter: entityCounter
         }
     }
 
+    // computes a safe starting counter value for a project file saved before
+    // entityCounter existed -- takes the highest existing per-kind numeric id
+    // (repr_N/trans_N/caption_N) so newly-generated ids can never collide with ones
+    // already in the file, until the real id-format migration (Phase 7b-iv) runs
+    const computeInitialEntityCounter = (_representationNames, _transitionNames, _captionNames) => {
+        const nums = [
+            ...Object.keys(_representationNames || {}),
+            ...Object.keys(_transitionNames || {}),
+            ...Object.keys(_captionNames || {})
+        ].map(Number).filter(n => !isNaN(n))
+        return nums.length ? Math.max(...nums) : 1
+    }
+
     const setStructureStorage = (
-        _representations, 
-        _storedRepresentations, 
-        _representationNames, 
+        _representations,
+        _storedRepresentations,
+        _representationNames,
         _transitionNames,
         _mappedKeyframes,
-        _mappedFrames, 
+        _mappedFrames,
         _captions,
         _storedCaptions,
         _captionNames,
         _mappedKeyframesC,
         _mappedFramesC,
-        _timelineGroups) => {
-        
+        _timelineGroups,
+        _entityCounter) => {
+
+        entityCounter = (typeof _entityCounter === 'number')
+            ? _entityCounter
+            : computeInitialEntityCounter(_representationNames, _transitionNames, _captionNames)
+
         representations.value = null
         representations.value = _representations
 
@@ -2455,7 +2501,9 @@ export default function structureStorage() {
     }
 
     const resetStructureStorage = () => {
-        
+
+        entityCounter = 1
+
         representations.value = [{
             id: globals.representations.first_name,
             type: 'clip',
@@ -2750,6 +2798,7 @@ export default function structureStorage() {
             clip_trans_relation.push({ clp: item.id, trns: trans_id })
 
             repr_trans_item.copy_of = item.id
+            repr_trans_item.copy_of_parent = clip_to_associate
             repr_trans_item.id = trans_id
             repr_trans_item.name = trans_id
             repr_trans_item.initial = clip_type === 'init'
@@ -2770,6 +2819,7 @@ export default function structureStorage() {
             label_trans_item.initial = clip_type === 'init'
             const uuid = Math.random().toString(36).slice(-6)
             label_trans_item.copy_of = item.id
+            label_trans_item.copy_of_parent = clip_to_associate
 
             label_trans_item.id = `${transition_to_associate}.label.${uuid}`
             label_trans_item.name = `${transition_to_associate}.label.${uuid}`
@@ -2788,11 +2838,13 @@ export default function structureStorage() {
             var id = item.id.match(globals.timeline.m_regex)[3]
             const uuid = Math.random().toString(36).slice(-6)
             other_trans_item.copy_of = item.id
+            other_trans_item.copy_of_parent = clip_to_associate
             other_trans_item.properties = JSON.parse(JSON.stringify(item.properties))
             other_trans_item.show = item.show
             other_trans_item.visible = item.visible
 
             var suffix = (item.id.indexOf('dist') !== -1) ? 'dist' : 'angle'
+            other_trans_item.kind = suffix
             if(suffix === 'dist') other_trans_item.dist = item.dist
             else other_trans_item.angle = item.angle
             other_trans_item.id = `${transition_to_associate}.${suffix}.${uuid}`
@@ -2899,6 +2951,7 @@ export default function structureStorage() {
         removeCaptionStorage,
         removeTransitionStorage,
         cleanClipStorage,
+        nextEntityId,
         getMaxRepresentationNames,
         getMaxCaptionNames,
         getLastRepresentationNames,
