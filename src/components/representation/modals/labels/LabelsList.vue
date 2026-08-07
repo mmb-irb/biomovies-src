@@ -61,10 +61,10 @@ export default {
         const ipcRenderer = window.ipcRenderer
 
         const { getStage } = useStage()
-        const { getLabels, updateLabels, updateLabelProperty, deleteLabel } = useLabels()
+        const { updateLabels, updateLabelProperty, deleteLabel } = useLabels()
         const { currentRepresentationName } = useRepresentations()
         const { setSaved } = structureSettings()
-        const { removeStorageLabel, updateStorageLabel, checkTransAndDelLbl, checkTransAndModifyLbl } = structureStorage()
+        const { getLabels, removeStorageLabel, updateStorageLabel, checkTransAndDelLbl, checkTransAndModifyLbl } = structureStorage()
         const { pushToHistory } = structureHistory()
         
         const stage = getStage()

@@ -32,14 +32,16 @@ export default function useTransitions() {
         getPrevTimelineGapSingle,
         getNextTimelineGapSingle,
         getKeyframeInfo,
-        getAllRepresentations
+        getAllRepresentations,
+        getMeasurements,
+        getLabelsByClip
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { settings, timeline, setKeyframe, getProperty, setProperty, setCurrentClip, setSaved, getTimelineRow, pushKeyframesToRow, setKeyframeBound } = structureSettings()
     //const { enableControls } = mouseControls()
     const { /*cloneRepresentation,*/ setCurrentRepresentation, removeRegisteredRepresentations } = useRepresentations()
-    const { createDistance, createAngle, getMeasurements, deleteClipMeasurements } = useMeasurements()
-    const { getLabelsByClip, cloneLabel, deleteClipLabels } = useLabels()
+    const { createDistance, createAngle, deleteClipMeasurements } = useMeasurements()
+    const { cloneLabel, deleteClipLabels } = useLabels()
     const { cloneListOfRepresentations } = commonRepresentations()
 
     const stage = getStage()

@@ -28,11 +28,12 @@ export default function useComponents() {
         setTrajectorySettingsPropFit, 
         getAllKeyframes,
         setKeyframeOrientation,
-        setAllFrameCount
+        setAllFrameCount,
+        getLabelById
     } = structureStorage()
     const { setProperty, getProperty, setControlFrames, getControlFrames } = structureSettings()
     const { drawNewRepresentation } = drawRepresentation()
-    const { createLabel, addLabel, getLabelById, createLabelInTransition } = useLabels()
+    const { createLabel, addLabel, createLabelInTransition } = useLabels()
     const { createDistance, createAngle, addMeasurement } = useMeasurements()
     const { createTrajectory, createTrajectoryPlayer } = useStage()
     const { setTrajectoryPlayer, updateCurrentFrame } = useTrajectories()

@@ -38,7 +38,7 @@
 <script>
 import { reactive, computed, toRefs } from 'vue'
 import useModals from '@/modules/common/useModals'
-import useMeasurements from '@/modules/structure/useMeasurements'
+import structureStorage from '@/modules/structure/structureStorage'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import DistancesList from '@/components/representation/modals/measurements/DistancesList'
 import AnglesList from '@/components/representation/modals/measurements/AnglesList'
@@ -48,7 +48,7 @@ export default {
     setup() {
 
         const { dialog, closeModal } = useModals()
-        const { getMeasurements } = useMeasurements()
+        const { getMeasurements } = structureStorage()
         const { currentRepresentationName } = useRepresentations()
 
         const currReprName = computed(() => currentRepresentationName.value)

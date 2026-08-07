@@ -2,6 +2,7 @@ import { computed } from 'vue'
 import globals from '@/globals'
 import drawRepresentation from '@/modules/ngl/drawRepresentation'
 import useComponents from '@/modules/ngl/useComponents'
+import structureStorage from '@/modules/structure/structureStorage'
 import useMeasurements from '@/modules/structure/useMeasurements'
 import useLabels from '@/modules/structure/useLabels'
 import commonUtils from '@/modules/utils/common'
@@ -10,8 +11,9 @@ export default function commonRepresentations() {
 
     const { drawNewRepresentation } = drawRepresentation()
     const { currentComponentName } = useComponents()
-    const { createDistance, createAngle, getMeasurements, addMeasurement } = useMeasurements()
-    const { createLabel, setLabels, addLabel, deleteClipLabels, createLabelInTransition, getLabelById } = useLabels()
+    const { getMeasurements, getLabelById } = structureStorage()
+    const { createDistance, createAngle, addMeasurement } = useMeasurements()
+    const { createLabel, setLabels, addLabel, deleteClipLabels, createLabelInTransition } = useLabels()
     const { hex2rgba } = commonUtils()
     const { getRef, removeRef, clearRefs } = useEntityRefs()
 

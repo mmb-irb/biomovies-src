@@ -15,9 +15,9 @@ export default function useMeasurementEditor(config) {
     //           atomCount: 2|3, sizeMin: number, sizeMax: number, historyItemType: string }
 
     const { getStage } = useStage()
-    const { getMeasurements, updateMeasurements, deleteMeasurement, updatePropsMeasurement } = useMeasurements()
+    const { updateMeasurements, deleteMeasurement, updatePropsMeasurement } = useMeasurements()
     const { currentRepresentationName } = useRepresentations()
-    const { removeMeasurementFromClip, checkTransAndDelDist, checkTransAndModifyDist, updateDistance } = structureStorage()
+    const { getMeasurements, removeMeasurementFromClip, checkTransAndDelDist, checkTransAndModifyDist, updateDistance } = structureStorage()
     const { setSaved } = structureSettings()
     const { pushToHistory } = structureHistory()
 

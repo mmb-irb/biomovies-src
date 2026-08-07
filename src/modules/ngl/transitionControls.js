@@ -1,9 +1,9 @@
 import { computed } from 'vue'
-import useLabels from '@/modules/structure/useLabels'
+import structureStorage from '@/modules/structure/structureStorage'
 import commonUtils from '@/modules/utils/common'
 import useEntityRefs from '@/modules/ngl/useEntityRefs'
 
-const { getLabels } = useLabels()
+const { getLabels } = structureStorage()
 const { hex2rgba } = commonUtils()
 
 const labels = computed(() => getLabels())

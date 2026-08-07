@@ -40,14 +40,16 @@ export default function useRepresentations() {
         getTransitionInitEnd,
         adjustTrajectorySettings,
         getAllRepresentations,
-        reassociateClipTrans
+        reassociateClipTrans,
+        getLabels,
+        getLabelsByClip
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { settings, timeline, setKeyframe, getProperty, setProperty, setCurrentClip, setSaved, getTimelineRow, pushKeyframesToRow, setKeyframeBound } = structureSettings()
     const { enableControls } = mouseControls()
     const { drawNewRepresentation } = drawRepresentation()
     const { deleteClipMeasurements } = useMeasurements()
-    const { getLabels, getLabelsByClip, cloneLabel, deleteClipLabels } = useLabels()
+    const { cloneLabel, deleteClipLabels } = useLabels()
     const { cloneListOfRepresentations, cloneRepresentation, cloneListOfMeasurements } = commonRepresentations()
     const { registerRef, getRef, removeRef } = useEntityRefs()
 

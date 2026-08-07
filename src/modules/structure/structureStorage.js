@@ -1279,7 +1279,11 @@ export default function structureStorage() {
     // caches and their hand-written dual-writes is 7b-iii-c.
 
     const getLabels = () => {
-        return representations.value.flatMap(entry =>
+        // reactive() -- some consumers (LabelsList.vue's ColorPicker v-model) mutate
+        // a returned item in place and rely on a watch() over a derived computed to
+        // detect that mutation and drive the real update; a plain object/array would
+        // make that mutation invisible to Vue's reactivity and silently break them
+        return reactive(representations.value.flatMap(entry =>
             entry.labels.map(label => ({
                 name: label.id,
                 repr: entry.id,
@@ -1295,7 +1299,7 @@ export default function structureStorage() {
                 initial: label.initial,
                 copy_of: label.copy_of
             }))
-        )
+        ))
     }
 
     const getLabelsByClip = (clip) => {
@@ -1307,6 +1311,10 @@ export default function structureStorage() {
     }
 
     const getMeasurements = (k, type = null) => {
+        // reactive() -- same reason as getLabels(): DistancesList.vue/AnglesList.vue's
+        // ColorPicker v-model mutates a returned item in place, detected by a watch()
+        // over a derived computed; a plain array would make that mutation invisible
+        // to Vue's reactivity and silently break color/background edits
         const suffix = k === 'distances' ? 'dist' : 'angle'
         const all = representations.value.flatMap(entry => {
             const regex = entry.type === 'trans' ? globals.timeline.mt_regex : globals.timeline.m_regex
@@ -1324,7 +1332,7 @@ export default function structureStorage() {
                     size: item.properties.labelSize
                 }))
         })
-        return type !== null ? all.filter(item => item.type === type) : all
+        return reactive(type !== null ? all.filter(item => item.type === type) : all)
     }
 
     const addNewRepresentation = (repr) => {
