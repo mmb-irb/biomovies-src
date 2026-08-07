@@ -346,6 +346,30 @@ export default function useRepresentations() {
 
     }
 
+    // shared by removeClip/associateClipTrans -- both already have an exact-id list
+    // (from cleanClipStorage/reassociateClipTrans) for the representations/measurements
+    // and labels a transition association is discarding, so these look each one up
+    // directly instead of regex-sweeping every live representation/annotation on the stage
+    const removeRegisteredRepresentations = (ids) => {
+        const comp = stage.getComponentsByName(currCompName.value).list[0]
+        ids.forEach(id => {
+            const item = getRef(id)
+            if(!item) return
+            comp.removeRepresentation(item)
+            removeRef(id)
+        })
+    }
+
+    const removeRegisteredLabels = (ids) => {
+        const comp = stage.getComponentsByName(currCompName.value).list[0]
+        ids.forEach(id => {
+            const annotation = getRef(id)
+            if(!annotation) return
+            comp.removeAnnotation(annotation)
+            removeRef(id)
+        })
+    }
+
     const removeClip = (clip) => {
         console.log(`removing clip ${clip}`)
 
@@ -375,46 +399,13 @@ export default function useRepresentations() {
         let ts
         if(trans.in) {
             ts = cleanClipStorage(clip, trans.in)
-            // remove representations in transition
-            const ret1 = new RegExp(`\\b${ts.transitions.join('\\b|\\b')}\\b`, 'gm')
-            console.log(ret1)
-            for(const item of stage.getRepresentationsByName(ret1).list) {
-                currComp.removeRepresentation(item)
-            }
-            // remove measurements in transition
-            if(ts.measurements.length > 0) {
-                const rem1 = new RegExp(`\\b${ts.measurements.join('\\b|\\b')}\\b`, 'gm')
-                for(const item of stage.getRepresentationsByName(rem1).list) {
-                    currComp.removeRepresentation(item)
-                }
-            }
-            // remove labels in transition
-            ts.labels.forEach(item => {
-                currComp.eachAnnotation( (annotation) => {
-                    if(annotation.id === item) currComp.removeAnnotation(annotation)
-                })
-            })
+            removeRegisteredRepresentations([...ts.transitions, ...ts.measurements])
+            removeRegisteredLabels(ts.labels)
         }
         if(trans.out) {
             ts = cleanClipStorage(clip, trans.out)
-            // remove representations in transition
-            const ret2 = new RegExp(`\\b${ts.transitions.join('\\b|\\b')}\\b`, 'gm')
-            for(const item of stage.getRepresentationsByName(ret2).list) {
-                currComp.removeRepresentation(item)
-            }
-            // remove measurements in transition
-            if(ts.measurements.length > 0) {
-                const rem2 = new RegExp(`\\b${ts.measurements.join('\\b|\\b')}\\b`, 'gm')
-                for(const item of stage.getRepresentationsByName(rem2).list) {
-                    currComp.removeRepresentation(item)
-                }
-            }
-            // remove labels in transition
-            ts.labels.forEach(item => {
-                currComp.eachAnnotation( (annotation) => {
-                    if(annotation.id === item) currComp.removeAnnotation(annotation)
-                })
-            })
+            removeRegisteredRepresentations([...ts.transitions, ...ts.measurements])
+            removeRegisteredLabels(ts.labels)
         }
 
         // warn about orphan transitions
@@ -535,24 +526,8 @@ export default function useRepresentations() {
         // CLEAN STAGE FROM DISCARDED REPRESENTATIONS
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
         if(trans_representations) {
-            // remove all representations in stage
-            const ret = new RegExp(`\\b${trans_representations.transitions.join('\\b|\\b')}\\b`, 'gm')
-            for(const item of stage.getRepresentationsByName(ret).list) {
-                currComp.removeRepresentation(item)
-            }
-            // remove measurements in transition
-            if(trans_representations.measurements.length > 0) {
-                const rem = new RegExp(`\\b${trans_representations.measurements.join('\\b|\\b')}\\b`, 'gm')
-                for(const item of stage.getRepresentationsByName(rem).list) {
-                    currComp.removeRepresentation(item)
-                }
-            }
-            // remove labels in transition
-            trans_representations.labels.forEach(item => {
-                currComp.eachAnnotation( (annotation) => {
-                    if(annotation.id === item) currComp.removeAnnotation(annotation)
-                })
-            })
+            removeRegisteredRepresentations([...trans_representations.transitions, ...trans_representations.measurements])
+            removeRegisteredLabels(trans_representations.labels)
         }
 
         // DRAW NEW REPRESENTATIONS
