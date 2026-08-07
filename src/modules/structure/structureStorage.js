@@ -499,9 +499,7 @@ export default function structureStorage() {
         }
 
         storedRepresentations.push(new_trans)
-        //const repr_id = name.match(/repr_(\d)/)[1]
-        const trans_id = name.match(globals.timeline.t_regex)[1]
-        transitionNames[trans_id] = [`${name}.1`]
+        transitionNames[name] = [`${name}.1`]
         addMapKeyframes([ { [time[0]]: `kf_${name}_1` }, { [time[1]]: `kf_${name}_2` }])
         mapFrames([ { [time[0]]: `kf_${name}_1` }, { [time[1]]: `kf_${name}_2` }], name)
 
@@ -581,9 +579,7 @@ export default function structureStorage() {
         }
 
         storedRepresentations.push(new_trans)
-        //const repr_id = name.match(/repr_(\d)/)[1]
-        const trans_id = name.match(globals.timeline.t_regex)[1]
-        transitionNames[trans_id] = [`${name}.1`]
+        transitionNames[name] = [`${name}.1`]
         addMapKeyframes([ { [time[0]]: `kf_${name}_1` }, { [time[1]]: `kf_${name}_2` }])
         mapFrames([ { [time[0]]: `kf_${name}_1` }, { [time[1]]: `kf_${name}_2` }], name)
 
@@ -654,9 +650,7 @@ export default function structureStorage() {
         }
 
         storedRepresentations.push(new_repr)
-        //const repr_id = name.match(/repr_(\d)/)[1]
-        const repr_id = name.match(globals.timeline.r_regex)[1]
-        representationNames[repr_id] = [`${name}.1`]
+        representationNames[name] = [`${name}.1`]
         addMapKeyframes([ { [time[0]]: `kf_${name}_1` }, { [time[1]]: `kf_${name}_2` }])
         mapFrames([ { [time[0]]: `kf_${name}_1` }, { [time[1]]: `kf_${name}_2` }], name)
 
@@ -706,8 +700,7 @@ export default function structureStorage() {
 
         storedCaptions.push(new_capt)
 
-        const capt_id = name.match(globals.timeline.capt_regex)[1]
-        captionNames[capt_id] = [`${name}`]
+        captionNames[name] = [`${name}`]
         addMapKeyframesC([ { [time[0]]: `kf_${name}_1` }, { [time[1]]: `kf_${name}_2` }])
         mapFramesC([ { [time[0]]: `kf_${name}_1` }, { [time[1]]: `kf_${name}_2` }], name)
 
@@ -1328,11 +1321,10 @@ export default function structureStorage() {
         // to Vue's reactivity and silently break color/background edits
         const suffix = k === 'distances' ? 'dist' : 'angle'
         const all = representations.value.flatMap(entry => {
-            const regex = entry.type === 'trans' ? globals.timeline.mt_regex : globals.timeline.m_regex
             return entry.others
                 .filter(item => item.id.indexOf(suffix) !== -1)
                 .map(item => ({
-                    id: item.id.match(regex)[3],
+                    id: item.id.split('.').pop(),
                     repr: entry.id,
                     sele: suffix === 'dist'
                         ? [item.properties.atomPair[0][0], item.properties.atomPair[0][1]]
@@ -1855,7 +1847,7 @@ export default function structureStorage() {
 
         let c = 1
         new_list.forEach(item => {
-            item.initial = item.id.includes(kfPair.kfs[0].clip)
+            item.initial = item.id.startsWith(`${kfPair.kfs[0].clip}.`)
             item.copy_of = item.id
             item.copy_of_parent = item.initial ? kfPair.kfs[0].clip : kfPair.kfs[1].clip
             item.id = `${new_trans_name}.${c}`
@@ -1863,8 +1855,7 @@ export default function structureStorage() {
             c ++
         })
         new_others.forEach(item => {
-            item.initial = item.id.includes(kfPair.kfs[0].clip)
-            var id = item.id.match(globals.timeline.m_regex)[3]
+            item.initial = item.id.startsWith(`${kfPair.kfs[0].clip}.`)
             const uuid = Math.random().toString(36).slice(-6)
             item.copy_of = item.id
             item.copy_of_parent = item.initial ? kfPair.kfs[0].clip : kfPair.kfs[1].clip
@@ -1873,11 +1864,9 @@ export default function structureStorage() {
             item.id = `${new_trans_name}.${suffix}.${uuid}`
             item.name = `${new_trans_name}.${suffix}.${uuid}`
             item.properties.name = `${new_trans_name}.${suffix}.${uuid}`
-
-            var type = (item.id.indexOf('dist') !== -1) ? 'distances' : 'angles'
         })
         new_labels.forEach(item => {
-            item.initial = item.id.includes(kfPair.kfs[0].clip)
+            item.initial = item.id.startsWith(`${kfPair.kfs[0].clip}.`)
             const uuid = Math.random().toString(36).slice(-6)
             item.copy_of = item.id
             item.copy_of_parent = item.initial ? kfPair.kfs[0].clip : kfPair.kfs[1].clip
@@ -1947,7 +1936,6 @@ export default function structureStorage() {
         })
         new_others.forEach(item => {
             item.initial = initial
-            var id = item.id.match(globals.timeline.m_regex)[3]
             const uuid = Math.random().toString(36).slice(-6)
             item.copy_of = item.id
             item.copy_of_parent = clip
@@ -1956,8 +1944,6 @@ export default function structureStorage() {
             item.id = `${new_trans_name}.${suffix}.${uuid}`
             item.name = `${new_trans_name}.${suffix}.${uuid}`
             item.properties.name = `${new_trans_name}.${suffix}.${uuid}`
-
-            var type = (item.id.indexOf('dist') !== -1) ? 'distances' : 'angles'
         })
         new_labels.forEach(item => {
             item.initial = initial
@@ -2014,18 +2000,16 @@ export default function structureStorage() {
             item.name = item.name.replace(old_clip, new_clip)
         })
         clp.others.forEach(item => {
-            var id = item.id.match(globals.timeline.m_regex)[3]
+            var id = item.id.split('.').pop()
             const uuid = Math.random().toString(36).slice(-6)
 
             item.id = item.id.replace(old_clip, new_clip).replace(id, uuid)
             item.name = item.name.replace(old_clip, new_clip).replace(id, uuid)
             item.properties.name = item.properties.name.replace(old_clip, new_clip).replace(id, uuid)
-
-            var type = (item.id.indexOf('dist') !== -1) ? 'distances' : 'angles'
         })
         var lbls = []
         clp.labels.forEach(item => {
-            var id = item.id.match(globals.timeline.m_regex)[3]
+            var id = item.id.split('.').pop()
             const uuid = Math.random().toString(36).slice(-6)
 
             item.id = item.id.replace(old_clip, new_clip).replace(id, uuid)
@@ -2095,8 +2079,6 @@ export default function structureStorage() {
 
     const removeClipStorage = (clip) => {
 
-        const clip_id = clip.match(globals.timeline.r_regex)[1]
-        
         // CHECK IF TRANS before removing
         const clp = representations.value.filter(item => item.id === clip)[0]
         const trans = {
@@ -2110,7 +2092,7 @@ export default function structureStorage() {
         representations.value = representations.value.filter(item => item.id !== clip)
 
         // remove clip from representationNames
-        const { [clip_id]: foo, ...rest } = representationNames
+        const { [clip]: foo, ...rest } = representationNames
         representationNames = rest
 
         // remove clip keyframes from mappedKeyframes
@@ -2133,13 +2115,11 @@ export default function structureStorage() {
 
     const removeCaptionStorage = (caption) => {
 
-        const caption_id = caption.match(globals.timeline.capt_regex)[1]
-        
         // remove caption from "captions"
         captions.value = captions.value.filter(item => item.id !== caption)
 
         // remove caption from captionNames
-        const { [caption_id]: foo, ...rest } = captionNames
+        const { [caption]: foo, ...rest } = captionNames
         captionNames = rest
 
         // remove caption keyframes from mappedKeyframes
@@ -2163,8 +2143,6 @@ export default function structureStorage() {
 
     const removeTransitionStorage = (trans) => {
 
-        const trans_id = trans.match(globals.timeline.t_regex)[1]
-        
         const trans_params = representations.value.filter(item => item.id === trans)[0]
         //console.log(trans_params.init, trans_params.end)
         if(trans_params.init) {
@@ -2186,7 +2164,7 @@ export default function structureStorage() {
         console.log(representations.value)
 
         // remove trans from transitionNames
-        const { [trans_id]: foo, ...rest } = transitionNames
+        const { [trans]: foo, ...rest } = transitionNames
         transitionNames = rest
 
         // remove trans keyframes from mappedKeyframes
@@ -2206,6 +2184,12 @@ export default function structureStorage() {
     }
 
     // removes traces of removed clip if transitions affected
+    // matches an item to its clone source clip -- exact via copy_of_parent (set at
+    // creation time since Phase 7b-ii-c-1, immune to the repr_1-vs-repr_10 substring
+    // collision the old check had) when available, falling back to the old substring
+    // check only for items from a project saved before that field existed
+    const copiedFromClip = (item, clip) => item.copy_of_parent ? item.copy_of_parent === clip : item.copy_of.includes(clip)
+
     const cleanClipStorage = (clip, trans) => {
 
         // remove clip from init / end
@@ -2216,30 +2200,30 @@ export default function structureStorage() {
 
         // get transitions names to be removed
         const tr = representations.value.filter(item => item.id === trans)[0]
-                    .list.filter(item => item.copy_of.includes(clip))
+                    .list.filter(item => copiedFromClip(item, clip))
                     .map(item => item.id)
 
         // clean trans representations
         representations.value.filter(item => item.id === trans)[0].list = representations.value.filter(item => item.id === trans)[0]
-                                                                                    .list.filter(item => !item.copy_of.includes(clip))
+                                                                                    .list.filter(item => !copiedFromClip(item, clip))
 
         // get measurements names to be removed
         const mr = representations.value.filter(item => item.id === trans)[0]
-                    .others.filter(item => item.copy_of.includes(clip))
+                    .others.filter(item => copiedFromClip(item, clip))
                     .map(item => item.id)
 
         // clean trans measurements
         representations.value.filter(item => item.id === trans)[0].others = representations.value.filter(item => item.id === trans)[0]
-                                                                                    .others.filter(item => !item.copy_of.includes(clip))
+                                                                                    .others.filter(item => !copiedFromClip(item, clip))
 
         // get measurements names to be removed
         const lr = representations.value.filter(item => item.id === trans)[0]
-                    .labels.filter(item => item.copy_of.includes(clip))
+                    .labels.filter(item => copiedFromClip(item, clip))
                     .map(item => item.id)
 
         // clean trans labels
         representations.value.filter(item => item.id === trans)[0].labels = representations.value.filter(item => item.id === trans)[0]
-                                                                                    .labels.filter(item => !item.copy_of.includes(clip))
+                                                                                    .labels.filter(item => !copiedFromClip(item, clip))
 
         //console.log(representations.value)
 
@@ -2251,34 +2235,20 @@ export default function structureStorage() {
 
     }
 
-    const getMaxRepresentationNames = () => {
-        var keys = Object.keys(representationNames);
-        // getting max clip id (repr_X)
-        var max_repr = parseInt(Math.max(...keys))
-
-        //console.log(keys, Math.max(...keys), max_repr)
-
-        return max_repr
-    }
-
+    // getMaxCaptionNames's only remaining caller (useCaptions.js) only cares whether
+    // this is 0 (no captions yet) or not -- representationNames/transitionNames/
+    // captionNames are keyed by the full entity id string (not a parsed number,
+    // since Phase 7b-ii-c-2), so there's no meaningful numeric "max" left to compute
     const getMaxCaptionNames = () => {
-
-        if(Object.keys(captionNames).length === 0) return 0;
-
-        var keys = Object.keys(captionNames);
-        // getting max clip id (repr_X)
-        var max_repr = parseInt(Math.max(...keys))
-
-        //console.log(keys, Math.max(...keys), max_repr)
-
-        return max_repr
+        return Object.keys(captionNames).length === 0 ? 0 : 1
     }
 
+    // "last" = most recently created of this kind -- since keys are non-numeric-looking
+    // strings (e.g. "repr_5"), Object.keys() preserves insertion order, so the last key
+    // is simply the most recently created one
     const getLastRepresentationNames = () => {
-        var max_repr = getMaxRepresentationNames()
-        var last_repr = representationNames[max_repr][0].match(globals.timeline.c_regex)[1]
-
-        return last_repr
+        const keys = Object.keys(representationNames)
+        return keys[keys.length - 1]
     }
 
     // this function has been created because the reactivity of "representations" doesn't work always 
@@ -2332,28 +2302,10 @@ export default function structureStorage() {
 
     }
 
-    const getMaxtransitionNames = () => {
-        var max_trans
-        if(Object.keys(transitionNames).length > 0) {
-            var keys = Object.keys(transitionNames);
-            // getting max clip id (repr_X)
-            max_trans = parseInt(Math.max(...keys))
-
-            //console.log(keys, Math.max(...keys), max_trans)
-        } else {
-            max_trans = 0
-        }
-
-        console.log(transitionNames)
-
-        return max_trans
-    }
-
+    // "last" = most recently created transition -- see getLastRepresentationNames
     const getLastTransitionNames = () => {
-        var max_trans = getMaxtransitionNames()
-        var last_trans = transitionNames[max_trans][0].match(globals.timeline.ct_regex)[1]
-
-        return last_trans
+        const keys = Object.keys(transitionNames)
+        return keys[keys.length - 1]
     }
 
     const transitionExists = (kfPair) => {
@@ -2835,7 +2787,6 @@ export default function structureStorage() {
             var other_trans_item = {}
 
             other_trans_item.initial = clip_type === 'init'
-            var id = item.id.match(globals.timeline.m_regex)[3]
             const uuid = Math.random().toString(36).slice(-6)
             other_trans_item.copy_of = item.id
             other_trans_item.copy_of_parent = clip_to_associate
@@ -2850,8 +2801,6 @@ export default function structureStorage() {
             other_trans_item.id = `${transition_to_associate}.${suffix}.${uuid}`
             other_trans_item.name = `${transition_to_associate}.${suffix}.${uuid}`
             other_trans_item.properties.name = `${transition_to_associate}.${suffix}.${uuid}`
-
-            var type = (item.id.indexOf('dist') !== -1) ? 'distances' : 'angles'
 
             // push into transition list
             representations.value.filter(item => item.id === transition_to_associate)[0].others.push(other_trans_item)
@@ -2952,14 +2901,12 @@ export default function structureStorage() {
         removeTransitionStorage,
         cleanClipStorage,
         nextEntityId,
-        getMaxRepresentationNames,
         getMaxCaptionNames,
         getLastRepresentationNames,
         getClipRepresentations,
         getCaptionProperties,
         updateCaptionStorage,
         checkIfSuitableForTransition,
-        getMaxtransitionNames,
         getLastTransitionNames,
         transitionExists,
         transitionExistsSingle,
