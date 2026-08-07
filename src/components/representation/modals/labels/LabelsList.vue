@@ -61,26 +61,23 @@ export default {
         const ipcRenderer = window.ipcRenderer
 
         const { getStage } = useStage()
-        const { updateLabels, updateLabelProperty, deleteLabel } = useLabels()
+        const { updateLabelProperty, deleteLabel } = useLabels()
         const { currentRepresentationName } = useRepresentations()
         const { setSaved } = structureSettings()
-        const { getLabels, removeStorageLabel, updateStorageLabel, checkTransAndDelLbl, checkTransAndModifyLbl } = structureStorage()
+        const { getLabels, getLabelById, removeStorageLabel, updateStorageLabel, checkTransAndDelLbl, checkTransAndModifyLbl } = structureStorage()
         const { pushToHistory } = structureHistory()
-        
+
         const stage = getStage()
         const currReprName = computed(() => currentRepresentationName.value)
-        let labels = getLabels()
         const labelsList = computed(() => getLabels().filter(item => item.repr === currReprName.value))
         let timeOutLb
 
-        // mirrors a single props[prop] change onto a transition clone: for each of
-        // trans.in/trans.out present, updates its props on the label, NGL, and central store.
-        const propagateToClone = (trans, prop, val) => {
+        // mirrors a label property change onto its transition clone(s): checkTransAndModifyLbl
+        // already wrote the changed property into the clone's storage entry, so this just
+        // re-reads the clone's now-current full properties and re-renders its NGL label.
+        const propagateToClone = (trans) => {
             for(const transKey of [trans.in, trans.out].filter(Boolean)) {
-                const item = labels.filter(item => item.name === transKey)[0]
-                item.props[prop] = val
-                updateLabelProperty(stage, item)
-                updateLabels(labels)
+                updateLabelProperty(stage, getLabelById(transKey))
             }
         }
 
@@ -95,15 +92,12 @@ export default {
         /* LABEL TEXT */
 
         const changeText = (id, txt) => {
-            // update labels
-            labels.filter(item => item.name === id)[0].props.text = txt
-            updateLabelProperty(stage, labels.filter(item => item.name === id)[0])
-            updateLabels(labels)
             updateStorageLabel(currReprName.value, id, 'text', txt)
+            updateLabelProperty(stage, getLabelById(id))
 
             // check if associated transition
             const trans = checkTransAndModifyLbl(currReprName.value, id, 'text', txt)
-            propagateToClone(trans, 'text', txt)
+            propagateToClone(trans)
 
             // set saved to false & update history
             clearTimeout(timeOutLb)
@@ -120,15 +114,12 @@ export default {
             let val = e.value
             /*if(val < 10) val = 10
             if(val > 40) val = 40*/
-            // update labels
-            labels.filter(item => item.name === id)[0].props.size = val
-            updateLabelProperty(stage, labels.filter(item => item.name === id)[0])
-            updateLabels(labels)
             updateStorageLabel(currReprName.value, id, 'size', val)
+            updateLabelProperty(stage, getLabelById(id))
 
             // check if associated transition
             const trans = checkTransAndModifyLbl(currReprName.value, id, 'size', val)
-            propagateToClone(trans, 'size', val)
+            propagateToClone(trans)
 
             // set saved to false & update history
             clearTimeout(timeOutLb)
@@ -154,15 +145,12 @@ export default {
         const changeColor = (color) => {
             const id = currentIndex
             const nc = (!color.startsWith('#') && color.length < 7) ? `#${color}` : color
-            // update labels
-            labels.filter(item => item.name === id)[0].props.color = nc
-            updateLabelProperty(stage, labels.filter(item => item.name === id)[0])
-            updateLabels(labels)
             updateStorageLabel(currReprName.value, id, 'color', nc)
+            updateLabelProperty(stage, getLabelById(id))
 
             // check if associated transition
             const trans = checkTransAndModifyLbl(currReprName.value, id, 'color', nc)
-            propagateToClone(trans, 'color', nc)
+            propagateToClone(trans)
 
             // set saved to false & update history
             clearTimeout(timeOutLb)
@@ -190,15 +178,12 @@ export default {
         const changeBackground = (color) => {
             const id = currentIndex
             const nc = (!color.startsWith('#') && color.length < 7) ? `#${color}` : color
-            // update labels
-            labels.filter(item => item.name === id)[0].props.background = nc
-            updateLabelProperty(stage, labels.filter(item => item.name === id)[0])
-            updateLabels(labels)
             updateStorageLabel(currReprName.value, id, 'background', nc)
+            updateLabelProperty(stage, getLabelById(id))
 
             // check if associated transition
             const trans = checkTransAndModifyLbl(currReprName.value, id, 'background', nc)
-            propagateToClone(trans, 'background', nc)
+            propagateToClone(trans)
 
             // set saved to false & update history
             clearTimeout(timeOutLb)
@@ -215,35 +200,14 @@ export default {
         /* REMOVE */
 
         const removeLabel = (id) => {
-            labels = labels.filter(item => item.name !== id)
             currentIndex = null
 
             deleteLabel(stage, id)
-
-            updateLabels(labels)
-
-            //var lb = trans.in.match(globals.timeline.mt_regex)[3]
-
             removeStorageLabel(currReprName.value, id)
 
-            //console.log(id)
-
             const trans = checkTransAndDelLbl(currReprName.value, id)
-            if(trans.in) {
-                //var id_in = trans.in.match(globals.timeline.mt_regex)[3]
-                //console.log(trans.in)
-                deleteLabel(stage, trans.in)
-                labels = labels.filter(item => item.name !== trans.in)
-                updateLabels(labels)
-            }
-            if(trans.out) {
-                //var id_out = trans.out.match(globals.timeline.mt_regex)[3]
-                //console.log(trans.out)
-                deleteLabel(stage, trans.out)
-                labels = labels.filter(item => item.name !== trans.out)
-                updateLabels(labels)
-            }
-
+            if(trans.in) deleteLabel(stage, trans.in)
+            if(trans.out) deleteLabel(stage, trans.out)
         }
 
         /* WATCHERS COLORS */
@@ -259,15 +223,12 @@ export default {
         /* TRANSPARENCY */
 
         const changeTransparency = (id, value) => {
-            // update labels
-            labels.filter(item => item.name === id)[0].props.opaque = value
-            updateLabelProperty(stage, labels.filter(item => item.name === id)[0])
-            updateLabels(labels)
             updateStorageLabel(currReprName.value, id, 'opaque', value)
+            updateLabelProperty(stage, getLabelById(id))
 
             // check if associated transition
             const trans = checkTransAndModifyLbl(currReprName.value, id, 'opaque', value)
-            propagateToClone(trans, 'opaque', value)
+            propagateToClone(trans)
 
             // set saved to false & update history
             clearTimeout(timeOutLb)

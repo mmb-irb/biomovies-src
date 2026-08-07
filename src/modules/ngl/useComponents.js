@@ -33,8 +33,8 @@ export default function useComponents() {
     } = structureStorage()
     const { setProperty, getProperty, setControlFrames, getControlFrames } = structureSettings()
     const { drawNewRepresentation } = drawRepresentation()
-    const { createLabel, addLabel, createLabelInTransition } = useLabels()
-    const { createDistance, createAngle, addMeasurement } = useMeasurements()
+    const { createLabel, createLabelInTransition } = useLabels()
+    const { createDistance, createAngle } = useMeasurements()
     const { createTrajectory, createTrajectoryPlayer } = useStage()
     const { setTrajectoryPlayer, updateCurrentFrame } = useTrajectories()
     const { decomposeMatrix4, composeMatrix4 } = matrixUtils()
@@ -115,7 +115,6 @@ export default function useComponents() {
                                 size: msr.properties.labelSize
                             }
                             createDistance(ap, component, msr.id.match(globals.timeline.m_regex)[1])
-                            addMeasurement('distances', ap)
                         } else {
                             var at = {
                                 id: msr.id.match(globals.timeline.m_regex)[3],
@@ -127,7 +126,6 @@ export default function useComponents() {
                                 size: msr.properties.labelSize
                             }
                             createAngle(at, component, msr.id.match(globals.timeline.m_regex)[1])
-                            addMeasurement('angles', at)
                         }
                     })
                     // then create transition measurements
@@ -144,7 +142,6 @@ export default function useComponents() {
                                 size: msr.properties.labelSize
                             }
                             createDistance(ap, component, msr.id.match(globals.timeline.mt_regex)[1])
-                            addMeasurement('distances', ap)
                         } else {
                             var at = {
                                 id: msr.id.match(globals.timeline.mt_regex)[3],
@@ -156,7 +153,6 @@ export default function useComponents() {
                                 size: msr.properties.labelSize
                             }
                             createAngle(at, component, msr.id.match(globals.timeline.mt_regex)[1])
-                            addMeasurement('angles', at)
                         }
                     })
 
@@ -170,14 +166,12 @@ export default function useComponents() {
                             opaque: lbl.properties.opaque,
                             color: lbl.properties.color
                         }
-                        var nlb = createLabel(lbl.properties.selection, component, lbl.name.match(globals.timeline.rt_regex)[1], lbl.name, prps)
-                        addLabel(nlb)
+                        createLabel(lbl.properties.selection, component, lbl.name.match(globals.timeline.rt_regex)[1], lbl.name, prps)
                     })
                     // then create transition labels (we need info from representation labels)
                     trans_labels.forEach(lbl => {
                         var tp = lbl.initial ? 'out' : 'in'
-                        var nlb = createLabelInTransition(lbl.id, getLabelById(lbl.copy_of), component, tp)
-                        addLabel(nlb)
+                        createLabelInTransition(lbl.id, getLabelById(lbl.copy_of), component, tp)
                     })
 
                     // autoView

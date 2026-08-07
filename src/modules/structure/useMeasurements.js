@@ -1,51 +1,8 @@
-import { reactive } from 'vue'
 import useEntityRefs from '@/modules/ngl/useEntityRefs'
-
-const measurements = reactive({
-    distances: [],
-    angles: []
-})
 
 export default function useMeasurements() {
 
     const { registerRef, getRef, removeRef } = useEntityRefs()
-
-    const setMeasurements = (m) => {
-        measurements.distances = m.distances
-        measurements.angles = m.angles
-    }
-
-    const getMeasurements = (k, type = null) => {
-        if(type !== null)
-            return measurements[k].filter(item => item.type === type)
-        else 
-            return measurements[k]
-    }
-
-    const cloneMeasurement = (k, clip, old_id, new_id, type) => {
-        var oldm = measurements[k].filter(item => item.id === old_id)[0]
-        const newM = {
-            id: new_id,
-            repr: clip,
-            sele: oldm.sele,
-            //dist: oldm.dist,
-            color: oldm.color,
-            type: type,
-            size: oldm.size
-        }
-        if(k === 'distances') newM.dist = oldm.dist
-        else newM.angle = oldm.angle
-
-        measurements[k].push(newM)
-    }
-
-    const addMeasurement = (k, v) => {
-        measurements[k].push(v)
-    }
-
-    const updateMeasurements = (k, v) => {
-        measurements[k] = v
-    }
 
     const createDistance = (ap, component, repr) => {
         //console.log(ap, component, structure)
@@ -112,33 +69,11 @@ export default function useMeasurements() {
         getRef(repr)?.setParameters( props )
     }
 
-    const resetMeasurements = () => {
-        measurements.distances = []
-        measurements.angles = []
-
-    }
-
-    // removes this clip's measurements from the central store (NGL-side removal of the
-    // representations themselves is already handled by removeClip's
-    // removeRegisteredRepresentations call, which includes this clip's measurement ids
-    // alongside its regular representations)
-    const deleteClipMeasurements = (clip) => {
-        measurements.distances = measurements.distances.filter(item => item.repr !== clip)
-        measurements.angles = measurements.angles.filter(item => item.repr !== clip)
-    }
-
     return {
-        setMeasurements,
-        getMeasurements,
-        cloneMeasurement,
-        addMeasurement,
-        updateMeasurements,
         createDistance,
         createAngle,
         deleteMeasurement,
-        deleteClipMeasurements,
-        updatePropsMeasurement,
-        resetMeasurements
+        updatePropsMeasurement
     }
 
 }

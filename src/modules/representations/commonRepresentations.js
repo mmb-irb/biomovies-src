@@ -12,8 +12,8 @@ export default function commonRepresentations() {
     const { drawNewRepresentation } = drawRepresentation()
     const { currentComponentName } = useComponents()
     const { getMeasurements, getLabelById } = structureStorage()
-    const { createDistance, createAngle, addMeasurement } = useMeasurements()
-    const { createLabel, setLabels, addLabel, deleteClipLabels, createLabelInTransition } = useLabels()
+    const { createDistance, createAngle } = useMeasurements()
+    const { createLabel, createLabelInTransition } = useLabels()
     const { hex2rgba } = commonUtils()
     const { getRef, removeRef, clearRefs } = useEntityRefs()
 
@@ -91,7 +91,6 @@ export default function commonRepresentations() {
                     size: msr.properties.labelSize
                 }
                 createDistance(ap, currComp, msr.id.match(re)[1])
-                addMeasurement('distances', ap)
             } else {
                 var at = {
                     id: msr.id.match(re)[3],
@@ -103,7 +102,6 @@ export default function commonRepresentations() {
                     size: msr.properties.labelSize
                 }
                 createAngle(at, currComp, msr.id.match(re)[1])
-                addMeasurement('angles', at)
             }
         })
     }
@@ -120,8 +118,7 @@ export default function commonRepresentations() {
                 opaque: lbl.properties.opaque,
                 color: lbl.properties.color
             }
-            var nlb = createLabel(lbl.properties.selection, currComp, lbl.name.match(globals.timeline.rt_regex)[1], lbl.name, prps)
-            addLabel(nlb)
+            createLabel(lbl.properties.selection, currComp, lbl.name.match(globals.timeline.rt_regex)[1], lbl.name, prps)
         })
     }
 
@@ -131,13 +128,8 @@ export default function commonRepresentations() {
 
         labels.forEach(lbl => {
             var tp = lbl.initial ? 'out' : 'in'
-            var nlb = createLabelInTransition(lbl.id, getLabelById(lbl.copy_of), currComp, tp)
-            addLabel(nlb)
+            createLabelInTransition(lbl.id, getLabelById(lbl.copy_of), currComp, tp)
         })
-    }
-
-    const removeLabelsFromClip = (clip, stage) => {
-        deleteClipLabels(stage, clip)
     }
 
     const deleteRepresentation = (stage, repname) => {
@@ -159,7 +151,6 @@ export default function commonRepresentations() {
     }
 
     const deleteAllLabels = (stage) => {
-        setLabels([])
         stage.eachComponent( ( component ) => {
             component.eachAnnotation( (annotation) => {
                 component.removeAnnotation(annotation)
@@ -196,7 +187,6 @@ export default function commonRepresentations() {
         cloneAllMeasurements,
         cloneAllLabels,
         cloneAllTransLabels,
-        removeLabelsFromClip,
         deleteRepresentation,
         deleteAllRepresentations,
         deleteAllLabels,

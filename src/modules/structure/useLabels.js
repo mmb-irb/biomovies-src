@@ -1,44 +1,15 @@
-import { reactive } from 'vue'
 import commonUtils from '@/modules/utils/common'
 import globals from '@/globals'
 import useEntityRefs from '@/modules/ngl/useEntityRefs'
+import structureStorage from '@/modules/structure/structureStorage'
 //import vector3Utils from '@/modules/utils/vector3'
-
-let annotations = reactive({
-    labels: []
-})
 
 export default function useLabels() {
 
     const { hex2rgba } = commonUtils()
     const { registerRef, getRef, removeRef } = useEntityRefs()
+    const { getLabelById } = structureStorage()
     //const { arrayToVector3 } = vector3Utils()
-
-    const setLabels = (lbs) => {
-        annotations.labels = lbs
-    }
-
-    const getLabels = () => {
-        return annotations.labels
-    }
-
-    const getLabelsByClip = (clip) => {
-        return annotations.labels.filter(item => item.repr === clip)
-    }
-
-    const getLabelById = (label_id) => {
-        return annotations.labels.filter(item => item.name === label_id)[0]
-    }
-
-    const addLabel = (v) => {
-        annotations.labels.push(v)
-        console.log(annotations.labels)
-    }
-
-    const updateLabels = (v) => {
-        annotations.labels = v
-        //console.log(annotations.labels)
-    }
 
     const createLabel = (selection, component, repr, has_name = null, has_props = null) => {
 
@@ -105,23 +76,11 @@ export default function useLabels() {
         ann.repr = trans
         registerRef(transition, ann)
 
-        // new label for adding to annotations.labels
-        const newLbl = {
-            name: transition,
-            props: props,
-            repr: trans,
-            selection: transition.selection,
-            type: 'trans',
-            initial: (trans_type !== 'in') ? true: false
-        }
-
-        return { ...newLbl }
-
     }
 
-    const cloneLabel = (component, prev_clip, new_clip, old_id, trans_id = null, initial = null) => {
+    const cloneLabel = (component, prev_clip, new_clip, old_id, trans_id = null) => {
 
-        var oldlb = annotations.labels.filter(item => item.name === `${prev_clip}.label.${old_id}`)[0]
+        var oldlb = getLabelById(`${prev_clip}.label.${old_id}`)
         //console.log(oldlb)
 
         const oldAnn = getRef(`${prev_clip}.label.${old_id}`)
@@ -135,25 +94,6 @@ export default function useLabels() {
         // ******************
 
         const uuid = (trans_id !== null) ? trans_id : Math.random().toString(36).slice(-6)
-        const new_props = {
-            text: oldlb.props.text,
-            background: oldlb.props.background,
-            size: oldlb.props.size,
-            opaque: oldlb.props.opaque,
-            color: oldlb.props.color
-        }
-        const newLbl = {
-            name: `${new_clip}.label.${uuid}`,
-            props: new_props,
-            repr: new_clip,
-            selection: oldlb.selection,
-            type: (initial !== null) ? 'trans': oldlb.type
-        }
-
-        // in case is a label for transition
-        if(initial !== null) newLbl.initial = initial
-
-        addLabel(newLbl)
 
         // clone old label div
         const elm = document.querySelector(`#${prev_clip}\\.label\\.${old_id}`).cloneNode(true);
@@ -200,37 +140,12 @@ export default function useLabels() {
         removeRef(id)
     }
 
-    const deleteClipLabels = (stage, clip) => {
-        const ids = getLabelsByClip(clip).map(label => label.name)
-        stage.eachComponent( ( component ) => {
-            ids.forEach(id => {
-                const annotation = getRef(id)
-                if(annotation) component.removeAnnotation(annotation)
-            })
-        })
-        ids.forEach(removeRef)
-        // also remove this clip's labels from the central store, not just NGL's DOM annotations
-        annotations.labels = annotations.labels.filter(item => item.repr !== clip)
-    }
-
-    const resetLabels = () => {
-        annotations.labels = []
-    }
-
     return {
-        setLabels,
-        getLabels,
-        getLabelsByClip,
-        getLabelById,
-        addLabel,
-        updateLabels,
         createLabel,
         createLabelInTransition,
         cloneLabel,
         updateLabelProperty,
-        deleteLabel,
-        deleteClipLabels,
-        resetLabels
+        deleteLabel
     }
 
 }

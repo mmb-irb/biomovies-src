@@ -2,15 +2,11 @@ import globals from '@/globals'
 import { reactive, computed, watch } from 'vue'
 import matrixUtils from '@/modules/utils/matrix'
 import structureSettings from '@/modules/structure/structureSettings'
-import useMeasurements from '@/modules/structure/useMeasurements'
 import commonUtils from '@/modules/utils/common'
-//import useLabels from '@/modules/structure/useLabels'
 
 const { settings, getProperty, setProperty, timelineModel, setSaved, setCurrentCaption } = structureSettings()
 const timelineStep = computed(() => settings.timelineStep)
-const { cloneMeasurement } = useMeasurements()
 const { hex2rgba, createRandomLightColor } = commonUtils()
-//const {  } = useLabels()
 
 // structure with all the representations of the project
 // SI DONA PROBLEMES, RECORDAR QUE ELS ARRAYS NO SÓN DEL TOT REACTIUS EN VUE!!!!! 
@@ -1856,7 +1852,6 @@ export default function structureStorage() {
             item.properties.name = `${new_trans_name}.${suffix}.${uuid}`
 
             var type = (item.id.indexOf('dist') !== -1) ? 'distances' : 'angles'
-            cloneMeasurement(type, new_trans_name, id, uuid, 'trans')
         })
         new_labels.forEach(item => {
             item.initial = item.id.includes(kfPair.kfs[0].clip)
@@ -1937,7 +1932,6 @@ export default function structureStorage() {
             item.properties.name = `${new_trans_name}.${suffix}.${uuid}`
 
             var type = (item.id.indexOf('dist') !== -1) ? 'distances' : 'angles'
-            cloneMeasurement(type, new_trans_name, id, uuid, 'trans')
         })
         new_labels.forEach(item => {
             item.initial = initial
@@ -2001,7 +1995,6 @@ export default function structureStorage() {
             item.properties.name = item.properties.name.replace(old_clip, new_clip).replace(id, uuid)
 
             var type = (item.id.indexOf('dist') !== -1) ? 'distances' : 'angles'
-            cloneMeasurement(type, new_clip, id, uuid, 'clip')
         })
         var lbls = []
         clp.labels.forEach(item => {
@@ -2807,7 +2800,6 @@ export default function structureStorage() {
             other_trans_item.properties.name = `${transition_to_associate}.${suffix}.${uuid}`
 
             var type = (item.id.indexOf('dist') !== -1) ? 'distances' : 'angles'
-            cloneMeasurement(type, transition_to_associate, id, uuid, 'trans')
 
             // push into transition list
             representations.value.filter(item => item.id === transition_to_associate)[0].others.push(other_trans_item)

@@ -7,7 +7,6 @@ import structureHistory from '@/modules/structure/structureHistory'
 import structureSettings from '@/modules/structure/structureSettings'
 import mouseControls from '@/modules/ngl/mouseControls'
 import drawRepresentation from '@/modules/ngl/drawRepresentation'
-import useMeasurements from '@/modules/structure/useMeasurements'
 import useLabels from '@/modules/structure/useLabels'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
 import useEntityRefs from '@/modules/ngl/useEntityRefs'
@@ -48,8 +47,7 @@ export default function useRepresentations() {
     const { settings, timeline, setKeyframe, getProperty, setProperty, setCurrentClip, setSaved, getTimelineRow, pushKeyframesToRow, setKeyframeBound } = structureSettings()
     const { enableControls } = mouseControls()
     const { drawNewRepresentation } = drawRepresentation()
-    const { deleteClipMeasurements } = useMeasurements()
-    const { cloneLabel, deleteClipLabels } = useLabels()
+    const { cloneLabel } = useLabels()
     const { cloneListOfRepresentations, cloneRepresentation, cloneListOfMeasurements } = commonRepresentations()
     const { registerRef, getRef, removeRef } = useEntityRefs()
 
@@ -390,11 +388,13 @@ export default function useRepresentations() {
         // get clip bounds for recalculating min / max further
         setClipBounds(clip)
 
-        // capture this clip's own representation/measurement ids *before* removeClipStorage
-        // deletes its entry from persisted storage -- the live-NGL cleanup below runs after
-        // that deletion, so this is the last point the exact id list is still available
+        // capture this clip's own representation/measurement/label ids *before*
+        // removeClipStorage deletes its entry from persisted storage -- the live-NGL
+        // cleanup below runs after that deletion, so this is the last point the exact
+        // id list is still available
         const clipEntry = getAllRepresentations().filter(item => item.id === clip)[0]
         const ownIds = [...clipEntry.list.map(r => r.name), ...clipEntry.others.map(o => o.id)]
+        const ownLabelIds = clipEntry.labels.map(l => l.id)
 
         // clean representations & representationNames from structureStorage
         const trans = removeClipStorage(clip)
@@ -425,12 +425,12 @@ export default function useRepresentations() {
             });
         }
 
-        // remove clip's own representations (ids captured above, before storage deletion)
+        // remove clip's own representations & labels (ids captured above, before
+        // storage deletion) -- storage's own .others[]/.labels[] for this clip were
+        // already dropped wholesale by removeClipStorage above, no further cleanup
+        // of the central store needed
         removeRegisteredRepresentations(ownIds)
-
-        // remove labels & measurements
-        deleteClipLabels(stage, clip)
-        deleteClipMeasurements(clip)
+        removeRegisteredLabels(ownLabelIds)
 
         const row = getTimelineRow(getProperty('currentFile'))
         row.keyframes = row.keyframes.filter(item => item.clip !== clip)
@@ -559,7 +559,7 @@ export default function useRepresentations() {
             var old_nil = o.copy_of.match(globals.timeline.m_regex)[3]
             var new_nil = o.id.match(globals.timeline.mt_regex)[3]
             // pass new label id (previously created in representations)
-            cloneLabel(currComp, clip_to_clone.id, transition_to_associate, old_nil, new_nil, o.initial)
+            cloneLabel(currComp, clip_to_clone.id, transition_to_associate, old_nil, new_nil)
         })
 
         // console.log(getAllRepresentations())

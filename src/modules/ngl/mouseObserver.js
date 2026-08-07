@@ -21,8 +21,8 @@ export default function mouseObserver() {
     const { pushToHistory } = structureHistory()
     const { calculateDistance, calculateAngle } = vector3Utils()
     const { currentComponentName } = useComponents()
-    const { addMeasurement, createDistance, createAngle } = useMeasurements()
-    const { createLabel, addLabel, createLabelInTransition } = useLabels()
+    const { createDistance, createAngle } = useMeasurements()
+    const { createLabel, createLabelInTransition } = useLabels()
     const { currentRepresentationName } = useRepresentations()
     const { decomposeMatrix4, composeMatrix4 } = matrixUtils()
     
@@ -172,7 +172,6 @@ export default function mouseObserver() {
         // create new representation
         const nd = createDistance(ap, component, currReprName.value)
         addNewDistance(currReprName.value, nd.name, nd.props, 'dist', ap.dist)
-        addMeasurement('distances', ap)
 
         // check if associated transition
         const trans = checkTransAndInsertDist(currReprName.value, nd.props, 'dist')
@@ -187,7 +186,6 @@ export default function mouseObserver() {
                 size: ap.size
             }
             createDistance(ap_in, component, trans.in.match(globals.timeline.mt_regex)[1])
-            addMeasurement('distances', ap_in)
         }
         if(trans.out) {
             const ap_out = {
@@ -200,7 +198,6 @@ export default function mouseObserver() {
                 size: ap.size
             }
             createDistance(ap_out, component, trans.out.match(globals.timeline.mt_regex)[1])
-            addMeasurement('distances', ap_out)
         }
 
         return nd
@@ -264,7 +261,6 @@ export default function mouseObserver() {
         // create new representation
         const nd = createAngle(at, component, currReprName.value)
         addNewDistance(currReprName.value, nd.name, nd.props, 'angle', at.angle)
-        addMeasurement('angles', at)
 
         // check if associated transition
         const trans = checkTransAndInsertDist(currReprName.value, nd.props, 'angle')
@@ -279,7 +275,6 @@ export default function mouseObserver() {
                 size: at.size
             }
             createAngle(at_in, component, trans.in.match(globals.timeline.mt_regex)[1])
-            addMeasurement('angles', at_in)
         }
         if(trans.out) {
             const at_out = {
@@ -292,7 +287,6 @@ export default function mouseObserver() {
                 size: at.size
             }
             createAngle(at_out, component, trans.out.match(globals.timeline.mt_regex)[1])
-            addMeasurement('angles', at_out)
         }
 
         return nd
@@ -355,22 +349,17 @@ export default function mouseObserver() {
         const lb = createLabel(selection, component, clip)
         lb.type = 'clip'
 
-        addLabel(lb)
         addStorageLabel(lb)
 
         // check if associated transition
         const trans = checkTransAndInsertLbl(clip, lb)
         if(trans.in) {
             console.log('trans in')
-            const nlbin = createLabelInTransition(trans.in, lb, component, 'in')
-            addLabel(nlbin)
-            //addStorageLabel(nlbout)
+            createLabelInTransition(trans.in, lb, component, 'in')
         }
         if(trans.out) {
             console.log('trans out')
-            const nlbout = createLabelInTransition(trans.out, lb, component, 'out')
-            addLabel(nlbout)
-            //addStorageLabel(nlbout)
+            createLabelInTransition(trans.out, lb, component, 'out')
         }
 
         return lb

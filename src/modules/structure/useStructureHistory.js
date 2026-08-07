@@ -3,7 +3,6 @@ import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
 import useModals from '@/modules/common/useModals'
-import useMeasurements from '@/modules/structure/useMeasurements'
 
 export default function useStructureHistory() {
 
@@ -21,7 +20,6 @@ export default function useStructureHistory() {
         removeAllCaptions
     } = commonRepresentations()
     const { closeModal } = useModals()
-    const { setMeasurements } = useMeasurements()
 
     const initHistory = (structure) => {
         addItemToHistory(structure, 'first', {})
@@ -133,12 +131,6 @@ export default function useStructureHistory() {
 
         // delete all representations
         deleteAllRepresentations(stage)
-
-        // clean measurements
-        setMeasurements({
-            distances: [],
-            angles: []
-        })
 
         // delete all labels
         deleteAllLabels(stage)

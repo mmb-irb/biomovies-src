@@ -39,9 +39,9 @@ export default function useTransitions() {
     const { pushToHistory } = structureHistory()
     const { settings, timeline, setKeyframe, getProperty, setProperty, setCurrentClip, setSaved, getTimelineRow, pushKeyframesToRow, setKeyframeBound } = structureSettings()
     //const { enableControls } = mouseControls()
-    const { /*cloneRepresentation,*/ setCurrentRepresentation, removeRegisteredRepresentations } = useRepresentations()
-    const { createDistance, createAngle, deleteClipMeasurements } = useMeasurements()
-    const { cloneLabel, deleteClipLabels } = useLabels()
+    const { /*cloneRepresentation,*/ setCurrentRepresentation, removeRegisteredRepresentations, removeRegisteredLabels } = useRepresentations()
+    const { createDistance, createAngle } = useMeasurements()
+    const { cloneLabel } = useLabels()
     const { cloneListOfRepresentations } = commonRepresentations()
 
     const stage = getStage()
@@ -137,7 +137,7 @@ export default function useTransitions() {
                 // CHECK IF LABEL EXISTS ALREADY IN REPRESENTATIONS, GET UUID AND PASS IT TO cloneLabel() IN ORDER TO AVOID THE CREATION OF A NEW UUID
                 var trs = new_trans.labels.filter(item => item.copy_of === o.name)[0]
                 var old_id1 = trs.id.match(globals.timeline.mt_regex)[3]
-                cloneLabel(currComp, kfPair.value.kfs[0].clip, new_trans_name, nil, old_id1, true)
+                cloneLabel(currComp, kfPair.value.kfs[0].clip, new_trans_name, nil, old_id1)
             })
         }
         if(lbls2.length) {
@@ -146,7 +146,7 @@ export default function useTransitions() {
                 // CHECK IF LABEL EXISTS ALREADY IN REPRESENTATIONS, GET UUID AND PASS IT TO cloneLabel() IN ORDER TO AVOID THE CREATION OF A NEW UUID
                 var trs = new_trans.labels.filter(item => item.copy_of === o.name)[0]
                 var old_id2 = trs.id.match(globals.timeline.mt_regex)[3]
-                cloneLabel(currComp, kfPair.value.kfs[1].clip, new_trans_name, nil, old_id2, false)
+                cloneLabel(currComp, kfPair.value.kfs[1].clip, new_trans_name, nil, old_id2)
             })
         }
         //var lbls = [...lbls1, ...lbls2]
@@ -202,22 +202,22 @@ export default function useTransitions() {
         // get trans bounds for recalculating min / max further
         setClipBounds(trans)
 
-        // capture this transition's own representation/measurement ids *before*
+        // capture this transition's own representation/measurement/label ids *before*
         // removeTransitionStorage deletes its entry from persisted storage -- the
         // live-NGL cleanup below runs after that deletion, so this is the last point
         // the exact id list is still available
         const transEntry = getAllRepresentations().filter(item => item.id === trans)[0]
         const ownIds = [...transEntry.list.map(r => r.name), ...transEntry.others.map(o => o.id)]
+        const ownLabelIds = transEntry.labels.map(l => l.id)
 
         // clean representations & representationNames from strutureStorage
         removeTransitionStorage(trans)
 
-        // remove trans representations (ids captured above, before storage deletion)
+        // remove trans representations & labels (ids captured above, before storage
+        // deletion) -- storage's own .others[]/.labels[] for this transition were
+        // already dropped wholesale by removeTransitionStorage above
         removeRegisteredRepresentations(ownIds)
-
-        // remove labels & measurements
-        deleteClipLabels(stage, trans)
-        deleteClipMeasurements(trans)
+        removeRegisteredLabels(ownLabelIds)
 
         const row = getTimelineRow(getProperty('currentFile'))
         row.keyframes = row.keyframes.filter(item => item.clip !== trans)
@@ -352,7 +352,7 @@ export default function useTransitions() {
                 var nil = o.name.match(globals.timeline.m_regex)[3]
                 var trs = new_trans.labels.filter(item => item.copy_of === o.name)[0]
                 var old_id1 = trs.id.match(globals.timeline.mt_regex)[3]
-                cloneLabel(currComp, cKF.clip, new_trans_name, nil, old_id1, false)
+                cloneLabel(currComp, cKF.clip, new_trans_name, nil, old_id1)
             })
         }
 
@@ -500,7 +500,7 @@ export default function useTransitions() {
                 var nil = o.name.match(globals.timeline.m_regex)[3]
                 var trs = new_trans.labels.filter(item => item.copy_of === o.name)[0]
                 var old_id1 = trs.id.match(globals.timeline.mt_regex)[3]
-                cloneLabel(currComp, cKF.clip, new_trans_name, nil, old_id1, true)
+                cloneLabel(currComp, cKF.clip, new_trans_name, nil, old_id1)
             })
         }
 
