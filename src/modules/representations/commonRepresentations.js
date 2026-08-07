@@ -61,12 +61,12 @@ export default function commonRepresentations() {
         clip.others.forEach(o => {
             if(o.id.indexOf('dist') !== -1) {
                 // console.log("It's a distance")
-                var nid = type === 'c' ? o.id.match(globals.timeline.m_regex)[3]: o.id.match(globals.timeline.mt_regex)[3]
+                var nid = o.id.split('.').pop()
                 var ap = getMeasurements('distances', typed).filter(item => item.id === nid)[0]
                 const nd = createDistance(ap, currComp, clip_name)
             } else {
                 // console.log("It's an angle")
-                var nia = type === 'c' ? o.id.match(globals.timeline.m_regex)[3]: o.id.match(globals.timeline.mt_regex)[3]
+                var nia = o.id.split('.').pop()
                 var at = getMeasurements('angles', typed).filter(item => item.id === nia)[0]
                 const nd = createAngle(at, currComp, clip_name)
             }
@@ -79,29 +79,29 @@ export default function commonRepresentations() {
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
 
         repr_msrs.forEach(msr => {
-            const re = type === 'clip' ? globals.timeline.m_regex : globals.timeline.mt_regex
+            const parentId = msr.id.split('.')[0]
             if(msr.id.indexOf('dist') !== -1) {
                 var ap = {
-                    id: msr.id.match(re)[3],
-                    repr: msr.id.match(re)[1],
+                    id: msr.id.split('.').pop(),
+                    repr: parentId,
                     sele: [ msr.properties.atomPair[0][0], msr.properties.atomPair[0][1] ],
                     dist: msr.dist,
                     color: msr.properties.color,
                     type: type,
                     size: msr.properties.labelSize
                 }
-                createDistance(ap, currComp, msr.id.match(re)[1])
+                createDistance(ap, currComp, parentId)
             } else {
                 var at = {
-                    id: msr.id.match(re)[3],
-                    repr: msr.id.match(re)[1],
+                    id: msr.id.split('.').pop(),
+                    repr: parentId,
                     sele: [ msr.properties.atomTriple[0][0], msr.properties.atomTriple[0][1], msr.properties.atomTriple[0][2] ],
                     angle: msr.angle,
                     color: msr.properties.color,
                     type: type,
                     size: msr.properties.labelSize
                 }
-                createAngle(at, currComp, msr.id.match(re)[1])
+                createAngle(at, currComp, parentId)
             }
         })
     }
@@ -118,7 +118,7 @@ export default function commonRepresentations() {
                 opaque: lbl.properties.opaque,
                 color: lbl.properties.color
             }
-            createLabel(lbl.properties.selection, currComp, lbl.name.match(globals.timeline.rt_regex)[1], lbl.name, prps)
+            createLabel(lbl.properties.selection, currComp, lbl.name.split('.')[0], lbl.name, prps)
         })
     }
 

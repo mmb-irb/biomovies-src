@@ -76,13 +76,16 @@ export default function useStructureHistory() {
             // clone all representations for this clip
             cloneListOfRepresentations(clp, stage)
 
-            // separate representation measurements from transition measurements
-            repr_msrs.push(...clp.others.filter(item => item.id.includes('repr')))
-            trans_msrs.push(...clp.others.filter(item => item.id.includes('trans')))
-
-            // separate representation labels from transition labels
-            repr_labels.push(...clp.labels.filter(item => item.id.includes('repr')))
-            trans_labels.push(...clp.labels.filter(item => item.id.includes('trans')))
+            // separate representation measurements/labels from transition ones --
+            // every item in clp.others/clp.labels belongs to clp itself, so clp's own
+            // type already answers this directly, no need to string-match the item's id
+            if(clp.type === 'clip') {
+                repr_msrs.push(...clp.others)
+                repr_labels.push(...clp.labels)
+            } else {
+                trans_msrs.push(...clp.others)
+                trans_labels.push(...clp.labels)
+            }
 
         })
 

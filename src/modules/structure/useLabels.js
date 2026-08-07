@@ -1,5 +1,4 @@
 import commonUtils from '@/modules/utils/common'
-import globals from '@/globals'
 import useEntityRefs from '@/modules/ngl/useEntityRefs'
 import structureStorage from '@/modules/structure/structureStorage'
 //import vector3Utils from '@/modules/utils/vector3'
@@ -51,8 +50,8 @@ export default function useLabels() {
     }
 
     const createLabelInTransition = (transition, label, component, trans_type) => {
-    
-        const trans = transition.match(globals.timeline.mt_regex)[1]
+
+        const trans = transition.split('.')[0]
 
         // get atom position from the component (getCenterUntransformed does not work)
         const ap = getRef(label.name)?.position

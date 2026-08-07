@@ -115,7 +115,7 @@ export default {
         // get first from representations
         repr_name = getFirstClip()
         // get first from representations[repr_name].list
-        repr_id = getFirstRepresentation().match(globals.timeline.rr_regex)[2]
+        repr_id = getFirstRepresentation().split('.').pop()
       } 
       Promise.resolve(loadFileToStage(stage, blob, extension, "comp1", repr_name, repr_id, isProject.value, isTraj.value, isTemplate.value)).then((ol) => {
         //console.log(ol.reprList);

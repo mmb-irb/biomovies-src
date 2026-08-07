@@ -177,27 +177,27 @@ export default function mouseObserver() {
         const trans = checkTransAndInsertDist(currReprName.value, nd.props, 'dist')
         if(trans.in) {
             const ap_in = {
-                id: trans.in.match(globals.timeline.mt_regex)[3],
-                repr: trans.in.match(globals.timeline.mt_regex)[1],
+                id: trans.in.split('.').pop(),
+                repr: trans.in.split('.')[0],
                 sele: ap.sele,
                 dist: ap.dist,
                 color: ap.color,
                 type: 'trans',
                 size: ap.size
             }
-            createDistance(ap_in, component, trans.in.match(globals.timeline.mt_regex)[1])
+            createDistance(ap_in, component, trans.in.split('.')[0])
         }
         if(trans.out) {
             const ap_out = {
-                id: trans.out.match(globals.timeline.mt_regex)[3],
-                repr: trans.out.match(globals.timeline.mt_regex)[1],
+                id: trans.out.split('.').pop(),
+                repr: trans.out.split('.')[0],
                 sele: ap.sele,
                 dist: ap.dist,
                 color: ap.color,
                 type: 'trans',
                 size: ap.size
             }
-            createDistance(ap_out, component, trans.out.match(globals.timeline.mt_regex)[1])
+            createDistance(ap_out, component, trans.out.split('.')[0])
         }
 
         return nd
@@ -266,27 +266,27 @@ export default function mouseObserver() {
         const trans = checkTransAndInsertDist(currReprName.value, nd.props, 'angle')
         if(trans.in) {
             const at_in = {
-                id: trans.in.match(globals.timeline.mt_regex)[3],
-                repr: trans.in.match(globals.timeline.mt_regex)[1],
+                id: trans.in.split('.').pop(),
+                repr: trans.in.split('.')[0],
                 sele: at.sele,
                 angle: at.angle,
                 color: at.color,
                 type: 'trans',
                 size: at.size
             }
-            createAngle(at_in, component, trans.in.match(globals.timeline.mt_regex)[1])
+            createAngle(at_in, component, trans.in.split('.')[0])
         }
         if(trans.out) {
             const at_out = {
-                id: trans.out.match(globals.timeline.mt_regex)[3],
-                repr: trans.out.match(globals.timeline.mt_regex)[1],
+                id: trans.out.split('.').pop(),
+                repr: trans.out.split('.')[0],
                 sele: at.sele,
                 angle: at.angle,
                 color: at.color,
                 type: 'trans',
                 size: at.size
             }
-            createAngle(at_out, component, trans.out.match(globals.timeline.mt_regex)[1])
+            createAngle(at_out, component, trans.out.split('.')[0])
         }
 
         return nd

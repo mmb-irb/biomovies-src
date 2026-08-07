@@ -60,7 +60,8 @@ export default function useRepresentations() {
 
     const setCurrentRepresentation = (value, name) => {
         if(name) {
-            if(name.includes('trans')) {
+            const entry = getAllRepresentations().filter(item => item.id === name)[0]
+            if(entry?.type === 'trans') {
                 currentRepresentation.value = null
                 currentRepresentationName.value = null
             } else {
@@ -251,7 +252,7 @@ export default function useRepresentations() {
         var lbls = getLabelsByClip(prev_clip_name)
         if(lbls.length) {
             lbls.forEach(o => {
-                var nil = o.name.match(globals.timeline.m_regex)[3]
+                var nil = o.name.split('.').pop()
                 // pass new label id (previously created in representations)
                 cloneLabel(currComp, prev_clip_name, new_clip_name, nil, labelsOldNew.filter(item => item.old === nil)[0].new)
             })
@@ -543,8 +544,8 @@ export default function useRepresentations() {
 
         // DRAW NEW LABELS
         new_trans_params.labels.forEach(o => {
-            var old_nil = o.copy_of.match(globals.timeline.m_regex)[3]
-            var new_nil = o.id.match(globals.timeline.mt_regex)[3]
+            var old_nil = o.copy_of.split('.').pop()
+            var new_nil = o.id.split('.').pop()
             // pass new label id (previously created in representations)
             cloneLabel(currComp, clip_to_clone.id, transition_to_associate, old_nil, new_nil)
         })

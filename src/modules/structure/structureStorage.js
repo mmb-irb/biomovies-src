@@ -277,8 +277,10 @@ export default function structureStorage() {
         } else if(mappedFrames[t]) {
             // CURRENT REPRESENTATION VISIBLE, BUT NOT ABLE TO INTERACT WITH THE STAGE
             //console.log(`time: ${t} / frame / repr: ${mappedFrames[t].match(globals.timeline.f_regex)[1]}`)
-            return { type: 'fr', representation: mappedFrames[t].match(globals.timeline.f_regex)[1] }
-        } else { 
+            const representation = mappedFrames[t].match(globals.timeline.f_regex)[1]
+            const parentKind = representations.value.filter(item => item.id === representation)[0]?.type === 'trans' ? 'transition' : 'clip'
+            return { type: 'fr', representation: representation, parentKind: parentKind }
+        } else {
             // ALL REPRESENTATIONS .setVisible(false)
             //console.log(`time: ${t} / blank`)
             return { type: 'bk' }

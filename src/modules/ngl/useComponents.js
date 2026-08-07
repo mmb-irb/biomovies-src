@@ -89,13 +89,17 @@ export default function useComponents() {
                             drawNewRepresentation(component, rpr.properties.style.id, rpr.name, newProps, rpr.visible)
                         })
 
-                        // separate representation measurements from transition measurements
-                        repr_msrs.push(...clp.others.filter(item => item.id.includes('repr')))
-                        trans_msrs.push(...clp.others.filter(item => item.id.includes('trans')))
-
-                        // separate representation labels from transition labels
-                        repr_labels.push(...clp.labels.filter(item => item.id.includes('repr')))
-                        trans_labels.push(...clp.labels.filter(item => item.id.includes('trans')))
+                        // separate representation measurements/labels from transition
+                        // ones -- every item in clp.others/clp.labels belongs to clp
+                        // itself, so clp's own type already answers this directly,
+                        // no need to string-match the item's own id
+                        if(clp.type === 'clip') {
+                            repr_msrs.push(...clp.others)
+                            repr_labels.push(...clp.labels)
+                        } else {
+                            trans_msrs.push(...clp.others)
+                            trans_labels.push(...clp.labels)
+                        }
 
                     })
 
@@ -106,26 +110,26 @@ export default function useComponents() {
                     repr_msrs.forEach(msr => {
                         if(msr.id.indexOf('dist') !== -1) {
                             var ap = {
-                                id: msr.id.match(globals.timeline.m_regex)[3],
-                                repr: msr.id.match(globals.timeline.m_regex)[1],
+                                id: msr.id.split('.').pop(),
+                                repr: msr.id.split('.')[0],
                                 sele: [ msr.properties.atomPair[0][0], msr.properties.atomPair[0][1] ],
                                 dist: msr.dist,
                                 color: msr.properties.color,
                                 type: 'clip',
                                 size: msr.properties.labelSize
                             }
-                            createDistance(ap, component, msr.id.match(globals.timeline.m_regex)[1])
+                            createDistance(ap, component, msr.id.split('.')[0])
                         } else {
                             var at = {
-                                id: msr.id.match(globals.timeline.m_regex)[3],
-                                repr: msr.id.match(globals.timeline.m_regex)[1],
+                                id: msr.id.split('.').pop(),
+                                repr: msr.id.split('.')[0],
                                 sele: [ msr.properties.atomTriple[0][0], msr.properties.atomTriple[0][1], msr.properties.atomTriple[0][2] ],
                                 angle: msr.angle,
                                 color: msr.properties.color,
                                 type: 'clip',
                                 size: msr.properties.labelSize
                             }
-                            createAngle(at, component, msr.id.match(globals.timeline.m_regex)[1])
+                            createAngle(at, component, msr.id.split('.')[0])
                         }
                     })
                     // then create transition measurements
@@ -133,26 +137,26 @@ export default function useComponents() {
                         if(msr.id.indexOf('dist') !== -1) {
                             console.log(msr)
                             var ap = {
-                                id: msr.id.match(globals.timeline.mt_regex)[3],
-                                repr: msr.id.match(globals.timeline.mt_regex)[1],
+                                id: msr.id.split('.').pop(),
+                                repr: msr.id.split('.')[0],
                                 sele: [ msr.properties.atomPair[0][0], msr.properties.atomPair[0][1] ],
                                 dist: msr.dist,
                                 color: msr.properties.color,
                                 type: 'trans',
                                 size: msr.properties.labelSize
                             }
-                            createDistance(ap, component, msr.id.match(globals.timeline.mt_regex)[1])
+                            createDistance(ap, component, msr.id.split('.')[0])
                         } else {
                             var at = {
-                                id: msr.id.match(globals.timeline.mt_regex)[3],
-                                repr: msr.id.match(globals.timeline.mt_regex)[1],
+                                id: msr.id.split('.').pop(),
+                                repr: msr.id.split('.')[0],
                                 sele: [ msr.properties.atomTriple[0][0], msr.properties.atomTriple[0][1], msr.properties.atomTriple[0][2] ],
                                 angle: msr.angle,
                                 color: msr.properties.color,
                                 type: 'trans',
                                 size: msr.properties.labelSize
                             }
-                            createAngle(at, component, msr.id.match(globals.timeline.mt_regex)[1])
+                            createAngle(at, component, msr.id.split('.')[0])
                         }
                     })
 
@@ -166,7 +170,7 @@ export default function useComponents() {
                             opaque: lbl.properties.opaque,
                             color: lbl.properties.color
                         }
-                        createLabel(lbl.properties.selection, component, lbl.name.match(globals.timeline.rt_regex)[1], lbl.name, prps)
+                        createLabel(lbl.properties.selection, component, lbl.name.split('.')[0], lbl.name, prps)
                     })
                     // then create transition labels (we need info from representation labels)
                     trans_labels.forEach(lbl => {
@@ -295,10 +299,8 @@ export default function useComponents() {
                         // DRAW REPRESENTATIONS & GET MEASUREMENTS / LABELS
                         project_representations.forEach(clp => {
 
-                            var clip_id = clp.id
-
-                            if(clip_id.includes('repr')) {
-                                setTrajectorySettingsFit(clip_id, clp.trajectory.settingsFit)
+                            if(clp.type === 'clip') {
+                                setTrajectorySettingsFit(clp.id, clp.trajectory.settingsFit)
                             }
 
                         })

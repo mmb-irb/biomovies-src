@@ -284,7 +284,7 @@ export default function useTimeline() {
                       // set frame to orientation according to I don't know what :___(
                       orientation = getFrameOrientation(timer, moment.representation)
                       setStageOrientation(stage, orientation)
-                      if(moment.representation.includes('trans')) {
+                      if(moment.parentKind === 'transition') {
                         //console.log('In transition!!!!')
                         // get all transition's representations type (init or end)
                         var trans_types_f = getTransitionTypes(moment.representation)
@@ -296,7 +296,7 @@ export default function useTimeline() {
                         setRepresentationsOpacity(stage, moment.representation, trans_types_f, opacity_f, sector_f)
                       }
                       if(getProperty('isTraj')) {
-                        if(moment.representation.includes('trans')) {
+                        if(moment.parentKind === 'transition') {
                             /*var sector_trj_f = checkTransitionSector(timer, moment.representation)
                             //console.log(sector_trj_f)
                             var play_trj_f = getTransTrajectoryStatus(moment.representation, sector_trj_f)
@@ -496,7 +496,7 @@ export default function useTimeline() {
                         // **************************
 
                         // CHECK IF BOTH BELONG TO THE SAME CAPTION!!!
-                        setProperty('removeClip', { status: true, name: obj.selected[0].caption })
+                        setProperty('removeClip', { status: true, name: obj.selected[0].caption, kind: 'caption' })
                         //console.log(obj)
 
                     }
@@ -587,14 +587,15 @@ export default function useTimeline() {
                         //console.log(getKeyframeInfo(obj.selected[0].id).parentId)
                         // check if both are part of the same representation (exact id match --
                         // a substring check here would false-positive e.g. repr_1 against repr_10)
-                        var r = getKeyframeInfo(obj.selected[0].id).parentId
+                        var kf0Info = getKeyframeInfo(obj.selected[0].id)
+                        var r = kf0Info.parentId
                         if(getKeyframeInfo(obj.selected[1].id).parentId === r) {
                             //console.log('Both KFs are part of the same representation')
                             /*removeRepresentation.status = true
                             removeRepresentation.name = r*/
 
                             // check if more than one clip created
-                            if(getNumberOfClips() > 1) setProperty('removeClip', { status: true, name: r })
+                            if(getNumberOfClips() > 1) setProperty('removeClip', { status: true, name: r, kind: kf0Info.parentKind })
                         } else {
                             // check if they are suitable
                             console.log(`Selecting ${obj.selected[0].id} and ${obj.selected[1].id}`)

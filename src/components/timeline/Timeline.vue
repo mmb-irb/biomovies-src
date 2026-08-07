@@ -329,10 +329,10 @@ export default {
 
     // remove representation (here??)
     const deleteClip = () => {
-      //console.log(`removing representation ${remClip.value.name}`) 
-      if(remClip.value.name.includes('repr')) removeClip(remClip.value.name) 
-      else if (remClip.value.name.includes('trans')) removeTransition(remClip.value.name) 
-      else if (remClip.value.name.includes('caption')) removeCaption(remClip.value.name)
+      //console.log(`removing representation ${remClip.value.name}`)
+      if(remClip.value.kind === 'clip') removeClip(remClip.value.name)
+      else if (remClip.value.kind === 'transition') removeTransition(remClip.value.name)
+      else if (remClip.value.kind === 'caption') removeCaption(remClip.value.name)
     }
 
     // TIMELINE MENU
