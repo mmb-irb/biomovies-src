@@ -32,7 +32,7 @@ export default {
     const framesEl = ref(null)
     const { createStage } = useStage()
     const { loadFileToStage, loadTrajectoryToStage } = useComponents()
-    const { drawNewRepresentation } = drawRepresentation()
+    const { drawNewRepresentation, cloneRepresentation } = drawRepresentation()
     const { removeRepresentation, setRepresentationColor, setRepresentationOpacity, setRepresentationRadius, setRepresentationType, toggleRepresentationVisibility } = useRepresentations()
     const { getKeywordSelection, createAtomGroupSelection, createComponentFromSelection } = useSelections()
     const { createDistance, createAngle, createLabel, removeMeasurement } = useMeasurements()
@@ -115,6 +115,22 @@ export default {
         const attachedRef = attachedRefByRepRef.get(repRef)
         if(!attachedRef) throw new Error('Unknown representation ref -- was it created via add()?')
         return setRepresentationType(stage, repRef, attachedRef, resolveMolstarType(type))
+      },
+      // Phase 7c-ii-e -- duplicates an EXISTING representation's exact current
+      // settings (type/color/radius, including anything setType/setColor/setRadius
+      // already changed) onto a new node, attached to the same structure/selection
+      // ref the source was on (see drawRepresentation.js's cloneRepresentation).
+      // Registers the clone's attachedRef the same way add() does so setType works
+      // on it too. Deliberately does NOT copy the source's selectionKey (if any) --
+      // that key tags the shared *selection component* node both would-be reps sit
+      // under, so reusing it would make changeSelection() on the clone silently
+      // re-key the original's selection too, not give the clone an independent one.
+      clone: async (repRef) => {
+        const attachedRef = attachedRefByRepRef.get(repRef)
+        if(!attachedRef) throw new Error('Unknown representation ref -- was it created via add()?')
+        const newRef = await cloneRepresentation(stage, repRef, structureRef, attachedRef === structureRef ? null : attachedRef)
+        attachedRefByRepRef.set(newRef, attachedRef)
+        return newRef
       },
       toggleVisibility: (repRef) => toggleRepresentationVisibility(stage, repRef),
       remove: (repRef) => removeRepresentation(stage, repRef),

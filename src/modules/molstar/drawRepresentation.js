@@ -64,6 +64,47 @@ export default function drawRepresentation() {
         return selector.ref
     }
 
-    return { drawNewRepresentation }
+    // mirrors ngl/commonRepresentations.js's cloneRepresentation -- but where NGL's
+    // "clone" just means "draw a new representation with the same style/props",
+    // reconstructed from *persisted* settings, this reads the source representation's
+    // exact current live params (type/colorTheme/sizeTheme, including anything
+    // setRepresentationRadius/Color/Type already changed -- see useRepresentations.js)
+    // straight off its own state-tree cell and re-applies them verbatim onto a new
+    // node. That needs the raw StructureRepresentation3D transform, not the
+    // addRepresentation builder helper drawNewRepresentation uses above --
+    // addRepresentation's own `props` shape (a bare type NAME string or a theme
+    // provider object, resolved through createStructureRepresentationParams) is not
+    // the same shape as the tree's own already-resolved `{type: {name, params}, ...}`
+    // params object, confirmed by reading createParamsProvider in full: passing the
+    // tree shape into it would be treated as if `type`/`color` were provider objects
+    // and fail. No biomovies-name resolution needed here at all -- the source
+    // representation is already Molstar-shaped by construction.
+    //
+    // Deliberately does NOT statically `import { StructureRepresentation3D } from
+    // 'molstar/lib/mol-plugin-state/transforms/representation'` -- confirmed via the
+    // user's own manual testing that this import breaks `electron:serve` specifically
+    // (Vite's dev-mode dependency pre-bundling hits a circular-import evaluation-order
+    // bug inside Molstar's own module graph -- `ModelSymmetry.Provider` reads as
+    // `undefined` at chunk-eval time, deep in mol-model-formats/structure/mmcif.js --
+    // while the production Rollup build, which every prior checkpoint's own
+    // verification used, is unaffected). Every existing state-tree cell already holds
+    // a live reference to its own transformer instance (`Transform.create`,
+    // node_modules/molstar/lib/mol-state/transform.js, sets `.transformer` directly
+    // on the node it builds) -- reading it off the source cell at runtime gets the
+    // exact same object a static import would have, with no import of this
+    // particular file needed at all.
+    const cloneRepresentation = async (plugin, sourceRef, structureRef, selectionRef = null, id = null) => {
+        const sourceCell = plugin.state.data.cells.get(sourceRef)
+        const sourceParams = sourceCell?.transform?.params
+        const transformer = sourceCell?.transform?.transformer
+        if(!sourceParams || !transformer) throw new Error(`Cannot clone: source representation "${sourceRef}" not found`)
+        const update = plugin.build()
+        const built = update.to(selectionRef || structureRef).apply(transformer, sourceParams)
+        await update.commit()
+        if(id) registerRef(id, built.ref)
+        return built.ref
+    }
+
+    return { drawNewRepresentation, cloneRepresentation }
 
 }
