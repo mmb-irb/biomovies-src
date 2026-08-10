@@ -60,6 +60,27 @@ const getMolstarModules = () => {
     return molstarModulesPromise
 }
 
+// Phase 7d: found via the user's own manual testing -- dragging the distance slider
+// (vs. a single click) fired a burst of rapid setSelectionRepresentation calls, each
+// independently racing to commit/possibly-delete-and-recreate the SAME selection
+// component. Molstar's own state.updateTree() does serialize the actual tree
+// mutations (mol-state/state.js's own internal AsyncQueue), but each call in the
+// burst still independently builds its own update against whatever the tree looked
+// like at THAT call's synchronous build step -- an intermediate tick landing on an
+// empty selection is correctly caught by createComponentFromSelection's own
+// pre-check (7c-iii-b) and warned on, but a rapid enough burst still visibly
+// produced "Node '...' is not present in the tree" -- a live representation's own
+// parent component ending up gone mid-drag, with every later tick's build then
+// targeting a ref that no longer existed. Debounced per repname instead of trying to
+// make every individual tick provably safe: only the LAST value in a burst actually
+// reaches Molstar, so at most one createComponentFromSelection call for a given
+// representation is ever in flight at a time -- eliminates bursts of overlapping
+// commits by construction, not just the one reported symptom of them. Scoped to
+// this function only (not opacity/radius/color/type/visibility) since those are all
+// plain in-place `.update()` calls with no delete/recreate path -- selection changes
+// are the one operation that can make a ref disappear out from under a later call.
+let selectionUpdateTimers = new Map()
+
 let currentRepresentation = ref(null)
 let currentRepresentationName = ref(null)
 
@@ -693,30 +714,46 @@ export default function useRepresentations() {
         return getRef(entry.list[0].name)
     }
 
-    // Phase 7c-iii-b: `selection` is whatever DynamicRepresentation.vue's own
+    // Phase 7c-iii-b/7d: `selection` is whatever DynamicRepresentation.vue's own
     // selection dropdown/custom-text setters already pass NGL today -- a biomovies
-    // keyword id ('water', '*', 'sidechain', ...) for the dropdown case, or an
-    // arbitrary NGL-grammar string (free text or a distance-based query built via
-    // distanceBasedSelection) for the 'custom' case. Only the keyword case has a
-    // confirmed Molstar equivalent (useSelections.js's KEYWORD_TO_QUERY, 14 of 30
-    // ids) -- getKeywordSelection throws for anything else, which this catches and
-    // warns on rather than attempting to parse NGL's selection grammar (real,
-    // deliberately deferred work -- see Phase 3's own notes). No separate
-    // persisted-key bookkeeping needed: `repname` IS the selection component's own
-    // key, the same key it was created with in molstar/useComponents.js's bootstrap
-    // (7c-iii-b), so this always updates that same component in place (7c-ii-b).
+    // keyword id ('water', '*', 'sidechain', ...) for the dropdown case, a free-text
+    // string for the plain 'custom' case, or (7d) a `{distBased, base, distance,
+    // wholeRes}` descriptor for the distance-based custom case (built by
+    // DynamicRepresentation.vue's own getDistBasedSel(), see there for why it can't
+    // just return an NGL-style selection string the way it does for the NGL
+    // backend). `resolveQuery` tries the keyword table first, then falls back to
+    // useSelections.js's own range+chain custom-text parser (Phase 7d's own
+    // deliberately narrow subset of NGL's grammar) -- whichever throws last is what
+    // the surrounding try/catch below reports, same "clear error, no crash" pattern
+    // every other seam function already follows. No separate persisted-key
+    // bookkeeping needed: `repname` IS the selection component's own key, the same
+    // key it was created with in molstar/useComponents.js's bootstrap (7c-iii-b), so
+    // this always updates that same component in place (7c-ii-b).
+    const resolveMolstarSelectionQuery = (m, text) => {
+        try {
+            return m.getKeywordSelection(text)
+        } catch (e) {
+            return m.parseCustomSelection(text)
+        }
+    }
+
     const setSelectionRepresentation = (stage, repname, selection) => {
         if(useMolstarBackend.value) {
-            getMolstarModules().then(async (m) => {
-                const ref = m.getMolstarRef(repname)
-                if(!ref) return
-                try {
-                    const query = m.getKeywordSelection(selection)
-                    await m.createComponentFromSelection(m.getMolstarStage(), m.getCurrentStructureRef(), query, repname)
-                } catch (e) {
-                    console.warn(e.message)
-                }
-            })
+            clearTimeout(selectionUpdateTimers.get(repname))
+            selectionUpdateTimers.set(repname, setTimeout(() => {
+                getMolstarModules().then(async (m) => {
+                    const ref = m.getMolstarRef(repname)
+                    if(!ref) return
+                    try {
+                        const query = (selection && selection.distBased)
+                            ? m.createDistanceBasedSelection(resolveMolstarSelectionQuery(m, selection.base), selection.distance, selection.wholeRes)
+                            : resolveMolstarSelectionQuery(m, selection)
+                        await m.createComponentFromSelection(m.getMolstarStage(), m.getCurrentStructureRef(), query, repname)
+                    } catch (e) {
+                        console.warn(e.message)
+                    }
+                })
+            }, globals.timeOutHistory))
             return
         }
         getRef(repname)?.setSelection( selection )

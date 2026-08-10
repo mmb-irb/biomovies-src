@@ -427,7 +427,20 @@ export default {
 
         }
 
+        // Phase 7d: NGL's own path computes the pocket eagerly (against the live
+        // NGL atom set) and returns it as an NGL-syntax selection *string*, which
+        // then flows into setSelectionRepresentation like any other selection.
+        // Molstar has no equivalent "selection string" to hand back the same way --
+        // the pocket has to be computed as a live MolQL query against the Molstar
+        // structure, which setSelectionRepresentation's own Molstar branch is what
+        // actually has plugin/structure access to do. So this returns a plain
+        // descriptor object instead when the Molstar backend is active, and
+        // setSelectionRepresentation resolves `base` (the same range+chain custom
+        // text either backend already accepts) and builds the real query itself.
         const getDistBasedSel = () => {
+            if(useMolstarBackend.value) {
+                return { distBased: true, base: modelCustomSelection.value, distance: distance.value, wholeRes: modelResidues.value }
+            }
             var comp = stage.getComponentsByName(currCompName.value).list[0]
             const dAtomSet = distanceBasedSelection(comp, modelCustomSelection.value, distance.value, modelResidues.value)
             const dsele = dAtomSet.toSeleString()
