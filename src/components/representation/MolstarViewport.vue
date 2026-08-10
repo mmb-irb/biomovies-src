@@ -16,7 +16,7 @@ import { ref, onMounted, onBeforeUnmount } from 'vue'
 import useStage from '@/modules/molstar/useStage'
 import useComponents from '@/modules/molstar/useComponents'
 import drawRepresentation, { resolveMolstarType } from '@/modules/molstar/drawRepresentation'
-import useRepresentations from '@/modules/molstar/useRepresentations'
+import useRepresentations, { resolveColorSchemeName } from '@/modules/molstar/useRepresentations'
 import useSelections from '@/modules/molstar/useSelections'
 import useMeasurements from '@/modules/molstar/useMeasurements'
 import useCamera from '@/modules/molstar/useCamera'
@@ -96,6 +96,11 @@ export default {
         return createComponentFromSelection(stage, structureRef, query, key)
       },
       setColor: (repRef, colorThemeName) => setRepresentationColor(stage, repRef, colorThemeName),
+      // Phase 7c-ii-d -- exposes the biomovies colorScheme.id -> Molstar theme-name
+      // table directly for manual testing, e.g.
+      // setColor(ref, resolveColorSchemeName('chainid')). Pure/synchronous, no plugin
+      // dependency, so it's just passed through as-is rather than wrapped.
+      resolveColorSchemeName,
       // alpha is a common param on every representation's geometry -- works the same
       // way for plain representations (Phase 2) and measurements (Phase 4), any ref.
       setOpacity: (repRef, value) => setRepresentationOpacity(stage, repRef, value),

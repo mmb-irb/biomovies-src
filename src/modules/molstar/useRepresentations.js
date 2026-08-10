@@ -19,6 +19,42 @@ export const resolveColorTheme = (color) => (
         : { name: color, params: {} }
 )
 
+// Phase 7c-ii-d: biomovies' own persisted colorScheme.id values (globals.js's
+// 12-entry list, NGL-style names) -> the matching Molstar color theme *name*, i.e.
+// the layer one below resolveColorTheme -- callers translate a biomovies scheme id
+// to a Molstar name here first, then feed that name into resolveColorTheme/
+// drawNewRepresentation/setRepresentationColor exactly as any other theme name.
+// `uniform` isn't listed -- it's handled by resolveColorTheme's own hex-literal path
+// instead (biomovies pairs colorScheme:'uniform' with a separate hex `color` field,
+// same convention as the NGL side).
+//
+// 9 of the other 11 have a confirmed 1:1 match, verified by reading each candidate
+// Molstar theme's own description (node_modules/molstar/lib/mol-theme/color/*.js) to
+// confirm real semantic equivalence rather than guessing from the name alone -- e.g.
+// 'atom-id' colors by `label_atom_id` (the atom *name*, like "CA"/"N"), a different
+// concept from NGL's "atomindex" (a raw sequential atom serial number), so it's
+// deliberately NOT mapped to atomindex despite the superficially similar name.
+// `random` has no equivalent in Molstar's built-in registry at all. Both left
+// unmapped rather than guessed, matching MOLSTAR_TYPE_BY_REPR/KEYWORD_TO_QUERY's own
+// established discipline elsewhere in this migration.
+const COLOR_SCHEME_BY_ID = {
+    bfactor: 'uncertainty', // theme's own description explicitly names B-factor as one of its data sources
+    chainid: 'chain-id',
+    chainindex: 'unit-index',
+    element: 'element-symbol',
+    hydrophobicity: 'hydrophobicity',
+    modelindex: 'model-index',
+    residueindex: 'sequence-id',
+    resname: 'residue-name',
+    sstruc: 'secondary-structure'
+}
+
+export const resolveColorSchemeName = (schemeId) => {
+    const molstarName = COLOR_SCHEME_BY_ID[schemeId]
+    if(!molstarName) throw new Error(`"${schemeId}" has no confirmed Molstar color theme equivalent yet (see molstar-migration plan, Phase 7c-ii-d)`)
+    return molstarName
+}
+
 // mirrors src/modules/ngl/useRepresentations.js's shape, but every function takes the
 // representation's own ref directly -- no name-string/regex lookup anywhere.
 export default function useRepresentations() {
