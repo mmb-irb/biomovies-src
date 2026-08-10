@@ -7,6 +7,43 @@ import useMeasurements from '@/modules/structure/useMeasurements'
 import useLabels from '@/modules/structure/useLabels'
 import commonUtils from '@/modules/utils/common'
 import useEntityRefs from '@/modules/ngl/useEntityRefs'
+// Phase 7c-iii-c: backend-resolution seam for clone/remove, the same dev-only flag
+// pattern representations/useRepresentations.js already established. Lazily loaded
+// (not statically imported) for the same reason that module's own getMolstarModules()
+// is lazy -- this file is imported unconditionally by the always-mounted
+// DynamicRepresentation.vue, and every molstar/* module transitively pulls in the
+// real `molstar` package. Duplicated as its own small loader rather than importing
+// representations/useRepresentations.js's own getMolstarModules() -- that module
+// already imports THIS one (for cloneListOfRepresentations/cloneRepresentation/
+// cloneListOfMeasurements), so importing anything back from it here would be a
+// direct two-file cycle.
+import useDevBackendFlag from '@/modules/molstar/devBackendFlag'
+
+let molstarModulesPromise = null
+const getMolstarModules = () => {
+    if(!molstarModulesPromise) {
+        molstarModulesPromise = Promise.all([
+            import('@/modules/molstar/useEntityRefs'),
+            import('@/modules/molstar/useRepresentations'),
+            import('@/modules/molstar/drawRepresentation'),
+            import('@/modules/molstar/useStage'),
+            import('@/modules/molstar/useComponents'),
+            import('@/modules/molstar/useSelections')
+        ]).then(([entityRefsMod, reprMod, drawMod, stageMod, componentsMod, selectionsMod]) => ({
+            getMolstarRef: entityRefsMod.default().getRef,
+            removeMolstarRef: entityRefsMod.default().removeRef,
+            resolveMolstarType: drawMod.resolveMolstarType,
+            drawNewRepresentation: drawMod.default().drawNewRepresentation,
+            getMolstarStage: stageMod.default().getStage,
+            getCurrentStructureRef: componentsMod.getCurrentStructureRef,
+            ...reprMod.default(),
+            resolveColorSchemeName: reprMod.resolveColorSchemeName,
+            ...selectionsMod.default()
+        }))
+    }
+    return molstarModulesPromise
+}
+
 export default function commonRepresentations() {
 
     const { drawNewRepresentation } = drawRepresentation()
@@ -16,11 +53,44 @@ export default function commonRepresentations() {
     const { createLabel, createLabelInTransition } = useLabels()
     const { hex2rgba } = commonUtils()
     const { getRef, removeRef, clearRefs } = useEntityRefs()
+    const { useMolstarBackend } = useDevBackendFlag()
 
     const currCompName = computed(() => currentComponentName.value)
 
     // change name to cloneStageRepresentation????
+    // Phase 7c-iii-c: `props.sele` is whatever biomovies selection string the source
+    // representation had (a keyword id, or 'custom'-derived text) -- reused via
+    // getKeywordSelection the same way setSelectionRepresentation already does, so an
+    // unmapped/custom selection warns and aborts the clone rather than silently
+    // attaching to the whole structure (would be a surprising, silent behavior change
+    // from what was actually being cloned). `props.opacity` is already 0-1 (matches
+    // Molstar's `alpha` directly, no rescaling needed); `props.radius` is already on
+    // NGL's own /10 scale (this function's own `props` shape, shared with NGL's path
+    // below) -- re-derives the pre-/10 raw value (`* 10`) to feed the same
+    // biomovies-default-normalization setRadiusRepresentation established in 7c-iii-a
+    // (can't call that function directly -- see the cycle note above -- so its one-line
+    // ratio is duplicated here instead).
     const cloneRepresentation = (stage, repname, style, props) => {
+        if(useMolstarBackend.value) {
+            getMolstarModules().then(async (m) => {
+                try {
+                    const molstarType = m.resolveMolstarType(style)
+                    const plugin = m.getMolstarStage()
+                    const structureRef = m.getCurrentStructureRef()
+                    const query = m.getKeywordSelection(props.sele)
+                    const selectionRef = await m.createComponentFromSelection(plugin, structureRef, query, repname)
+                    const color = props.color?.startsWith('#') ? props.color : m.resolveColorSchemeName(props.color)
+                    const ref = await m.drawNewRepresentation(plugin, structureRef, style, { color }, selectionRef, repname)
+                    await m.setRepresentationOpacity(plugin, ref, props.opacity)
+                    const styleDef = globals.style.find(item => item.id === style)?.radius?.def
+                    if(styleDef) await m.setRepresentationRadius(plugin, ref, (props.radius * 10) / styleDef)
+                    if(!props.visible) m.setRepresentationVisibility(plugin, ref, false)
+                } catch (e) {
+                    console.warn(e.message)
+                }
+            })
+            return
+        }
 
         //console.log(currentRepresentationName.value)
 
@@ -129,7 +199,26 @@ export default function commonRepresentations() {
         })
     }
 
+    // Phase 7c-iii-c: deletes the representation's own WRAPPING selection component
+    // (7c-iii-b -- every representation reachable through the real seam is attached
+    // to one, keyed by its own id) rather than just the representation node itself --
+    // Molstar's state-tree delete cascades to children (the same mechanism behind the
+    // destructive-empty-selection bug fixed in 7c-iii-b), so deleting the parent
+    // removes both in one call and leaves no orphaned, empty selection-component node
+    // behind. Falls back to deleting the representation ref directly if the parent
+    // can't be resolved (shouldn't happen for anything created through this seam).
     const deleteRepresentation = (stage, repname) => {
+        if(useMolstarBackend.value) {
+            getMolstarModules().then(async (m) => {
+                const plugin = m.getMolstarStage()
+                const ref = m.getMolstarRef(repname)
+                if(!ref) return
+                const parentRef = plugin.state.data.cells.get(ref)?.transform?.parent
+                await m.removeRepresentation(plugin, parentRef || ref)
+                m.removeMolstarRef(repname)
+            })
+            return
+        }
         const item = getRef(repname)
         if(!item) return
         item.dispose()
