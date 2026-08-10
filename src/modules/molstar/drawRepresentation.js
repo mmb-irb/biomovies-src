@@ -15,6 +15,19 @@ const MOLSTAR_TYPE_BY_REPR = {
     surface: 'molecular-surface'
 }
 
+// Exported so callers that need to change an existing representation's type (Phase
+// 7c-ii-c's setRepresentationType in useRepresentations.js) can resolve the same
+// biomovies-name -> Molstar-name mapping drawNewRepresentation uses at creation time,
+// without useRepresentations.js needing to import this file (which already imports
+// useRepresentations.js for resolveColorTheme -- importing back would cycle).
+export const resolveMolstarType = (mol_repr) => {
+    const molstarType = MOLSTAR_TYPE_BY_REPR[mol_repr]
+    if(!molstarType) {
+        throw new Error(`"${mol_repr}" has no confirmed Molstar equivalent yet (see molstar-migration plan, Phase 2)`)
+    }
+    return molstarType
+}
+
 export default function drawRepresentation() {
 
     const { registerRef } = useEntityRefs()
@@ -32,10 +45,7 @@ export default function drawRepresentation() {
     // Optional and defaulted last so every existing debug-harness call site (which
     // holds refs locally, not persisted ids) is unaffected.
     const drawNewRepresentation = async (plugin, structureRef, mol_repr, props = {}, selectionRef = null, id = null) => {
-        const molstarType = MOLSTAR_TYPE_BY_REPR[mol_repr]
-        if(!molstarType) {
-            throw new Error(`"${mol_repr}" has no confirmed Molstar equivalent yet (see molstar-migration plan, Phase 2)`)
-        }
+        const molstarType = resolveMolstarType(mol_repr)
 
         // addRepresentation's builder takes color as a bare theme-name string plus a
         // *separate* colorParams object (createStructureRepresentationParams's

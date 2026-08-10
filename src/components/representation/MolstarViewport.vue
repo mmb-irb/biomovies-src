@@ -15,7 +15,7 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import useStage from '@/modules/molstar/useStage'
 import useComponents from '@/modules/molstar/useComponents'
-import drawRepresentation from '@/modules/molstar/drawRepresentation'
+import drawRepresentation, { resolveMolstarType } from '@/modules/molstar/drawRepresentation'
 import useRepresentations from '@/modules/molstar/useRepresentations'
 import useSelections from '@/modules/molstar/useSelections'
 import useMeasurements from '@/modules/molstar/useMeasurements'
@@ -33,7 +33,7 @@ export default {
     const { createStage } = useStage()
     const { loadFileToStage, loadTrajectoryToStage } = useComponents()
     const { drawNewRepresentation } = drawRepresentation()
-    const { removeRepresentation, setRepresentationColor, setRepresentationOpacity, toggleRepresentationVisibility } = useRepresentations()
+    const { removeRepresentation, setRepresentationColor, setRepresentationOpacity, setRepresentationRadius, setRepresentationType, toggleRepresentationVisibility } = useRepresentations()
     const { getKeywordSelection, createAtomGroupSelection, createComponentFromSelection } = useSelections()
     const { createDistance, createAngle, createLabel, removeMeasurement } = useMeasurements()
     const { getCameraSnapshot } = useCamera()
@@ -52,6 +52,10 @@ export default {
     // a given representation ref was created against, so changeSelection() knows
     // which component to re-key rather than needing a new one per call.
     const selectionKeyByRepRef = new Map()
+    // Phase 7c-ii-c -- remembers which structure/selection ref a representation was
+    // attached to, so setType() can compute correct type-appropriate defaults for
+    // the new style (see useRepresentations.js's setRepresentationType).
+    const attachedRefByRepRef = new Map()
 
     // Phase 2/3 debug harness -- throwaway, DevTools-console-only test wiring to
     // exercise create/color/opacity/visibility/remove via refs, no real UI (see the
@@ -72,6 +76,7 @@ export default {
         }
         const repRef = await drawNewRepresentation(stage, structureRef, type, { color }, selectionRef)
         if(selectionKey) selectionKeyByRepRef.set(repRef, selectionKey)
+        attachedRefByRepRef.set(repRef, selectionRef || structureRef)
         return repRef
       },
       // Phase 7c-ii-b -- changes an EXISTING representation's selection in place,
@@ -94,6 +99,18 @@ export default {
       // alpha is a common param on every representation's geometry -- works the same
       // way for plain representations (Phase 2) and measurements (Phase 4), any ref.
       setOpacity: (repRef, value) => setRepresentationOpacity(stage, repRef, value),
+      // Phase 7c-ii-c -- radius is the representation's sizeTheme value/scale
+      // multiplier (see useRepresentations.js's setRepresentationRadius).
+      setRadius: (repRef, value) => setRepresentationRadius(stage, repRef, value),
+      // Phase 7c-ii-c -- changes an EXISTING representation's style/type in place
+      // (triggers Molstar's own internal Recreate, same ref throughout -- see
+      // useRepresentations.js's setRepresentationType). `type` is a biomovies-style
+      // name (e.g. 'cartoon'), resolved the same way add() resolves one.
+      setType: (repRef, type) => {
+        const attachedRef = attachedRefByRepRef.get(repRef)
+        if(!attachedRef) throw new Error('Unknown representation ref -- was it created via add()?')
+        return setRepresentationType(stage, repRef, attachedRef, resolveMolstarType(type))
+      },
       toggleVisibility: (repRef) => toggleRepresentationVisibility(stage, repRef),
       remove: (repRef) => removeRepresentation(stage, repRef),
       // Phase 4 -- fed by real atom clicks, buffered below. Each throws a clear

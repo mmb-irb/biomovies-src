@@ -1,5 +1,6 @@
 import { PluginCommands } from 'molstar/lib/mol-plugin/commands'
 import { Color } from 'molstar/lib/mol-util/color'
+import { createStructureRepresentationParams } from 'molstar/lib/mol-plugin-state/helpers/structure-representation-params'
 
 // Biomovies passes color as a single polymorphic string, mirroring NGL's own
 // long-standing convention (ngl/drawRepresentation.js's `color` prop, fed by
@@ -74,10 +75,72 @@ export default function useRepresentations() {
         return PluginCommands.State.ToggleVisibility(plugin, { state: plugin.state.data, ref })
     }
 
+    // The "radius" multiplier lives on the representation's *sizeTheme*, not its
+    // type params -- confirmed by reading StructureRepresentation3D's params shape
+    // (`{type, colorTheme, sizeTheme}`) and each of the 6 confirmed representation
+    // types' own defaultSizeTheme (node_modules/molstar/lib/mol-repr/structure/
+    // representation/*.js): cartoon/backbone/line default to 'uniform'
+    // (mol-theme/size/uniform.js), ball-and-stick/spacefill/molecular-surface
+    // default to 'physical' (mol-theme/size/physical.js) -- and the two themes use
+    // *different* param key names for the same scale-multiplier concept ('value' vs
+    // 'scale'). Only these two are relevant across the currently-mapped types; a
+    // theme with neither throws a clear "not yet mapped" error rather than guessing,
+    // matching MOLSTAR_TYPE_BY_REPR/KEYWORD_TO_QUERY's own discipline elsewhere.
+    const SIZE_PARAM_KEY_BY_THEME = { uniform: 'value', physical: 'scale' }
+
+    const setRepresentationRadius = async (plugin, ref, value) => {
+        const update = plugin.build()
+        update.to(ref).update((old) => {
+            const key = SIZE_PARAM_KEY_BY_THEME[old.sizeTheme.name]
+            if(!key) throw new Error(`"${old.sizeTheme.name}" size theme has no confirmed radius param mapping yet (see molstar-migration plan, Phase 7c-ii-c)`)
+            old.sizeTheme.params[key] = value
+        })
+        await update.commit()
+    }
+
+    // Changing type.name triggers Molstar's own internal Recreate path -- confirmed
+    // by reading StructureRepresentation3D's update() (returns Recreate whenever
+    // newParams.type.name !== oldParams.type.name) and the state executor itself
+    // (node_modules/molstar/lib/mol-state/state.js): Recreate disposes and re-applies
+    // the SAME transform node in place, the ref/identity in the state tree never
+    // changes. So this is just another .update() call, no different in kind from
+    // setRepresentationColor/Opacity above -- no removing/recreating the node itself
+    // needed, and no new registry bookkeeping for callers holding onto `ref`.
+    //
+    // `structureRef` is whichever ref this representation was originally attached to
+    // (the plain structure, or a selection component from useSelections.js) --
+    // needed to compute correct defaults for the new type via the same helper
+    // drawNewRepresentation's own creation path uses (createStructureRepresentationParams).
+    // Switching type resets *sizeTheme* to the new type's own default -- confirmed
+    // deliberate: 'value' (uniform, cartoon/backbone/line) and 'scale' (physical,
+    // ball-and-stick/spacefill/molecular-surface) are different multipliers over
+    // different baselines (a flat unit size vs. per-atom physical radii), so a raw
+    // number carried across a type switch wouldn't mean the same thing on the other
+    // side. *colorTheme* is different -- a color scheme like 'secondary-structure' or
+    // a literal hex value means the same thing regardless of representation type, and
+    // carrying it over is what a user actually expects from a style change (caught
+    // during Phase 7c-ii-c manual testing: the first draft dropped it, same category
+    // of user-visible defect as the opacity/color bugs found earlier in this phase) --
+    // so this reads the representation's own current `colorTheme` from the update
+    // callback's draft and threads it into the new type's params instead of taking
+    // whatever default that type would otherwise get.
+    const setRepresentationType = async (plugin, ref, structureRef, molstarType) => {
+        const structureData = plugin.state.data.cells.get(structureRef)?.obj?.data
+        const update = plugin.build()
+        update.to(ref).update((old) => createStructureRepresentationParams(plugin, structureData, {
+            type: molstarType,
+            color: old.colorTheme?.name,
+            colorParams: old.colorTheme?.params
+        }))
+        await update.commit()
+    }
+
     return {
         removeRepresentation,
         setRepresentationColor,
         setRepresentationOpacity,
+        setRepresentationRadius,
+        setRepresentationType,
         toggleRepresentationVisibility
     }
 
