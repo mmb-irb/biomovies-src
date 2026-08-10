@@ -30,11 +30,26 @@ const COORDINATES_FORMAT_BY_EXTENSION = {
     nctraj: 'nctraj'
 }
 
+// Phase 7c-iii-a: the seam in representations/useRepresentations.js needs to know
+// which structure ref a representation's own type-switch (setRepresentationType)
+// should compute new-type defaults against. There is no persisted per-representation
+// attachment map outside MolstarViewport.vue's own debug-harness closure
+// (attachedRefByRepRef) -- but the real, seam-reachable UI path only ever has ONE
+// representation at all right now (the isProject!=='true' bootstrap rep, always
+// attached to the whole structure -- see loadFileToStage below), so a single
+// module-level "current structure" singleton, mirroring useStage.js's own `stage`
+// singleton, is accurate for everything the seam can actually reach today. Revisit
+// once selections (7c-iii-b) or multi-clip creation land on the real Molstar-backed
+// UI path -- at that point a representation-by-representation attachment map
+// (structureStorage.js-persisted, not a throwaway Map) becomes a real requirement.
+let currentStructureRef = null
+export const getCurrentStructureRef = () => currentStructureRef
+
 // Stage interactions -- mirrors src/modules/ngl/useComponents.js's shape
 export default function useComponents() {
 
     const { drawNewRepresentation } = drawRepresentation()
-    const { storeNewRepresentation } = structureStorage()
+    const { storeNewRepresentation, updateRepresentationListProp } = structureStorage()
     const { setProperty } = structureSettings()
 
     // `isProject` (Phase 7c-i-a) mirrors ngl/useComponents.js's own branch: opening a
@@ -71,15 +86,16 @@ export default function useComponents() {
             const color = initSettings.colorScheme.id === 'uniform'
                 ? initSettings.color
                 : resolveColorSchemeName(initSettings.colorScheme.id)
-            // globals.representations.initRepresentation.style is 'licorice' --
-            // one of the 6 representation types with no confirmed Molstar mapping
-            // yet (drawRepresentation.js's MOLSTAR_TYPE_BY_REPR, Phase 2), which
-            // would make resolveMolstarType throw here. Substituting 'ball+stick'
-            // (the closest confirmed type, per Phase 2's own note that licorice is
-            // plausibly a ball-and-stick variant with a small sphere-to-cylinder
-            // ratio -- unverified, not attempted here) is a deliberate, documented
-            // stopgap so the bootstrap representation exists and is editable at all;
-            // real licorice-equivalent fidelity remains Phase 2's own deferred item.
+            // globals.representations.initRepresentation.style is 'licorice' -- one
+            // of the 7 representation types with no confirmed Molstar mapping
+            // (drawRepresentation.js's MOLSTAR_TYPE_BY_REPR, Phase 2 -- re-confirmed
+            // in 7c-iii-a's own follow-up research: none of hyperball/licorice/
+            // ribbon/rope/trace/tube/base has a distinct built-in Molstar structure
+            // representation at all, confirmed by reading the registry's own
+            // BuiltIn list in full, not just guessing from name similarity).
+            // Substituting 'ball+stick' (the closest confirmed type) is a
+            // deliberate, documented stopgap so the bootstrap representation exists
+            // and is editable at all.
             await drawNewRepresentation(
                 plugin,
                 structureRef,
@@ -88,6 +104,24 @@ export default function useComponents() {
                 null,
                 globals.representations.first_repr_id
             )
+
+            // Phase 7c-iii-a: the stopgap above only substitutes the LIVE geometry --
+            // the persisted representation entry structureStorage.js's own module
+            // state bootstraps with (representations.value's hardcoded default, fed
+            // by this same globals.representations.initSettings.style) still said
+            // 'Licorice' underneath, confirmed by the user's own manual testing: the
+            // Mol. Representation dropdown showed "Licorice" selected for a
+            // representation that was actually rendering as ball-and-stick, and
+            // re-selecting it (or any of the other 6 unmapped ids) threw. Patches
+            // just this one bootstrap entry's persisted `style`/`radius` to match
+            // what's actually drawn -- via the same updateRepresentationListProp
+            // DynamicRepresentation.vue's own setters call, not a change to
+            // globals.js's shared initSettings/initRepresentation constants (those
+            // stay licorice-default for real NGL projects, unaffected -- licorice
+            // works fine there; this is a Molstar-bootstrap-only correction).
+            const ballStickStyle = globals.style.find(item => item.id === 'ball+stick')
+            updateRepresentationListProp(globals.representations.first_name, globals.representations.first_repr_id, 'style', ballStickStyle)
+            updateRepresentationListProp(globals.representations.first_name, globals.representations.first_repr_id, 'radius', ballStickStyle.radius.def)
 
             // Real Viewport.vue's own new-project branch also seeds
             // structureStorage.js's *separate* keyframe-tracking array
@@ -116,6 +150,7 @@ export default function useComponents() {
         }
         plugin.managers.camera.reset()
 
+        currentStructureRef = structureRef
         return structureRef
     }
 

@@ -28,16 +28,28 @@ export const resolveColorTheme = (color) => (
 // instead (biomovies pairs colorScheme:'uniform' with a separate hex `color` field,
 // same convention as the NGL side).
 //
-// 9 of the other 11 have a confirmed 1:1 match, verified by reading each candidate
+// 10 of the other 11 have a confirmed 1:1 match, verified by reading each candidate
 // Molstar theme's own description (node_modules/molstar/lib/mol-theme/color/*.js) to
 // confirm real semantic equivalence rather than guessing from the name alone -- e.g.
 // 'atom-id' colors by `label_atom_id` (the atom *name*, like "CA"/"N"), a different
 // concept from NGL's "atomindex" (a raw sequential atom serial number), so it's
 // deliberately NOT mapped to atomindex despite the superficially similar name.
-// `random` has no equivalent in Molstar's built-in registry at all. Both left
-// unmapped rather than guessed, matching MOLSTAR_TYPE_BY_REPR/KEYWORD_TO_QUERY's own
-// established discipline elsewhere in this migration.
+//
+// Phase 7c-iii-a: found the real match for 'atomindex' while following up on the
+// user's own manual testing -- `element-index`'s own description ("Gives every
+// element (atom or coarse sphere/gaussian) a unique color based on the position
+// (index) of the element in the list of elements in the structure",
+// node_modules/molstar/lib/mol-theme/color/element-index.js) is exactly NGL's
+// "atomindex" concept (a rainbow gradient keyed by raw sequential atom position),
+// unlike 'atom-id' above. `random` still has no equivalent anywhere in Molstar's
+// built-in color-theme registry (confirmed again this pass by grepping every file
+// under mol-theme/color/ for "random") -- left unmapped, matching
+// MOLSTAR_TYPE_BY_REPR/KEYWORD_TO_QUERY's own established discipline elsewhere in
+// this migration. DynamicRepresentation.vue's own color dropdown filters 'random'
+// out of its options while the Molstar backend is active, rather than letting the
+// user pick an option this function would just throw on.
 const COLOR_SCHEME_BY_ID = {
+    atomindex: 'element-index',
     bfactor: 'uncertainty', // theme's own description explicitly names B-factor as one of its data sources
     chainid: 'chain-id',
     chainindex: 'unit-index',
@@ -160,15 +172,41 @@ export default function useRepresentations() {
     // so this reads the representation's own current `colorTheme` from the update
     // callback's draft and threads it into the new type's params instead of taking
     // whatever default that type would otherwise get.
+    // Phase 7c-iii-a: `alpha` (see setRepresentationOpacity above) sits under
+    // `type.params`, same as any other type param -- createStructureRepresentationParams
+    // rebuilds that whole object from the new type's own defaults, same reason
+    // colorTheme needed explicit threading above. Found while wiring the real
+    // opacity/style sliders together for the first time (Controls.vue's opacity
+    // slider and its style dropdown were never exercised back-to-back before this
+    // checkpoint): switching style silently reset opacity to fully opaque, an
+    // unnoticed asymmetry with NGL's own setMolecularRepresentation, which always
+    // re-passes the clip's current opacity into the freshly drawn representation.
+    // typeParams merges over the new type's own PD defaults (structure-
+    // representation-params.js's createParamsProvider), so this only overrides alpha,
+    // not any other type-specific param.
     const setRepresentationType = async (plugin, ref, structureRef, molstarType) => {
         const structureData = plugin.state.data.cells.get(structureRef)?.obj?.data
         const update = plugin.build()
         update.to(ref).update((old) => createStructureRepresentationParams(plugin, structureData, {
             type: molstarType,
+            typeParams: { alpha: old.type?.params?.alpha },
             color: old.colorTheme?.name,
             colorParams: old.colorTheme?.params
         }))
         await update.commit()
+    }
+
+    // Phase 7c-iii-a: explicit set (not toggle) -- DynamicRepresentation.vue's own
+    // visibility control (and setRepresentationsVisibility/setLabelsVisibility's
+    // clip-wide sweeps) all set a known target boolean, mirroring NGL's own
+    // `representation.setVisibility(status)`. No dedicated PluginCommand for this
+    // (only ToggleVisibility exists, node_modules/molstar/lib/mol-plugin/commands.js)
+    // -- confirmed by reading ToggleVisibility's own subscriber
+    // (mol-plugin/behavior/static/state.js) that it's just
+    // `state.updateCellState(ref, { isHidden: value })` under the hood, so calling
+    // that directly with an explicit value needs no toggle-then-read-back dance.
+    const setRepresentationVisibility = (plugin, ref, visible) => {
+        plugin.state.data.updateCellState(ref, { isHidden: !visible })
     }
 
     return {
@@ -177,6 +215,7 @@ export default function useRepresentations() {
         setRepresentationOpacity,
         setRepresentationRadius,
         setRepresentationType,
+        setRepresentationVisibility,
         toggleRepresentationVisibility
     }
 

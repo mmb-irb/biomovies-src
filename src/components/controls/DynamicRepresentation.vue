@@ -109,6 +109,7 @@ import useStage from '@/modules/ngl/useStage'
 import commonUtils from '@/modules/utils/common'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
 import structureHistory from '@/modules/structure/structureHistory'
+import useDevBackendFlag from '@/modules/molstar/devBackendFlag'
 export default {
     props: ["item", "parentName"],
     setup(props) {
@@ -146,6 +147,7 @@ export default {
         const { hex2rgba } = commonUtils()
         const { cloneRepresentation, deleteRepresentation } = commonRepresentations()
         const { pushToHistory } = structureHistory()
+        const { useMolstarBackend } = useDevBackendFlag()
 
         const stage = getStage()
 
@@ -596,7 +598,20 @@ export default {
                 pushToHistory('representations', { item_type: 'style', action: 'modify' })
             }
         })
-        const listStyle = globals.style
+        // Phase 7c-iii-a: the 6 style ids with a confirmed Molstar mapping are
+        // drawRepresentation.js's own MOLSTAR_TYPE_BY_REPR keys -- not imported here
+        // and duplicated instead, since that module (like every other molstar/*
+        // module) transitively pulls in the real `molstar` package, and this
+        // component is always mounted (see representations/useRepresentations.js's
+        // own lazy-import comment for why that matters). Keep in sync with
+        // MOLSTAR_TYPE_BY_REPR by hand if either list changes. Filters the same way
+        // listColor filters 'random' -- confirmed by the user's own manual testing
+        // that selecting any of these throws (resolveMolstarType has no mapping for
+        // them, see Phase 2's own findings).
+        const UNMAPPED_MOLSTAR_STYLES = ['hyperball', 'licorice', 'ribbon', 'rope', 'trace', 'tube', 'base']
+        const listStyle = computed(() => useMolstarBackend.value
+            ? globals.style.filter(item => !UNMAPPED_MOLSTAR_STYLES.includes(item.id))
+            : globals.style)
 
         // DOING NOTHING
         /*const selectStyle = (e) => {
@@ -621,7 +636,15 @@ export default {
                 pushToHistory('representations', { item_type: 'color', action: 'modify' })
             }
         })
-        const listColor = globals.colorScheme
+        // Phase 7c-iii-a: 'random' has no confirmed Molstar color-theme equivalent
+        // (see molstar/useRepresentations.js's own COLOR_SCHEME_BY_ID) -- filtered out
+        // of the selectable options while the Molstar backend is active, rather than
+        // letting the user pick something that would just throw when applied. NGL
+        // keeps the full list unaffected (this only reacts to the same dev-only flag
+        // Main.vue's own viewport swap already reads).
+        const listColor = computed(() => useMolstarBackend.value
+            ? globals.colorScheme.filter(item => item.id !== 'random')
+            : globals.colorScheme)
         const colorUniform = computed(() => settings.value.properties.colorScheme.id === 'uniform')
         const color = computed({
             get: () => settings.value.properties.color,
@@ -692,12 +715,12 @@ export default {
             get: () => hasRadius.value ? settings.value.properties.radius : null,
             set: val => {
                 updateRepresentationListProp(props.parentName, settings.value.id, 'radius', val)
-                setRadiusRepresentation(stage, settings.value.id, val)
+                setRadiusRepresentation(stage, settings.value.id, val, settings.value.properties.style.id)
 
                 // check if associated transition
                 const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'radius', val)
-                if(trans.in) setRadiusRepresentation(stage, trans.in, val)
-                if(trans.out) setRadiusRepresentation(stage, trans.out, val)
+                if(trans.in) setRadiusRepresentation(stage, trans.in, val, settings.value.properties.style.id)
+                if(trans.out) setRadiusRepresentation(stage, trans.out, val, settings.value.properties.style.id)
 
                 // set saved to false & update history
                 clearTimeout(timeOutDR)

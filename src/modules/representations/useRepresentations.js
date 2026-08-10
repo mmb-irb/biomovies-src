@@ -11,6 +11,52 @@ import useLabels from '@/modules/structure/useLabels'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
 import useEntityRefs from '@/modules/ngl/useEntityRefs'
 import globals from '@/globals'
+// Phase 7c-iii-a: this module's own generic name/location (vs. ngl/useRepresentations.js,
+// which doesn't exist -- everything NGL-specific lives directly here) is exactly the
+// backend-resolution seam the Phase 7c intro's research flagged as missing: real
+// wiring for setSelectionRepresentation is deferred (Molstar has no arbitrary-
+// selection-string parsing yet -- see Phase 3's own deferred list), but the 5
+// functions below (opacity/radius/color/style/visibility) now resolve to either
+// backend depending on the same dev-only flag Phase 7c-i-a already introduced.
+// Defaults to the NGL path with zero behavior change whenever the flag is off (every
+// real user of this app, today) -- only resolves to Molstar when MolstarViewport.vue
+// is the active viewport.
+//
+// devBackendFlag.js is a plain vue `ref`, no molstar dependency -- safe to import
+// statically (Main.vue already does). The rest of the molstar/* modules this seam
+// needs all transitively pull in the real `molstar` package, which is what Main.vue's
+// own `defineAsyncComponent(() => import(MolstarViewport))` (7c-i-a) was specifically
+// built to keep OUT of the app's normal startup path. This module, unlike
+// MolstarViewport.vue, is imported unconditionally by the real, always-mounted
+// DynamicRepresentation.vue -- a static import here would silently undo that same
+// protection for every real user, on every launch, regardless of whether the flag is
+// ever touched. Loaded lazily instead, resolved once and cached; by the time the
+// Molstar branch below can actually run (Controls.vue only renders once
+// MolstarViewport.vue's own onMounted has already set stageLoaded), that same module
+// graph is already loaded and evaluated via MolstarViewport.vue's own static imports,
+// so this dynamic import() resolves from the bundler's module cache, not a fresh fetch.
+import useDevBackendFlag from '@/modules/molstar/devBackendFlag'
+
+let molstarModulesPromise = null
+const getMolstarModules = () => {
+    if(!molstarModulesPromise) {
+        molstarModulesPromise = Promise.all([
+            import('@/modules/molstar/useEntityRefs'),
+            import('@/modules/molstar/useRepresentations'),
+            import('@/modules/molstar/drawRepresentation'),
+            import('@/modules/molstar/useStage'),
+            import('@/modules/molstar/useComponents')
+        ]).then(([entityRefsMod, reprMod, drawMod, stageMod, componentsMod]) => ({
+            getMolstarRef: entityRefsMod.default().getRef,
+            resolveColorSchemeName: reprMod.resolveColorSchemeName,
+            resolveMolstarType: drawMod.resolveMolstarType,
+            getMolstarStage: stageMod.default().getStage,
+            getCurrentStructureRef: componentsMod.getCurrentStructureRef,
+            ...reprMod.default()
+        }))
+    }
+    return molstarModulesPromise
+}
 
 let currentRepresentation = ref(null)
 let currentRepresentationName = ref(null)
@@ -50,6 +96,8 @@ export default function useRepresentations() {
     const { cloneLabel } = useLabels()
     const { cloneListOfRepresentations, cloneRepresentation, cloneListOfMeasurements } = commonRepresentations()
     const { registerRef, getRef, removeRef } = useEntityRefs()
+
+    const { useMolstarBackend } = useDevBackendFlag()
 
     const stage = getStage()
     const currCompName = computed(() => currentComponentName.value)
@@ -648,21 +696,108 @@ export default function useRepresentations() {
     }
 
     const setOpacityRepresentation = (stage, repname, opacity) => {
+        if(useMolstarBackend.value) {
+            getMolstarModules().then(m => {
+                const ref = m.getMolstarRef(repname)
+                if(ref) m.setRepresentationOpacity(m.getMolstarStage(), ref, opacity / 100)
+            })
+            return
+        }
         getRef(repname)?.setParameters( { opacity: (opacity / 100) } )
     }
 
-    const setRadiusRepresentation = (stage, repname, radius) => {
+    // Phase 7c-iii-a: found by the user's own manual testing that a flat /10 (NGL's
+    // own scale, an absolute Angstrom-ish radius) doesn't correspond to anything
+    // sensible on the Molstar side -- confirmed by reading both size themes' own PD
+    // defaults (node_modules/molstar/lib/mol-theme/size/{uniform,physical}.js):
+    // 'uniform'.value is an absolute size (default 1, range 0-20, same *kind* of
+    // number NGL's radius already is) but 'physical'.scale (ball+stick/spacefill,
+    // the two style types actually reachable here with hasRadius true) is a
+    // *multiplier* on each atom's own real van-der-Waals radius (default 1) --  a
+    // completely different concept than an absolute radius, which is why /10 (giving
+    // 0.1-0.6 for ball+stick's own 1-6 slider) only ever shrunk atoms to 10-60% of
+    // real size and never looked "normal" at any slider position. Both themes'
+    // *own* PD defaults happen to be exactly 1.0 either way, so normalizing the
+    // slider by *this representation type's own biomovies-declared default*
+    // (globals.js's style[].radius.def, already known by the caller -- see
+    // DynamicRepresentation.vue's radius setter) maps the slider's default position
+    // onto each theme's own natural "normal" appearance (full physical vdW size for
+    // ball+stick/spacefill, matching what "spacefill" is actually supposed to mean),
+    // and scales proportionally away from there -- correct for both themes at once,
+    // without this seam needing to know which theme a given style resolves to.
+    const setRadiusRepresentation = (stage, repname, radius, styleId) => {
+        if(useMolstarBackend.value) {
+            getMolstarModules().then(m => {
+                const ref = m.getMolstarRef(repname)
+                if(!ref) return
+                const styleDef = globals.style.find(item => item.id === styleId)?.radius?.def
+                m.setRepresentationRadius(m.getMolstarStage(), ref, styleDef ? radius / styleDef : radius / 10)
+            })
+            return
+        }
         getRef(repname)?.setParameters( { radius: (radius / 10) } )
     }
 
     const setColorRepresentation = (stage, repname, colorScheme, color) => {
+        if(useMolstarBackend.value) {
+            getMolstarModules().then(m => {
+                const ref = m.getMolstarRef(repname)
+                if(!ref) return
+                // colorScheme is a biomovies scheme id ('sstruc', etc), not yet a
+                // Molstar theme name -- resolveColorSchemeName (7c-ii-d) does that
+                // translation; 'uniform' bypasses it the same way it does everywhere
+                // else this polymorphic-color convention appears (resolveColorTheme,
+                // drawRepresentation.js). DynamicRepresentation.vue's own color
+                // dropdown already filters out scheme ids with no confirmed mapping
+                // (just 'random' now) while this backend is active, but this still
+                // guards against stale persisted state selecting one anyway (e.g. a
+                // representation saved under NGL, then the flag flipped mid-session)
+                // -- warns instead of leaving an unhandled promise rejection.
+                let molstarColor
+                try {
+                    molstarColor = colorScheme === 'uniform' ? color : m.resolveColorSchemeName(colorScheme)
+                } catch (e) {
+                    console.warn(e.message)
+                    return
+                }
+                m.setRepresentationColor(m.getMolstarStage(), ref, molstarColor)
+            })
+            return
+        }
         const item = getRef(repname)
         if(!item) return
         if(colorScheme === 'uniform') item.setColor( color )
         else item.setColor( colorScheme )
     }
 
+    // Phase 7c-iii-a: unlike NGL's own remove+recreate (below), Molstar's style
+    // switch is the in-place setRepresentationType update established in 7c-ii-c --
+    // same ref throughout, no removeRef/registerRef bookkeeping needed, and (unlike
+    // NGL) visibility never needs recomputing/reapplying since the underlying node is
+    // never actually removed. `props`/`visibility` (NGL-specific: a full prop set for
+    // the freshly redrawn representation, and the timeline-recomputed visibility that
+    // recreation would otherwise lose) are therefore unused on this path.
     const setMolecularRepresentation = (stage, repname, mol_repr, props, visibility = true) => {
+        if(useMolstarBackend.value) {
+            getMolstarModules().then(m => {
+                const ref = m.getMolstarRef(repname)
+                if(!ref) return
+                // DynamicRepresentation.vue's own style dropdown already filters out
+                // ids with no confirmed Molstar mapping while this backend is active
+                // (see its UNMAPPED_MOLSTAR_STYLES) -- this still guards against stale
+                // persisted state selecting one anyway, same reasoning/pattern as
+                // setColorRepresentation's own try/catch above.
+                let molstarType
+                try {
+                    molstarType = m.resolveMolstarType(mol_repr)
+                } catch (e) {
+                    console.warn(e.message)
+                    return
+                }
+                m.setRepresentationType(m.getMolstarStage(), ref, m.getCurrentStructureRef(), molstarType)
+            })
+            return
+        }
         // get current component
         var comp = stage.getComponentsByName(currCompName.value).list[0]
         // remove current representation, if it already exists
@@ -687,6 +822,13 @@ export default function useRepresentations() {
     }
 
     const setVisibilityRepresentation = (stage, repname, status) => {
+        if(useMolstarBackend.value) {
+            getMolstarModules().then(m => {
+                const ref = m.getMolstarRef(repname)
+                if(ref) m.setRepresentationVisibility(m.getMolstarStage(), ref, status)
+            })
+            return
+        }
         getRef(repname)?.setVisibility( status )
     }
 
