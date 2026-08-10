@@ -1,4 +1,22 @@
 import { PluginCommands } from 'molstar/lib/mol-plugin/commands'
+import { Color } from 'molstar/lib/mol-util/color'
+
+// Biomovies passes color as a single polymorphic string, mirroring NGL's own
+// long-standing convention (ngl/drawRepresentation.js's `color` prop, fed by
+// commonRepresentations.js's `(colorScheme.id === 'uniform') ? color : colorScheme.id`)
+// -- either a literal hex value ('#rrggbb', biomovies' own uniform color picker) or a
+// named color scheme ('sstruc'/'secondary-structure', etc). Molstar has no single-
+// string equivalent: a literal value must resolve to its 'uniform' theme with the
+// value as a *separate* params field (node_modules/molstar/lib/mol-theme/color/
+// uniform.js) -- confirmed real, not hypothetical, during Phase 7c-ii-a manual
+// testing (a hex `color` silently fell back to the representation's default theme,
+// since it was being looked up as an unrecognized theme *name*, not applied as a
+// value). Exported so drawRepresentation.js's creation path can use the same mapping.
+export const resolveColorTheme = (color) => (
+    color?.startsWith('#')
+        ? { name: 'uniform', params: { value: Color.fromHexStyle(color) } }
+        : { name: color, params: {} }
+)
 
 // mirrors src/modules/ngl/useRepresentations.js's shape, but every function takes the
 // representation's own ref directly -- no name-string/regex lookup anywhere.
@@ -10,7 +28,7 @@ export default function useRepresentations() {
         await update.commit()
     }
 
-    const setRepresentationColor = async (plugin, ref, colorThemeName) => {
+    const setRepresentationColor = async (plugin, ref, color) => {
         // .update() with a plain object REPLACES the whole params object (type/
         // sizeTheme included) rather than merging -- confirmed in
         // node_modules/molstar/lib/mol-state/state/builder.js's update(): only the
@@ -18,7 +36,7 @@ export default function useRepresentations() {
         // Passing a plain object here wiped out `type`, so the representation kept
         // existing in the state tree but had nothing left to render.
         const update = plugin.build()
-        update.to(ref).update((old) => { old.colorTheme = { name: colorThemeName, params: {} } })
+        update.to(ref).update((old) => { old.colorTheme = resolveColorTheme(color) })
         await update.commit()
     }
 

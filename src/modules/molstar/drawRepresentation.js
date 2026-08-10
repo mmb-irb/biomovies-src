@@ -1,4 +1,5 @@
 import useEntityRefs from '@/modules/molstar/useEntityRefs'
+import { resolveColorTheme } from '@/modules/molstar/useRepresentations'
 
 // Only the 6 biomovies representation types with a confirmed 1:1 Molstar registry
 // equivalent are mapped here (see node_modules/molstar/lib/mol-repr/structure/
@@ -36,9 +37,17 @@ export default function drawRepresentation() {
             throw new Error(`"${mol_repr}" has no confirmed Molstar equivalent yet (see molstar-migration plan, Phase 2)`)
         }
 
+        // addRepresentation's builder takes color as a bare theme-name string plus a
+        // *separate* colorParams object (createStructureRepresentationParams's
+        // createParamsByName, node_modules/molstar/lib/mol-plugin-state/helpers/
+        // structure-representation-params.js) -- a different shape than
+        // setRepresentationColor's {name, params} mutation-update shape, so
+        // resolveColorTheme's result gets destructured into the two fields here.
+        const { name: color, params: colorParams } = resolveColorTheme(props.color)
         const selector = await plugin.builders.structure.representation.addRepresentation(selectionRef || structureRef, {
             type: molstarType,
-            color: props.color
+            color,
+            colorParams
         })
         if(!selector) throw new Error(`Failed to create representation "${mol_repr}"`)
         if(id) registerRef(id, selector.ref)
