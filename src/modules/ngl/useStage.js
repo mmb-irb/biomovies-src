@@ -3,8 +3,36 @@ import { reactive } from 'vue'
 import * as NGL from 'ngl'
 //import structureSettings from '@/modules/structure/structureSettings'
 
-let stage = reactive({})
+// null until createStage() actually runs -- see getStage()'s own comment below for
+// why this matters (Phase 7c-i-a).
+let stage = null
 let selection = reactive({})
+
+// Phase 7c-i-a -- when Main.vue's dev-only backend flag points it at
+// MolstarViewport.vue instead of the real Viewport.vue, createStage() below never
+// runs, so `stage` stays null. A large, not fully enumerable set of other
+// components/composables (Background.vue/Camera.vue/Tooltips.vue/Center.vue and
+// others, found the hard way via live crashes while testing that checkpoint) call
+// methods -- including chained property accesses like
+// `stage.viewerControls.getOrientation()` or `stage.mouseObserver.signals.dragged.
+// add(fn)` -- on whatever getStage() returns, unconditionally, often directly in
+// setup() rather than behind any interaction guard. Rather than hunting down and
+// individually guarding every such call site (open-ended and unrelated to that
+// checkpoint's actual goal), getStage() falls back to this infinitely chainable
+// no-op stand-in: any property access or function call on it silently returns
+// itself instead of throwing -- the same "silently no-op rather than crash"
+// behavior already accepted for Controls.vue's own live-mutation buttons when the
+// Molstar backend is active, just applied uniformly to every NGL-stage caller
+// instead of one at a time.
+const createNoopStage = () => {
+    const handler = {
+        get: (target, prop) => (prop === Symbol.toPrimitive || prop === 'then') ? undefined : proxy,
+        apply: () => proxy
+    }
+    const proxy = new Proxy(function() {}, handler)
+    return proxy
+}
+const NOOP_STAGE = createNoopStage()
 
 export default function useStage() {
 
@@ -33,7 +61,7 @@ export default function useStage() {
     
     const getStage = function () {
         //console.log('return stage')
-        return stage
+        return stage || NOOP_STAGE
     }
 
     // resolves after NGL actually completes its next render pass. NGL schedules

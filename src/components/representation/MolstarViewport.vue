@@ -1,6 +1,25 @@
 <template>
-  <div ref="containerEl" style="position: relative; width: 100%; height: 100vh;">
-    <canvas ref="canvasEl" style="width: 100%; height: 100%; display: block;"></canvas>
+  <!-- Phase 7c-i-a -- #stage/#viewport (and the extra wrapping div around the
+  canvas, matching NGL's own #viewport > div > canvas shape) are load-bearing ids
+  a surprising number of OTHER, unrelated components/modules already assume exist
+  on whichever viewport is mounted -- Background.vue/Handler.vue/StatusBar.vue/
+  Tools.vue/LetterboxingMattes.vue and commonRepresentations.js/useCaptions.js/
+  useStructureHistory.js all do direct document.querySelector("#stage"/"#viewport"/
+  "#viewport div canvas") calls. Real Viewport.vue's own unscoped <style> block
+  (#stage/#viewport's width/height/position rules) is already part of the same
+  bundle regardless of which viewport is active, so no separate CSS is needed here
+  -- only matching the element structure/ids. Found the hard way: the first draft's
+  plain, unlabeled wrapper div made Background.vue's unguarded
+  document.querySelector("#viewport") return null and throw during setup(), which
+  cascaded into corrupting the rest of Tools.vue's own mount (Handler.vue's
+  unrelated #handler query then also failed) -- not two separate bugs, one root
+  cause surfacing as two crashes. -->
+  <div id="stage">
+    <div id="viewport" ref="containerEl">
+      <div>
+        <canvas ref="canvasEl" style="width: 100%; height: 100%; display: block;"></canvas>
+      </div>
+    </div>
     <!-- Phase 5 debug overlay -- shows frames captured via window.__molstarPhase2.captureFrames() -->
     <div ref="framesEl" style="position: absolute; top: 8px; left: 8px; display: flex; gap: 4px; flex-wrap: wrap; max-width: 90%;"></div>
   </div>
@@ -13,6 +32,13 @@
 // Takes the same props as the real Viewport.vue so later phases can keep extending
 // this as a true drop-in candidate, even though only `path` is used so far.
 import { ref, onMounted, onBeforeUnmount } from 'vue'
+import globals from '@/globals'
+import useFlags from '@/modules/common/useFlags'
+// setCurrentRepresentation only ever touches currentRepresentation(Name) refs +
+// structureStorage.js (see its own body) -- genuinely backend-agnostic, unlike most
+// of this same module's other exports (still 100% NGL-coupled underneath). Aliased
+// since 'useRepresentations' is already taken below by the Molstar-side module.
+import useSharedRepresentations from '@/modules/representations/useRepresentations'
 import useStage from '@/modules/molstar/useStage'
 import useComponents from '@/modules/molstar/useComponents'
 import drawRepresentation, { resolveMolstarType } from '@/modules/molstar/drawRepresentation'
@@ -30,6 +56,8 @@ export default {
     const canvasEl = ref(null)
     const containerEl = ref(null)
     const framesEl = ref(null)
+    const { setFlagStatus } = useFlags()
+    const { setCurrentRepresentation } = useSharedRepresentations()
     const { createStage } = useStage()
     const { loadFileToStage, loadTrajectoryToStage } = useComponents()
     const { drawNewRepresentation, cloneRepresentation } = drawRepresentation()
@@ -170,6 +198,12 @@ export default {
     }
 
     onMounted(async () => {
+      // Phase 7c-i-a -- mirrors real Viewport.vue's own onMounted reset, so
+      // Main.vue's sibling components (Tools/Controls/Timeline/StatusBar, all gated
+      // on flags.stageLoaded) behave the same regardless of which viewport is
+      // mounted when Main.vue's dev-only backend flag switches between them.
+      setFlagStatus('stageLoaded', false)
+
       stage = await createStage(canvasEl.value, containerEl.value)
 
       const ipcRenderer = window.ipcRenderer
@@ -186,8 +220,23 @@ export default {
         trajectoryRef = trajectory.ref
         modelRef = getModelRef(stage)
       } else {
-        structureRef = await loadFileToStage(stage, content, ext)
+        structureRef = await loadFileToStage(stage, content, ext, props.isProject)
       }
+
+      // Phase 7c-i-a -- the two calls real Viewport.vue's own onMounted makes that
+      // Main.vue's sibling components actually depend on to do anything useful:
+      // stageLoaded unblocks Tools/Controls/Timeline/StatusBar mounting at all (see
+      // Main.vue's v-if guards), and setCurrentRepresentation is what makes
+      // Controls.vue's own inner guard (currRepr) pass so DynamicRepresentation.vue
+      // renders. `repr_name` only resolves correctly for a *new* file for now --
+      // real project loading has no persisted-clip-id lookup on the Molstar side
+      // yet (loadFileToStage's isProject branch above still falls back to Molstar's
+      // own untracked default preset), so this intentionally doesn't try to guess
+      // one in that case. checkMouseSignals-equivalent (click-driven distance/angle/
+      // label creation, NGL-specific mouse binding) is deliberately not wired here --
+      // real click-modifier rewiring is Phase 7e's job, not this checkpoint's.
+      setFlagStatus('stageLoaded', true)
+      if(props.isProject !== 'true') setCurrentRepresentation(null, globals.representations.first_name)
 
       // Phase 4 -- rolling buffer of the last 3 alt-clicked atom picks, used by
       // window.__molstarPhase2.addDistance/addAngle/addLabel above. Shift is a bad

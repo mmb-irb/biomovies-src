@@ -18,7 +18,7 @@
           <div class="split-v">
               <div id="split-stg">
                 <Tools v-if="stageLoaded" />
-                <Viewport :path="pdb_path" :isProject="is_project" :isTraj="is_traj" :isTemplate="is_temp" />
+                <component :is="ActiveViewport" :path="pdb_path" :isProject="is_project" :isTraj="is_traj" :isTemplate="is_temp" />
               </div>
               <div id="split-ctrl">
                 <Controls v-if="stageLoaded && timelineLoaded" :isProject="is_project" :isTraj="is_traj" />
@@ -37,12 +37,13 @@
 </template>
 
 <script>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, defineAsyncComponent } from 'vue'
 import Split from 'split.js'
 import structureSettings from '@/modules/structure/structureSettings'
 import useFlags from '@/modules/common/useFlags'
 import useStage from '@/modules/ngl/useStage'
 import useStatusBar from '@/modules/statusbar/useStatusBar'
+import useDevBackendFlag from '@/modules/molstar/devBackendFlag'
 import Viewport from '@/components/representation/Viewport'
 import StatusBar from '@/components/status/StatusBar'
 import Controls from '@/components/controls/Controls'
@@ -52,8 +53,17 @@ import LoaderProject from '@/components/common/LoaderProject'
 import ModalMeasurements from '@/components/representation/modals/ModalMeasurements'
 import ModalLabels from '@/components/representation/modals/ModalLabels'
 import ModalBlock from '@/components/representation/modals/ModalBlock'
+// Lazy -- keeps Molstar's whole module graph out of the app's normal boot path
+// entirely (only loaded the moment the dev-only flag is actually flipped), rather
+// than a static import pulling it into every launch regardless of whether it's ever
+// used. Also sidesteps the exact category of dev-mode-only circular-import issue
+// found and fixed during Phase 7c-ii-e's own testing -- unrelated code elsewhere
+// mounting MolstarViewport.vue can no longer affect Main.vue's own module
+// evaluation at all.
+const MolstarViewport = defineAsyncComponent(() => import('@/components/representation/MolstarViewport'))
+
 export default {
-  components: { Viewport, Tools, Controls, Timeline, StatusBar, LoaderProject, ModalMeasurements, ModalLabels, ModalBlock },
+  components: { Viewport, MolstarViewport, Tools, Controls, Timeline, StatusBar, LoaderProject, ModalMeasurements, ModalLabels, ModalBlock },
   props: ["path", "isProject", "isTraj", "isTemplate"],
   setup(props) {
 
@@ -63,6 +73,11 @@ export default {
     const { flags, setFlagStatus } = useFlags()
     const { getStage } = useStage()
     const { changeTheme } = useStatusBar()
+    // Phase 7c-i-a -- dev-only, see src/modules/molstar/devBackendFlag.js. Defaults
+    // to the real Viewport.vue everywhere; only ever swaps when a developer flips
+    // window.__setMolstarBackend(true) from DevTools.
+    const { useMolstarBackend } = useDevBackendFlag()
+    const ActiveViewport = computed(() => useMolstarBackend.value ? MolstarViewport : Viewport)
 
     const MAX_TIMELINE_HEIGHT = 160
 
@@ -273,11 +288,12 @@ export default {
       changeTheme()      
     });
 
-    return { 
+    return {
       loadingProject,
       pdb_path,
       is_project, is_traj, is_temp,
-      stageLoaded, timelineLoaded
+      stageLoaded, timelineLoaded,
+      ActiveViewport
     }
 
   },
