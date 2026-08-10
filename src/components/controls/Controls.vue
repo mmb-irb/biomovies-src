@@ -60,8 +60,10 @@ import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import useStructureHistory from '@/modules/structure/useStructureHistory'
 import drawRepresentation from '@/modules/ngl/drawRepresentation'
+import commonRepresentations from '@/modules/representations/commonRepresentations'
 import commonUtils from '@/modules/utils/common'
 import structureHistory from '@/modules/structure/structureHistory'
+import useDevBackendFlag from '@/modules/molstar/devBackendFlag'
 import globals from '@/globals'
 import DynamicRepresentation from '@/components/controls/DynamicRepresentation'
 import Caption from '@/components/controls/Caption'
@@ -79,12 +81,14 @@ export default {
     const { getStage } = useStage()
     const { currentRepresentationName, setVisibilityClip } = useRepresentations()
     const { timeline, getKeyframe, getKeyframeC, setLoading, getProperty, getTimeline, getSettings, setSaved } = structureSettings()
-    const { /*representations,*/ addNewRepresentation, getClipRepresentations, checkTransAndInsertToRepr, getStorage, getKeyframeInfo } = structureStorage()
+    const { /*representations,*/ addNewRepresentation, getClipRepresentations, checkTransAndInsertToRepr, getStorage, getKeyframeInfo, updateRepresentationListProp } = structureStorage()
     const { initHistory } = useStructureHistory()
     const { currentComponentName } = useComponents()
-    const { drawNewRepresentation, drawTransitionRepresentations } = drawRepresentation()
+    const { drawTransitionRepresentations } = drawRepresentation()
+    const { cloneRepresentation } = commonRepresentations()
     const { generateStructure } = commonUtils()
     const { pushToHistory } = structureHistory()
+    const { useMolstarBackend } = useDevBackendFlag()
 
     console.log("controls loaded")
 
@@ -160,6 +164,15 @@ export default {
       }*/
     })
 
+    // Phase 7c-iii-d: this "add a new representation to the current clip" button was
+    // its own, separate NGL-only creation path (called ngl/drawRepresentation.js's
+    // drawNewRepresentation directly) -- never touched by 7c-iii-a/b/c, which only
+    // wired DynamicRepresentation.vue's own editing/cloning controls. Its own call
+    // shape (`sele`/`radius`/`opacity`/`visible`/`color`, reconstructed from freshly
+    // persisted props) is the exact same shape commonRepresentations.js's own
+    // cloneRepresentation(stage, repname, style, props) already handles for both
+    // backends (7c-iii-c) -- routed through that instead of duplicating a second
+    // Molstar branch here.
     const createNewRepresentation = () => {
       var o = addNewRepresentation(currentRepresentationName.value)
       var comp = stage.getComponentsByName(currCompName.value).list[0]
@@ -171,7 +184,22 @@ export default {
           visible: true,
           color: o.props.colorScheme.id,
       }
-      drawNewRepresentation(comp, globals.representations.initRepresentation.style, o.name, props)
+      // globals.representations.initRepresentation.style is 'licorice' -- has no
+      // confirmed Molstar mapping (Phase 2), same substitution 7c-i-a's own bootstrap
+      // already applies for the exact same reason. Also patches the freshly-persisted
+      // entry's own style/radius to match -- otherwise its dropdown would show
+      // "Licorice" for a representation that's actually rendering as ball-and-stick,
+      // the exact bug 7c-iii-a's third round found and fixed for the bootstrap
+      // representation, here for the same reason on every *subsequently* added one.
+      let style = globals.representations.initRepresentation.style
+      if(useMolstarBackend.value) {
+        const ballStickStyle = globals.style.find(item => item.id === 'ball+stick')
+        style = ballStickStyle.id
+        props.radius = ballStickStyle.radius.def / 10
+        updateRepresentationListProp(currentRepresentationName.value, o.name, 'style', ballStickStyle)
+        updateRepresentationListProp(currentRepresentationName.value, o.name, 'radius', ballStickStyle.radius.def)
+      }
+      cloneRepresentation(stage, o.name, style, props)
       // check if associated transition
       const trans = checkTransAndInsertToRepr(currentRepresentationName.value, o.name, o.props)
       //console.log(trans)
