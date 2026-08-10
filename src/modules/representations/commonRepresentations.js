@@ -54,21 +54,19 @@ export default function commonRepresentations() {
 
     }
 
-    const cloneListOfMeasurements = (clip, stage, clip_name, typed, type = 'c') => {
+    const cloneListOfMeasurements = (clip, stage, typed) => {
 
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
 
         clip.others.forEach(o => {
-            if(o.id.indexOf('dist') !== -1) {
+            if(o.kind === 'dist') {
                 // console.log("It's a distance")
-                var nid = o.id.split('.').pop()
-                var ap = getMeasurements('distances', typed).filter(item => item.id === nid)[0]
-                const nd = createDistance(ap, currComp, clip_name)
+                var ap = getMeasurements('distances', typed).filter(item => item.id === o.id)[0]
+                const nd = createDistance(ap, currComp)
             } else {
                 // console.log("It's an angle")
-                var nia = o.id.split('.').pop()
-                var at = getMeasurements('angles', typed).filter(item => item.id === nia)[0]
-                const nd = createAngle(at, currComp, clip_name)
+                var at = getMeasurements('angles', typed).filter(item => item.id === o.id)[0]
+                const nd = createAngle(at, currComp)
             }
         })
 
@@ -79,29 +77,28 @@ export default function commonRepresentations() {
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
 
         repr_msrs.forEach(msr => {
-            const parentId = msr.id.split('.')[0]
-            if(msr.id.indexOf('dist') !== -1) {
+            if(msr.kind === 'dist') {
                 var ap = {
-                    id: msr.id.split('.').pop(),
-                    repr: parentId,
+                    id: msr.id,
+                    repr: msr.parentId,
                     sele: [ msr.properties.atomPair[0][0], msr.properties.atomPair[0][1] ],
                     dist: msr.dist,
                     color: msr.properties.color,
                     type: type,
                     size: msr.properties.labelSize
                 }
-                createDistance(ap, currComp, parentId)
+                createDistance(ap, currComp)
             } else {
                 var at = {
-                    id: msr.id.split('.').pop(),
-                    repr: parentId,
+                    id: msr.id,
+                    repr: msr.parentId,
                     sele: [ msr.properties.atomTriple[0][0], msr.properties.atomTriple[0][1], msr.properties.atomTriple[0][2] ],
                     angle: msr.angle,
                     color: msr.properties.color,
                     type: type,
                     size: msr.properties.labelSize
                 }
-                createAngle(at, currComp, parentId)
+                createAngle(at, currComp)
             }
         })
     }
@@ -118,7 +115,7 @@ export default function commonRepresentations() {
                 opaque: lbl.properties.opaque,
                 color: lbl.properties.color
             }
-            createLabel(lbl.properties.selection, currComp, lbl.name.split('.')[0], lbl.name, prps)
+            createLabel(lbl.properties.selection, currComp, lbl.parentId, lbl.name, prps)
         })
     }
 
@@ -128,7 +125,7 @@ export default function commonRepresentations() {
 
         labels.forEach(lbl => {
             var tp = lbl.initial ? 'out' : 'in'
-            createLabelInTransition(lbl.id, getLabelById(lbl.copy_of), currComp, tp)
+            createLabelInTransition(lbl.id, getLabelById(lbl.copy_of), currComp, tp, lbl.parentId)
         })
     }
 

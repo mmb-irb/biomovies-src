@@ -4,10 +4,10 @@ export default function useMeasurements() {
 
     const { registerRef, getRef, removeRef } = useEntityRefs()
 
-    const createDistance = (ap, component, repr) => {
+    const createDistance = (ap, component) => {
         //console.log(ap, component, structure)
         //const size = (ap.dist <= 4) ? 4 : (ap.dist / 5)
-        const name = `${repr}.dist.${ap.id}`
+        const name = ap.id
         const props = {
             name: name,
             atomPair: [ [ ap.sele[0], ap.sele[1] ] ],
@@ -33,8 +33,8 @@ export default function useMeasurements() {
         return { name, props }
     }
 
-    const createAngle = (ap, component, repr) => {
-        const name = `${repr}.angle.${ap.id}`
+    const createAngle = (ap, component) => {
+        const name = ap.id
         const props = {
             name: name,
             atomTriple: [ [ ap.sele[0], ap.sele[1], ap.sele[2] ] ],

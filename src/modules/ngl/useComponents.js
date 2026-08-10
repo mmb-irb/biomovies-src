@@ -49,8 +49,6 @@ export default function useComponents() {
         //console.log(stage, blob, extension, id)
         return stage.loadFile(blob, { defaultRepresentation: false, ext: extension, name: id })
             .then(async (component) => {
-                // representation name
-                const rname = `${repr_name}.${repr_id}`
 
                 //console.log(component)
 
@@ -91,14 +89,17 @@ export default function useComponents() {
 
                         // separate representation measurements/labels from transition
                         // ones -- every item in clp.others/clp.labels belongs to clp
-                        // itself, so clp's own type already answers this directly,
-                        // no need to string-match the item's own id
+                        // itself, so clp's own type already answers this directly, no
+                        // need to string-match the item's own id. Tag each with its
+                        // parent's id (shallow copy, so the tag doesn't leak onto the
+                        // real storage objects) -- once merged across every clip/
+                        // transition below, that's the only way left to recover it.
                         if(clp.type === 'clip') {
-                            repr_msrs.push(...clp.others)
-                            repr_labels.push(...clp.labels)
+                            repr_msrs.push(...clp.others.map(o => ({ ...o, parentId: clp.id })))
+                            repr_labels.push(...clp.labels.map(l => ({ ...l, parentId: clp.id })))
                         } else {
-                            trans_msrs.push(...clp.others)
-                            trans_labels.push(...clp.labels)
+                            trans_msrs.push(...clp.others.map(o => ({ ...o, parentId: clp.id })))
+                            trans_labels.push(...clp.labels.map(l => ({ ...l, parentId: clp.id })))
                         }
 
                     })
@@ -108,55 +109,55 @@ export default function useComponents() {
                     // DRAW MEASUREMENTS
                     // first create representation measurements
                     repr_msrs.forEach(msr => {
-                        if(msr.id.indexOf('dist') !== -1) {
+                        if(msr.kind === 'dist') {
                             var ap = {
-                                id: msr.id.split('.').pop(),
-                                repr: msr.id.split('.')[0],
+                                id: msr.id,
+                                repr: msr.parentId,
                                 sele: [ msr.properties.atomPair[0][0], msr.properties.atomPair[0][1] ],
                                 dist: msr.dist,
                                 color: msr.properties.color,
                                 type: 'clip',
                                 size: msr.properties.labelSize
                             }
-                            createDistance(ap, component, msr.id.split('.')[0])
+                            createDistance(ap, component)
                         } else {
                             var at = {
-                                id: msr.id.split('.').pop(),
-                                repr: msr.id.split('.')[0],
+                                id: msr.id,
+                                repr: msr.parentId,
                                 sele: [ msr.properties.atomTriple[0][0], msr.properties.atomTriple[0][1], msr.properties.atomTriple[0][2] ],
                                 angle: msr.angle,
                                 color: msr.properties.color,
                                 type: 'clip',
                                 size: msr.properties.labelSize
                             }
-                            createAngle(at, component, msr.id.split('.')[0])
+                            createAngle(at, component)
                         }
                     })
                     // then create transition measurements
                     trans_msrs.forEach(msr => {
-                        if(msr.id.indexOf('dist') !== -1) {
+                        if(msr.kind === 'dist') {
                             console.log(msr)
                             var ap = {
-                                id: msr.id.split('.').pop(),
-                                repr: msr.id.split('.')[0],
+                                id: msr.id,
+                                repr: msr.parentId,
                                 sele: [ msr.properties.atomPair[0][0], msr.properties.atomPair[0][1] ],
                                 dist: msr.dist,
                                 color: msr.properties.color,
                                 type: 'trans',
                                 size: msr.properties.labelSize
                             }
-                            createDistance(ap, component, msr.id.split('.')[0])
+                            createDistance(ap, component)
                         } else {
                             var at = {
-                                id: msr.id.split('.').pop(),
-                                repr: msr.id.split('.')[0],
+                                id: msr.id,
+                                repr: msr.parentId,
                                 sele: [ msr.properties.atomTriple[0][0], msr.properties.atomTriple[0][1], msr.properties.atomTriple[0][2] ],
                                 angle: msr.angle,
                                 color: msr.properties.color,
                                 type: 'trans',
                                 size: msr.properties.labelSize
                             }
-                            createAngle(at, component, msr.id.split('.')[0])
+                            createAngle(at, component)
                         }
                     })
 
@@ -170,12 +171,12 @@ export default function useComponents() {
                             opaque: lbl.properties.opaque,
                             color: lbl.properties.color
                         }
-                        createLabel(lbl.properties.selection, component, lbl.name.split('.')[0], lbl.name, prps)
+                        createLabel(lbl.properties.selection, component, lbl.parentId, lbl.name, prps)
                     })
                     // then create transition labels (we need info from representation labels)
                     trans_labels.forEach(lbl => {
                         var tp = lbl.initial ? 'out' : 'in'
-                        createLabelInTransition(lbl.id, getLabelById(lbl.copy_of), component, tp)
+                        createLabelInTransition(lbl.id, getLabelById(lbl.copy_of), component, tp, lbl.parentId)
                     })
 
                     // autoView
@@ -217,12 +218,12 @@ export default function useComponents() {
                 } else {
                     // create 1st representation for this component (in case it's a new project)
                     const newRepr = component.addRepresentation( globals.representations.initRepresentation.style, {
-                        name: rname,
+                        name: repr_id,
                         sele: globals.representations.initRepresentation.properties.sele,
                         radius: globals.representations.initRepresentation.properties.radius,
                         color: globals.representations.initRepresentation.properties.color
                     } )
-                    registerRef(rname, newRepr)
+                    registerRef(repr_id, newRepr)
                     // autoView
                     stage.autoView()
                     setProperty('initOrientation', stage.viewerControls.getOrientation())

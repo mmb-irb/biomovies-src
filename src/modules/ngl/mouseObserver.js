@@ -17,7 +17,7 @@ export default function mouseObserver() {
     const { flags, setFlagStatus } = useFlags()
     const { updateLegend } = useLegend()
     const { getKeyframe, setSaved, getProperty } = structureSettings()
-    const { setKeyframeOrientation, addNewDistance, checkTransAndInsertDist, addStorageLabel, checkTransAndInsertLbl } = structureStorage()
+    const { setKeyframeOrientation, addNewDistance, checkTransAndInsertDist, addStorageLabel, checkTransAndInsertLbl, nextEntityId } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { calculateDistance, calculateAngle } = vector3Utils()
     const { currentComponentName } = useComponents()
@@ -170,34 +170,34 @@ export default function mouseObserver() {
         // get current component
         const component = stage.getComponentsByName(currCompName.value).list[0]
         // create new representation
-        const nd = createDistance(ap, component, currReprName.value)
+        const nd = createDistance(ap, component)
         addNewDistance(currReprName.value, nd.name, nd.props, 'dist', ap.dist)
 
         // check if associated transition
         const trans = checkTransAndInsertDist(currReprName.value, nd.props, 'dist')
         if(trans.in) {
             const ap_in = {
-                id: trans.in.split('.').pop(),
-                repr: trans.in.split('.')[0],
+                id: trans.in.representation,
+                repr: trans.in.transition,
                 sele: ap.sele,
                 dist: ap.dist,
                 color: ap.color,
                 type: 'trans',
                 size: ap.size
             }
-            createDistance(ap_in, component, trans.in.split('.')[0])
+            createDistance(ap_in, component)
         }
         if(trans.out) {
             const ap_out = {
-                id: trans.out.split('.').pop(),
-                repr: trans.out.split('.')[0],
+                id: trans.out.representation,
+                repr: trans.out.transition,
                 sele: ap.sele,
                 dist: ap.dist,
                 color: ap.color,
                 type: 'trans',
                 size: ap.size
             }
-            createDistance(ap_out, component, trans.out.split('.')[0])
+            createDistance(ap_out, component)
         }
 
         return nd
@@ -230,9 +230,8 @@ export default function mouseObserver() {
                 const atom2 = atomPair[1]
 
                 const dist = calculateDistance(atom1.coords, atom2.coords)
-                const uuid = Math.random().toString(36).slice(-6)
                 const ap = {
-                    id: uuid,
+                    id: `id_${nextEntityId()}`,
                     repr: currReprName.value,
                     sele: [ atom1.sele, atom2.sele ],
                     dist: dist,
@@ -259,34 +258,34 @@ export default function mouseObserver() {
         // get current component
         const component = stage.getComponentsByName(currCompName.value).list[0]
         // create new representation
-        const nd = createAngle(at, component, currReprName.value)
+        const nd = createAngle(at, component)
         addNewDistance(currReprName.value, nd.name, nd.props, 'angle', at.angle)
 
         // check if associated transition
         const trans = checkTransAndInsertDist(currReprName.value, nd.props, 'angle')
         if(trans.in) {
             const at_in = {
-                id: trans.in.split('.').pop(),
-                repr: trans.in.split('.')[0],
+                id: trans.in.representation,
+                repr: trans.in.transition,
                 sele: at.sele,
                 angle: at.angle,
                 color: at.color,
                 type: 'trans',
                 size: at.size
             }
-            createAngle(at_in, component, trans.in.split('.')[0])
+            createAngle(at_in, component)
         }
         if(trans.out) {
             const at_out = {
-                id: trans.out.split('.').pop(),
-                repr: trans.out.split('.')[0],
+                id: trans.out.representation,
+                repr: trans.out.transition,
                 sele: at.sele,
                 angle: at.angle,
                 color: at.color,
                 type: 'trans',
                 size: at.size
             }
-            createAngle(at_out, component, trans.out.split('.')[0])
+            createAngle(at_out, component)
         }
 
         return nd
@@ -318,9 +317,8 @@ export default function mouseObserver() {
                 const atom3 = atomTriple[2]
 
                 const angle = calculateAngle(atom1.coords, atom2.coords, atom3.coords)
-                const uuid = Math.random().toString(36).slice(-6)
                 const at = {
-                    id: uuid,
+                    id: `id_${nextEntityId()}`,
                     repr: currReprName.value,
                     sele: [ atom1.sele, atom2.sele, atom3.sele ],
                     angle: angle,
@@ -355,11 +353,11 @@ export default function mouseObserver() {
         const trans = checkTransAndInsertLbl(clip, lb)
         if(trans.in) {
             console.log('trans in')
-            createLabelInTransition(trans.in, lb, component, 'in')
+            createLabelInTransition(trans.in.representation, lb, component, 'in', trans.in.transition)
         }
         if(trans.out) {
             console.log('trans out')
-            createLabelInTransition(trans.out, lb, component, 'out')
+            createLabelInTransition(trans.out.representation, lb, component, 'out', trans.out.transition)
         }
 
         return lb

@@ -26,8 +26,6 @@ export default function useMeasurementEditor(config) {
     const list = computed(() => getMeasurements(config.key, 'clip').filter(item => item.repr === currReprName.value))
     let timeOut
 
-    const propKey = (id) => `${currReprName.value}.${config.pathSegment}.${id}`
-
     const atomProps = (ap) => ({ [config.atomProp]: [ap.slice(0, config.atomCount)] })
 
     // mirrors a change onto a transition clone: for each of trans.in/trans.out
@@ -55,10 +53,10 @@ export default function useMeasurementEditor(config) {
         // get atom selection (NGL trick)
         const ap = getMeasurements(config.key).filter(item => item.id === id)[0].sele
         // update size
-        updatePropsMeasurement(stage, propKey(id), { ...atomProps(ap), labelSize: val })
-        updateDistance(currReprName.value, propKey(id), 'labelSize', val)
+        updatePropsMeasurement(stage, id, { ...atomProps(ap), labelSize: val })
+        updateDistance(currReprName.value, id, 'labelSize', val)
         // check if associated transition
-        const trans = checkTransAndModifyDist(currReprName.value, propKey(id), 'labelSize', val)
+        const trans = checkTransAndModifyDist(currReprName.value, id, 'labelSize', val)
         propagateToClone(trans, () => ({ ...atomProps(ap), labelSize: val }))
 
         scheduleHistoryPush()
@@ -85,14 +83,14 @@ export default function useMeasurementEditor(config) {
         // get atom selection (NGL trick)
         const ap = getMeasurements(config.key).filter(item => item.id === id)[0].sele
         // update color
-        updatePropsMeasurement(stage, propKey(id), { ...atomProps(ap), labelBackgroundColor: nc, labelBorderColor: nc, color: nc })
-        updateDistance(currReprName.value, propKey(id), 'labelBackgroundColor', nc)
-        updateDistance(currReprName.value, propKey(id), 'labelBorderColor', nc)
-        updateDistance(currReprName.value, propKey(id), 'color', nc)
+        updatePropsMeasurement(stage, id, { ...atomProps(ap), labelBackgroundColor: nc, labelBorderColor: nc, color: nc })
+        updateDistance(currReprName.value, id, 'labelBackgroundColor', nc)
+        updateDistance(currReprName.value, id, 'labelBorderColor', nc)
+        updateDistance(currReprName.value, id, 'color', nc)
         // check if associated transition
-        checkTransAndModifyDist(currReprName.value, propKey(id), 'labelBackgroundColor', nc)
-        checkTransAndModifyDist(currReprName.value, propKey(id), 'labelBorderColor', nc)
-        const trans = checkTransAndModifyDist(currReprName.value, propKey(id), 'color', nc)
+        checkTransAndModifyDist(currReprName.value, id, 'labelBackgroundColor', nc)
+        checkTransAndModifyDist(currReprName.value, id, 'labelBorderColor', nc)
+        const trans = checkTransAndModifyDist(currReprName.value, id, 'color', nc)
         propagateToClone(trans, () => ({ ...atomProps(ap), labelBackgroundColor: nc, labelBorderColor: nc, color: nc }))
 
         scheduleHistoryPush()
@@ -105,12 +103,12 @@ export default function useMeasurementEditor(config) {
     /* REMOVE */
 
     const removeMeasurement = (id) => {
-        deleteMeasurement(stage, propKey(id))
+        deleteMeasurement(stage, id)
         currentIndex = null
-        removeMeasurementFromClip(currReprName.value, propKey(id))
+        removeMeasurementFromClip(currReprName.value, id)
 
         // check if associated transition
-        const trans = checkTransAndDelDist(currReprName.value, propKey(id))
+        const trans = checkTransAndDelDist(currReprName.value, id)
         if(trans.in) deleteMeasurement(stage, trans.in)
         if(trans.out) deleteMeasurement(stage, trans.out)
 

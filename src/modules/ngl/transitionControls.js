@@ -24,7 +24,7 @@ export default function transitionControls() {
             var type = o.initial ? 'init' : 'end'
             var repr_opacity = o.opacity
 
-            if(!o.id.includes('dist') && !o.id.includes('angle'))
+            if(o.kind === 'repr')
                 item.setParameters( { opacity: repr_opacity * opacity[type]} )
             else {
                 // for now, the measurements are visible until / from the middle of the transition

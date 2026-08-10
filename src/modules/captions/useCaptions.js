@@ -52,7 +52,7 @@ export default function useCaptions() {
 
         var isFirstCaption = getMaxCaptionNames() === 0
         // new clip name
-        const new_capt_name = `caption_${nextEntityId()}`
+        const new_capt_name = `id_${nextEntityId()}`
 
         let new_capt_kfs = [globals.representations.kf_min, globals.representations.kf_gap]
         let prevKeyframes = null

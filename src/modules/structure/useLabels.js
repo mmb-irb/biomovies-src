@@ -7,13 +7,12 @@ export default function useLabels() {
 
     const { hex2rgba } = commonUtils()
     const { registerRef, getRef, removeRef } = useEntityRefs()
-    const { getLabelById } = structureStorage()
+    const { getLabelById, nextEntityId } = structureStorage()
     //const { arrayToVector3 } = vector3Utils()
 
     const createLabel = (selection, component, repr, has_name = null, has_props = null) => {
 
-        const uuid = Math.random().toString(36).slice(-6)
-        const name = has_name === null ? `${repr}.label.${uuid}` : has_name
+        const name = has_name === null ? `id_${nextEntityId()}` : has_name
         //const ap = representation.label.position === null ? component.getCenterUntransformed(selection) : arrayToVector3(representation.label.position)
         const ap = component.getCenterUntransformed(selection)
 
@@ -49,9 +48,7 @@ export default function useLabels() {
 
     }
 
-    const createLabelInTransition = (transition, label, component, trans_type) => {
-
-        const trans = transition.split('.')[0]
+    const createLabelInTransition = (transition, label, component, trans_type, trans) => {
 
         // get atom position from the component (getCenterUntransformed does not work)
         const ap = getRef(label.name)?.position
@@ -77,12 +74,12 @@ export default function useLabels() {
 
     }
 
-    const cloneLabel = (component, prev_clip, new_clip, old_id, trans_id = null) => {
+    const cloneLabel = (component, oldFullId, newFullId, newParentId) => {
 
-        var oldlb = getLabelById(`${prev_clip}.label.${old_id}`)
+        var oldlb = getLabelById(oldFullId)
         //console.log(oldlb)
 
-        const oldAnn = getRef(`${prev_clip}.label.${old_id}`)
+        const oldAnn = getRef(oldFullId)
         const old_width = oldAnn._clientRect.width
         const old_height = oldAnn._clientRect.height
         const old_offset = { offsetY: oldAnn.offsetY, offsetX: oldAnn.offsetX }
@@ -92,17 +89,15 @@ export default function useLabels() {
         const ap = component.getCenterUntransformed(oldlb.selection)
         // ******************
 
-        const uuid = (trans_id !== null) ? trans_id : Math.random().toString(36).slice(-6)
-
         // clone old label div
-        const elm = document.querySelector(`#${prev_clip}\\.label\\.${old_id}`).cloneNode(true);
+        const elm = document.getElementById(oldFullId).cloneNode(true);
         // set new id
-        elm.setAttribute('id',`${new_clip}.label.${uuid}`)
+        elm.setAttribute('id', newFullId)
 
         const ann = component.addAnnotation(ap, elm)
 
-        ann.id = `${new_clip}.label.${uuid}`
-        ann.repr = new_clip
+        ann.id = newFullId
+        ann.repr = newParentId
         registerRef(ann.id, ann)
 
         //console.log(old_offset)

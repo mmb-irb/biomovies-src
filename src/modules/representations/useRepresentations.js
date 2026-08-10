@@ -120,21 +120,22 @@ export default function useRepresentations() {
         console.log("New clip")
 
         // new clip name
-        const new_repr_name = `repr_${nextEntityId()}`
+        const new_repr_name = `id_${nextEntityId()}`
+        // id of the new clip's first (and only, at creation time) representation
+        const first_repr_id = `id_${nextEntityId()}`
         // previous clip name (the new one will be exactly after this one)
         const prev_repr_name = currClip.value
-        
+
         // get current component
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
         // create new representation (first one of new clip)
-        //const newRepr = currComp.addRepresentation( 'licorice', { name: `${new_repr_name}.1`, sele: '*',  color:'sstruc' } )
-        const newRepr = currComp.addRepresentation( globals.representations.initRepresentation.style, { 
-            name: `${new_repr_name}.1`, 
-            sele: globals.representations.initRepresentation.properties.sele, 
+        const newRepr = currComp.addRepresentation( globals.representations.initRepresentation.style, {
+            name: first_repr_id,
+            sele: globals.representations.initRepresentation.properties.sele,
             radius: globals.representations.initRepresentation.properties.radius,
             color: globals.representations.initRepresentation.properties.color
         } )
-        registerRef(`${new_repr_name}.1`, newRepr)
+        registerRef(first_repr_id, newRepr)
 
         // get keyframes from selected clip
         const prevKeyframes = getRowKeyframes(prev_repr_name)
@@ -180,7 +181,7 @@ export default function useRepresentations() {
         setCurrentRepresentation(newRepr, new_repr_name)
 
         // create new representation in settings
-        addFirstRepresentation(new_repr_name)
+        addFirstRepresentation(new_repr_name, first_repr_id)
 
         // adjust trajectories (tricky)
         adjustTrajectorySettings(prev_repr_name, new_repr_name)
@@ -228,7 +229,7 @@ export default function useRepresentations() {
         console.log("Clone current clip")
 
         // new clip name
-        const new_clip_name = `repr_${nextEntityId()}`
+        const new_clip_name = `id_${nextEntityId()}`
         // previous clip name (the new one will be exactly after this one)
         const prev_clip_name = currClip.value
         
@@ -245,16 +246,16 @@ export default function useRepresentations() {
         cloneListOfRepresentations(new_clip, stage)
 
         // clone all measurements of the old_clip to stage
-        cloneListOfMeasurements(new_clip, stage, new_clip_name, 'clip')
+        cloneListOfMeasurements(new_clip, stage, 'clip')
 
         // labels
         // check if there are labels for the original clip
         var lbls = getLabelsByClip(prev_clip_name)
         if(lbls.length) {
             lbls.forEach(o => {
-                var nil = o.name.split('.').pop()
                 // pass new label id (previously created in representations)
-                cloneLabel(currComp, prev_clip_name, new_clip_name, nil, labelsOldNew.filter(item => item.old === nil)[0].new)
+                const newFullId = labelsOldNew.filter(item => item.old === o.name)[0].new
+                cloneLabel(currComp, o.name, newFullId, new_clip_name)
             })
         }
 
@@ -540,14 +541,12 @@ export default function useRepresentations() {
 
         // DRAW NEW MEASUREMENTS
         var new_trans_params = result_storage.nt
-        cloneListOfMeasurements(new_trans_params, stage, transition_to_associate, 'trans', 't')
+        cloneListOfMeasurements(new_trans_params, stage, 't')
 
         // DRAW NEW LABELS
         new_trans_params.labels.forEach(o => {
-            var old_nil = o.copy_of.split('.').pop()
-            var new_nil = o.id.split('.').pop()
             // pass new label id (previously created in representations)
-            cloneLabel(currComp, clip_to_clone.id, transition_to_associate, old_nil, new_nil)
+            cloneLabel(currComp, o.copy_of, o.id, transition_to_associate)
         })
 
         // console.log(getAllRepresentations())

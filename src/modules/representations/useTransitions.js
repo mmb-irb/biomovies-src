@@ -98,7 +98,7 @@ export default function useTransitions() {
         console.log("Create transition")
 
         // new transition name
-        const new_trans_name = `trans_${nextEntityId()}`
+        const new_trans_name = `id_${nextEntityId()}`
         
         // get current component
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
@@ -110,16 +110,14 @@ export default function useTransitions() {
 
         // clone all measurements of the old_clip to stage
         new_trans.others.forEach(o => {
-            if(o.id.indexOf('dist') !== -1) {
+            if(o.kind === 'dist') {
                 // console.log("It's a distance")
-                var nid = o.id.split('.').pop()
-                var ap = getMeasurements('distances').filter(item => item.id === nid)[0]
-                const nd = createDistance(ap, currComp, new_trans_name)
+                var ap = getMeasurements('distances').filter(item => item.id === o.id)[0]
+                const nd = createDistance(ap, currComp)
             } else {
                 // console.log("It's an angle")
-                var nia = o.id.split('.').pop()
-                var at = getMeasurements('angles').filter(item => item.id === nia)[0]
-                const nd = createAngle(at, currComp, new_trans_name)
+                var at = getMeasurements('angles').filter(item => item.id === o.id)[0]
+                const nd = createAngle(at, currComp)
             }
         })
 
@@ -131,20 +129,14 @@ export default function useTransitions() {
         // generate new labels if they exist in the two original clips
         if(lbls1.length) {
             lbls1.forEach(o => {
-                var nil = o.name.split('.').pop()
-                // CHECK IF LABEL EXISTS ALREADY IN REPRESENTATIONS, GET UUID AND PASS IT TO cloneLabel() IN ORDER TO AVOID THE CREATION OF A NEW UUID
                 var trs = new_trans.labels.filter(item => item.copy_of === o.name)[0]
-                var old_id1 = trs.id.split('.').pop()
-                cloneLabel(currComp, kfPair.value.kfs[0].clip, new_trans_name, nil, old_id1)
+                cloneLabel(currComp, o.name, trs.id, new_trans_name)
             })
         }
         if(lbls2.length) {
             lbls2.forEach(o => {
-                var nil = o.name.split('.').pop()
-                // CHECK IF LABEL EXISTS ALREADY IN REPRESENTATIONS, GET UUID AND PASS IT TO cloneLabel() IN ORDER TO AVOID THE CREATION OF A NEW UUID
                 var trs = new_trans.labels.filter(item => item.copy_of === o.name)[0]
-                var old_id2 = trs.id.split('.').pop()
-                cloneLabel(currComp, kfPair.value.kfs[1].clip, new_trans_name, nil, old_id2)
+                cloneLabel(currComp, o.name, trs.id, new_trans_name)
             })
         }
         //var lbls = [...lbls1, ...lbls2]
@@ -312,7 +304,7 @@ export default function useTransitions() {
         console.log('fade in')
 
         // new transition name
-        const new_trans_name = `trans_${nextEntityId()}`
+        const new_trans_name = `id_${nextEntityId()}`
         
         // get current component
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
@@ -326,16 +318,14 @@ export default function useTransitions() {
 
         // clone all measurements of the old_clip to stage
         new_trans.others.forEach(o => {
-            if(o.id.indexOf('dist') !== -1) {
+            if(o.kind === 'dist') {
                 // console.log("It's a distance")
-                var nid = o.id.split('.').pop()
-                var ap = getMeasurements('distances').filter(item => item.id === nid)[0]
-                const nd = createDistance(ap, currComp, new_trans_name)
+                var ap = getMeasurements('distances').filter(item => item.id === o.id)[0]
+                const nd = createDistance(ap, currComp)
             } else {
                 // console.log("It's an angle")
-                var nia = o.id.split('.').pop()
-                var at = getMeasurements('angles').filter(item => item.id === nia)[0]
-                const nd = createAngle(at, currComp, new_trans_name)
+                var at = getMeasurements('angles').filter(item => item.id === o.id)[0]
+                const nd = createAngle(at, currComp)
             }
         })
 
@@ -345,10 +335,8 @@ export default function useTransitions() {
         // generate new labels if they exist in the two original clips
         if(lbls1.length) {
             lbls1.forEach(o => {
-                var nil = o.name.split('.').pop()
                 var trs = new_trans.labels.filter(item => item.copy_of === o.name)[0]
-                var old_id1 = trs.id.split('.').pop()
-                cloneLabel(currComp, cKF.clip, new_trans_name, nil, old_id1)
+                cloneLabel(currComp, o.name, trs.id, new_trans_name)
             })
         }
 
@@ -458,7 +446,7 @@ export default function useTransitions() {
         console.log('fade out')
 
         // new transition name
-        const new_trans_name = `trans_${nextEntityId()}`
+        const new_trans_name = `id_${nextEntityId()}`
         
         // get current component
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
@@ -472,16 +460,14 @@ export default function useTransitions() {
 
         // clone all measurements of the old_clip to stage
         new_trans.others.forEach(o => {
-            if(o.id.indexOf('dist') !== -1) {
+            if(o.kind === 'dist') {
                 // console.log("It's a distance")
-                var nid = o.id.split('.').pop()
-                var ap = getMeasurements('distances').filter(item => item.id === nid)[0]
-                const nd = createDistance(ap, currComp, new_trans_name)
+                var ap = getMeasurements('distances').filter(item => item.id === o.id)[0]
+                const nd = createDistance(ap, currComp)
             } else {
                 // console.log("It's an angle")
-                var nia = o.id.split('.').pop()
-                var at = getMeasurements('angles').filter(item => item.id === nia)[0]
-                const nd = createAngle(at, currComp, new_trans_name)
+                var at = getMeasurements('angles').filter(item => item.id === o.id)[0]
+                const nd = createAngle(at, currComp)
             }
         })
 
@@ -491,10 +477,8 @@ export default function useTransitions() {
         // generate new labels if they exist in the two original clips
         if(lbls1.length) {
             lbls1.forEach(o => {
-                var nil = o.name.split('.').pop()
                 var trs = new_trans.labels.filter(item => item.copy_of === o.name)[0]
-                var old_id1 = trs.id.split('.').pop()
-                cloneLabel(currComp, cKF.clip, new_trans_name, nil, old_id1)
+                cloneLabel(currComp, o.name, trs.id, new_trans_name)
             })
         }
 

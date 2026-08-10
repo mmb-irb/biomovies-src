@@ -78,13 +78,16 @@ export default function useStructureHistory() {
 
             // separate representation measurements/labels from transition ones --
             // every item in clp.others/clp.labels belongs to clp itself, so clp's own
-            // type already answers this directly, no need to string-match the item's id
+            // type already answers this directly, no need to string-match the item's
+            // id. Tag each with its parent's id (shallow copy, so the tag doesn't leak
+            // onto the real storage objects) -- once merged across every clip/
+            // transition below, that's the only way left to recover it.
             if(clp.type === 'clip') {
-                repr_msrs.push(...clp.others)
-                repr_labels.push(...clp.labels)
+                repr_msrs.push(...clp.others.map(o => ({ ...o, parentId: clp.id })))
+                repr_labels.push(...clp.labels.map(l => ({ ...l, parentId: clp.id })))
             } else {
-                trans_msrs.push(...clp.others)
-                trans_labels.push(...clp.labels)
+                trans_msrs.push(...clp.others.map(o => ({ ...o, parentId: clp.id })))
+                trans_labels.push(...clp.labels.map(l => ({ ...l, parentId: clp.id })))
             }
 
         })

@@ -31,14 +31,18 @@ let mappedFramesC = reactive({})
 let timelineGroups = reactive({})
 //const labels = computed(() => getLabels())
 
-// Phase 7b-ii-c-1: a single monotonic counter, shared across every entity kind
+// Phase 7b-ii-c-1/5: a single monotonic counter, shared across every entity kind
 // (clips, transitions, captions, representations, measurements, labels), replacing
 // the per-kind "parse every existing id via regex and take the max" mechanism
-// (getMaxRepresentationNames/getMaxtransitionNames/getMaxCaptionNames). Starts at 1
-// since the bootstrap clip below already consumes id 1 (globals.representations.
-// first_name === 'repr_1') -- resetStructureStorage() re-syncs this same starting
-// value when a project is closed/reset for the same reason.
-let entityCounter = 1
+// (getMaxRepresentationNames/getMaxtransitionNames/getMaxCaptionNames) and the old
+// repr_N/trans_N/caption_N/dot-joined-child id shape entirely -- every id generated
+// from here on is a flat, opaque `id_N`, with no parent/kind encoded in the string
+// (parent comes from nesting, kind from an explicit field). Starts at 2 since the
+// bootstrap clip below already consumes id_1 and its first representation already
+// consumes id_2 (globals.representations.first_name/first_repr_id) --
+// resetStructureStorage() re-syncs this same starting value when a project is
+// closed/reset for the same reason.
+let entityCounter = 2
 
 const nextEntityId = () => {
     entityCounter++
@@ -53,9 +57,9 @@ let representations = reactive({
             trans_in: null,
             trans_out: null,
             list: [
-                { 
-                    id: `${globals.representations.first_name}.1`,
-                    name: `${globals.representations.first_name}.1`,
+                {
+                    id: globals.representations.first_repr_id,
+                    name: globals.representations.first_repr_id,
                     show: true,
                     visible: true,
                     properties: {
@@ -73,14 +77,13 @@ let representations = reactive({
                     }
                 }
             ],
-            trajectory: { 
+            trajectory: {
                 status: false,
                 settings: JSON.parse(JSON.stringify(globals.representations.trajSettings)),
                 settingsFit: JSON.parse(JSON.stringify(globals.representations.trajSettingsFit))
             },
             others: [],
-            labels: [],
-            count: 1
+            labels: []
         }
     ]
 })
@@ -1175,16 +1178,16 @@ export default function structureStorage() {
         representations.value.filter(item => item.id === parent)[0].others = others
     }
 
-    const addFirstRepresentation = (name) => {
+    const addFirstRepresentation = (name, reprId) => {
         representations.value.push({
             id: name,
             type: 'clip',
             trans_in: null,
             trans_out: null,
             list: [
-                { 
-                    id: `${name}.1`,
-                    name: `${name}.1`,
+                {
+                    id: reprId,
+                    name: reprId,
                     show: true,
                     visible: true,
                     properties: {
@@ -1208,8 +1211,7 @@ export default function structureStorage() {
                 settingsFit: JSON.parse(JSON.stringify(globals.representations.trajSettingsFit))
             },
             others: [],
-            labels: [],
-            count: 1
+            labels: []
         })
     }
 
@@ -1332,9 +1334,9 @@ export default function structureStorage() {
         const suffix = k === 'distances' ? 'dist' : 'angle'
         const all = representations.value.flatMap(entry => {
             return entry.others
-                .filter(item => item.id.indexOf(suffix) !== -1)
+                .filter(item => item.kind === suffix)
                 .map(item => ({
-                    id: item.id.split('.').pop(),
+                    id: item.id,
                     repr: entry.id,
                     sele: suffix === 'dist'
                         ? [item.properties.atomPair[0][0], item.properties.atomPair[0][1]]
@@ -1349,9 +1351,7 @@ export default function structureStorage() {
     }
 
     const addNewRepresentation = (repr) => {
-        var c = representations.value.filter(item => item.id === repr)[0].count
-        c ++
-        var name = `${repr}.${c}`
+        var name = `id_${nextEntityId()}`
         var props = {
             selection: globals.representations.initSettings.selection,
             selectionText: '',
@@ -1374,7 +1374,6 @@ export default function structureStorage() {
                 visible: true,
                 properties: props
             })
-        updateRepresentationProp(repr, 'count', c)
 
         return { name, props }
     }
@@ -1382,15 +1381,13 @@ export default function structureStorage() {
     // check if given representation has associated transition(s),
     // then, update representations structure
     const checkTransAndInsertToRepr = (clip, name, props) => {
-        var c = representations.value.filter(item => item.id === clip)[0].count
-        c ++
         const trans_in = representations.value.filter(item => item.id === clip)[0].trans_in
         const trans_out = representations.value.filter(item => item.id === clip)[0].trans_out
         var t_in = null
         if(trans_in) {
-            var name_in = `${trans_in}.${representations.value.filter(item => item.id === trans_in)[0].list.length + 1}`
+            var name_in = `id_${nextEntityId()}`
             representations.value.filter(item => item.id === trans_in)[0].list
-            .push({ 
+            .push({
                 id: name_in,
                 copy_of: name,
                 name: name_in,
@@ -1399,7 +1396,6 @@ export default function structureStorage() {
                 properties: props,
                 initial: false
             })
-            updateRepresentationProp(trans_in, 'count', c)
             t_in = {
                 transition: trans_in,
                 representation: name_in
@@ -1407,9 +1403,9 @@ export default function structureStorage() {
         }
         var t_out = null
         if(trans_out) {
-            var name_out = `${trans_out}.${representations.value.filter(item => item.id === trans_out)[0].list.length + 1}`
+            var name_out = `id_${nextEntityId()}`
             representations.value.filter(item => item.id === trans_out)[0].list
-            .push({ 
+            .push({
                 id: name_out,
                 copy_of: name,
                 name: name_out,
@@ -1418,7 +1414,6 @@ export default function structureStorage() {
                 properties: props,
                 initial: true
             })
-            updateRepresentationProp(trans_out, 'count', c)
             t_out = {
                 transition: trans_out,
                 representation: name_out
@@ -1451,7 +1446,7 @@ export default function structureStorage() {
 
         var t_in = null
         if(trans_in) {
-            var name_in = `${trans_in}.${type}.${Math.random().toString(36).slice(-6)}`
+            var name_in = `id_${nextEntityId()}`
             // create a non-mutable copy of the props object
             var props_in = JSON.parse(JSON.stringify(props))
             props_in.name = name_in
@@ -1468,11 +1463,11 @@ export default function structureStorage() {
                 initial: false,
                 [type]: original_msr
             })
-            t_in = name_in
+            t_in = { transition: trans_in, representation: name_in }
         }
         var t_out = null
         if(trans_out) {
-            var name_out = `${trans_out}.${type}.${Math.random().toString(36).slice(-6)}`
+            var name_out = `id_${nextEntityId()}`
             // create a non-mutable copy of the props object
             var props_out = JSON.parse(JSON.stringify(props))
             props_out.name = name_out
@@ -1489,13 +1484,13 @@ export default function structureStorage() {
                 initial: true,
                 [type]: original_msr
             })
-            t_out = name_out
+            t_out = { transition: trans_out, representation: name_out }
         }
 
         console.log(representations.value)
 
-        return { 
-            in: t_in, 
+        return {
+            in: t_in,
             out: t_out
         }
     }
@@ -1510,7 +1505,7 @@ export default function structureStorage() {
 
         var t_in = null
         if(trans_in) {
-            var name_in = `${trans_in}.label.${Math.random().toString(36).slice(-6)}`
+            var name_in = `id_${nextEntityId()}`
             representations.value.filter(item => item.id === trans_in)[0].labels
             .push({
                 id: name_in,
@@ -1520,11 +1515,11 @@ export default function structureStorage() {
                 properties: label.props,
                 initial: false
             })
-            t_in = name_in
+            t_in = { transition: trans_in, representation: name_in }
         }
         var t_out = null
         if(trans_out) {
-            var name_out = `${trans_out}.label.${Math.random().toString(36).slice(-6)}`
+            var name_out = `id_${nextEntityId()}`
             representations.value.filter(item => item.id === trans_out)[0].labels
             .push({
                 id: name_out,
@@ -1534,13 +1529,13 @@ export default function structureStorage() {
                 properties: label.props,
                 initial: true
             })
-            t_out = name_out
+            t_out = { transition: trans_out, representation: name_out }
         }
 
         console.log(representations.value)
 
-        return { 
-            in: t_in, 
+        return {
+            in: t_in,
             out: t_out
         }
     }
@@ -1848,6 +1843,22 @@ export default function structureStorage() {
         var clp1 = JSON.parse(JSON.stringify(representations.value.filter(item => item.id === kfPair.kfs[0].clip)[0]));
         var clp2 = JSON.parse(JSON.stringify(representations.value.filter(item => item.id === kfPair.kfs[1].clip)[0]));
 
+        // tag each item's origin explicitly, per source clip, before merging -- once
+        // merged there is no longer a structural way to tell which clip an item came
+        // from (flat opaque ids carry no parent prefix to test), so this has to happen
+        // first, not be reconstructed from the id string afterward
+        const tagOrigin = (items, initial, parent) => items.forEach(item => {
+            item.initial = initial
+            item.copy_of = item.id
+            item.copy_of_parent = parent
+        })
+        tagOrigin(clp1.list, true, kfPair.kfs[0].clip)
+        tagOrigin(clp1.others, true, kfPair.kfs[0].clip)
+        tagOrigin(clp1.labels, true, kfPair.kfs[0].clip)
+        tagOrigin(clp2.list, false, kfPair.kfs[1].clip)
+        tagOrigin(clp2.others, false, kfPair.kfs[1].clip)
+        tagOrigin(clp2.labels, false, kfPair.kfs[1].clip)
+
         var new_list = [...clp1.list, ...clp2.list]
         var new_others = [...clp1.others, ...clp2.others]
         var new_labels = [...clp1.labels, ...clp2.labels]
@@ -1855,37 +1866,21 @@ export default function structureStorage() {
         var trajectory1 = clp1.trajectory
         var trajectory2 = clp2.trajectory
 
-        let c = 1
         new_list.forEach(item => {
-            item.initial = item.id.startsWith(`${kfPair.kfs[0].clip}.`)
-            item.copy_of = item.id
-            item.copy_of_parent = item.initial ? kfPair.kfs[0].clip : kfPair.kfs[1].clip
-            item.id = `${new_trans_name}.${c}`
-            item.name = `${new_trans_name}.${c}`
-            c ++
+            item.id = `id_${nextEntityId()}`
+            item.name = item.id
         })
         new_others.forEach(item => {
-            item.initial = item.id.startsWith(`${kfPair.kfs[0].clip}.`)
-            const uuid = Math.random().toString(36).slice(-6)
-            item.copy_of = item.id
-            item.copy_of_parent = item.initial ? kfPair.kfs[0].clip : kfPair.kfs[1].clip
-
-            var suffix = (item.id.indexOf('dist') !== -1) ? 'dist' : 'angle'
-            item.id = `${new_trans_name}.${suffix}.${uuid}`
-            item.name = `${new_trans_name}.${suffix}.${uuid}`
-            item.properties.name = `${new_trans_name}.${suffix}.${uuid}`
+            item.id = `id_${nextEntityId()}`
+            item.name = item.id
+            item.properties.name = item.id
         })
         new_labels.forEach(item => {
-            item.initial = item.id.startsWith(`${kfPair.kfs[0].clip}.`)
-            const uuid = Math.random().toString(36).slice(-6)
-            item.copy_of = item.id
-            item.copy_of_parent = item.initial ? kfPair.kfs[0].clip : kfPair.kfs[1].clip
-
-            item.id = `${new_trans_name}.label.${uuid}`
-            item.name = `${new_trans_name}.label.${uuid}`
+            item.id = `id_${nextEntityId()}`
+            item.name = item.id
         })
 
-        // get list and others from both clips, merge and update count
+        // get list and others from both clips, merged
         const trans = {
             id: new_trans_name,
             type: 'trans',
@@ -1896,8 +1891,7 @@ export default function structureStorage() {
             init_traj: trajectory1,
             end_traj: trajectory2,
             others: new_others,
-            labels: new_labels,
-            count: new_list.length
+            labels: new_labels
         }
 
         /*console.log(new_trans_name)
@@ -1935,37 +1929,32 @@ export default function structureStorage() {
 
         var trajectory = clp.trajectory
 
-        let c = 1
         new_list.forEach(item => {
             item.initial = initial
             item.copy_of = item.id
             item.copy_of_parent = clip
-            item.id = `${new_trans_name}.${c}`
-            item.name = `${new_trans_name}.${c}`
-            c ++
+            item.id = `id_${nextEntityId()}`
+            item.name = item.id
         })
         new_others.forEach(item => {
             item.initial = initial
-            const uuid = Math.random().toString(36).slice(-6)
             item.copy_of = item.id
             item.copy_of_parent = clip
 
-            var suffix = (item.id.indexOf('dist') !== -1) ? 'dist' : 'angle'
-            item.id = `${new_trans_name}.${suffix}.${uuid}`
-            item.name = `${new_trans_name}.${suffix}.${uuid}`
-            item.properties.name = `${new_trans_name}.${suffix}.${uuid}`
+            item.id = `id_${nextEntityId()}`
+            item.name = item.id
+            item.properties.name = item.id
         })
         new_labels.forEach(item => {
             item.initial = initial
-            const uuid = Math.random().toString(36).slice(-6)
             item.copy_of = item.id
             item.copy_of_parent = clip
 
-            item.id = `${new_trans_name}.label.${uuid}`
-            item.name = `${new_trans_name}.label.${uuid}`
+            item.id = `id_${nextEntityId()}`
+            item.name = item.id
         })
 
-        // get list and others from both clips, merge and update count
+        // get list and others from both clips, merged
         const trans = {
             id: new_trans_name,
             type: 'trans',
@@ -1975,8 +1964,7 @@ export default function structureStorage() {
             // TODO TRAJECTORIES
             trajectory: trajectory,
             others: new_others,
-            labels: new_labels,
-            count: new_list.length
+            labels: new_labels
         }
 
         //trans[type === 'in' ? 'init_traj' : 'end_traj'] = trajectory
@@ -2006,28 +1994,24 @@ export default function structureStorage() {
         clp.trans_in = null
         clp.trans_out = null
         clp.list.forEach(item => {
-            item.id = item.id.replace(old_clip, new_clip)
-            item.name = item.name.replace(old_clip, new_clip)
+            item.id = `id_${nextEntityId()}`
+            item.name = item.id
         })
         clp.others.forEach(item => {
-            var id = item.id.split('.').pop()
-            const uuid = Math.random().toString(36).slice(-6)
-
-            item.id = item.id.replace(old_clip, new_clip).replace(id, uuid)
-            item.name = item.name.replace(old_clip, new_clip).replace(id, uuid)
-            item.properties.name = item.properties.name.replace(old_clip, new_clip).replace(id, uuid)
+            item.id = `id_${nextEntityId()}`
+            item.name = item.id
+            item.properties.name = item.id
         })
         var lbls = []
         clp.labels.forEach(item => {
-            var id = item.id.split('.').pop()
-            const uuid = Math.random().toString(36).slice(-6)
+            var oldFullId = item.id
 
-            item.id = item.id.replace(old_clip, new_clip).replace(id, uuid)
-            item.name = item.name.replace(old_clip, new_clip).replace(id, uuid)
+            item.id = `id_${nextEntityId()}`
+            item.name = item.id
 
             lbls.push({
-                old: id,
-                new: uuid
+                old: oldFullId,
+                new: item.id
             })
 
         })
@@ -2046,9 +2030,7 @@ export default function structureStorage() {
         var r = representations.value.filter(item => item.id === clip)[0].list.filter(item => item.id === child)[0]
         //representations.filter(item => item.id === parent)[0].list = list
 
-        var c = representations.value.filter(item => item.id === clip)[0].count
-        c ++
-        var name = `${clip}.${c}`
+        var name = `id_${nextEntityId()}`
         var props = {
             selection: r.properties.selection,
             selectionText: r.properties.selectionText,
@@ -2071,7 +2053,6 @@ export default function structureStorage() {
                 visible: true,
                 properties: props
             })
-        updateRepresentationProp(clip, 'count', c)
 
         //console.log(representations.value)
 
@@ -2337,16 +2318,18 @@ export default function structureStorage() {
         //console.log(representations)
 
         const repr_types = representations.value.filter(item => item.id === trans)[0].list
-                                .map((item) => ({ 
+                                .map((item) => ({
                                     id: item.id,
+                                    kind: 'repr',
                                     initial: item.initial,
                                     visible: item.visible,
                                     opacity: item.properties.opacity
                                 }))
 
         const measures_types = representations.value.filter(item => item.id === trans)[0].others
-                                .map((item) => ({ 
+                                .map((item) => ({
                                     id: item.id,
+                                    kind: item.kind,
                                     initial: item.initial,
                                     visible: item.visible,
                                     opacity: .5
@@ -2464,7 +2447,7 @@ export default function structureStorage() {
 
     const resetStructureStorage = () => {
 
-        entityCounter = 1
+        entityCounter = 2
 
         representations.value = [{
             id: globals.representations.first_name,
@@ -2472,9 +2455,9 @@ export default function structureStorage() {
             trans_in: null,
             trans_out: null,
             list: [
-                { 
-                    id: `${globals.representations.first_name}.1`,
-                    name: `${globals.representations.first_name}.1`,
+                {
+                    id: globals.representations.first_repr_id,
+                    name: globals.representations.first_repr_id,
                     show: true,
                     visible: true,
                     properties: {
@@ -2498,8 +2481,7 @@ export default function structureStorage() {
                 settingsFit: JSON.parse(JSON.stringify(globals.representations.trajSettingsFit))
             },
             others: [],
-            labels: [],
-            count: 1
+            labels: []
         }]
 
         storedRepresentations = []
@@ -2751,11 +2733,10 @@ export default function structureStorage() {
         const clip_trans_relation = []
         // generate new list of representations for the transition
         clp1.list.forEach(item => {
-            
+
             var repr_trans_item = {}
 
-            var uuid = Math.random().toString(36).slice(-6)
-            var trans_id = `${transition_to_associate}.${uuid}`
+            var trans_id = `id_${nextEntityId()}`
 
             clip_trans_relation.push({ clp: item.id, trns: trans_id })
 
@@ -2779,12 +2760,11 @@ export default function structureStorage() {
             var label_trans_item = {}
 
             label_trans_item.initial = clip_type === 'init'
-            const uuid = Math.random().toString(36).slice(-6)
             label_trans_item.copy_of = item.id
             label_trans_item.copy_of_parent = clip_to_associate
 
-            label_trans_item.id = `${transition_to_associate}.label.${uuid}`
-            label_trans_item.name = `${transition_to_associate}.label.${uuid}`
+            label_trans_item.id = `id_${nextEntityId()}`
+            label_trans_item.name = label_trans_item.id
             label_trans_item.properties = item.properties
 
             // push into transition list
@@ -2797,20 +2777,18 @@ export default function structureStorage() {
             var other_trans_item = {}
 
             other_trans_item.initial = clip_type === 'init'
-            const uuid = Math.random().toString(36).slice(-6)
             other_trans_item.copy_of = item.id
             other_trans_item.copy_of_parent = clip_to_associate
             other_trans_item.properties = JSON.parse(JSON.stringify(item.properties))
             other_trans_item.show = item.show
             other_trans_item.visible = item.visible
 
-            var suffix = (item.id.indexOf('dist') !== -1) ? 'dist' : 'angle'
-            other_trans_item.kind = suffix
-            if(suffix === 'dist') other_trans_item.dist = item.dist
+            other_trans_item.kind = item.kind
+            if(item.kind === 'dist') other_trans_item.dist = item.dist
             else other_trans_item.angle = item.angle
-            other_trans_item.id = `${transition_to_associate}.${suffix}.${uuid}`
-            other_trans_item.name = `${transition_to_associate}.${suffix}.${uuid}`
-            other_trans_item.properties.name = `${transition_to_associate}.${suffix}.${uuid}`
+            other_trans_item.id = `id_${nextEntityId()}`
+            other_trans_item.name = other_trans_item.id
+            other_trans_item.properties.name = other_trans_item.id
 
             // push into transition list
             representations.value.filter(item => item.id === transition_to_associate)[0].others.push(other_trans_item)

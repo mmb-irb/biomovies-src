@@ -31,18 +31,13 @@ export default {
         }
       ]
     },
-    kf_regex: /kf_(.*)_\d+/,
-    kf_type_regex: /kf_(?:.*)_\d+_(\d+)/,
+    // Phase 7b-ii-c-5: only f_regex survives -- it parses mappedFrames/mappedFramesC's
+    // own non-persisted, non-entity `${id}_${frameNum}` bookkeeping keys (structureStorage.js),
+    // which works correctly regardless of what the id itself looks like. Every other
+    // regex here parsed the old repr_N/trans_N/caption_N/dot-joined entity-id format and
+    // is now fully dead: identity is opaque flat ids (id_N) plus explicit kind/parentId
+    // fields, resolved structurally (nesting, getKeyframeInfo) instead of by parsing.
     f_regex: /(.*)_\d/,
-    r_regex: /repr_(\d+)/,
-    rr_regex: /repr_(\d+).(\d+)/,
-    t_regex: /trans_(\d+)/,
-    c_regex: /(repr_\d+)\.\d+/,
-    ct_regex: /(trans_\d+)\.\d+/,
-    m_regex: /(repr_\d+)\.(angle|dist|label)\.(.+)/,
-    mt_regex: /(trans_\d+)\.(angle|dist|label)\.(.+)/,
-    rt_regex: /(.*)\.(angle|dist|label)\.(.+)/,
-    capt_regex: /caption_(\d+)/,
     options: { 
       id: 'tml', 
       headerHeight: 45, 
@@ -77,7 +72,8 @@ export default {
     kf_min: 0,
     kf_gap: 1000,
     t_gap: 400,
-    first_name: 'repr_1',
+    first_name: 'id_1',
+    first_repr_id: 'id_2',
     initRepresentation: {
       style: 'licorice',
       properties: { sele: '*', radius: .2, color:'sstruc' }

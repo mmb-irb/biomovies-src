@@ -47,7 +47,7 @@ export default {
       if(moment.type !== 'kf' || moment.parentKind !== 'transition') return false
       const type = moment.position
       const opacity_kf = type === 'start' ? { init: 1, end: 0 } : { init: 0, end: 1 }
-      const clipEntry = getTransitionTypes(moment.representation).find(o => !o.id.includes('dist') && !o.id.includes('angle'))
+      const clipEntry = getTransitionTypes(moment.representation).find(o => o.kind === 'repr')
       if(!clipEntry) return false
       const clipType = clipEntry.initial ? 'init' : 'end'
       return (clipEntry.opacity * opacity_kf[clipType]) === 0
@@ -110,13 +110,13 @@ export default {
       // això està fataaaaaaal!!!!!!!
       // ************
       let repr_name = settingsRepr.first_name
-      let repr_id = '1'
+      let repr_id = settingsRepr.first_repr_id
       if(isProject.value == "true") {
         // get first from representations
         repr_name = getFirstClip()
         // get first from representations[repr_name].list
-        repr_id = getFirstRepresentation().split('.').pop()
-      } 
+        repr_id = getFirstRepresentation()
+      }
       Promise.resolve(loadFileToStage(stage, blob, extension, "comp1", repr_name, repr_id, isProject.value, isTraj.value, isTemplate.value)).then((ol) => {
         //console.log(ol.reprList);
         setFlagStatus('stageLoaded', true)
