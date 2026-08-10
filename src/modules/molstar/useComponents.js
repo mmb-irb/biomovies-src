@@ -3,6 +3,7 @@ import { TrajectoryFromModelAndCoordinates } from 'molstar/lib/mol-plugin-state/
 import globals from '@/globals'
 import drawRepresentation from '@/modules/molstar/drawRepresentation'
 import { resolveColorSchemeName } from '@/modules/molstar/useRepresentations'
+import useSelections from '@/modules/molstar/useSelections'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
 
@@ -49,6 +50,7 @@ export const getCurrentStructureRef = () => currentStructureRef
 export default function useComponents() {
 
     const { drawNewRepresentation } = drawRepresentation()
+    const { getKeywordSelection, createComponentFromSelection } = useSelections()
     const { storeNewRepresentation, updateRepresentationListProp } = structureStorage()
     const { setProperty } = structureSettings()
 
@@ -96,12 +98,37 @@ export default function useComponents() {
             // Substituting 'ball+stick' (the closest confirmed type) is a
             // deliberate, documented stopgap so the bootstrap representation exists
             // and is editable at all.
+            //
+            // Phase 7c-iii-b: attaches to a selection component (keyed by the
+            // representation's own persisted id, wrapping the persisted initial
+            // selection -- 'All'/'*') instead of `structureRef` directly, even though
+            // "All" needs no real restricting. Found while wiring real selection
+            // changes through the seam that this has to happen at creation time:
+            // 7c-ii-b's "same key updates in place" mechanism only works because the
+            // REPRESENTATION's parent in the state tree is already the selection
+            // component -- a representation created attached directly to the raw
+            // structure has no selection-component parent to update later, and
+            // Molstar's state tree has no "reparent an existing node" operation
+            // (confirmed by reading mol-state/state/builder.js -- .update() only
+            // mutates a node's own params, never its parent edge). So every
+            // representation reachable through the real seam is now wrapped in its
+            // own selection component from the start, keyed by its own id -- no
+            // separate persisted key-tracking map needed (unlike the debug harness's
+            // own throwaway selectionKeyByRepRef from Phase 3), since the
+            // representation's own id already is a stable, unique, persisted key.
+            const initSelection = globals.representations.initSettings.selection
+            const selectionRef = await createComponentFromSelection(
+                plugin,
+                structureRef,
+                getKeywordSelection(initSelection.id),
+                globals.representations.first_repr_id
+            )
             await drawNewRepresentation(
                 plugin,
                 structureRef,
                 'ball+stick',
                 { color },
-                null,
+                selectionRef,
                 globals.representations.first_repr_id
             )
 

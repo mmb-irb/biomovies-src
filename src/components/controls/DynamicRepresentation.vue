@@ -352,7 +352,20 @@ export default {
             }
         })
         // list of all possible selections
-        const listSelection = globals.selection
+        // Phase 7c-iii-b: the 14 keyword ids with a confirmed Molstar mapping are
+        // useSelections.js's own KEYWORD_TO_QUERY keys -- duplicated here rather than
+        // imported for the same eager-Molstar-bundle reason UNMAPPED_MOLSTAR_STYLES
+        // is duplicated above (keep in sync by hand). 'custom' is deliberately kept,
+        // unlike those 16 keywords and the unmapped style/color options -- per the
+        // user's own instruction, since NGL's selection grammar is plausibly
+        // translatable to MolQL later (an open real-work gap, not a structural
+        // absence like the removed style/color options), the entry point should stay
+        // visible even though it silently no-ops under the Molstar backend today
+        // (setSelectionRepresentation's try/catch already covers that gracefully).
+        const MAPPED_MOLSTAR_SELECTIONS = ['*', 'custom', 'backbone', 'sidechain', 'sidechainAttached', 'protein', 'nucleic', 'water', 'ion', 'ligand', 'sugar', 'polymer', 'helix', 'sheet', 'ring']
+        const listSelection = computed(() => useMolstarBackend.value
+            ? globals.selection.filter(item => MAPPED_MOLSTAR_SELECTIONS.includes(item.id))
+            : globals.selection)
         // custom selection string
         /*const selection = computed({
             get: () => {

@@ -45,14 +45,16 @@ const getMolstarModules = () => {
             import('@/modules/molstar/useRepresentations'),
             import('@/modules/molstar/drawRepresentation'),
             import('@/modules/molstar/useStage'),
-            import('@/modules/molstar/useComponents')
-        ]).then(([entityRefsMod, reprMod, drawMod, stageMod, componentsMod]) => ({
+            import('@/modules/molstar/useComponents'),
+            import('@/modules/molstar/useSelections')
+        ]).then(([entityRefsMod, reprMod, drawMod, stageMod, componentsMod, selectionsMod]) => ({
             getMolstarRef: entityRefsMod.default().getRef,
             resolveColorSchemeName: reprMod.resolveColorSchemeName,
             resolveMolstarType: drawMod.resolveMolstarType,
             getMolstarStage: stageMod.default().getStage,
             getCurrentStructureRef: componentsMod.getCurrentStructureRef,
-            ...reprMod.default()
+            ...reprMod.default(),
+            ...selectionsMod.default()
         }))
     }
     return molstarModulesPromise
@@ -691,7 +693,32 @@ export default function useRepresentations() {
         return getRef(entry.list[0].name)
     }
 
+    // Phase 7c-iii-b: `selection` is whatever DynamicRepresentation.vue's own
+    // selection dropdown/custom-text setters already pass NGL today -- a biomovies
+    // keyword id ('water', '*', 'sidechain', ...) for the dropdown case, or an
+    // arbitrary NGL-grammar string (free text or a distance-based query built via
+    // distanceBasedSelection) for the 'custom' case. Only the keyword case has a
+    // confirmed Molstar equivalent (useSelections.js's KEYWORD_TO_QUERY, 14 of 30
+    // ids) -- getKeywordSelection throws for anything else, which this catches and
+    // warns on rather than attempting to parse NGL's selection grammar (real,
+    // deliberately deferred work -- see Phase 3's own notes). No separate
+    // persisted-key bookkeeping needed: `repname` IS the selection component's own
+    // key, the same key it was created with in molstar/useComponents.js's bootstrap
+    // (7c-iii-b), so this always updates that same component in place (7c-ii-b).
     const setSelectionRepresentation = (stage, repname, selection) => {
+        if(useMolstarBackend.value) {
+            getMolstarModules().then(async (m) => {
+                const ref = m.getMolstarRef(repname)
+                if(!ref) return
+                try {
+                    const query = m.getKeywordSelection(selection)
+                    await m.createComponentFromSelection(m.getMolstarStage(), m.getCurrentStructureRef(), query, repname)
+                } catch (e) {
+                    console.warn(e.message)
+                }
+            })
+            return
+        }
         getRef(repname)?.setSelection( selection )
     }
 

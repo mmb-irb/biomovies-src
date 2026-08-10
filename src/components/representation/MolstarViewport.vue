@@ -88,7 +88,9 @@ export default {
     // Phase 2/3 debug harness -- throwaway, DevTools-console-only test wiring to
     // exercise create/color/opacity/visibility/remove via refs, no real UI (see the
     // molstar-migration plan, Phases 2-3). Not for production use.
-    // `selection` (Phase 3, optional) is either a keyword string (e.g. "Water") or
+    // `selection` (Phase 3, optional) is either a keyword string (e.g. "water" --
+    // KEYWORD_TO_QUERY's own persisted-id keys as of 7c-iii-b, lowercase, not the
+    // display name) or
     // { chain: 'A', residue: 19 } (either field optional) -- when given, the
     // representation is restricted to that sub-selection instead of the whole
     // structure. Note chain/residue are the PDB-file ("author") ids, matching what
