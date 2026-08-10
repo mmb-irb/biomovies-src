@@ -130,8 +130,14 @@ export default {
     const currCaption = computed(() => getProperty('currentCaption'))
     const tip_kf_img = computed(() => getProperty('theme') === 'dark' ? tipKfDarkImg : tipKfLightImg)
 
-    const parentName = computed(() => currentRepresentationName.value ? currentRepresentationName.value : 'repr_1')
-    //const parentName = currentRepresentationName.value
+    // parentName's only consumers (DynamicRepresentation/TrajectoryControls, above)
+    // are rendered exclusively behind this file's v-if="... && currRepr && ..." guard,
+    // and currRepr is exactly currentRepresentationName.value -- so it's always truthy
+    // wherever parentName is actually read. The previous ternary's 'repr_1' fallback
+    // was a leftover from the old id-string format (stale even on its own terms once
+    // Phase 7b-ii-c-5 flipped ids to opaque id_N) and, being unreachable, masked rather
+    // than handled the case it was written for.
+    const parentName = computed(() => currentRepresentationName.value)
 
     const allVisible = computed(() => {
       /*console.log(representations)
