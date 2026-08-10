@@ -48,6 +48,10 @@ export default {
     let keyframeB = null
     let modelRef = null
     let trajectoryRef = null
+    // Phase 7c-ii-b -- remembers which selection component `key` (see add() below)
+    // a given representation ref was created against, so changeSelection() knows
+    // which component to re-key rather than needing a new one per call.
+    const selectionKeyByRepRef = new Map()
 
     // Phase 2/3 debug harness -- throwaway, DevTools-console-only test wiring to
     // exercise create/color/opacity/visibility/remove via refs, no real UI (see the
@@ -60,11 +64,31 @@ export default {
     window.__molstarPhase2 = {
       add: async (type, color, selection) => {
         let selectionRef = null
+        let selectionKey = null
         if(selection) {
+          selectionKey = `phase3-selection-${selectionCount++}`
           const query = typeof selection === 'string' ? getKeywordSelection(selection) : createAtomGroupSelection(selection)
-          selectionRef = await createComponentFromSelection(stage, structureRef, query, `phase3-selection-${selectionCount++}`)
+          selectionRef = await createComponentFromSelection(stage, structureRef, query, selectionKey)
         }
-        return drawNewRepresentation(stage, structureRef, type, { color }, selectionRef)
+        const repRef = await drawNewRepresentation(stage, structureRef, type, { color }, selectionRef)
+        if(selectionKey) selectionKeyByRepRef.set(repRef, selectionKey)
+        return repRef
+      },
+      // Phase 7c-ii-b -- changes an EXISTING representation's selection in place,
+      // without removing/recreating the representation itself. Only works for a rep
+      // originally created *with* a selection via add() above (a plain whole-
+      // structure rep has no selection component to re-key). Exercises
+      // tryCreateComponent's applyOrUpdateTagged call (node_modules/molstar/lib/
+      // mol-plugin-state/builder/structure.js) -- calling createComponentFromSelection
+      // again with the SAME key updates the existing selection component's
+      // expression in place (same node, same ref) instead of creating a duplicate;
+      // the representation attached to that ref picks up the new selection
+      // automatically since it's still the same parent node, not a new one.
+      changeSelection: async (repRef, selection) => {
+        const key = selectionKeyByRepRef.get(repRef)
+        if(!key) throw new Error('This representation was not created with a selection (see add()) -- nothing to re-key')
+        const query = typeof selection === 'string' ? getKeywordSelection(selection) : createAtomGroupSelection(selection)
+        return createComponentFromSelection(stage, structureRef, query, key)
       },
       setColor: (repRef, colorThemeName) => setRepresentationColor(stage, repRef, colorThemeName),
       // alpha is a common param on every representation's geometry -- works the same
