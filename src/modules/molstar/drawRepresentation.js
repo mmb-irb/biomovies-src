@@ -1,3 +1,5 @@
+import useEntityRefs from '@/modules/molstar/useEntityRefs'
+
 // Only the 6 biomovies representation types with a confirmed 1:1 Molstar registry
 // equivalent are mapped here (see node_modules/molstar/lib/mol-repr/structure/
 // registry.js). base/licorice/hyperball/ribbon/rope/trace/tube have no confirmed
@@ -14,13 +16,21 @@ const MOLSTAR_TYPE_BY_REPR = {
 
 export default function drawRepresentation() {
 
+    const { registerRef } = useEntityRefs()
+
     // mirrors src/modules/ngl/drawRepresentation.js's drawNewRepresentation shape,
     // but returns the created representation's ref -- that ref IS the new identity,
     // replacing NGL's regex-parsed name-string lookup entirely. `selectionRef`
     // (a component ref built via useSelections.js's createComponentFromSelection) is
     // optional -- when given, the representation attaches there instead of the raw
-    // structure ref, restricting it to that sub-selection (Phase 3).
-    const drawNewRepresentation = async (plugin, structureRef, mol_repr, props = {}, selectionRef = null) => {
+    // structure ref, restricting it to that sub-selection (Phase 3). `id` (Phase
+    // 7c-ii-a) is the persisted structureStorage.js id this representation belongs
+    // to, when the caller has one -- when given, self-registers into useEntityRefs.js
+    // the same way ngl/drawRepresentation.js's own drawNewRepresentation does,
+    // one hook point covering every representation created through this dispatcher.
+    // Optional and defaulted last so every existing debug-harness call site (which
+    // holds refs locally, not persisted ids) is unaffected.
+    const drawNewRepresentation = async (plugin, structureRef, mol_repr, props = {}, selectionRef = null, id = null) => {
         const molstarType = MOLSTAR_TYPE_BY_REPR[mol_repr]
         if(!molstarType) {
             throw new Error(`"${mol_repr}" has no confirmed Molstar equivalent yet (see molstar-migration plan, Phase 2)`)
@@ -31,6 +41,7 @@ export default function drawRepresentation() {
             color: props.color
         })
         if(!selector) throw new Error(`Failed to create representation "${mol_repr}"`)
+        if(id) registerRef(id, selector.ref)
         return selector.ref
     }
 

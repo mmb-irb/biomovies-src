@@ -29,10 +29,26 @@ export default function useRepresentations() {
     // structure-representation parents and threw "No suitable parent found" when
     // pointed at a measurement's representation (a Shape.Representation3D, not a
     // Molecule.Structure.Representation3D) -- caught during Phase 4 verification.
-    // Setting `alpha` directly works uniformly for representations AND measurements.
+    //
+    // Where `alpha` actually lives differs by transform, though -- caught during
+    // Phase 7c-ii-a manual testing (a plain structure representation's opacity
+    // silently had no effect). A measurement's transform (StructureSelectionsDistance3D/
+    // Angle3D/Label3D, node_modules/molstar/lib/mol-plugin-state/transforms/
+    // representation.js) has a FLAT params object -- geometry Common params
+    // (including alpha) sit top-level, so `old.alpha = value` really does work there.
+    // A plain representation's transform (StructureRepresentation3D) instead has
+    // `{type: {name, params}, colorTheme, sizeTheme}` -- only `type.params` is ever
+    // read by its own apply()/update() (confirmed by reading both in full), so a
+    // top-level `old.alpha` on that shape is just an unread, inert field. `old.type`
+    // reliably discriminates the two (only structure representations have it -- no
+    // distance/angle/label param set defines a `type` field) without needing to ask
+    // the plugin what kind of transform `ref` points to.
     const setRepresentationOpacity = async (plugin, ref, value) => {
         const update = plugin.build()
-        update.to(ref).update((old) => { old.alpha = value })
+        update.to(ref).update((old) => {
+            if(old.type) old.type.params.alpha = value
+            else old.alpha = value
+        })
         await update.commit()
     }
 
