@@ -236,7 +236,24 @@ export default function mouseObserver() {
     // so match order doesn't matter.
     const bindClickPicking = (plugin) => {
         return plugin.behaviors.interaction.click.subscribe(({ current, button, modifiers }) => {
-            if(!current || current.loci?.kind === 'empty-loci') return
+            // Requires a genuine single-atom pick ('element-loci'), not just "not
+            // empty" -- a real crash found by the user's own manual testing showed
+            // 'empty-loci' was too narrow a check. Representations with no
+            // per-atom pickable geometry (confirmed for 'line', which only has
+            // clickable bond segments, not atom spheres) resolve an imprecise
+            // click to a 'bond-loci' instead -- a different shape (`.bonds`, no
+            // `.elements`) that crashed compactLociLabel's own
+            // StructureElement.Loci.getFirstLocation downstream. Mirrors NGL's own
+            // discipline exactly (getDistance/getAngle/addNewLabel/selectAtom all
+            // guard on `pickingProxy.atom`, silently no-op-ing on a bond/nothing
+            // pick) rather than trying to make every downstream consumer separately
+            // robust against every possible Loci kind.
+            if(!current || current.loci?.kind !== 'element-loci') {
+                if(current?.loci?.kind && current.loci.kind !== 'empty-loci') {
+                    console.warn(`Clicked a ${current.loci.kind}, not a single atom -- click more precisely on an atom to use this gesture`)
+                }
+                return
+            }
             if(Binding.match(DISTANCE_BINDING, button, modifiers)) {
                 if(flags.selectingAtom) selectAtom(plugin, current.loci)
                 else getDistance(plugin, current.loci)

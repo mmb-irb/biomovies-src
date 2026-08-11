@@ -160,7 +160,20 @@ const LABEL_PROP_MAP = {
 const LABEL_SIZE_SCALE = 0.5 / 20
 
 export const translateLabelProps = (props) => {
-    const out = {}
+    // Label3D's own default (mol-repr/shape/loci/label.js's LabelParams,
+    // `scaleByRadius: PD.Boolean(true)`) multiplies the rendered size by the
+    // picked Loci's own bounding-sphere radius on top of `textSize` -- a real bug
+    // found by the user's own manual testing: the exact same `size` setting
+    // rendered wildly different label sizes depending on which representation was
+    // active when the atom was picked (small under ball+stick/spacefill/surface,
+    // where atom-level picking geometry gives a tiny per-atom bounding sphere;
+    // much bigger under backbone/cartoon/line, whose pickable geometry resolves a
+    // coarser, larger-radius Loci for the same click, confirmed by reading
+    // buildText's own `Math.max(1, radius)` scale factor in full). NGL's own
+    // labels have no such radius-dependent sizing at all -- `elm.style.fontSize`
+    // is a fixed CSS value regardless of what was clicked -- so this is disabled
+    // unconditionally to match, not tuned per representation.
+    const out = { scaleByRadius: false }
     for(const [nglKey, molstarKey] of Object.entries(LABEL_PROP_MAP)) {
         if(!(nglKey in props)) continue
         out[molstarKey] = (molstarKey === 'customText') ? props[nglKey] : Color.fromHexStyle(props[nglKey])
