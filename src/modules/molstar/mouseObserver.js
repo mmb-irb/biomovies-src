@@ -3,6 +3,7 @@ import { Loci } from 'molstar/lib/mol-model/loci'
 import { StructureElement, StructureProperties } from 'molstar/lib/mol-model/structure/structure'
 import { Binding } from 'molstar/lib/mol-util/binding'
 import { ButtonsType, ModifiersKeys } from 'molstar/lib/mol-util/input/input-observer'
+import globals from '@/globals'
 import useFlags from '@/modules/common/useFlags'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
@@ -10,6 +11,8 @@ import structureHistory from '@/modules/structure/structureHistory'
 import vector3Utils from '@/modules/utils/vector3'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import useMeasurements, { translateMeasurementProps, translateLabelProps } from '@/modules/molstar/useMeasurements'
+import useCamera from '@/modules/molstar/useCamera'
+import useCameraMigration from '@/modules/molstar/useCameraMigration'
 
 // Phase 7e-iii: real click-modifier creation wiring, the Molstar-side counterpart
 // of ngl/mouseObserver.js. Only ever imported by MolstarViewport.vue, which is
@@ -117,13 +120,32 @@ const buildAngleProperties = (id, sele, props) => ({
 // -- StructureProperties.residue/chain/atom's `auth_*` accessors read the PDB
 // file's own ("author") ids, the same convention NGL's own pickingProxy.atom
 // fields already read, confirmed via mol-model/structure/structure/properties.js.
+//
+// A real off-by-one bug in that first draft, found by the user's own round-trip
+// testing (save under Molstar, reopen under NGL -- a label landed in the wrong
+// position, and distances didn't reload at all): this string isn't purely
+// display for labels -- NGL's own component.getCenterUntransformed(selection)
+// (useLabels.js) genuinely re-parses it as a real NGL selection string when a
+// project reloads, and NGL's own "distance"/"angle" representations similarly
+// re-resolve atomPair/atomTriple entries as selections when reconstructed from
+// persisted data. StructureProperties.unit.model_num reads the raw, 1-based
+// PDB/mmCIF model number (matching the field's own mmCIF-derived name), but
+// NGL's own `/model` selection suffix is 0-based -- confirmed by finding NGL's
+// own mmCIF-import code subtracting 1 from that same raw attribute before ever
+// building a selection string with it (`sele += '/' + (parseInt(getNamedItem(a,
+// 'model')) - 1)`, node_modules/ngl/dist/ngl.esm.js). Molstar's own raw model_num
+// was being used unconverted, silently pointing every selection at "model 1" --
+// nonexistent for any single-model file, since model 0 is the only one that
+// exists -- which is exactly the kind of selection NGL's own atom lookup fails
+// to resolve at all (explaining the missing distances) or falls back oddly for
+// (the mispositioned label).
 const compactLociLabel = (loci) => {
     const loc = StructureElement.Loci.getFirstLocation(loci)
     if(!loc) return ''
     const resno = StructureProperties.residue.auth_seq_id(loc)
     const chain = StructureProperties.chain.auth_asym_id(loc)
     const atomName = StructureProperties.atom.auth_atom_id(loc)
-    const model = StructureProperties.unit.model_num(loc)
+    const model = StructureProperties.unit.model_num(loc) - 1
     return `${resno}:${chain}.${atomName}/${model}`
 }
 
@@ -131,11 +153,13 @@ export default function mouseObserver() {
 
     const { flags, setFlagStatus } = useFlags()
     const { currentRepresentationName } = useRepresentations()
-    const { setSaved } = structureSettings()
+    const { setSaved, getKeyframe } = structureSettings()
     const { pushToHistory } = structureHistory()
-    const { addNewDistance, checkTransAndInsertDist, addStorageLabel, checkTransAndInsertLbl, nextEntityId } = structureStorage()
+    const { addNewDistance, checkTransAndInsertDist, addStorageLabel, checkTransAndInsertLbl, nextEntityId, setKeyframeOrientation } = structureStorage()
     const { calculateDistance, calculateAngle } = vector3Utils()
     const { createDistance, createAngle, createLabel } = useMeasurements()
+    const { getCameraSnapshot } = useCamera()
+    const { snapshotToMatrix } = useCameraMigration()
 
     const currReprName = computed(() => currentRepresentationName.value)
 
@@ -212,22 +236,109 @@ export default function mouseObserver() {
         pushToHistory('stage', { item_type: 'label', action: 'add', item_name: id })
     }
 
+    // Phase 7f: mirrors ngl/mouseObserver.js's own saveOrientation -- writes the
+    // live camera snapshot into the currently-selected keyframe, a no-op when
+    // nothing is selected (same getKeyframe() guard NGL's own version uses).
+    // structureStorage.js's setKeyframeOrientation/structureSettings.js's
+    // getKeyframe are both already backend-agnostic (pure data functions, no
+    // NGL-specific calls, confirmed by reading both in full) -- no seam/branching
+    // needed at the storage layer, only here (this whole module is only ever
+    // used under the Molstar backend, wired from MolstarViewport.vue).
+    //
+    // A real crash found by the user's own manual testing, not a divergence
+    // safe to accept: an earlier draft stored the raw Molstar Camera.Snapshot
+    // object directly. Unlike a custom-selection descriptor or a display label
+    // (Phase 7d's/7e-iii's own accepted persisted-shape divergences, both
+    // genuinely isolated to Molstar-only consumption), keyframe *orientation* is
+    // read by Timeline.vue's own playback (structureStorage.js's
+    // getFrameOrientation/decomposeMatrix4) unconditionally, regardless of which
+    // viewport is active -- so a Molstar-shaped snapshot saved this way broke
+    // real, currently-shipping NGL playback for that keyframe immediately
+    // (decomposeMatrix4's own arrayToMatrix crashing on `.elements` being
+    // undefined). Fixed by converting back through snapshotToMatrix
+    // (useCameraMigration.js) before storing -- the exact inverse of
+    // matrixToSnapshot, returning a genuine Matrix4 NGL's own playback can
+    // decompose() directly, matching exactly what NGL's own saveOrientation call
+    // sites already pass into setKeyframeOrientation. Real project save/load
+    // under the Molstar backend still isn't wired (so a *reloaded* project's
+    // keyframes remain whatever shape they were saved in on disk -- unaffected
+    // either way), but the live, in-session value now stays universally
+    // decomposable regardless of which backend last touched it.
+    const saveOrientation = (plugin) => {
+        const kf = getKeyframe()
+        if(!kf) return
+        setKeyframeOrientation(kf, snapshotToMatrix(getCameraSnapshot(plugin)))
+        setSaved(false)
+        pushToHistory('stage', { item_type: 'orientation', action: 'modify' })
+    }
+
     // Mirrors NGL's own selectAtom (mouseObserver.js) -- animates the camera onto
     // the picked atom via Molstar's own camera-focus manager (the direct equivalent
     // of NGL's component.autoView), then resets the selectingAtom toggle
-    // (CenterAtom.vue). Deliberately does NOT save the resulting orientation into
-    // the current keyframe the way NGL's version does -- there is no real Molstar
-    // camera/keyframe system wired into the live editing UI yet (that is Phase 7f's
-    // job, per the roadmap's own sub-phase split), so there is nothing real to save
-    // into yet, not a regression.
+    // (CenterAtom.vue). Now also saves the resulting orientation into the current
+    // keyframe via saveOrientation above, closing the gap this function's own
+    // comment used to defer to "Phase 7f" -- mirrors NGL's own selectAtom, which
+    // calls saveOrientation AND separately pushes its own 'center' history entry
+    // right after.
     const selectAtom = (plugin, loci) => {
         if(!flags.selectingAtom) return
         plugin.managers.camera.focusLoci(loci, { durationMs: 500 })
         setTimeout(() => {
+            saveOrientation(plugin)
             setFlagStatus('selectingAtom', false)
             setSaved(false)
             pushToHistory('stage', { item_type: 'center', action: 'modify' })
         }, 500)
+    }
+
+    // Phase 7f: mirrors ngl/mouseObserver.js's own checkMouseSignals's
+    // dragged/scrolled/doubleClicked wiring (each of which calls saveOrientation
+    // on every discrete interaction).
+    //
+    // The first draft subscribed to plugin.canvas3d.didDraw instead (fires on
+    // every completed render, camera-move or not), reasoning it would catch
+    // every gesture uniformly with no need to enumerate Molstar's own gesture
+    // set. That reasoning was wrong, confirmed by two real bugs the user found
+    // via manual testing: didDraw fires on ANY render, not just direct camera
+    // manipulation -- including 7f-ii's own programmatic setCameraSnapshot calls
+    // during timeline scrubbing/playback, AND any unrelated re-render at all
+    // (representation/label/color edits, etc). Debounced-saving on that signal
+    // meant scrubbing the timeline (or even just resizing a clip, which moves
+    // the cursor and re-triggers 7f-ii's own per-tick orientation-apply) could
+    // silently overwrite whichever keyframe happened to be selected with
+    // whatever transient camera pose the timeline was showing at that instant --
+    // and, far worse, ANY edit at all that caused a re-render pushed a spurious
+    // 'orientation'-type entry onto structureHistory.js's own full-state-snapshot
+    // undo stack moments later, corrupting undo/redo for everything (clips,
+    // representations, labels, distances), not just orientation.
+    //
+    // Fixed by subscribing to plugin.canvas3d.input's own raw drag/wheel streams
+    // instead (confirmed real via mol-util/input/input-observer.d.ts --
+    // `readonly drag: Observable<DragInput>`, `readonly wheel:
+    // Observable<WheelInput>`) -- genuine user-gesture-only signals that never
+    // fire for a programmatic setCameraSnapshot call or an unrelated
+    // representation/label edit, only for an actual mouse drag or scroll-wheel
+    // on the viewport itself. No dedicated double-click-to-recenter event exists
+    // to mirror NGL's own doubleClicked signal, but Molstar has no equivalent
+    // recenter-via-dblclick gesture of its own either, so there is nothing to
+    // wire for that one. Still debounced by the same globals.timeOutHistory
+    // constant already used for this codebase's own "wait for the user to
+    // stop" debouncing elsewhere, and saveOrientation's own getKeyframe() guard
+    // still no-ops when nothing is selected.
+    let orientationSaveTimer
+    const bindOrientationSaving = (plugin) => {
+        const scheduleSave = () => {
+            clearTimeout(orientationSaveTimer)
+            orientationSaveTimer = setTimeout(() => saveOrientation(plugin), globals.timeOutHistory)
+        }
+        const dragSub = plugin.canvas3d.input.drag.subscribe(scheduleSave)
+        const wheelSub = plugin.canvas3d.input.wheel.subscribe(scheduleSave)
+        return {
+            unsubscribe: () => {
+                dragSub.unsubscribe()
+                wheelSub.unsubscribe()
+            }
+        }
     }
 
     // Real click-modifier dispatch, replacing the Phase 4 debug harness's own
@@ -273,6 +384,7 @@ export default function mouseObserver() {
 
     return {
         bindClickPicking,
+        bindOrientationSaving,
         getDistance,
         getAngle,
         addNewLabel,

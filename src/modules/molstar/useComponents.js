@@ -1,9 +1,10 @@
-import { Matrix4 } from 'three'
 import { TrajectoryFromModelAndCoordinates } from 'molstar/lib/mol-plugin-state/transforms/model'
 import globals from '@/globals'
 import drawRepresentation from '@/modules/molstar/drawRepresentation'
 import { resolveColorSchemeName } from '@/modules/molstar/useRepresentations'
 import useSelections from '@/modules/molstar/useSelections'
+import useCamera from '@/modules/molstar/useCamera'
+import useCameraMigration from '@/modules/molstar/useCameraMigration'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
 
@@ -51,6 +52,8 @@ export default function useComponents() {
 
     const { drawNewRepresentation } = drawRepresentation()
     const { getKeywordSelection, createComponentFromSelection } = useSelections()
+    const { getCameraSnapshot } = useCamera()
+    const { snapshotToMatrix } = useCameraMigration()
     const { storeNewRepresentation, updateRepresentationListProp } = structureStorage()
     const { setProperty } = structureSettings()
 
@@ -160,20 +163,53 @@ export default function useComponents() {
             // checkpoint's own manual testing: nothing had populated a matching
             // entry for the bootstrap clip.
             //
-            // The orientation value stored here (real Viewport.vue's own equivalent
-            // is `stage.viewerControls.getOrientation()`, an NGL matrix) is a
-            // placeholder identity Matrix4, not a real Molstar-camera-derived one --
-            // structureStorage.js's keyframes are still NGL-matrix-shaped everywhere
-            // (interpolation, playback) until Phase 7f/7h's real camera-format
-            // cutover, and this bootstrap moment has no user-customized orientation
-            // to preserve yet anyway (matches NGL's own freshly-reset default at
-            // this exact point). setProperty('initOrientation', ...) mirrors the
-            // same real-Viewport.vue call for the same reason -- structureSettings.js
-            // consumers (e.g. useProjectMigration.js's hasNglCameraOrientation) read
-            // this property and shouldn't find it simply absent.
+            // Phase 7f: the orientation value stored here used to be a placeholder
+            // identity Matrix4 (this comment's own prior text explicitly flagged it
+            // as such, "until Phase 7f/7h's real camera-format cutover") -- a real
+            // bug found by the user's own manual testing once 7f-ii started actually
+            // applying stored keyframe orientations to Molstar's own live camera: an
+            // identity matrix decodes to `distance: scale.z === 1`
+            // (matrixToSnapshot), an absurdly close camera a few Angstroms from the
+            // origin regardless of the structure's real size, not the structure's
+            // real auto-framed pose -- "totally out of camera" on first load.
+            // Fixed by capturing Molstar's own real auto-framed camera pose instead,
+            // mirroring real Viewport.vue's own equivalent
+            // (`stage.viewerControls.getOrientation()`) as closely as the two
+            // backends allow. `plugin.managers.camera.reset()` only *requests* a
+            // reset -- confirmed by reading canvas3d.js's own requestCameraReset,
+            // which just sets flags for the render loop to pick up on its next
+            // tick, not applied synchronously -- so this resets, waits for a
+            // subsequent didDraw (the first render that can possibly reflect it),
+            // then reads the real resulting snapshot back and converts it via
+            // snapshotToMatrix (Phase 7f) into the same NGL-matrix shape every other
+            // keyframe orientation already uses everywhere else (interpolation,
+            // playback) -- not a new, Molstar-only shape.
+            //
+            // didDraw is a BehaviorSubject (confirmed in canvas3d.d.ts) -- it fires
+            // its CURRENT, stale value synchronously the instant .subscribe() is
+            // called, before that call even returns. A real crash found by the
+            // user's own manual testing: referencing `sub` inside that first,
+            // synchronous callback threw "Cannot access 'sub' before
+            // initialization" (the const assignment hadn't finished yet). Fixed by
+            // skipping exactly that first, synchronous, pre-reset emission and only
+            // acting on the next (genuinely new, post-reset) one -- which also
+            // fixes a second, latent bug the crash was masking: without the skip,
+            // the promise would have resolved immediately with whatever stale
+            // camera state existed *before* reset() was even called, not the real
+            // post-reset pose this function exists to capture.
+            plugin.managers.camera.reset()
+            const initialOrientation = await new Promise((resolve) => {
+                let skippedStale = false
+                const sub = plugin.canvas3d.didDraw.subscribe(() => {
+                    if(!skippedStale) { skippedStale = true; return }
+                    sub.unsubscribe()
+                    resolve(snapshotToMatrix(getCameraSnapshot(plugin)))
+                })
+            })
+
             const kfsTime = [globals.representations.kf_min, globals.representations.kf_gap]
-            storeNewRepresentation(globals.representations.first_name, new Matrix4(), kfsTime)
-            setProperty('initOrientation', new Matrix4())
+            storeNewRepresentation(globals.representations.first_name, initialOrientation, kfsTime)
+            setProperty('initOrientation', initialOrientation)
         }
         plugin.managers.camera.reset()
 

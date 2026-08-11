@@ -65,7 +65,7 @@ export default {
     const { removeRepresentation, setRepresentationColor, setRepresentationOpacity, setRepresentationRadius, setRepresentationType, toggleRepresentationVisibility } = useRepresentations()
     const { getKeywordSelection, createAtomGroupSelection, createComponentFromSelection } = useSelections()
     const { removeMeasurement } = useMeasurements()
-    const { bindClickPicking } = mouseObserver()
+    const { bindClickPicking, bindOrientationSaving } = mouseObserver()
     const { getCameraSnapshot } = useCamera()
     const { captureKeyframedFrames } = useRecorder()
     const { getModelRef, setFrame, getFrameCount } = useTrajectories()
@@ -73,6 +73,7 @@ export default {
     let structureRef = null
     let selectionCount = 0
     let clickSub = null
+    let orientationSub = null
     let keyframeA = null
     let keyframeB = null
     let modelRef = null
@@ -236,16 +237,20 @@ export default {
       // debug harness's own alt-only buffering above. See mouseObserver.js's own
       // comments for the exact chord mapping and why each one is safe from
       // Molstar's own reserved default bindings. checkMouseSignals-equivalent
-      // hover-driven legend updates and drag/scroll-triggered keyframe-orientation
-      // saving are deliberately NOT included here -- neither is a click-modifier
-      // gesture, and the latter has no real Molstar camera/keyframe system to save
-      // into yet (Phase 7f's job), so there is nothing to wire yet, not a
-      // regression.
+      // hover-driven legend updates are still not included -- a separate,
+      // unscoped gap, not a click-modifier gesture and not part of any Phase 7
+      // sub-phase's own stated scope.
       clickSub = bindClickPicking(stage)
+      // Phase 7f -- real keyframe-orientation save wiring, closing the gap this
+      // comment used to defer. See mouseObserver.js's own bindOrientationSaving
+      // for why a debounced canvas3d.didDraw stands in for NGL's own
+      // dragged/scrolled/doubleClicked signals.
+      orientationSub = bindOrientationSaving(stage)
     })
 
     onBeforeUnmount(() => {
       clickSub?.unsubscribe()
+      orientationSub?.unsubscribe()
       stage?.dispose()
       delete window.__molstarPhase2
     })

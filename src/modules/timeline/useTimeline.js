@@ -12,6 +12,30 @@ import mouseControls from '@/modules/ngl/mouseControls'
 import structureSettings from '@/modules/structure/structureSettings'
 import useCaptions from '@/modules/captions/useCaptions'
 import useTrajectories from '@/modules/ngl/useTrajectories'
+// Phase 7f-ii: backend-resolution seam for camera-orientation playback, the same
+// dev-only flag pattern established throughout Phase 7c/7e. Lazily loaded, not
+// statically imported, for the same reason commonRepresentations.js's own
+// getMolstarModules() is lazy -- this composable is used by the always-mounted
+// Timeline.vue, and every molstar/* module transitively pulls in the real
+// `molstar` package.
+import useDevBackendFlag from '@/modules/molstar/devBackendFlag'
+
+let molstarModulesPromise = null
+const getMolstarModules = () => {
+    if(!molstarModulesPromise) {
+        molstarModulesPromise = Promise.all([
+            import('@/modules/molstar/useStage'),
+            import('@/modules/molstar/useCamera'),
+            import('@/modules/molstar/useCameraMigration')
+        ]).then(([stageMod, cameraMod, migrationMod]) => ({
+            getMolstarStage: stageMod.default().getStage,
+            setInteractionEnabled: stageMod.default().setInteractionEnabled,
+            setCameraSnapshot: cameraMod.default().setCameraSnapshot,
+            matrixToSnapshot: migrationMod.default().matrixToSnapshot
+        }))
+    }
+    return molstarModulesPromise
+}
 
 /*const removeRepresentation = reactive({
     status: false,
@@ -62,6 +86,7 @@ export default function useTimeline() {
     const { pushToHistory } = structureHistory()
     const { setStageOrientation } = animationControls()
     const { setRepresentationsOpacity } = transitionControls()
+    const { useMolstarBackend } = useDevBackendFlag()
     const { setComponentVisibility } = useComponents()
     const { setRepresentationsVisibility, setLabelsVisibility, getRepresentationByName, setCurrentRepresentation } = useRepresentations()
     const { getKeyframe, timelineModel, /*settings,*/ getControlFrames, setControlFrames, setSaved, timeline, setKeyframe, setKeyframeC, setClip, setCaption, setCurrentClip, setCurrentCaption, unsetClip, unsetCaption, deselectAllKeyFrames, deselectAllKeyFramesC, setProperty, getProperty } = structureSettings()
@@ -212,6 +237,48 @@ export default function useTimeline() {
     // ***************
     // ***************
 
+    // Phase 7f-ii: applies the SAME orientation matrix setStageOrientation just
+    // set on NGL's own (invisible-when-Molstar-is-active) stage onto Molstar's
+    // own live camera too -- a real gap found by the user's own manual testing:
+    // 7f-i only wired the save direction (drag on the Molstar viewport -> write
+    // into a keyframe), never the apply direction (keyframe/timeline position ->
+    // move Molstar's own camera), so selecting a different keyframe or scrubbing
+    // the timeline never visibly moved the Molstar camera at all -- it just sat
+    // wherever it was last dragged, decoupled from which keyframe was selected,
+    // which looked like "every keyframe shares the same orientation."
+    // Deliberately reuses NGL's own already-computed matrix (either the exact
+    // keyframe's own orientation, or getFrameOrientation's own decompose/
+    // lerp+slerp/compose-interpolated mid-transition matrix) rather than
+    // re-deriving/interpolating separately on the Molstar side -- only the
+    // final "set the camera" step differs by backend, matching this migration's
+    // own established discipline of reusing backend-agnostic math wherever
+    // it already exists instead of duplicating it. durationMs: 0, matching
+    // NGL's own animationControls.orient's own instant-set convention (no
+    // NGL-side tweening either).
+    const applyOrientationToMolstar = (orientation) => {
+        getMolstarModules().then((m) => {
+            const plugin = m.getMolstarStage()
+            if(!plugin?.canvas3d) return
+            const snapshot = m.matrixToSnapshot(orientation, { mode: getProperty('cameraType') })
+            m.setCameraSnapshot(plugin, snapshot, 0)
+        })
+    }
+
+    // Phase 7f: mirrors mouseControls.js's own enableControls/disableControls
+    // call sites below -- a real gap found by the user's own manual testing
+    // (the Molstar viewport stayed interactive even with no keyframe selected,
+    // unlike NGL's own real, already-established convention). See
+    // molstar/useStage.js's own setInteractionEnabled for why this gates the
+    // canvas's own pointer-events rather than a per-gesture Molstar API (none
+    // exists).
+    const setMolstarInteractionEnabled = (enabled) => {
+        getMolstarModules().then((m) => {
+            const plugin = m.getMolstarStage()
+            if(!plugin?.canvas3d) return
+            m.setInteractionEnabled(plugin, enabled)
+        })
+    }
+
     const setFrameActions = (moment, stage, timer, currRepr) => {
         let orientation
         // control frames
@@ -228,6 +295,7 @@ export default function useTimeline() {
                       // set keyframe to orientation according to storage
                       orientation = getKeyframeOrientation(moment.frame)
                       setStageOrientation(stage, orientation)
+                      if(useMolstarBackend.value) applyOrientationToMolstar(orientation)
                       if(moment.parentKind === 'transition') {
                         //console.log('In transition!!!!')
                         // get all transition's representations type (init or end)
@@ -284,6 +352,7 @@ export default function useTimeline() {
                       // set frame to orientation according to I don't know what :___(
                       orientation = getFrameOrientation(timer, moment.representation)
                       setStageOrientation(stage, orientation)
+                      if(useMolstarBackend.value) applyOrientationToMolstar(orientation)
                       if(moment.parentKind === 'transition') {
                         //console.log('In transition!!!!')
                         // get all transition's representations type (init or end)
@@ -365,6 +434,7 @@ export default function useTimeline() {
     // on time change (wether via player or ticker)
     const onTimeChanged = (event, timeline, stage, moment, momentC, timer, currRepr) => {
         disableControls(stage)
+        if(useMolstarBackend.value) setMolstarInteractionEnabled(false)
         setKeyframe(null)
         setKeyframeC(null)
         timeline.object.deselectAll()
@@ -547,7 +617,10 @@ export default function useTimeline() {
                     timeline.object.setTime(timer.value)
                     // ******************************
                     // enable controls only when selected KF belongs to a clip
-                    if(getKeyframeInfo(obj.selected[0].id)?.parentKind === 'clip') enableControls(stage)
+                    if(getKeyframeInfo(obj.selected[0].id)?.parentKind === 'clip') {
+                        enableControls(stage)
+                        if(useMolstarBackend.value) setMolstarInteractionEnabled(true)
+                    }
                     // AIXÒ DEIXA DE FUNCIONAR EN ALGUN MOMENT!!!!!!!
                     setKeyframe(moment.value.frame)
                     // UNDEFINED SOME TIMES AFTER UNDO & TRAJECTORIES :_________(

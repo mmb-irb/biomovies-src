@@ -36,10 +36,26 @@ export default function useStage() {
         return stage
     }
 
+    // Phase 7f: mirrors ngl/mouseControls.js's enableControls/disableControls --
+    // NGL removes/re-adds its own named mouse-control bindings; Molstar's
+    // trackball controls have no equivalent per-gesture enable/disable API at
+    // any level (confirmed by reading TrackballControlsParams and canvas3d.d.ts
+    // in full -- no "enabled" toggle exists), so this instead gates ALL pointer
+    // interaction with the canvas itself via the DOM -- the one mechanism
+    // guaranteed to block every gesture (drag/wheel/click) uniformly regardless
+    // of Molstar's own internal wiring. plugin.canvas3d.webgl.gl.canvas is the
+    // same real <canvas> element MolstarViewport.vue's own canvasEl ref points
+    // to (a WebGL context always exposes its own backing canvas via the
+    // standard gl.canvas property).
+    const setInteractionEnabled = (plugin, enabled) => {
+        plugin.canvas3d.webgl.gl.canvas.style.pointerEvents = enabled ? 'auto' : 'none'
+    }
+
     return {
         stage,
         createStage,
-        getStage
+        getStage,
+        setInteractionEnabled
     }
 
 }

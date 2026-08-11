@@ -1,6 +1,17 @@
 import { Vector3, Quaternion, Matrix4 } from 'three'
 import matrixUtils from '@/modules/utils/matrix'
 
+// Note: this module's other functions are documented as one-way-for-now (matrix
+// -> snapshot only) because real project save/load under the Molstar backend
+// isn't wired yet. snapshotToMatrix below is the one real exception, needed
+// because keyframe *orientation* specifically isn't an isolated, Molstar-only
+// concern the way a custom selection or a display label is -- Timeline.vue's own
+// playback (structureStorage.js's getFrameOrientation/decomposeMatrix4) runs
+// unconditionally for every keyframe regardless of which viewport is active, so
+// a keyframe saved while the Molstar dev flag is on has to stay something NGL's
+// own always-running playback can decompose, not just something Molstar itself
+// can read back later.
+
 // Converts between NGL's "orientation matrix" (a Matrix4 whose rotation part is the
 // scene's rotation, scale part is the camera distance, and position part is the scene
 // translation -- see NGL's ViewerControls.getOrientation/orient, node_modules/ngl/dist/
@@ -16,7 +27,7 @@ import matrixUtils from '@/modules/utils/matrix'
 // literally reinterpreting the matrix's fields as a camera pose.
 export default function useCameraMigration() {
 
-    const { decomposeMatrix4 } = matrixUtils()
+    const { decomposeMatrix4, composeMatrix4 } = matrixUtils()
 
     const NGL_DEFAULT_FOV_DEG = 40
     const degToRad = (deg) => deg * Math.PI / 180
@@ -76,6 +87,26 @@ export default function useCameraMigration() {
         return orientationParamsToSnapshot({ translation, rotation, distance: scale.z }, extra)
     }
 
+    // The real exception to this module's own one-way (matrix -> snapshot only)
+    // posture -- see the file-level comment above for why. Exact inverse of
+    // matrixToSnapshot: snapshotToOrientationParams recovers {translation,
+    // rotation, distance}, then composeMatrix4 rebuilds a live Matrix4 the same
+    // way NGL's own stage.viewerControls.getOrientation() would have produced
+    // one -- uniform scale across all three axes, matching matrixToSnapshot's
+    // own `distance: scale.z` read (NGL's real orientation matrices only ever
+    // carry a uniform scale here, one camera-distance value, not three
+    // independent ones, confirmed by decomposeMatrix4's only other real caller,
+    // structureStorage.js's getFrameOrientation, which itself only ever reads
+    // `.z`). Returns a genuine Matrix4 instance, not a plain object -- exactly
+    // what NGL's own saveOrientation call sites already pass into
+    // setKeyframeOrientation, so a keyframe saved this way is decompose()-able
+    // by structureStorage.js's own getFrameOrientation with no special-casing on
+    // its end at all.
+    const snapshotToMatrix = (snapshot) => {
+        const { translation, rotation, distance } = snapshotToOrientationParams(snapshot)
+        return composeMatrix4(translation, rotation, new Vector3(distance, distance, distance))
+    }
+
     // Faithful port of structureStorage.js's decompose/lerp+slerp/compose interpolation,
     // re-derived to operate on two Camera.Snapshots instead of two NGL matrices --
     // replaces useCamera.js's Phase 5 naive per-vector lerp.
@@ -95,6 +126,7 @@ export default function useCameraMigration() {
 
     return {
         matrixToSnapshot,
+        snapshotToMatrix,
         orientationParamsToSnapshot,
         snapshotToOrientationParams,
         interpolateSnapshots
