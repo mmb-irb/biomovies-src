@@ -1,3 +1,6 @@
+import { Color } from 'molstar/lib/mol-util/color'
+import useEntityRefs from '@/modules/molstar/useEntityRefs'
+
 // mirrors src/modules/structure/useMeasurements.js's shape, but each function takes/
 // returns refs directly -- same ref-based identity pattern as Phase 2's
 // drawRepresentation.js. addDistance/addAngle/addLabel all take raw
@@ -5,21 +8,34 @@
 // node_modules/molstar/lib/mol-plugin-state/manager/structure/measurement.js.
 export default function useMeasurements() {
 
-    const createDistance = async (plugin, lociA, lociB, options) => {
+    const { registerRef } = useEntityRefs()
+
+    // `id` (Phase 7e-i) is the persisted structureStorage.js id this measurement
+    // belongs to, when the caller has one -- when given, self-registers into the
+    // same molstar/useEntityRefs.js map drawRepresentation.js's drawNewRepresentation
+    // already registers representations into (one shared id->ref registry across
+    // every entity kind, matching ngl/useEntityRefs.js's own established shape).
+    // Optional and defaulted last so the existing Phase 4 debug-harness call sites
+    // (window.__molstarPhase2, which hold refs in local closures, not persisted ids)
+    // are unaffected.
+    const createDistance = async (plugin, lociA, lociB, options, id = null) => {
         const result = await plugin.managers.structure.measurement.addDistance(lociA, lociB, options)
         if(!result) throw new Error('Failed to create distance measurement')
+        if(id) registerRef(id, result.representation.ref)
         return result.representation.ref
     }
 
-    const createAngle = async (plugin, lociA, lociB, lociC, options) => {
+    const createAngle = async (plugin, lociA, lociB, lociC, options, id = null) => {
         const result = await plugin.managers.structure.measurement.addAngle(lociA, lociB, lociC, options)
         if(!result) throw new Error('Failed to create angle measurement')
+        if(id) registerRef(id, result.representation.ref)
         return result.representation.ref
     }
 
-    const createLabel = async (plugin, loci, options) => {
+    const createLabel = async (plugin, loci, options, id = null) => {
         const result = await plugin.managers.structure.measurement.addLabel(loci, options)
         if(!result) throw new Error('Failed to create label')
+        if(id) registerRef(id, result.representation.ref)
         return result.representation.ref
     }
 
@@ -32,11 +48,136 @@ export default function useMeasurements() {
         await update.commit()
     }
 
+    // Phase 7e-i: a distance/angle/label's own transform (StructureSelectionsDistance3D/
+    // Angle3D/Label3D) has a FLAT params object -- confirmed in
+    // node_modules/molstar/lib/mol-repr/shape/loci/{distance,angle,label}.js, all three
+    // widen `...LociLabelTextParams` (common.js) at the top level, unlike a plain
+    // structure representation's nested `{type:{name,params},...}` shape (see
+    // useRepresentations.js's setRepresentationOpacity comment for that contrast). So
+    // unlike setRepresentationColor/Opacity/Radius above (each a dedicated, narrow
+    // setter), a plain Object.assign of already-Molstar-shaped props (textSize/
+    // textColor/backgroundColor/borderColor) directly onto the draft is enough -- no
+    // per-field special-casing needed, mirroring NGL's own updatePropsMeasurement
+    // (src/modules/structure/useMeasurements.js), which takes the same kind of flat,
+    // multi-field props object.
+    const updateMeasurement = async (plugin, ref, props) => {
+        const update = plugin.build()
+        update.to(ref).update((old) => { Object.assign(old, props) })
+        await update.commit()
+    }
+
     return {
         createDistance,
         createAngle,
         createLabel,
-        removeMeasurement
+        removeMeasurement,
+        updateMeasurement
     }
 
+}
+
+// Phase 7e-i: NGL's own updatePropsMeasurement prop names (src/modules/structure/
+// useMeasurements.js's props shape, e.g. `labelSize`/`labelBackgroundColor`) -> the
+// matching flat Molstar param on a Distance/Angle/Label transform (see
+// updateMeasurement's own comment above for why the shape is flat, not nested).
+// Exported (not inlined into the editor composable) because the hex-string ->
+// packed-Color conversion is Molstar-specific knowledge, same reasoning
+// useRepresentations.js's resolveColorTheme is exported from the molstar/ module
+// rather than duplicated at each call site.
+//
+// Deliberately does NOT map `labelBorderColor` -> `borderColor` -- confirmed via
+// the user's own manual testing (Phase 7e-iii follow-up) that setting it to the
+// same value as the text/background color (what NGL's own changeBackground does,
+// all three in lockstep) makes the border blend into the text and become
+// unreadable. Leaving `borderColor` untouched keeps Molstar's own built-in default
+// (a fixed grey, `mol-geo/geometry/text/text.js`'s `ColorNames.grey`) in place
+// always -- exactly the legible-regardless-of-text-color behavior labels already
+// got "for free" (LABEL_PROP_MAP below never mapped a border color either), now
+// extended to distances/angles too.
+//
+// `color`'s own mapping went through two wrong drafts before landing here, both
+// corrected by the user's own manual testing rather than guessed right the first
+// time: draft 1 mapped `color` -> `textColor` only (matched NGL's own picker
+// behavior for the text, but the line/vectors never moved off their default
+// color). Draft 2, reasoning from NGL's own createDistance/createAngle
+// (component.addRepresentation("distance", {color: ap.color, ...}) is the LINE's
+// color; the text is a separate, hardcoded-white `labelColor: 0xffffff` NGL's own
+// color picker never touches), mapped `color` to ONLY the line/shape param and
+// left `textColor` alone -- technically faithful to NGL's own convention, but the
+// user explicitly wants both the line/vectors AND the label text to follow the
+// same picked color for the Molstar backend, not NGL's split convention. `color`
+// now maps to BOTH: the text (`textColor`, always) and the line/shape param
+// (which differs by kind -- Distance exposes it as `linesColor`,
+// mol-repr/shape/loci/distance.js's own LineParams; Angle exposes it as a single
+// shared `color`, mol-repr/shape/loci/angle.js's own SharedParams, reused by its
+// vectors/arc/sector visuals -- confirmed by reading both files' own Params
+// objects rather than assuming the same name applies to both).
+const MEASUREMENT_PROP_MAP = {
+    labelSize: 'textSize',
+    labelBackgroundColor: 'backgroundColor'
+}
+
+const LINE_COLOR_PARAM_BY_KIND = { dist: 'linesColor', angle: 'color' }
+
+export const translateMeasurementProps = (props, kind) => {
+    const out = {}
+    for(const [nglKey, molstarKey] of Object.entries(MEASUREMENT_PROP_MAP)) {
+        if(!(nglKey in props)) continue
+        out[molstarKey] = (molstarKey === 'textSize') ? props[nglKey] : Color.fromHexStyle(props[nglKey])
+    }
+    if('color' in props) {
+        const packed = Color.fromHexStyle(props.color)
+        out.textColor = packed
+        out[LINE_COLOR_PARAM_BY_KIND[kind]] = packed
+    }
+    return out
+}
+
+// Phase 7e-ii: labels (src/modules/structure/useLabels.js's `props` shape --
+// `text`/`color`/`background`/`size`/`opaque`) share the same underlying
+// Label3D/LociLabelTextParams target as distance/angle above, but the *source*
+// prop names differ (no `label`-prefix, and `text`/`opaque` have no measurement
+// equivalent at all), so this is a second, separate map rather than a rename of
+// MEASUREMENT_PROP_MAP.
+const LABEL_PROP_MAP = {
+    text: 'customText',
+    color: 'textColor',
+    background: 'backgroundColor'
+}
+
+// A real, unresolved unit mismatch, not just an untuned constant: NGL's `size` is a
+// screen-space CSS font-size in pixels (constant on screen regardless of camera
+// distance -- it's a DOM overlay, confirmed in useLabels.js's own
+// `elm.style.fontSize`), while Molstar's `textSize` is a world-space 3D text scale
+// (0.1-10, confirmed in mol-repr/shape/loci/common.js's
+// MeasurementRepresentationCommonTextParams -- it shrinks/grows with zoom, since
+// it's real geometry, not a DOM element). No scale factor makes those truly
+// equivalent, but the ratio itself is now confirmed by the user's own manual
+// testing (Phase 7e-iii follow-up), not just a proportional guess anymore -- the
+// NGL-facing default/max were retuned to 50/80 (mouseObserver.js's
+// DEFAULT_LABEL_PROPS / LabelsList.vue's size InputNumber) to land in a legible
+// range once run through this same ratio.
+const LABEL_SIZE_SCALE = 0.5 / 20
+
+export const translateLabelProps = (props) => {
+    const out = {}
+    for(const [nglKey, molstarKey] of Object.entries(LABEL_PROP_MAP)) {
+        if(!(nglKey in props)) continue
+        out[molstarKey] = (molstarKey === 'customText') ? props[nglKey] : Color.fromHexStyle(props[nglKey])
+    }
+    if('size' in props) out.textSize = Math.min(10, Math.max(0.1, props.size * LABEL_SIZE_SCALE))
+    // NGL's `opaque` doesn't mean "fully opaque" -- createLabel/updateLabelProperty
+    // both treat it as "show a translucent (0.5 alpha) background box at all, vs.
+    // none (0 alpha)" (see useLabels.js). Mirrored verbatim, not reinterpreted.
+    // `background` (Text.Params's own boolean gate, mol-geo/geometry/text/text.js,
+    // defaults to false) is a SEPARATE on/off switch from backgroundColor/Opacity --
+    // confirmed by reading Text.Params in full after the user's own manual testing
+    // found the background box never rendered at all despite backgroundColor being
+    // set correctly. Setting color/opacity alone was never enough; the gate itself
+    // has to be flipped on too.
+    if('opaque' in props) {
+        out.background = !!props.opaque
+        out.backgroundOpacity = props.opaque ? 0.5 : 0
+    }
+    return out
 }

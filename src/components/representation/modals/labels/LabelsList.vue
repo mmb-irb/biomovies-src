@@ -18,8 +18,7 @@
             <div class="col-1 dialog-table-header">  </div>
         </div>
         <div v-for="(item, index) in labelsList" :key="item.name" :class="'grid ' + ((index % 2 === 0) ? 'even-line' : 'odd-line')">
-            <div class="col-2" style="font-size:.875rem; padding-top:.6rem; user-select:none; ">
-                {{ item.selection }}
+            <div class="col-2" style="font-size:.875rem; padding-top:.6rem; user-select:none; " v-html="item.selection">
             </div>
             <div class="col-4">
                 <div class="p-inputgroup">
@@ -27,7 +26,7 @@
                 </div>
             </div>
             <div class="col-2">
-                <InputNumber inputId="label-size" v-model="item.props.size" @input="changeSize(item.name, $event)" showButtons :step="1" :min="10" :max="40" inputStyle="width:100%" />
+                <InputNumber inputId="label-size" v-model="item.props.size" @input="changeSize(item.name, $event)" showButtons :step="1" :min="10" :max="80" inputStyle="width:100%" />
             </div>
             <div class="col-1 *bg-color" style="">
                 <ColorPicker v-model="item.props.color" class="custom-panel" @click="clickPicker(item.name)" />
@@ -55,6 +54,31 @@ import useRepresentations from '@/modules/representations/useRepresentations'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureHistory from '@/modules/structure/structureHistory'
+// Phase 7e-ii: backend-resolution seam for label editing, the same dev-only flag
+// pattern 7e-i's useMeasurementEditor.js already established for distances/angles.
+// Lazily loaded, not statically imported, for the same reason -- this component is
+// always mounted (ModalLabels.vue), and every molstar/* module transitively pulls in
+// the real `molstar` package.
+import useDevBackendFlag from '@/modules/molstar/devBackendFlag'
+
+let molstarModulesPromise = null
+const getMolstarModules = () => {
+    if(!molstarModulesPromise) {
+        molstarModulesPromise = Promise.all([
+            import('@/modules/molstar/useMeasurements'),
+            import('@/modules/molstar/useEntityRefs'),
+            import('@/modules/molstar/useStage')
+        ]).then(([measurementsMod, entityRefsMod, stageMod]) => ({
+            ...measurementsMod.default(),
+            translateLabelProps: measurementsMod.translateLabelProps,
+            getMolstarRef: entityRefsMod.default().getRef,
+            removeMolstarRef: entityRefsMod.default().removeRef,
+            getMolstarStage: stageMod.default().getStage
+        }))
+    }
+    return molstarModulesPromise
+}
+
 export default {
     setup() {
 
@@ -66,6 +90,7 @@ export default {
         const { setSaved } = structureSettings()
         const { getLabels, getLabelById, removeStorageLabel, updateStorageLabel, checkTransAndDelLbl, checkTransAndModifyLbl } = structureStorage()
         const { pushToHistory } = structureHistory()
+        const { useMolstarBackend } = useDevBackendFlag()
 
         const stage = getStage()
         const currReprName = computed(() => currentRepresentationName.value)
@@ -81,6 +106,28 @@ export default {
             }
         }
 
+        // Phase 7e-ii: mirrors updateLabelProperty's own "re-read the label's full
+        // current props from storage and re-render the whole thing" semantics (rather
+        // than a per-field partial update) -- getLabelById(id).props is already the
+        // post-write value, since every mutator below writes to storage first. Warns
+        // and no-ops (not throws) when nothing is registered yet, same discipline as
+        // 7e-i's applyMolstarMeasurementProps -- real click-driven creation is 7e-iii's
+        // job, so under today's dev flag this can only be exercised via the Phase 4
+        // debug harness registering a ref by hand. Does NOT mirror into a transition
+        // clone -- no Molstar clip/transition system exists yet (same deferred gap
+        // 7e-i's own version of this comment already logged).
+        const applyMolstarLabelProps = (id) => {
+            getMolstarModules().then(async (m) => {
+                const ref = m.getMolstarRef(id)
+                if(!ref) {
+                    console.warn(`No Molstar representation registered for label "${id}" yet -- skipping live update`)
+                    return
+                }
+                const props = getLabelById(id).props
+                await m.updateMeasurement(m.getMolstarStage(), ref, m.translateLabelProps(props))
+            })
+        }
+
         let alt_cmd = ref('')
         onMounted(async () => {
             // check platform
@@ -93,11 +140,14 @@ export default {
 
         const changeText = (id, txt) => {
             updateStorageLabel(currReprName.value, id, 'text', txt)
-            updateLabelProperty(stage, getLabelById(id))
-
-            // check if associated transition
             const trans = checkTransAndModifyLbl(currReprName.value, id, 'text', txt)
-            propagateToClone(trans)
+
+            if(useMolstarBackend.value) {
+                applyMolstarLabelProps(id)
+            } else {
+                updateLabelProperty(stage, getLabelById(id))
+                propagateToClone(trans)
+            }
 
             // set saved to false & update history
             clearTimeout(timeOutLb)
@@ -115,11 +165,14 @@ export default {
             /*if(val < 10) val = 10
             if(val > 40) val = 40*/
             updateStorageLabel(currReprName.value, id, 'size', val)
-            updateLabelProperty(stage, getLabelById(id))
-
-            // check if associated transition
             const trans = checkTransAndModifyLbl(currReprName.value, id, 'size', val)
-            propagateToClone(trans)
+
+            if(useMolstarBackend.value) {
+                applyMolstarLabelProps(id)
+            } else {
+                updateLabelProperty(stage, getLabelById(id))
+                propagateToClone(trans)
+            }
 
             // set saved to false & update history
             clearTimeout(timeOutLb)
@@ -146,11 +199,14 @@ export default {
             const id = currentIndex
             const nc = (!color.startsWith('#') && color.length < 7) ? `#${color}` : color
             updateStorageLabel(currReprName.value, id, 'color', nc)
-            updateLabelProperty(stage, getLabelById(id))
-
-            // check if associated transition
             const trans = checkTransAndModifyLbl(currReprName.value, id, 'color', nc)
-            propagateToClone(trans)
+
+            if(useMolstarBackend.value) {
+                applyMolstarLabelProps(id)
+            } else {
+                updateLabelProperty(stage, getLabelById(id))
+                propagateToClone(trans)
+            }
 
             // set saved to false & update history
             clearTimeout(timeOutLb)
@@ -179,11 +235,14 @@ export default {
             const id = currentIndex
             const nc = (!color.startsWith('#') && color.length < 7) ? `#${color}` : color
             updateStorageLabel(currReprName.value, id, 'background', nc)
-            updateLabelProperty(stage, getLabelById(id))
-
-            // check if associated transition
             const trans = checkTransAndModifyLbl(currReprName.value, id, 'background', nc)
-            propagateToClone(trans)
+
+            if(useMolstarBackend.value) {
+                applyMolstarLabelProps(id)
+            } else {
+                updateLabelProperty(stage, getLabelById(id))
+                propagateToClone(trans)
+            }
 
             // set saved to false & update history
             clearTimeout(timeOutLb)
@@ -202,12 +261,24 @@ export default {
         const removeLabel = (id) => {
             currentIndex = null
 
-            deleteLabel(stage, id)
             removeStorageLabel(currReprName.value, id)
-
             const trans = checkTransAndDelLbl(currReprName.value, id)
-            if(trans.in) deleteLabel(stage, trans.in)
-            if(trans.out) deleteLabel(stage, trans.out)
+
+            if(useMolstarBackend.value) {
+                getMolstarModules().then(async (m) => {
+                    const ref = m.getMolstarRef(id)
+                    if(!ref) {
+                        console.warn(`No Molstar representation registered for label "${id}" yet -- skipping live removal`)
+                        return
+                    }
+                    await m.removeMeasurement(m.getMolstarStage(), ref)
+                    m.removeMolstarRef(id)
+                })
+            } else {
+                deleteLabel(stage, id)
+                if(trans.in) deleteLabel(stage, trans.in)
+                if(trans.out) deleteLabel(stage, trans.out)
+            }
         }
 
         /* WATCHERS COLORS */
@@ -224,11 +295,14 @@ export default {
 
         const changeTransparency = (id, value) => {
             updateStorageLabel(currReprName.value, id, 'opaque', value)
-            updateLabelProperty(stage, getLabelById(id))
-
-            // check if associated transition
             const trans = checkTransAndModifyLbl(currReprName.value, id, 'opaque', value)
-            propagateToClone(trans)
+
+            if(useMolstarBackend.value) {
+                applyMolstarLabelProps(id)
+            } else {
+                updateLabelProperty(stage, getLabelById(id))
+                propagateToClone(trans)
+            }
 
             // set saved to false & update history
             clearTimeout(timeOutLb)

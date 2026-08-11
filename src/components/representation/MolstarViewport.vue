@@ -45,6 +45,7 @@ import drawRepresentation, { resolveMolstarType } from '@/modules/molstar/drawRe
 import useRepresentations, { resolveColorSchemeName } from '@/modules/molstar/useRepresentations'
 import useSelections from '@/modules/molstar/useSelections'
 import useMeasurements from '@/modules/molstar/useMeasurements'
+import mouseObserver from '@/modules/molstar/mouseObserver'
 import useCamera from '@/modules/molstar/useCamera'
 import useRecorder from '@/modules/molstar/useRecorder'
 import useTrajectories from '@/modules/molstar/useTrajectories'
@@ -63,7 +64,8 @@ export default {
     const { drawNewRepresentation, cloneRepresentation } = drawRepresentation()
     const { removeRepresentation, setRepresentationColor, setRepresentationOpacity, setRepresentationRadius, setRepresentationType, toggleRepresentationVisibility } = useRepresentations()
     const { getKeywordSelection, createAtomGroupSelection, createComponentFromSelection } = useSelections()
-    const { createDistance, createAngle, createLabel, removeMeasurement } = useMeasurements()
+    const { removeMeasurement } = useMeasurements()
+    const { bindClickPicking } = mouseObserver()
     const { getCameraSnapshot } = useCamera()
     const { captureKeyframedFrames } = useRecorder()
     const { getModelRef, setFrame, getFrameCount } = useTrajectories()
@@ -71,7 +73,6 @@ export default {
     let structureRef = null
     let selectionCount = 0
     let clickSub = null
-    const pickBuffer = []
     let keyframeA = null
     let keyframeB = null
     let modelRef = null
@@ -164,12 +165,10 @@ export default {
       },
       toggleVisibility: (repRef) => toggleRepresentationVisibility(stage, repRef),
       remove: (repRef) => removeRepresentation(stage, repRef),
-      // Phase 4 -- fed by real atom clicks, buffered below. Each throws a clear
-      // "not enough picks" error rather than a confusing downstream failure (same
-      // principle as the Phase 3 empty-selection fix).
-      addDistance: () => createDistance(stage, ...takeLastPicks(2)),
-      addAngle: () => createAngle(stage, ...takeLastPicks(3)),
-      addLabel: () => createLabel(stage, ...takeLastPicks(1)),
+      // Phase 4's own addDistance/addAngle/addLabel debug entries (manually fed by a
+      // DevTools-triggered pick buffer) are superseded by Phase 7e-iii's real
+      // click-modifier wiring below (bindClickPicking) -- removed rather than kept
+      // alongside, since the real gesture now does what those simulated by hand.
       removeMeasurement: (measRef) => removeMeasurement(stage, measRef),
       // Phase 5 -- orbit/zoom to a view (mouse controls already work), then mark it;
       // captureFrames interpolates between the two marked keyframes and renders the
@@ -192,11 +191,6 @@ export default {
       // Phase 6 -- manual seek-to-frame only (no auto-play/loop/bounce this pass).
       setFrame: (frameIndex) => setFrame(stage, modelRef, frameIndex),
       getFrameCount: () => getFrameCount(stage, trajectoryRef)
-    }
-
-    const takeLastPicks = (n) => {
-      if(pickBuffer.length < n) throw new Error(`Need ${n} atom click(s), only have ${pickBuffer.length} -- click ${n - pickBuffer.length} more atom(s) first`)
-      return pickBuffer.slice(-n)
     }
 
     onMounted(async () => {
@@ -234,31 +228,20 @@ export default {
       // real project loading has no persisted-clip-id lookup on the Molstar side
       // yet (loadFileToStage's isProject branch above still falls back to Molstar's
       // own untracked default preset), so this intentionally doesn't try to guess
-      // one in that case. checkMouseSignals-equivalent (click-driven distance/angle/
-      // label creation, NGL-specific mouse binding) is deliberately not wired here --
-      // real click-modifier rewiring is Phase 7e's job, not this checkpoint's.
+      // one in that case.
       setFlagStatus('stageLoaded', true)
       if(props.isProject !== 'true') setCurrentRepresentation(null, globals.representations.first_name)
 
-      // Phase 4 -- rolling buffer of the last 3 alt-clicked atom picks, used by
-      // window.__molstarPhase2.addDistance/addAngle/addLabel above. Shift is a bad
-      // choice here -- Molstar's own default bindings already reserve it for
-      // "extend selection along polymer" (clickFocusExtend, confirmed in
-      // node_modules/molstar/lib/mol-plugin/behavior/dynamic/representation.js),
-      // which is why shift+click highlighted the whole residue instead of the
-      // clicked atom. Ctrl/Cmd are reserved too (clickFocusAdd). Alt is unreserved
-      // by any default binding -- also matches this app's own NGL-side convention
-      // (mouseObserver.js's 'clickPick+left-alt' for adding a label). A plain click
-      // (no modifier) is left alone to do Molstar's own default focus/preview
-      // behavior (the zoomed ball+stick "[Focus] Target" repr) -- only buffering
-      // alt+click as a measurement pick means that default behavior no longer
-      // interferes with picking two/three distinct atoms in a row.
-      clickSub = stage.behaviors.interaction.click.subscribe((e) => {
-        if(!e.modifiers?.alt) return
-        if(e.current?.loci?.kind === 'empty-loci') return
-        pickBuffer.push(e.current.loci)
-        if(pickBuffer.length > 3) pickBuffer.shift()
-      })
+      // Phase 7e-iii -- real click-modifier creation wiring, replacing the Phase 4
+      // debug harness's own alt-only buffering above. See mouseObserver.js's own
+      // comments for the exact chord mapping and why each one is safe from
+      // Molstar's own reserved default bindings. checkMouseSignals-equivalent
+      // hover-driven legend updates and drag/scroll-triggered keyframe-orientation
+      // saving are deliberately NOT included here -- neither is a click-modifier
+      // gesture, and the latter has no real Molstar camera/keyframe system to save
+      // into yet (Phase 7f's job), so there is nothing to wire yet, not a
+      // regression.
+      clickSub = bindClickPicking(stage)
     })
 
     onBeforeUnmount(() => {

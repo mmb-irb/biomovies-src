@@ -1,0 +1,259 @@
+import { computed } from 'vue'
+import { Loci } from 'molstar/lib/mol-model/loci'
+import { StructureElement, StructureProperties } from 'molstar/lib/mol-model/structure/structure'
+import { Binding } from 'molstar/lib/mol-util/binding'
+import { ButtonsType, ModifiersKeys } from 'molstar/lib/mol-util/input/input-observer'
+import useFlags from '@/modules/common/useFlags'
+import structureSettings from '@/modules/structure/structureSettings'
+import structureStorage from '@/modules/structure/structureStorage'
+import structureHistory from '@/modules/structure/structureHistory'
+import vector3Utils from '@/modules/utils/vector3'
+import useRepresentations from '@/modules/representations/useRepresentations'
+import useMeasurements, { translateMeasurementProps, translateLabelProps } from '@/modules/molstar/useMeasurements'
+
+// Phase 7e-iii: real click-modifier creation wiring, the Molstar-side counterpart
+// of ngl/mouseObserver.js. Only ever imported by MolstarViewport.vue, which is
+// itself only ever loaded behind the dev-only backend flag (defineAsyncComponent in
+// Main.vue) -- unlike useMeasurementEditor.js/LabelsList.vue (mounted regardless of
+// backend), there is no lazy-loading concern here, so this imports the real
+// `molstar` package and representations/useRepresentations.js statically, same as
+// MolstarViewport.vue's own existing imports already do.
+
+const B = ButtonsType.Flag
+const M = ModifiersKeys.create
+
+// Confirmed (not assumed) by reading Molstar's own DefaultFocusLociBindings
+// (mol-plugin/behavior/dynamic/representation.js) and ModifiersKeys.areEqual's exact
+// full-equality check (mol-util/input/input-observer.js): clickFocus/clickFocusAdd/
+// clickFocusExtend each require alt:false, so an alt-qualified click can never match
+// any of them regardless of what other modifier rides along with it -- alt is free
+// in every combination, not only alone. Declared via Molstar's own Binding/Trigger/
+// Binding.match utilities (the same ones FocusLoci itself uses to match its own
+// bindings) rather than ad hoc e.modifiers?.alt checks, so button identity (left vs
+// right) is matched the same principled way, and each binding gets a free
+// description string. See the molstar-migration plan, Phase 7e's own scoping
+// section for the full "why alt, why this exact mapping" reasoning.
+//
+// Mirrors NGL's own three chords (Viewport.vue): plain-left (distance/center-on-atom
+// override) -> alt+left (plain-left is reserved by Molstar's clickFocus); right+ctrl
+// (angle) -> alt+right (ctrl is reserved by clickFocusAdd); left+alt (label) ->
+// alt+shift+left (plain alt+left is now claimed by distance above).
+const DISTANCE_BINDING = Binding([Binding.Trigger(B.Primary, M({ alt: true }))], 'pick-distance-or-center', 'Alt + Left click')
+const ANGLE_BINDING = Binding([Binding.Trigger(B.Secondary, M({ alt: true }))], 'pick-angle', 'Alt + Right click')
+const LABEL_BINDING = Binding([Binding.Trigger(B.Primary, M({ alt: true, shift: true }))], 'pick-label', 'Alt + Shift + Left click')
+
+// Sizes confirmed by the user's own manual testing against a real Molstar-rendered
+// measurement/label (Phase 7e-iii follow-up) -- the original 5/5/20 defaults (a
+// straight carry-over of NGL's own values, never itself visually verified against
+// Molstar's differently-scaled text geometry) rendered distances/angles too large
+// and labels too small.
+const DEFAULT_DISTANCE_PROPS = { labelSize: 2, color: '#000000', labelBackgroundColor: '#000000', labelBorderColor: '#000000' }
+const DEFAULT_ANGLE_PROPS = { labelSize: 2, color: '#5e826b', labelBackgroundColor: '#5e826b', labelBorderColor: '#5e826b' }
+const DEFAULT_LABEL_PROPS = { text: 'LABEL', background: '#7d7d7d', size: 50, opaque: true, color: '#ffffff' }
+
+// Phase 7e-iii: reconstructs the same NGL-shaped `properties` object
+// src/modules/structure/useMeasurements.js's own createDistance/createAngle would
+// have produced -- structureStorage.js compatibility only, so getMeasurements()'s
+// accessor (reused unchanged for the Molstar backend, see 7e-i) keeps working when
+// listing a Molstar-created measurement. Nothing on the Molstar rendering side ever
+// reads this shape back (Molstar resolves everything through
+// molstar/useEntityRefs.js's ref map instead, not by re-parsing stored props).
+// `sele`/`atomPair`/`atomTriple` entries are NOT real NGL selection syntax here --
+// they're a compact `resnum:chain.atom/model` string built from the picked Loci
+// directly (compactLociLabel below), a real, deliberate format divergence in
+// persisted data, the same posture Phase 7d's own `distSelection` gap already
+// accepted (not fixed because real save/load under the Molstar backend isn't
+// wired at all yet).
+const buildDistanceProperties = (id, sele, props) => ({
+    name: id,
+    atomPair: [ [ sele[0], sele[1] ] ],
+    labelSize: props.labelSize,
+    labelColor: 0xffffff,
+    color: props.color,
+    labelBorder: true,
+    labelBorderColor: props.labelBorderColor,
+    labelBorderWidth: .3,
+    labelBackground: true,
+    labelBackgroundColor: props.labelBackgroundColor,
+    labelBackgroundMargin: 2,
+    labelBackgroundOpacity: .5,
+    labelUnit: 'angstrom',
+    labelAttachment: 'middle-right',
+    linewidth: 10
+})
+
+const buildAngleProperties = (id, sele, props) => ({
+    name: id,
+    atomTriple: [ [ sele[0], sele[1], sele[2] ] ],
+    labelSize: props.labelSize,
+    labelColor: 0xffffff,
+    color: props.color,
+    labelBorder: true,
+    labelBorderColor: props.labelBorderColor,
+    labelBorderWidth: .3,
+    labelBackground: true,
+    labelBackgroundColor: props.labelBackgroundColor,
+    labelBackgroundMargin: 2,
+    labelBackgroundOpacity: .5,
+    labelAttachment: 'middle-right',
+    arcVisible: true,
+    linewidth: 10
+})
+
+// Phase 7e-iii follow-up: replaces an earlier draft that used Molstar's own
+// lociLabel() (mol-theme/label.js) for the storage `sele` display string --
+// confirmed via the user's own manual testing that lociLabel's output is far more
+// verbose than intended (built for a general-purpose UI label, not a compact atom
+// address: e.g. includes residue/chain English names and needed v-html to render
+// its embedded formatting at all). Replaced with the exact same compact
+// `resnum:chain.atomname/model` convention NGL's own mouseObserver.js already uses
+// for this (ngl/mouseObserver.js's `` `${resnum}:${chain}.${atomname}/${model}` ``)
+// -- StructureProperties.residue/chain/atom's `auth_*` accessors read the PDB
+// file's own ("author") ids, the same convention NGL's own pickingProxy.atom
+// fields already read, confirmed via mol-model/structure/structure/properties.js.
+const compactLociLabel = (loci) => {
+    const loc = StructureElement.Loci.getFirstLocation(loci)
+    if(!loc) return ''
+    const resno = StructureProperties.residue.auth_seq_id(loc)
+    const chain = StructureProperties.chain.auth_asym_id(loc)
+    const atomName = StructureProperties.atom.auth_atom_id(loc)
+    const model = StructureProperties.unit.model_num(loc)
+    return `${resno}:${chain}.${atomName}/${model}`
+}
+
+export default function mouseObserver() {
+
+    const { flags, setFlagStatus } = useFlags()
+    const { currentRepresentationName } = useRepresentations()
+    const { setSaved } = structureSettings()
+    const { pushToHistory } = structureHistory()
+    const { addNewDistance, checkTransAndInsertDist, addStorageLabel, checkTransAndInsertLbl, nextEntityId } = structureStorage()
+    const { calculateDistance, calculateAngle } = vector3Utils()
+    const { createDistance, createAngle, createLabel } = useMeasurements()
+
+    const currReprName = computed(() => currentRepresentationName.value)
+
+    let atomPair = []
+    let atomTriple = []
+
+    // Loci.getCenter (mol-model/loci.js) gives a single-atom Loci's own position as
+    // a Vec3 -- confirmed safe under useStage.js's own `granularity: 'element'`
+    // setting (Phase 7c-ii-a), which is what makes a click resolve to exactly one
+    // atom rather than a whole residue.
+    const pickInfo = (loci) => ({ loci, label: compactLociLabel(loci), center: Loci.getCenter(loci) })
+    const vec3ToXyz = (v) => ({ x: v[0], y: v[1], z: v[2] })
+
+    const createDistanceEverywhere = async (plugin, repr, a, b, dist) => {
+        const id = `id_${nextEntityId()}`
+        const props = buildDistanceProperties(id, [a.label, b.label], DEFAULT_DISTANCE_PROPS)
+        await createDistance(plugin, a.loci, b.loci, { labelParams: translateMeasurementProps(DEFAULT_DISTANCE_PROPS, 'dist') }, id)
+        addNewDistance(repr, id, props, 'dist', dist)
+        // storage-side bookkeeping only -- no Molstar clip/transition rendering
+        // system exists yet to mirror into (same deferred gap 7e-i/7e-ii already
+        // logged for their own edit-time transition propagation)
+        checkTransAndInsertDist(repr, props, 'dist')
+        return id
+    }
+
+    const getDistance = async (plugin, loci) => {
+        const repr = currReprName.value
+        if(!repr) return
+        atomPair.push(pickInfo(loci))
+        if(atomPair.length < 2) return
+        const [a, b] = atomPair
+        atomPair = []
+        const dist = calculateDistance(vec3ToXyz(a.center), vec3ToXyz(b.center))
+        const id = await createDistanceEverywhere(plugin, repr, a, b, dist)
+        setSaved(false)
+        pushToHistory('stage', { item_type: 'dist', action: 'add', item_name: id, clip: repr })
+    }
+
+    const createAngleEverywhere = async (plugin, repr, a, b, c, angle) => {
+        const id = `id_${nextEntityId()}`
+        const props = buildAngleProperties(id, [a.label, b.label, c.label], DEFAULT_ANGLE_PROPS)
+        await createAngle(plugin, a.loci, b.loci, c.loci, { labelParams: translateMeasurementProps(DEFAULT_ANGLE_PROPS, 'angle') }, id)
+        addNewDistance(repr, id, props, 'angle', angle)
+        checkTransAndInsertDist(repr, props, 'angle')
+        return id
+    }
+
+    const getAngle = async (plugin, loci) => {
+        const repr = currReprName.value
+        if(!repr) return
+        atomTriple.push(pickInfo(loci))
+        if(atomTriple.length < 3) return
+        const [a, b, c] = atomTriple
+        atomTriple = []
+        const angle = calculateAngle(vec3ToXyz(a.center), vec3ToXyz(b.center), vec3ToXyz(c.center))
+        const id = await createAngleEverywhere(plugin, repr, a, b, c, angle)
+        setSaved(false)
+        pushToHistory('stage', { item_type: 'angle', action: 'add', item_name: id })
+    }
+
+    const createLabelEverywhere = async (plugin, repr, info) => {
+        const id = `id_${nextEntityId()}`
+        await createLabel(plugin, info.loci, { labelParams: translateLabelProps(DEFAULT_LABEL_PROPS) }, id)
+        addStorageLabel({ name: id, repr, selection: info.label, props: { ...DEFAULT_LABEL_PROPS } })
+        checkTransAndInsertLbl(repr, { name: id, props: DEFAULT_LABEL_PROPS })
+        return id
+    }
+
+    const addNewLabel = async (plugin, loci) => {
+        const repr = currReprName.value
+        if(!repr) return
+        const id = await createLabelEverywhere(plugin, repr, pickInfo(loci))
+        setSaved(false)
+        pushToHistory('stage', { item_type: 'label', action: 'add', item_name: id })
+    }
+
+    // Mirrors NGL's own selectAtom (mouseObserver.js) -- animates the camera onto
+    // the picked atom via Molstar's own camera-focus manager (the direct equivalent
+    // of NGL's component.autoView), then resets the selectingAtom toggle
+    // (CenterAtom.vue). Deliberately does NOT save the resulting orientation into
+    // the current keyframe the way NGL's version does -- there is no real Molstar
+    // camera/keyframe system wired into the live editing UI yet (that is Phase 7f's
+    // job, per the roadmap's own sub-phase split), so there is nothing real to save
+    // into yet, not a regression.
+    const selectAtom = (plugin, loci) => {
+        if(!flags.selectingAtom) return
+        plugin.managers.camera.focusLoci(loci, { durationMs: 500 })
+        setTimeout(() => {
+            setFlagStatus('selectingAtom', false)
+            setSaved(false)
+            pushToHistory('stage', { item_type: 'center', action: 'modify' })
+        }, 500)
+    }
+
+    // Real click-modifier dispatch, replacing the Phase 4 debug harness's own
+    // alt-only buffering in MolstarViewport.vue. `button` (singular -- confirmed by
+    // reading FocusLoci's own subscription, which matches on `button` not `buttons`)
+    // identifies which physical button triggered this specific click (confirmed via
+    // mol-util/input/input-observer.js's getButton -- DOM event.button 0/2 map to
+    // Primary/Secondary respectively, preserved verbatim from the real mouse event
+    // through to this stream, not synthesized). Each binding is mutually exclusive
+    // by construction (ModifiersKeys.areEqual requires an exact match, so e.g. the
+    // label chord's extra `shift:true` can never also satisfy the distance chord),
+    // so match order doesn't matter.
+    const bindClickPicking = (plugin) => {
+        return plugin.behaviors.interaction.click.subscribe(({ current, button, modifiers }) => {
+            if(!current || current.loci?.kind === 'empty-loci') return
+            if(Binding.match(DISTANCE_BINDING, button, modifiers)) {
+                if(flags.selectingAtom) selectAtom(plugin, current.loci)
+                else getDistance(plugin, current.loci)
+            } else if(Binding.match(ANGLE_BINDING, button, modifiers)) {
+                getAngle(plugin, current.loci)
+            } else if(Binding.match(LABEL_BINDING, button, modifiers)) {
+                addNewLabel(plugin, current.loci)
+            }
+        })
+    }
+
+    return {
+        bindClickPicking,
+        getDistance,
+        getAngle,
+        addNewLabel,
+        selectAtom
+    }
+
+}
