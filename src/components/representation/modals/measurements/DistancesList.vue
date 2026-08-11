@@ -1,10 +1,10 @@
 <template>
     <p v-if="distancesList.length > 0" class="margin-bottom-30">The list below shows all the distances found in the current clip. You can remove them and modify size and color. 
         If <strong>only</strong> a <strong>distance</strong> is needed (<strong>without label</strong>), please set <strong>0 as Label size</strong>. To create a new one, <strong>
-        you must click on two atoms with the mouse left button</strong>.
+        you must press {{ alt_cmd }} key and click on two atoms with the <u>mouse left button</u> keeping the {{ alt_cmd }} key pressed</strong>.
     </p>
     <p v-else class="margin-bottom-30">There are no distances in the current clip. To create a new one, <strong>
-        you must click on two atoms with the mouse left button</strong>.
+        you must press {{ alt_cmd }} key and click on two atoms with the <u>mouse left button</u> keeping the {{ alt_cmd }} key pressed</strong>.
     </p>
 
     <div v-if="distancesList.length > 0" class="measurements-list">
@@ -38,6 +38,7 @@
 </template>
 
 <script>
+import { ref, onMounted } from 'vue'
 import useMeasurementEditor from '@/modules/utils/useMeasurementEditor'
 export default {
     setup() {
@@ -52,11 +53,20 @@ export default {
             historyItemType: 'dist'
         })
 
+        let alt_cmd = ref('')
+        onMounted(async () => {
+            // check platform
+            var platform = await ipcRenderer.invoke('platform')
+            var isMac = platform.isMac
+            alt_cmd.value = isMac ? '⌥' : 'Alt'
+        })
+
         return {
             distancesList,
             changeSize,
             colors, clickPicker,
-            removeMeasurement
+            removeMeasurement,
+            alt_cmd
         }
     }
 

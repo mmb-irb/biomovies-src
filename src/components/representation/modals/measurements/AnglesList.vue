@@ -2,10 +2,10 @@
     <p v-if="anglesList.length > 0" class="margin-bottom-30">The list below shows all the angles found in the current clip. You can remove them and modify size and color.
         If <strong>only the lines</strong> are needed (<strong>without label</strong>), please set <strong>0 as Label size</strong>.
         To create a new one, <strong>
-        you must press ctrl key and click on three atoms with the mouse right button</strong>.
+        you must press {{ alt_cmd }} key and click on three atoms with the <u>mouse right button</u> keeping the {{ alt_cmd }} key pressed</strong>.
     </p>
     <p v-else class="margin-bottom-30">There are no angles in the current clip. To create a new one, <strong>
-        you must press ctrl key and click on three atoms with the mouse right button</strong>.
+        you must press {{ alt_cmd }} key and click on three atoms with the <u>mouse right button</u> keeping the {{ alt_cmd }} key pressed</strong>.
     </p>
 
     <div v-if="anglesList.length > 0" class="measurements-list">
@@ -39,6 +39,7 @@
 </template>
 
 <script>
+import { ref, onMounted } from 'vue'
 import useMeasurementEditor from '@/modules/utils/useMeasurementEditor'
 export default {
     setup() {
@@ -53,11 +54,20 @@ export default {
             historyItemType: 'dist'
         })
 
+        let alt_cmd = ref('')
+        onMounted(async () => {
+            // check platform
+            var platform = await ipcRenderer.invoke('platform')
+            var isMac = platform.isMac
+            alt_cmd.value = isMac ? '⌥' : 'Alt'
+        })
+
         return {
             anglesList,
             changeSize,
             colors, clickPicker,
-            removeMeasurement
+            removeMeasurement,
+            alt_cmd
         }
     }
 

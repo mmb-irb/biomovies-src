@@ -1,11 +1,11 @@
 <template>
     <p v-if="labelsList.length > 0" class="margin-bottom-30">The list below shows all the labels found in the current clip. You can remove them and modify text, size and 
         background color. 
-        To create a new one, <strong>
-        you must press {{ alt_cmd }} key and click on an atom</strong>, the label will be positioned near this atom.
+            To create a new one, <strong>
+            you must press {{ alt_cmd }} and &#8679; keys and click on an atom with the <u>mouse left button</u></strong>, the label will be positioned near this atom.
     </p>
     <p v-else class="margin-bottom-30">There are no labels in the current clip. To create a new one, <strong>
-        you must press {{ alt_cmd }} key and click on an atom</strong>, the label will be positioned near this atom.
+            you must press {{ alt_cmd }} and &#8679; keys and click on an atom with the <u>mouse left button</u></strong>, the label will be positioned near this atom.
     </p>
 
     <div v-if="labelsList.length > 0" class="measurements-list">
