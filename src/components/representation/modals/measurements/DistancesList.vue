@@ -43,6 +43,8 @@ import useMeasurementEditor from '@/modules/utils/useMeasurementEditor'
 export default {
     setup() {
 
+        const ipcRenderer = window.ipcRenderer
+
         const { list: distancesList, changeSize, colors, clickPicker, removeMeasurement } = useMeasurementEditor({
             key: 'distances',
             pathSegment: 'dist',

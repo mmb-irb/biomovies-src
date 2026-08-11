@@ -26,11 +26,19 @@ export default function transitionControls() {
 
             if(o.kind === 'repr')
                 item.setParameters( { opacity: repr_opacity * opacity[type]} )
-            else {
-                // for now, the measurements are visible until / from the middle of the transition
-                if(type == sector) item.setVisibility(true)
-                else item.setVisibility(false)
-            }
+            else
+                // Phase 7e-iv: was a hard setVisibility(true/false) toggle at the
+                // transition's midpoint (sector) -- a pre-existing bug, confirmed
+                // by the user during Phase 7b-iii-b as not a regression from this
+                // migration, and logged then as worth a real fix once distance/
+                // angle rendering was verified elsewhere in the app (Phase 7e).
+                // measurements have no persisted per-item opacity the way `repr`
+                // entries do (no `o.opacity` here), so this crossfades on
+                // `opacity[type]` alone -- the same 0-1 value the `repr` branch
+                // above and the labels loop below already fade on, confirmed via
+                // NGL's own Representation base class supporting a plain `opacity`
+                // parameter on every representation type, distance/angle included.
+                item.setParameters( { opacity: opacity[type] } )
         })
 
         // LABELS (NOT WORKING PROPERLY WHEN CHANGES TEXT, SIZE, ETC)

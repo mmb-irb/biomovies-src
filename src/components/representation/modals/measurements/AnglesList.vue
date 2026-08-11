@@ -44,6 +44,8 @@ import useMeasurementEditor from '@/modules/utils/useMeasurementEditor'
 export default {
     setup() {
 
+        const ipcRenderer = window.ipcRenderer
+
         const { list: anglesList, changeSize, colors, clickPicker, removeMeasurement } = useMeasurementEditor({
             key: 'angles',
             pathSegment: 'angle',
