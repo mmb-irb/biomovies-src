@@ -49,7 +49,13 @@ const LABEL_BINDING = Binding([Binding.Trigger(B.Primary, M({ alt: true, shift: 
 // and labels too small.
 const DEFAULT_DISTANCE_PROPS = { labelSize: 2, color: '#000000', labelBackgroundColor: '#000000', labelBorderColor: '#000000' }
 const DEFAULT_ANGLE_PROPS = { labelSize: 2, color: '#5e826b', labelBackgroundColor: '#5e826b', labelBorderColor: '#5e826b' }
-const DEFAULT_LABEL_PROPS = { text: 'LABEL', background: '#7d7d7d', size: 50, opaque: true, color: '#ffffff' }
+// `size` retuned again, 50 -> 100 (LabelsList.vue's own max raised 80 -> 200 to
+// match) -- confirmed by the user's own manual testing that the earlier 50
+// default looked small once scaleByRadius:false (translateLabelProps,
+// useMeasurements.js) stopped amplifying it by the picked atom's own bounding-
+// sphere radius; the ratio itself (LABEL_SIZE_SCALE) is unchanged, only this
+// NGL-facing input value.
+const DEFAULT_LABEL_PROPS = { text: 'LABEL', background: '#7d7d7d', size: 100, opaque: true, color: '#ffffff' }
 
 // Phase 7e-iii: reconstructs the same NGL-shaped `properties` object
 // src/modules/structure/useMeasurements.js's own createDistance/createAngle would

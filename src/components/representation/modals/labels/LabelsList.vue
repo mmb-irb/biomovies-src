@@ -26,7 +26,7 @@
                 </div>
             </div>
             <div class="col-2">
-                <InputNumber inputId="label-size" v-model="item.props.size" @input="changeSize(item.name, $event)" showButtons :step="1" :min="10" :max="80" inputStyle="width:100%" />
+                <InputNumber inputId="label-size" v-model="item.props.size" @input="changeSize(item.name, $event)" showButtons :step="1" :min="10" :max="200" inputStyle="width:100%" />
             </div>
             <div class="col-1 *bg-color" style="">
                 <ColorPicker v-model="item.props.color" class="custom-panel" @click="clickPicker(item.name)" />
