@@ -5,6 +5,7 @@ import { resolveColorSchemeName } from '@/modules/molstar/useRepresentations'
 import useSelections from '@/modules/molstar/useSelections'
 import useCamera from '@/modules/molstar/useCamera'
 import useCameraMigration from '@/modules/molstar/useCameraMigration'
+import useTrajectories from '@/modules/molstar/useTrajectories'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
 
@@ -47,6 +48,14 @@ const COORDINATES_FORMAT_BY_EXTENSION = {
 let currentStructureRef = null
 export const getCurrentStructureRef = () => currentStructureRef
 
+// Phase 7h-i: the same singleton pattern as currentStructureRef above, for the
+// SAME reason -- useTimeline.js's own frameFit (the per-tick trajectory seek)
+// needs to reach "the current model" to call molstar/useTrajectories.js's
+// setFrame against, and there is still only ever one representation/structure
+// reachable through the real seam, so a single module-level ref is accurate.
+let currentModelRef = null
+export const getCurrentModelRef = () => currentModelRef
+
 // Stage interactions -- mirrors src/modules/ngl/useComponents.js's shape
 export default function useComponents() {
 
@@ -54,8 +63,153 @@ export default function useComponents() {
     const { getKeywordSelection, createComponentFromSelection } = useSelections()
     const { getCameraSnapshot } = useCamera()
     const { snapshotToMatrix } = useCameraMigration()
-    const { storeNewRepresentation, updateRepresentationListProp } = structureStorage()
-    const { setProperty } = structureSettings()
+    const { getFrameCount } = useTrajectories()
+    const { storeNewRepresentation, updateRepresentationListProp, setTrajectorySettingsPropFit } = structureStorage()
+    const { setProperty, setControlFrames } = structureSettings()
+
+    // Phase 7h-i: extracted out of loadFileToStage's own non-project branch
+    // (unchanged otherwise -- see the comments below, all original) so
+    // loadTrajectoryToStage can build the exact same real, editable, ref-
+    // tracked bootstrap representation, instead of falling back to Molstar's
+    // own untracked "default" preset the way it used to. Takes any
+    // Trajectory-shaped cell -- a plain parseTrajectory() result (the
+    // loadFileToStage case) or a TrajectoryFromModelAndCoordinates result
+    // (the loadTrajectoryToStage case) both createModel() identically, since
+    // neither builder cares how its input trajectory was constructed.
+    const createBootstrapRepresentation = async (plugin, trajectory) => {
+        const model = await plugin.builders.structure.createModel(trajectory)
+        const structure = await plugin.builders.structure.createStructure(model.ref)
+        const structureRef = structure.ref
+        const initSettings = globals.representations.initSettings
+        // initSettings.colorScheme.id ('sstruc') is biomovies' own scheme id, not
+        // a Molstar theme name -- needs the Phase 7c-ii-d mapping first, same as
+        // any other named scheme (the 'uniform' case bypasses it entirely, same
+        // as everywhere else this pattern appears).
+        const color = initSettings.colorScheme.id === 'uniform'
+            ? initSettings.color
+            : resolveColorSchemeName(initSettings.colorScheme.id)
+        // globals.representations.initRepresentation.style is 'licorice' -- one
+        // of the 7 representation types with no confirmed Molstar mapping
+        // (drawRepresentation.js's MOLSTAR_TYPE_BY_REPR, Phase 2 -- re-confirmed
+        // in 7c-iii-a's own follow-up research: none of hyperball/licorice/
+        // ribbon/rope/trace/tube/base has a distinct built-in Molstar structure
+        // representation at all, confirmed by reading the registry's own
+        // BuiltIn list in full, not just guessing from name similarity).
+        // Substituting 'ball+stick' (the closest confirmed type) is a
+        // deliberate, documented stopgap so the bootstrap representation exists
+        // and is editable at all.
+        //
+        // Phase 7c-iii-b: attaches to a selection component (keyed by the
+        // representation's own persisted id, wrapping the persisted initial
+        // selection -- 'All'/'*') instead of `structureRef` directly, even though
+        // "All" needs no real restricting. Found while wiring real selection
+        // changes through the seam that this has to happen at creation time:
+        // 7c-ii-b's "same key updates in place" mechanism only works because the
+        // REPRESENTATION's parent in the state tree is already the selection
+        // component -- a representation created attached directly to the raw
+        // structure has no selection-component parent to update later, and
+        // Molstar's state tree has no "reparent an existing node" operation
+        // (confirmed by reading mol-state/state/builder.js -- .update() only
+        // mutates a node's own params, never its parent edge). So every
+        // representation reachable through the real seam is now wrapped in its
+        // own selection component from the start, keyed by its own id -- no
+        // separate persisted key-tracking map needed (unlike the debug harness's
+        // own throwaway selectionKeyByRepRef from Phase 3), since the
+        // representation's own id already is a stable, unique, persisted key.
+        const initSelection = globals.representations.initSettings.selection
+        const selectionRef = await createComponentFromSelection(
+            plugin,
+            structureRef,
+            getKeywordSelection(initSelection.id),
+            globals.representations.first_repr_id
+        )
+        await drawNewRepresentation(
+            plugin,
+            structureRef,
+            'ball+stick',
+            { color },
+            selectionRef,
+            globals.representations.first_repr_id
+        )
+
+        // Phase 7c-iii-a: the stopgap above only substitutes the LIVE geometry --
+        // the persisted representation entry structureStorage.js's own module
+        // state bootstraps with (representations.value's hardcoded default, fed
+        // by this same globals.representations.initSettings.style) still said
+        // 'Licorice' underneath, confirmed by the user's own manual testing: the
+        // Mol. Representation dropdown showed "Licorice" selected for a
+        // representation that was actually rendering as ball-and-stick, and
+        // re-selecting it (or any of the other 6 unmapped ids) threw. Patches
+        // just this one bootstrap entry's persisted `style`/`radius` to match
+        // what's actually drawn -- via the same updateRepresentationListProp
+        // DynamicRepresentation.vue's own setters call, not a change to
+        // globals.js's shared initSettings/initRepresentation constants (those
+        // stay licorice-default for real NGL projects, unaffected -- licorice
+        // works fine there; this is a Molstar-bootstrap-only correction).
+        const ballStickStyle = globals.style.find(item => item.id === 'ball+stick')
+        updateRepresentationListProp(globals.representations.first_name, globals.representations.first_repr_id, 'style', ballStickStyle)
+        updateRepresentationListProp(globals.representations.first_name, globals.representations.first_repr_id, 'radius', ballStickStyle.radius.def)
+
+        // Real Viewport.vue's own new-project branch also seeds
+        // structureStorage.js's *separate* keyframe-tracking array
+        // (storedRepresentations, keyed by clip id) via storeNewRepresentation --
+        // structureStorage.js's own bootstrap module state only covers
+        // representations.value, not this array, so skipping this call is why
+        // Controls.vue's own getRowKeyframes(first_name) threw "Cannot read
+        // properties of undefined (reading 'keyframes')" during this
+        // checkpoint's own manual testing: nothing had populated a matching
+        // entry for the bootstrap clip.
+        //
+        // Phase 7f: the orientation value stored here used to be a placeholder
+        // identity Matrix4 (this comment's own prior text explicitly flagged it
+        // as such, "until Phase 7f/7h's real camera-format cutover") -- a real
+        // bug found by the user's own manual testing once 7f-ii started actually
+        // applying stored keyframe orientations to Molstar's own live camera: an
+        // identity matrix decodes to `distance: scale.z === 1`
+        // (matrixToSnapshot), an absurdly close camera a few Angstroms from the
+        // origin regardless of the structure's real size, not the structure's
+        // real auto-framed pose -- "totally out of camera" on first load.
+        // Fixed by capturing Molstar's own real auto-framed camera pose instead,
+        // mirroring real Viewport.vue's own equivalent
+        // (`stage.viewerControls.getOrientation()`) as closely as the two
+        // backends allow. `plugin.managers.camera.reset()` only *requests* a
+        // reset -- confirmed by reading canvas3d.js's own requestCameraReset,
+        // which just sets flags for the render loop to pick up on its next
+        // tick, not applied synchronously -- so this resets, waits for a
+        // subsequent didDraw (the first render that can possibly reflect it),
+        // then reads the real resulting snapshot back and converts it via
+        // snapshotToMatrix (Phase 7f) into the same NGL-matrix shape every other
+        // keyframe orientation already uses everywhere else (interpolation,
+        // playback) -- not a new, Molstar-only shape.
+        //
+        // didDraw is a BehaviorSubject (confirmed in canvas3d.d.ts) -- it fires
+        // its CURRENT, stale value synchronously the instant .subscribe() is
+        // called, before that call even returns. A real crash found by the
+        // user's own manual testing: referencing `sub` inside that first,
+        // synchronous callback threw "Cannot access 'sub' before
+        // initialization" (the const assignment hadn't finished yet). Fixed by
+        // skipping exactly that first, synchronous, pre-reset emission and only
+        // acting on the next (genuinely new, post-reset) one -- which also
+        // fixes a second, latent bug the crash was masking: without the skip,
+        // the promise would have resolved immediately with whatever stale
+        // camera state existed *before* reset() was even called, not the real
+        // post-reset pose this function exists to capture.
+        plugin.managers.camera.reset()
+        const initialOrientation = await new Promise((resolve) => {
+            let skippedStale = false
+            const sub = plugin.canvas3d.didDraw.subscribe(() => {
+                if(!skippedStale) { skippedStale = true; return }
+                sub.unsubscribe()
+                resolve(snapshotToMatrix(getCameraSnapshot(plugin)))
+            })
+        })
+
+        const kfsTime = [globals.representations.kf_min, globals.representations.kf_gap]
+        storeNewRepresentation(globals.representations.first_name, initialOrientation, kfsTime)
+        setProperty('initOrientation', initialOrientation)
+
+        return { structureRef, modelRef: model.ref }
+    }
 
     // `isProject` (Phase 7c-i-a) mirrors ngl/useComponents.js's own branch: opening a
     // real, existing project (persisted representations) isn't implemented here yet
@@ -80,136 +234,9 @@ export default function useComponents() {
             await plugin.builders.structure.hierarchy.applyPreset(trajectory, 'default')
             structureRef = plugin.managers.structure.hierarchy.current.structures[0]?.cell.transform.ref
         } else {
-            const model = await plugin.builders.structure.createModel(trajectory)
-            const structure = await plugin.builders.structure.createStructure(model.ref)
-            structureRef = structure.ref
-            const initSettings = globals.representations.initSettings
-            // initSettings.colorScheme.id ('sstruc') is biomovies' own scheme id, not
-            // a Molstar theme name -- needs the Phase 7c-ii-d mapping first, same as
-            // any other named scheme (the 'uniform' case bypasses it entirely, same
-            // as everywhere else this pattern appears).
-            const color = initSettings.colorScheme.id === 'uniform'
-                ? initSettings.color
-                : resolveColorSchemeName(initSettings.colorScheme.id)
-            // globals.representations.initRepresentation.style is 'licorice' -- one
-            // of the 7 representation types with no confirmed Molstar mapping
-            // (drawRepresentation.js's MOLSTAR_TYPE_BY_REPR, Phase 2 -- re-confirmed
-            // in 7c-iii-a's own follow-up research: none of hyperball/licorice/
-            // ribbon/rope/trace/tube/base has a distinct built-in Molstar structure
-            // representation at all, confirmed by reading the registry's own
-            // BuiltIn list in full, not just guessing from name similarity).
-            // Substituting 'ball+stick' (the closest confirmed type) is a
-            // deliberate, documented stopgap so the bootstrap representation exists
-            // and is editable at all.
-            //
-            // Phase 7c-iii-b: attaches to a selection component (keyed by the
-            // representation's own persisted id, wrapping the persisted initial
-            // selection -- 'All'/'*') instead of `structureRef` directly, even though
-            // "All" needs no real restricting. Found while wiring real selection
-            // changes through the seam that this has to happen at creation time:
-            // 7c-ii-b's "same key updates in place" mechanism only works because the
-            // REPRESENTATION's parent in the state tree is already the selection
-            // component -- a representation created attached directly to the raw
-            // structure has no selection-component parent to update later, and
-            // Molstar's state tree has no "reparent an existing node" operation
-            // (confirmed by reading mol-state/state/builder.js -- .update() only
-            // mutates a node's own params, never its parent edge). So every
-            // representation reachable through the real seam is now wrapped in its
-            // own selection component from the start, keyed by its own id -- no
-            // separate persisted key-tracking map needed (unlike the debug harness's
-            // own throwaway selectionKeyByRepRef from Phase 3), since the
-            // representation's own id already is a stable, unique, persisted key.
-            const initSelection = globals.representations.initSettings.selection
-            const selectionRef = await createComponentFromSelection(
-                plugin,
-                structureRef,
-                getKeywordSelection(initSelection.id),
-                globals.representations.first_repr_id
-            )
-            await drawNewRepresentation(
-                plugin,
-                structureRef,
-                'ball+stick',
-                { color },
-                selectionRef,
-                globals.representations.first_repr_id
-            )
-
-            // Phase 7c-iii-a: the stopgap above only substitutes the LIVE geometry --
-            // the persisted representation entry structureStorage.js's own module
-            // state bootstraps with (representations.value's hardcoded default, fed
-            // by this same globals.representations.initSettings.style) still said
-            // 'Licorice' underneath, confirmed by the user's own manual testing: the
-            // Mol. Representation dropdown showed "Licorice" selected for a
-            // representation that was actually rendering as ball-and-stick, and
-            // re-selecting it (or any of the other 6 unmapped ids) threw. Patches
-            // just this one bootstrap entry's persisted `style`/`radius` to match
-            // what's actually drawn -- via the same updateRepresentationListProp
-            // DynamicRepresentation.vue's own setters call, not a change to
-            // globals.js's shared initSettings/initRepresentation constants (those
-            // stay licorice-default for real NGL projects, unaffected -- licorice
-            // works fine there; this is a Molstar-bootstrap-only correction).
-            const ballStickStyle = globals.style.find(item => item.id === 'ball+stick')
-            updateRepresentationListProp(globals.representations.first_name, globals.representations.first_repr_id, 'style', ballStickStyle)
-            updateRepresentationListProp(globals.representations.first_name, globals.representations.first_repr_id, 'radius', ballStickStyle.radius.def)
-
-            // Real Viewport.vue's own new-project branch also seeds
-            // structureStorage.js's *separate* keyframe-tracking array
-            // (storedRepresentations, keyed by clip id) via storeNewRepresentation --
-            // structureStorage.js's own bootstrap module state only covers
-            // representations.value, not this array, so skipping this call is why
-            // Controls.vue's own getRowKeyframes(first_name) threw "Cannot read
-            // properties of undefined (reading 'keyframes')" during this
-            // checkpoint's own manual testing: nothing had populated a matching
-            // entry for the bootstrap clip.
-            //
-            // Phase 7f: the orientation value stored here used to be a placeholder
-            // identity Matrix4 (this comment's own prior text explicitly flagged it
-            // as such, "until Phase 7f/7h's real camera-format cutover") -- a real
-            // bug found by the user's own manual testing once 7f-ii started actually
-            // applying stored keyframe orientations to Molstar's own live camera: an
-            // identity matrix decodes to `distance: scale.z === 1`
-            // (matrixToSnapshot), an absurdly close camera a few Angstroms from the
-            // origin regardless of the structure's real size, not the structure's
-            // real auto-framed pose -- "totally out of camera" on first load.
-            // Fixed by capturing Molstar's own real auto-framed camera pose instead,
-            // mirroring real Viewport.vue's own equivalent
-            // (`stage.viewerControls.getOrientation()`) as closely as the two
-            // backends allow. `plugin.managers.camera.reset()` only *requests* a
-            // reset -- confirmed by reading canvas3d.js's own requestCameraReset,
-            // which just sets flags for the render loop to pick up on its next
-            // tick, not applied synchronously -- so this resets, waits for a
-            // subsequent didDraw (the first render that can possibly reflect it),
-            // then reads the real resulting snapshot back and converts it via
-            // snapshotToMatrix (Phase 7f) into the same NGL-matrix shape every other
-            // keyframe orientation already uses everywhere else (interpolation,
-            // playback) -- not a new, Molstar-only shape.
-            //
-            // didDraw is a BehaviorSubject (confirmed in canvas3d.d.ts) -- it fires
-            // its CURRENT, stale value synchronously the instant .subscribe() is
-            // called, before that call even returns. A real crash found by the
-            // user's own manual testing: referencing `sub` inside that first,
-            // synchronous callback threw "Cannot access 'sub' before
-            // initialization" (the const assignment hadn't finished yet). Fixed by
-            // skipping exactly that first, synchronous, pre-reset emission and only
-            // acting on the next (genuinely new, post-reset) one -- which also
-            // fixes a second, latent bug the crash was masking: without the skip,
-            // the promise would have resolved immediately with whatever stale
-            // camera state existed *before* reset() was even called, not the real
-            // post-reset pose this function exists to capture.
-            plugin.managers.camera.reset()
-            const initialOrientation = await new Promise((resolve) => {
-                let skippedStale = false
-                const sub = plugin.canvas3d.didDraw.subscribe(() => {
-                    if(!skippedStale) { skippedStale = true; return }
-                    sub.unsubscribe()
-                    resolve(snapshotToMatrix(getCameraSnapshot(plugin)))
-                })
-            })
-
-            const kfsTime = [globals.representations.kf_min, globals.representations.kf_gap]
-            storeNewRepresentation(globals.representations.first_name, initialOrientation, kfsTime)
-            setProperty('initOrientation', initialOrientation)
+            const bootstrap = await createBootstrapRepresentation(plugin, trajectory)
+            structureRef = bootstrap.structureRef
+            currentModelRef = bootstrap.modelRef
         }
         plugin.managers.camera.reset()
 
@@ -217,10 +244,30 @@ export default function useComponents() {
         return structureRef
     }
 
-    // separate from loadFileToStage since it needs createModel (exposing model.ref)
-    // instead of applyPreset -- see molstar-migration plan, Phase 6, and Molstar's
-    // own reference Viewer.loadTrajectory() (node_modules/molstar/lib/apps/viewer/
-    // app.js:398-430), which this mirrors almost verbatim.
+    // Originally separate from loadFileToStage since it needed createModel
+    // (exposing model.ref) instead of applyPreset -- see molstar-migration plan,
+    // Phase 6, and Molstar's own reference Viewer.loadTrajectory()
+    // (node_modules/molstar/lib/apps/viewer/app.js:398-430), which the
+    // model+coordinates combination below still mirrors almost verbatim.
+    //
+    // Phase 7h-i: the Phase 6 spike's own applyPreset(trajectory, 'default') call
+    // (Molstar's reference implementation feeds a TrajectoryFromModelAndCoordinates
+    // result into applyPreset exactly the same way it would a plain
+    // parseTrajectory() result -- confirmed by reading Viewer.loadTrajectory()
+    // in full) is replaced with the same createBootstrapRepresentation()
+    // loadFileToStage's own non-project branch uses -- a trajectory-backed
+    // structure now gets a real, editable, ref-tracked bootstrap representation
+    // (and the storage bookkeeping below) instead of an untracked default
+    // preset, closing the exact gap that made this spike unreachable through
+    // the real app: nothing pointed a persisted id at what got drawn, so
+    // Controls.vue's own getRowKeyframes would have thrown the same
+    // "Cannot read properties of undefined (reading 'keyframes')" the
+    // non-project bootstrap fix above already found and fixed once.
+    // createBootstrapRepresentation itself doesn't care whether its `trajectory`
+    // input came from a plain parseTrajectory() or (as here) from
+    // TrajectoryFromModelAndCoordinates -- createModel/createStructure treat
+    // both the same way, confirmed by reading both builders in full (neither
+    // reads back which transformer produced its input).
     const loadTrajectoryToStage = async (plugin, structureContent, structureExt, coordinatesContent, coordinatesExt) => {
         const structureFormat = FORMAT_BY_EXTENSION[structureExt] || 'pdb'
         const structureData = await plugin.builders.data.rawData({ data: structureContent, label: structureExt })
@@ -241,10 +288,27 @@ export default function useComponents() {
             coordinatesRef: coords.ref
         }, { dependsOn: [model.ref, coords.ref] }).commit()
 
-        await plugin.builders.structure.hierarchy.applyPreset(trajectory, 'default')
+        const bootstrap = await createBootstrapRepresentation(plugin, trajectory)
         plugin.managers.camera.reset()
 
-        return trajectory
+        currentStructureRef = bootstrap.structureRef
+        currentModelRef = bootstrap.modelRef
+
+        // Phase 7h-i: mirrors ngl/useComponents.js's own loadFileToStage trajectory
+        // branch's storage bookkeeping -- frameCount/range need to be real for
+        // useTimeline.js's own frameFit (the "fit clip in timeline" per-tick seek,
+        // 7h-ii) to compute a correct target frame; without this, `settingsFit`
+        // stays at globals.js's own all-zero defaults and frameFit always seeks to
+        // frame 0. `getFrameCount` reads it synchronously off the trajectory cell's
+        // own already-parsed `frameCount` (molstar/useTrajectories.js) -- no
+        // NGL-style `checkTrajectory`/wait-for-ready poll needed here, same as the
+        // Phase 6 spike's own getFrameCount already assumed.
+        const frameCount = getFrameCount(plugin, trajectory.ref)
+        setControlFrames(frameCount, 'frameCount')
+        setTrajectorySettingsPropFit(globals.representations.first_name, 'range', [1, frameCount])
+        setTrajectorySettingsPropFit(globals.representations.first_name, 'frameCount', frameCount)
+
+        return { trajectoryRef: trajectory.ref, structureRef: bootstrap.structureRef, modelRef: bootstrap.modelRef }
     }
 
     return {

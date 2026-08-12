@@ -26,12 +26,17 @@ const getMolstarModules = () => {
         molstarModulesPromise = Promise.all([
             import('@/modules/molstar/useStage'),
             import('@/modules/molstar/useCamera'),
-            import('@/modules/molstar/useCameraMigration')
-        ]).then(([stageMod, cameraMod, migrationMod]) => ({
+            import('@/modules/molstar/useCameraMigration'),
+            import('@/modules/molstar/useComponents'),
+            import('@/modules/molstar/useTrajectories')
+        ]).then(([stageMod, cameraMod, migrationMod, componentsMod, trajectoriesMod]) => ({
             getMolstarStage: stageMod.default().getStage,
             setInteractionEnabled: stageMod.default().setInteractionEnabled,
             setCameraSnapshot: cameraMod.default().setCameraSnapshot,
-            matrixToSnapshot: migrationMod.default().matrixToSnapshot
+            matrixToSnapshot: migrationMod.default().matrixToSnapshot,
+            // Phase 7h-ii
+            getCurrentModelRef: componentsMod.getCurrentModelRef,
+            setFrame: trajectoriesMod.default().setFrame
         }))
     }
     return molstarModulesPromise
@@ -93,6 +98,27 @@ export default function useTimeline() {
     const { enableControls, disableControls } = mouseControls()
     const { setCaptionsVisibility } = useCaptions()
     const { playTrajectory, pauseTrajectory, setCurrentFrame } = useTrajectories()
+
+    // Phase 7h: mode 2 (NGL's own free-running, `!fitFrames` playback) is
+    // deliberately not given a Molstar equivalent (see molstar-migration plan,
+    // Phase 7h scoping -- already half-vestigial under NGL itself). Guards the
+    // three real call sites below rather than letting them call NGL's own
+    // player.object.play()/pause() directly -- player.object is always null
+    // under Molstar (no NGL trajectory player is ever created there), which
+    // would throw. Warns once instead of silently no-oping, matching this
+    // migration's own established discipline of surfacing gaps clearly rather
+    // than failing silently.
+    let warnedAboutUnfittedTrajectory = false
+    const playOrPauseTrajectory = (play) => {
+        if(useMolstarBackend.value) {
+            if(!warnedAboutUnfittedTrajectory) {
+                warnedAboutUnfittedTrajectory = true
+                console.warn('Trajectory auto-play without "Fit clip in timeline" is not supported yet under the Molstar backend (see molstar-migration plan, Phase 7h).')
+            }
+            return
+        }
+        play ? playTrajectory() : pauseTrajectory()
+    }
 
     const toast = useToast()
     const stage = getStage()
@@ -228,8 +254,28 @@ export default function useTimeline() {
         //currTrjFr = Math.round(currTrjFr/timeout_fit) < clp_settings.range[1] ? Math.round(currTrjFr/timeout_fit) : clp_settings.range[1]
 
         setControlFrames(currTrjFr, 'currentTrajectoryFrame')
-        setCurrentFrame(currTraj.value, currTrjFr)
-        
+        // Phase 7h-ii: this is the ONLY trajectory-playback mode with a real,
+        // exercised UI surface (TrajectoryControls.vue's "Fit clip in timeline"
+        // controls) -- an explicit seek every tick, computed above purely from
+        // `timer` and the clip's own settingsFit, same clock that already drives
+        // camera orientation every tick (7f). Mode 2 (NGL's own free-running
+        // TrajectoryPlayer, gated on `!fitFrames`) is deliberately NOT given a
+        // Molstar branch -- descoped per the molstar-migration plan's own Phase
+        // 7h scoping (already half-vestigial under NGL itself). `currTrjFr` is
+        // 1-indexed (this function's own "traj starts at 1" comments above) --
+        // Molstar's modelIndex is 0-indexed (molstar/useTrajectories.js's own
+        // setFrame, confirmed by reading ModelFromTrajectory's own default
+        // `{modelIndex: 0}`), hence the `- 1`.
+        if(useMolstarBackend.value) {
+            getMolstarModules().then(m => {
+                const modelRef = m.getCurrentModelRef()
+                if(!modelRef) return
+                m.setFrame(m.getMolstarStage(), modelRef, currTrjFr - 1)
+            })
+        } else {
+            setCurrentFrame(currTraj.value, currTrjFr)
+        }
+
         // USEFUL FOR BOUNCE ?????
         //console.log(clp_settings.range[1]*clp_settings.iterations - Math.round(currTrjFr/timeout_fit))
 
@@ -331,7 +377,7 @@ export default function useTimeline() {
                             var play_kf = getTrajectoryStatus(moment.representation)
                             //console.log(play_kf ? 'play!!' : 'pause!!')
                             if(!fitFrames.value) {
-                                play_kf ? playTrajectory() : pauseTrajectory()
+                                playOrPauseTrajectory(play_kf)
                             } else {
                                 // FIT FRAMES!!!
                                 if(play_kf) {
@@ -380,7 +426,7 @@ export default function useTimeline() {
                         } else {
                             var play_f = getTrajectoryStatus(moment.representation)
                             if(!fitFrames.value) {
-                                play_f ? playTrajectory() : pauseTrajectory()
+                                playOrPauseTrajectory(play_f)
                             } else {
                                 // FIT FRAMES!!!
                                 if(play_f) {
@@ -393,7 +439,7 @@ export default function useTimeline() {
           case 'bk':  // set current component to invisible
                       setComponentVisibility(false, stage)
                       if(getProperty('isTraj') && !fitFrames.value) {
-                        pauseTrajectory()
+                        playOrPauseTrajectory(false)
                       } else {
                         // FIT FRAMES?????
                       }

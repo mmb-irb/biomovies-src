@@ -98,7 +98,7 @@ export default {
     const { removeCaption } = useCaptions()
     //const { setComponentVisibility } = useComponents()
     const { saveRawFrame } = useRecorder()
-    const { pauseTrajectory, getFrameCount } = useTrajectories()
+    const { pauseTrajectory } = useTrajectories()
 
     const tooltips = reactive({
       remove: 'Click twice to remove selected clip or transition',
@@ -129,12 +129,46 @@ export default {
     const multKfsPushC = computed(() => getProperty('multipleKFsPushC') ? getProperty('multipleKFsPushC') : [])
     const fitFrames = computed(() => getProperty('fitFrames'))
     const currTrjFrame = computed(() => getControlFrames('currentTrajectoryFrame'))
+    // `currTimelineClip.value` can be a real two-clip transition's own id
+    // (`setControlFrames('currentTimelineClip', ...)` sets it to
+    // `moment.representation` unconditionally, transitions included, the
+    // instant the cursor is anywhere within one -- not gated on trajectories-
+    // in-transitions ever actually running). A transition built from two
+    // clips stores its trajectory as separate `init_traj`/`end_traj` blocks
+    // (structureStorage.js's own `insertTransitionToRepresentations`), not the
+    // single `.trajectory` every clip/fade has -- `getTrajectorySettingsPropFit`
+    // assumes the latter unconditionally and throws on the former. Guarded the
+    // same way the sibling `trjIsActive` computed right below already guards
+    // its own equivalent read (`getTrajectoryStatus`) -- a real, pre-existing
+    // gap in this same file, not new, just never crashed before because
+    // nothing else here read trajectory info this way yet.
     const trjRange = computed(() => {
       //getControlFrames('currentTrajectoryRange')
       const clp = currTimelineClip.value ? currTimelineClip.value : globals.representations.first_name
-      return getTrajectorySettingsPropFit(clp, 'range')
+      try {
+        return getTrajectorySettingsPropFit(clp, 'range')
+      } catch(e) {
+        return [0, 0]
+      }
     })
-    const totalTrjFrames = computed(() => getFrameCount())
+    // Phase 7h-ii follow-up: was `getFrameCount()` (ngl/useTrajectories.js),
+    // reading NGL's own live player object directly -- unconditionally crashed
+    // ("Cannot read properties of null (reading 'traj')") the moment a real
+    // trajectory loaded under the Molstar backend, since no NGL player is ever
+    // created there. Reads the exact same frameCount out of storage
+    // (`settingsFit.frameCount`, kept correct for BOTH backends by
+    // loadFileToStage's own trajectory branch on either side, Phase 7h-i)
+    // instead of NGL's live object -- same try/catch guard as `trjRange`
+    // above, for the same reason (a transition's own id has no plain
+    // `.trajectory`).
+    const totalTrjFrames = computed(() => {
+      const clp = currTimelineClip.value ? currTimelineClip.value : globals.representations.first_name
+      try {
+        return getTrajectorySettingsPropFit(clp, 'frameCount')
+      } catch(e) {
+        return 0
+      }
+    })
     const currTimelineClip = computed(() => getControlFrames('currentTimelineClip'))
     const trjIsActive = computed(() => {
       //const clp = currTimelineClip.value ? currTimelineClip.value : globals.representations.first_name

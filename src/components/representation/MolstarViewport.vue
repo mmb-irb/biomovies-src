@@ -68,7 +68,7 @@ export default {
     const { bindClickPicking, bindOrientationSaving } = mouseObserver()
     const { getCameraSnapshot } = useCamera()
     const { captureKeyframedFrames } = useRecorder()
-    const { getModelRef, setFrame, getFrameCount } = useTrajectories()
+    const { setFrame, getFrameCount } = useTrajectories()
     let stage = null
     let structureRef = null
     let selectionCount = 0
@@ -207,15 +207,35 @@ export default {
       const content = await ipcRenderer.invoke('file-content', props.path)
       const ext = props.path.split('.').pop()
 
+      // Phase 7h-i: `props.isTraj` (the real signal Main.vue already passes down,
+      // same as real Viewport.vue) is now checked too, not just the dev-only
+      // `trajPath` query param the standalone /molstar-spike route uses -- the
+      // real dev-flag-toggle path through Main.vue could never reach
+      // loadTrajectoryToStage before this, since it never populates `trajPath`.
       if(props.trajPath) {
-        // molstar-dev-read-binary-file is dev-only tooling added for this phase --
+        // molstar-dev-read-binary-file is dev-only tooling added in Phase 6 --
         // reads an arbitrary path's raw bytes (file-content would corrupt binary
         // trajectory formats via its .toString()). See molstar-migration plan, Phase 6.
         const trajContent = await ipcRenderer.invoke('molstar-dev-read-binary-file', props.trajPath)
         const trajExt = props.trajPath.split('.').pop()
-        const trajectory = await loadTrajectoryToStage(stage, content, ext, trajContent, trajExt)
-        trajectoryRef = trajectory.ref
-        modelRef = getModelRef(stage)
+        const result = await loadTrajectoryToStage(stage, content, ext, trajContent, trajExt)
+        trajectoryRef = result.trajectoryRef
+        structureRef = result.structureRef
+        modelRef = result.modelRef
+      } else if(props.isTraj === 'true') {
+        // Real flow -- same 'traj-content' IPC handler ngl/useComponents.js's own
+        // loadFileToStage trajectory branch already uses; the main process
+        // resolves the actual path itself from shared.trajPath (set by the real
+        // "open project + trajectory" flow, background.js's own
+        // openTrajectoryFiles/'new-project-traj'), so no path argument is needed
+        // here. `trj.content` is already raw bytes (fs.readFileSync with no
+        // encoding, background.js's own openTrajectoryContent) -- no Blob
+        // wrapping needed, matching the dev-route branch above.
+        const trj = await ipcRenderer.invoke('traj-content')
+        const result = await loadTrajectoryToStage(stage, content, ext, trj.content, trj.extension)
+        trajectoryRef = result.trajectoryRef
+        structureRef = result.structureRef
+        modelRef = result.modelRef
       } else {
         structureRef = await loadFileToStage(stage, content, ext, props.isProject)
       }
