@@ -31,11 +31,19 @@ export default function useEntityRefs() {
         refs = new Map()
     }
 
+    // Phase 7i: full-teardown callers (deleteAllRepresentations's own Molstar
+    // branch) need every currently-registered [id, ref] pair to delete each one
+    // individually before clearing the map -- there's no other way to enumerate
+    // "everything currently drawn" for Molstar the way NGL's own
+    // currComp.removeAllRepresentations() can just ask the Component directly.
+    const getAllRefs = () => [...refs.entries()]
+
     return {
         registerRef,
         getRef,
         removeRef,
-        clearRefs
+        clearRefs,
+        getAllRefs
     }
 
 }

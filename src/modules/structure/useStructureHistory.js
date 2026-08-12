@@ -3,9 +3,24 @@ import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
 import useModals from '@/modules/common/useModals'
+// Phase 7i: same dev-only backend-resolution seam every other Phase 7 checkpoint
+// already established. Lazily loaded -- this composable is used by the
+// always-mounted Viewport.vue.
+import useDevBackendFlag from '@/modules/molstar/devBackendFlag'
+
+let molstarModulesPromise = null
+const getMolstarModules = () => {
+    if(!molstarModulesPromise) {
+        molstarModulesPromise = import('@/modules/molstar/useStage').then((stageMod) => ({
+            getMolstarStage: stageMod.default().getStage
+        }))
+    }
+    return molstarModulesPromise
+}
 
 export default function useStructureHistory() {
 
+    const { useMolstarBackend } = useDevBackendFlag()
     const { history, getIndex, incIndex, decIndex, addItemToHistory } = structureHistory()
     const { timeline, setStructureSettings, setSaved } = structureSettings()
     const { setStructureStorage, getAllRepresentations, setKeyframeValue } = structureStorage()
@@ -71,10 +86,38 @@ export default function useStructureHistory() {
 
         // for each clip / transition
         // DRAW REPRESENTATIONS & GET MEASUREMENTS / LABELS
-        project_representations.forEach(clp => {
+        //
+        // Phase 7i: awaited now (this function was already declared async, but
+        // never actually awaited its own per-clip cloneListOfRepresentations
+        // call) -- under Molstar, that call is genuinely async (creates each
+        // representation via the real plugin builders), so the auto-fit camera
+        // reset below used to fire before anything existed yet, the same
+        // "zoomed" race already found and fixed repeatedly elsewhere in this
+        // migration (createNewClip/cloneClip/createTransition/
+        // associateClipTrans). No effect on NGL's own synchronous branch --
+        // a for-of loop awaiting an already-resolved promise per iteration
+        // behaves the same as the original forEach for it.
+        for(const clp of project_representations) {
 
             // clone all representations for this clip
-            cloneListOfRepresentations(clp, stage)
+            //
+            // Phase 7i follow-up: wrapped in try/catch -- found by the user's own
+            // manual testing of a reopened project with transitions/fades: a
+            // single clip/transition whose own cloneListOfRepresentations call
+            // rejected used to abort this ENTIRE for-of loop (an unhandled
+            // rejection propagating straight out of `await`), silently skipping
+            // every clip/transition still left to process -- exactly the "no
+            // more representation in the rest of the project" symptom reported.
+            // cloneListOfRepresentations itself now isolates per-representation
+            // failures too (commonRepresentations.js, same pass) -- this is the
+            // second, outer layer of the same defense, for whatever might still
+            // throw between clips (or under NGL, where nothing in this loop is
+            // Molstar-specific but the same isolation principle still applies).
+            try {
+                await cloneListOfRepresentations(clp, stage)
+            } catch (e) {
+                console.error(`redrawStage: failed to redraw clip/transition "${clp.id}" (skipping, others still processed): ${e.message}`)
+            }
 
             // separate representation measurements/labels from transition ones --
             // every item in clp.others/clp.labels belongs to clp itself, so clp's own
@@ -90,7 +133,7 @@ export default function useStructureHistory() {
                 trans_labels.push(...clp.labels.map(l => ({ ...l, parentId: clp.id })))
             }
 
-        })
+        }
 
         //console.log(repr_msrs, trans_msrs)
 
@@ -108,8 +151,16 @@ export default function useStructureHistory() {
         // then create transition labels (we need info from representation labels)
         cloneAllTransLabels(trans_labels, stage)
 
-        // autoView
-        stage.autoView()
+        // autoView -- Phase 7i: Molstar has no stage.autoView() (an NGL Stage
+        // method); plugin.managers.camera.reset() is the equivalent already
+        // established throughout this migration (molstar/useComponents.js's own
+        // createBootstrapRepresentation, Phase 7h-i).
+        if(useMolstarBackend.value) {
+            const m = await getMolstarModules()
+            m.getMolstarStage().managers.camera.reset()
+        } else {
+            stage.autoView()
+        }
 
     }
 
@@ -214,9 +265,15 @@ export default function useStructureHistory() {
     }
 
 
-    return { 
+    return {
         //pushToHistory,
         initHistory,
+        // Phase 7i: exposed so MolstarViewport.vue's own project-load path can
+        // call it directly -- see loadFileToStage's own isProject branch
+        // (molstar/useComponents.js), which now creates the structure/model but
+        // deliberately draws no representation itself, leaving that to this
+        // same function project-load and undo/redo already share.
+        redrawStage,
         undo,
         redo
     }

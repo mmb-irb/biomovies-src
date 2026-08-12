@@ -33,6 +33,8 @@ const getMolstarModules = () => {
         ]).then(([entityRefsMod, reprMod, drawMod, stageMod, componentsMod, selectionsMod, measurementsMod]) => ({
             getMolstarRef: entityRefsMod.default().getRef,
             removeMolstarRef: entityRefsMod.default().removeRef,
+            getAllMolstarRefs: entityRefsMod.default().getAllRefs,
+            clearMolstarRefs: entityRefsMod.default().clearRefs,
             resolveMolstarType: drawMod.resolveMolstarType,
             drawNewRepresentation: drawMod.default().drawNewRepresentation,
             getMolstarStage: stageMod.default().getStage,
@@ -128,23 +130,38 @@ export default function commonRepresentations() {
     // (`useTransitions.js`) are unaffected.
     const cloneListOfRepresentations = (clip, stage) => {
 
+        // Phase 7i follow-up: each item wrapped in its own try/catch -- found by
+        // the user's own manual testing of a reopened project with transitions/
+        // fades: a single representation whose newProps-building code throws
+        // synchronously (before cloneRepresentation's own internal try/catch,
+        // Molstar branch, even gets a chance to run) used to reject the WHOLE
+        // Promise.all, which redrawStage's own per-clip loop (useStructureHistory.js,
+        // also Phase 7i) doesn't guard either -- aborting every clip/transition
+        // still left to process, not just the one representation that actually
+        // failed. Logs clearly instead of failing silently, matching this
+        // migration's own established discipline elsewhere.
         return Promise.all(clip.list.map(o => {
-            let sele = ''
-            if(o.properties.selection.id === 'custom') {
-                sele = (o.properties.distBased) ? o.properties.distSelection : o.properties.selectionText
-            } else {
-                sele = o.properties.selection.id
-            }
+            try {
+                let sele = ''
+                if(o.properties.selection.id === 'custom') {
+                    sele = (o.properties.distBased) ? o.properties.distSelection : o.properties.selectionText
+                } else {
+                    sele = o.properties.selection.id
+                }
 
-            var newProps = {
-                //sele: (o.properties.selection.id === 'custom') ? o.properties.selectionText : o.properties.selection.id,
-                sele: sele,
-                radius: o.properties.radius / 10,
-                opacity: o.properties.opacity,
-                visible: o.visible,
-                color: (o.properties.colorScheme.id === 'uniform') ? o.properties.color : o.properties.colorScheme.id,
+                var newProps = {
+                    //sele: (o.properties.selection.id === 'custom') ? o.properties.selectionText : o.properties.selection.id,
+                    sele: sele,
+                    radius: o.properties.radius / 10,
+                    opacity: o.properties.opacity,
+                    visible: o.visible,
+                    color: (o.properties.colorScheme.id === 'uniform') ? o.properties.color : o.properties.colorScheme.id,
+                }
+                return cloneRepresentation(stage, o.name, o.properties.style.id, newProps)
+            } catch (e) {
+                console.error(`cloneListOfRepresentations: failed to clone representation "${o.name}" (skipping, other representations still processed): ${e.message}`)
+                return null
             }
-            return cloneRepresentation(stage, o.name, o.properties.style.id, newProps)
         }))
 
     }
@@ -207,7 +224,25 @@ export default function commonRepresentations() {
 
     }
 
+    // Phase 7i: unlike cloneListOfMeasurements's own Molstar branch (7g-ii), there
+    // is no LIVE source ref to clone a Loci from here -- redrawStage calls this to
+    // recreate measurements from scratch (project reopen, undo/redo), from nothing
+    // but persisted NGL atom-selector strings (msr.properties.atomPair/atomTriple,
+    // e.g. "123:A.CA/0"). Resolving that string into a Molstar Loci would need a
+    // real NGL-selection-syntax parser that doesn't exist anywhere in this
+    // codebase (confirmed by grepping -- every other measurement/label fix so far
+    // worked by reading a Loci back off an already-live Molstar node, which
+    // doesn't apply when nothing has been drawn yet). Deliberately deferred rather
+    // than built here -- warns once per call (not per item, so reopening a project
+    // with many measurements doesn't spam the console) instead of either crashing
+    // (calling stage.getComponentsByName below would throw for a Molstar plugin
+    // object) or silently doing nothing unexplained.
     const cloneAllMeasurements = (repr_msrs, stage, type) => {
+
+        if(useMolstarBackend.value) {
+            if(repr_msrs.length) console.warn(`Redrawing ${repr_msrs.length} measurement(s) from a reopened project/history entry is not supported yet under the Molstar backend -- no NGL-selector-to-Molstar-Loci parser exists (see molstar-migration plan, Phase 7i).`)
+            return
+        }
 
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
 
@@ -238,7 +273,15 @@ export default function commonRepresentations() {
         })
     }
 
+    // Phase 7i: same deferred gap as cloneAllMeasurements above, same reason --
+    // lbl.properties.selection is a persisted NGL atom-selector string with no
+    // Molstar-Loci resolver, and there's no live node to clone a Loci from either.
     const cloneAllLabels = (labels, stage) => {
+
+        if(useMolstarBackend.value) {
+            if(labels.length) console.warn(`Redrawing ${labels.length} label(s) from a reopened project/history entry is not supported yet under the Molstar backend -- no NGL-selector-to-Molstar-Loci parser exists (see molstar-migration plan, Phase 7i).`)
+            return
+        }
 
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
 
@@ -254,7 +297,17 @@ export default function commonRepresentations() {
         })
     }
 
+    // Phase 7i: same deferred gap -- createLabelInTransition itself reads the
+    // ORIGINAL label's own already-registered ref (getRef(label.name)?.position,
+    // structure/useLabels.js), which only exists once cloneAllLabels above has
+    // actually drawn it -- under Molstar that never happens (see above), so this
+    // would have nothing to clone from either way.
     const cloneAllTransLabels = (labels, stage) => {
+
+        if(useMolstarBackend.value) {
+            if(labels.length) console.warn(`Redrawing ${labels.length} transition label(s) from a reopened project/history entry is not supported yet under the Molstar backend -- no NGL-selector-to-Molstar-Loci parser exists (see molstar-migration plan, Phase 7i).`)
+            return
+        }
 
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
 
@@ -295,13 +348,37 @@ export default function commonRepresentations() {
     // since NGL treats both as `Component.reprList` entries) via NGL's own
     // `removeAllRepresentations`, then wipes the whole ref map so the redraw that
     // follows starts from empty instead of re-registering over stale entries
+    //
+    // Phase 7i: Molstar branch wipes EVERYTHING this seam has ever registered
+    // (representations, measurements, AND labels alike -- molstar/useEntityRefs.js
+    // is one shared registry across every entity kind, unlike NGL's own separate
+    // reprList/annotations split) rather than just representations+measurements --
+    // deleteAllLabels's own Molstar branch below is a no-op as a direct result, not
+    // an oversight. Parent-aware deletion mirrors deleteRepresentation's own
+    // established reasoning immediately above (delete the wrapping selection
+    // component, not just the leaf node).
     const deleteAllRepresentations = (stage) => {
+        if(useMolstarBackend.value) {
+            getMolstarModules().then(m => {
+                const plugin = m.getMolstarStage()
+                for(const [id, ref] of m.getAllMolstarRefs()) {
+                    const parentRef = plugin.state.data.cells.get(ref)?.transform?.parent
+                    m.removeRepresentation(plugin, parentRef || ref)
+                }
+                m.clearMolstarRefs()
+            })
+            return
+        }
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
         currComp.removeAllRepresentations()
         clearRefs()
     }
 
     const deleteAllLabels = (stage) => {
+        // Phase 7i: already fully handled by deleteAllRepresentations's own
+        // Molstar branch above (one shared registry, wiped there) -- see its
+        // own comment.
+        if(useMolstarBackend.value) return
         stage.eachComponent( ( component ) => {
             component.eachAnnotation( (annotation) => {
                 component.removeAnnotation(annotation)

@@ -211,19 +211,30 @@ export default function useComponents() {
         return { structureRef, modelRef: model.ref }
     }
 
-    // `isProject` (Phase 7c-i-a) mirrors ngl/useComponents.js's own branch: opening a
-    // real, existing project (persisted representations) isn't implemented here yet
-    // (that's real, separate work -- full parity needs every clip's every
-    // representation replayed, not attempted this pass), so that case still falls
-    // back to Molstar's own auto "default" preset, same as every prior phase's
-    // /molstar-spike testing already relied on. A *new* file (isProject !== 'true',
-    // the case Main.vue's dev-only backend flag actually needs -- see the
-    // molstar-migration plan) instead draws exactly the one representation real
+    // `isProject` (Phase 7c-i-a) mirrors ngl/useComponents.js's own branch. A *new*
+    // file (isProject !== 'true') draws exactly the one representation real
     // Viewport.vue's own new-project branch draws, with biomovies' own init defaults,
     // registered under the same bootstrap id structureStorage.js's module-level
     // state already reserves for it (globals.representations.first_repr_id, Phase
     // 7b-ii-c-5) -- so it's immediately a real, editable, ref-tracked representation
     // instead of an untracked preset no persisted id points to.
+    //
+    // Phase 7i: `isProject === 'true'` used to fall back to Molstar's own untracked
+    // "default" preset (no persisted representation replayed at all -- real
+    // project loading wasn't implemented). Now creates the model/structure only
+    // (no bootstrap representation -- a project has its own real, arbitrary
+    // persisted clip/representation ids, not the single hardcoded bootstrap one),
+    // registers it as currentStructureRef, and deliberately stops there: the
+    // caller (MolstarViewport.vue) is responsible for calling
+    // useStructureHistory.js's own redrawStage() next, once this returns, to
+    // replay every clip's own representations onto it -- that function already
+    // has real Molstar support for representation-cloning (via
+    // cloneListOfRepresentations -> cloneRepresentation, Phases 7c-iii-c/7g) and
+    // is the SAME mechanism undo/redo already shares, rather than a third,
+    // separately-duplicated "replay everything" implementation. Calling
+    // useStructureHistory.js directly from here instead would create a real
+    // circular import: it imports commonRepresentations.js, whose own
+    // getMolstarModules() dynamically imports this very file.
     const loadFileToStage = async (plugin, content, ext, isProject) => {
         const format = FORMAT_BY_EXTENSION[ext] || 'pdb'
         const rawData = await plugin.builders.data.rawData({ data: content, label: ext })
@@ -231,8 +242,9 @@ export default function useComponents() {
 
         let structureRef
         if(isProject === 'true') {
-            await plugin.builders.structure.hierarchy.applyPreset(trajectory, 'default')
-            structureRef = plugin.managers.structure.hierarchy.current.structures[0]?.cell.transform.ref
+            const model = await plugin.builders.structure.createModel(trajectory)
+            const structure = await plugin.builders.structure.createStructure(model.ref)
+            structureRef = structure.ref
         } else {
             const bootstrap = await createBootstrapRepresentation(plugin, trajectory)
             structureRef = bootstrap.structureRef
@@ -268,7 +280,24 @@ export default function useComponents() {
     // TrajectoryFromModelAndCoordinates -- createModel/createStructure treat
     // both the same way, confirmed by reading both builders in full (neither
     // reads back which transformer produced its input).
-    const loadTrajectoryToStage = async (plugin, structureContent, structureExt, coordinatesContent, coordinatesExt) => {
+    //
+    // Phase 7i follow-up: `isProject` (new param, mirrors loadFileToStage's own)
+    // -- found by the user's own manual testing that a project WITH a trajectory
+    // was never handled at all: this function always called
+    // createBootstrapRepresentation regardless, so a reopened trajectory project
+    // always got a brand-new, untracked ball+stick/secondary-structure bootstrap
+    // representation (registered under the fixed globals.representations.
+    // first_repr_id, which never matches any real persisted clip id) instead of
+    // ever replaying the project's own real representations -- the real ones
+    // were never drawn at all (storage itself was fine, which is why the
+    // Representation box always showed the correct saved values), and the
+    // untracked bootstrap rep's visibility was never swept consistently by
+    // anything (its id belongs to no clip), matching every symptom reported:
+    // wrong style/color in the viewport, showing when it shouldn't, disappearing
+    // in the middle of playback. Mirrors loadFileToStage's own isProject branch
+    // exactly -- createModel/createStructure only, no representation -- leaving
+    // real replay to the caller's own redrawStage call (MolstarViewport.vue).
+    const loadTrajectoryToStage = async (plugin, structureContent, structureExt, coordinatesContent, coordinatesExt, isProject) => {
         const structureFormat = FORMAT_BY_EXTENSION[structureExt] || 'pdb'
         const structureData = await plugin.builders.data.rawData({ data: structureContent, label: structureExt })
         const structureTrajectory = await plugin.builders.structure.parseTrajectory(structureData, structureFormat)
@@ -288,27 +317,45 @@ export default function useComponents() {
             coordinatesRef: coords.ref
         }, { dependsOn: [model.ref, coords.ref] }).commit()
 
-        const bootstrap = await createBootstrapRepresentation(plugin, trajectory)
+        let structureRef, modelRef
+        if(isProject === 'true') {
+            const projectModel = await plugin.builders.structure.createModel(trajectory)
+            const structure = await plugin.builders.structure.createStructure(projectModel.ref)
+            structureRef = structure.ref
+            modelRef = projectModel.ref
+        } else {
+            const bootstrap = await createBootstrapRepresentation(plugin, trajectory)
+            structureRef = bootstrap.structureRef
+            modelRef = bootstrap.modelRef
+        }
         plugin.managers.camera.reset()
 
-        currentStructureRef = bootstrap.structureRef
-        currentModelRef = bootstrap.modelRef
+        currentStructureRef = structureRef
+        currentModelRef = modelRef
 
         // Phase 7h-i: mirrors ngl/useComponents.js's own loadFileToStage trajectory
-        // branch's storage bookkeeping -- frameCount/range need to be real for
+        // branch's storage bookkeeping -- frameCount needs to be real for
         // useTimeline.js's own frameFit (the "fit clip in timeline" per-tick seek,
         // 7h-ii) to compute a correct target frame; without this, `settingsFit`
         // stays at globals.js's own all-zero defaults and frameFit always seeks to
         // frame 0. `getFrameCount` reads it synchronously off the trajectory cell's
         // own already-parsed `frameCount` (molstar/useTrajectories.js) -- no
         // NGL-style `checkTrajectory`/wait-for-ready poll needed here, same as the
-        // Phase 6 spike's own getFrameCount already assumed.
+        // Phase 6 spike's own getFrameCount already assumed. Read unconditionally
+        // (matches ngl/useComponents.js's own trajectory branch, which also always
+        // calls setControlFrames regardless of isProject).
         const frameCount = getFrameCount(plugin, trajectory.ref)
         setControlFrames(frameCount, 'frameCount')
-        setTrajectorySettingsPropFit(globals.representations.first_name, 'range', [1, frameCount])
-        setTrajectorySettingsPropFit(globals.representations.first_name, 'frameCount', frameCount)
+        // Phase 7i follow-up: a reopened project's own clip(s) already persisted
+        // their own real range/frameCount when the project was last saved --
+        // unlike a brand-new trajectory load, there's nothing to derive/backfill
+        // here, so this only runs for isProject !== 'true'.
+        if(isProject !== 'true') {
+            setTrajectorySettingsPropFit(globals.representations.first_name, 'range', [1, frameCount])
+            setTrajectorySettingsPropFit(globals.representations.first_name, 'frameCount', frameCount)
+        }
 
-        return { trajectoryRef: trajectory.ref, structureRef: bootstrap.structureRef, modelRef: bootstrap.modelRef }
+        return { trajectoryRef: trajectory.ref, structureRef, modelRef }
     }
 
     return {

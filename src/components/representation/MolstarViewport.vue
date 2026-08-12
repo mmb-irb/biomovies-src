@@ -39,6 +39,17 @@ import useFlags from '@/modules/common/useFlags'
 // of this same module's other exports (still 100% NGL-coupled underneath). Aliased
 // since 'useRepresentations' is already taken below by the Molstar-side module.
 import useSharedRepresentations from '@/modules/representations/useRepresentations'
+// Phase 7i: same reasoning as useSharedRepresentations above -- both are
+// genuinely backend-agnostic seams (structureStorage.js's own data, and
+// redrawStage's own useMolstarBackend branch, Phase 7i), not Molstar-side
+// modules, despite living under structure/.
+import structureStorage from '@/modules/structure/structureStorage'
+import useStructureHistory from '@/modules/structure/useStructureHistory'
+// Phase 7i follow-up: pure DOM manipulation (document.querySelector/.style),
+// never NGL-coupled at all -- same backend-agnostic category as
+// useSharedRepresentations/structureStorage above. Real Viewport.vue's own
+// onMounted already calls this the same way; this file never did.
+import useCaptions from '@/modules/captions/useCaptions'
 import useStage from '@/modules/molstar/useStage'
 import useComponents from '@/modules/molstar/useComponents'
 import drawRepresentation, { resolveMolstarType } from '@/modules/molstar/drawRepresentation'
@@ -59,6 +70,9 @@ export default {
     const framesEl = ref(null)
     const { setFlagStatus } = useFlags()
     const { setCurrentRepresentation } = useSharedRepresentations()
+    const { getFirstClip, getAllCaptions } = structureStorage()
+    const { redrawStage } = useStructureHistory()
+    const { drawCaptions } = useCaptions()
     const { createStage } = useStage()
     const { loadFileToStage, loadTrajectoryToStage } = useComponents()
     const { drawNewRepresentation, cloneRepresentation } = drawRepresentation()
@@ -218,7 +232,7 @@ export default {
         // trajectory formats via its .toString()). See molstar-migration plan, Phase 6.
         const trajContent = await ipcRenderer.invoke('molstar-dev-read-binary-file', props.trajPath)
         const trajExt = props.trajPath.split('.').pop()
-        const result = await loadTrajectoryToStage(stage, content, ext, trajContent, trajExt)
+        const result = await loadTrajectoryToStage(stage, content, ext, trajContent, trajExt, props.isProject)
         trajectoryRef = result.trajectoryRef
         structureRef = result.structureRef
         modelRef = result.modelRef
@@ -232,7 +246,7 @@ export default {
         // encoding, background.js's own openTrajectoryContent) -- no Blob
         // wrapping needed, matching the dev-route branch above.
         const trj = await ipcRenderer.invoke('traj-content')
-        const result = await loadTrajectoryToStage(stage, content, ext, trj.content, trj.extension)
+        const result = await loadTrajectoryToStage(stage, content, ext, trj.content, trj.extension, props.isProject)
         trajectoryRef = result.trajectoryRef
         structureRef = result.structureRef
         modelRef = result.modelRef
@@ -240,18 +254,42 @@ export default {
         structureRef = await loadFileToStage(stage, content, ext, props.isProject)
       }
 
+      // Phase 7i: loadFileToStage's own isProject branch (and, as of this
+      // follow-up, loadTrajectoryToStage's own too) deliberately creates the
+      // model/structure only, no representation -- redrawStage (shared with
+      // undo/redo, useStructureHistory.js) replays every clip's own persisted
+      // representations onto it. Pulled out of the plain-file `else` branch
+      // above so a reopened project WITH a trajectory also gets replayed --
+      // found by the user's own manual testing that this combination was never
+      // handled at all: the isTraj branch always built its own untracked
+      // bootstrap representation and returned before this could ever run,
+      // so a trajectory project's own real representations were never drawn.
+      // Awaited: setCurrentRepresentation right below needs a real
+      // getFirstClip() id to exist as an actual drawn representation once
+      // Controls.vue reads it, not a race against this still being in flight.
+      if(props.isProject === 'true') await redrawStage(stage)
+
       // Phase 7c-i-a -- the two calls real Viewport.vue's own onMounted makes that
       // Main.vue's sibling components actually depend on to do anything useful:
       // stageLoaded unblocks Tools/Controls/Timeline/StatusBar mounting at all (see
       // Main.vue's v-if guards), and setCurrentRepresentation is what makes
       // Controls.vue's own inner guard (currRepr) pass so DynamicRepresentation.vue
-      // renders. `repr_name` only resolves correctly for a *new* file for now --
-      // real project loading has no persisted-clip-id lookup on the Molstar side
-      // yet (loadFileToStage's isProject branch above still falls back to Molstar's
-      // own untracked default preset), so this intentionally doesn't try to guess
-      // one in that case.
+      // renders. Phase 7i: `repr_name` now resolves correctly for a real project
+      // load too (getFirstClip(), same accessor real Viewport.vue's own
+      // isProject branch already uses), now that redrawStage above actually
+      // replays its representations first.
       setFlagStatus('stageLoaded', true)
-      if(props.isProject !== 'true') setCurrentRepresentation(null, globals.representations.first_name)
+      setCurrentRepresentation(null, props.isProject === 'true' ? getFirstClip() : globals.representations.first_name)
+
+      // Phase 7i follow-up: found by the user's own manual testing -- a
+      // reopened project's own persisted captions never appeared at all under
+      // Molstar, unlike everything else redrawStage above now replays. Real
+      // Viewport.vue's own onMounted already draws them the same way,
+      // unconditionally whenever any exist; this file just never had the
+      // call. drawCaptions/getAllCaptions are pure DOM/storage reads, no
+      // backend branch needed.
+      const captions = getAllCaptions()
+      if(captions.length > 0) drawCaptions(captions)
 
       // Phase 7e-iii -- real click-modifier creation wiring, replacing the Phase 4
       // debug harness's own alt-only buffering above. See mouseObserver.js's own

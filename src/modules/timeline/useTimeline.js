@@ -28,15 +28,20 @@ const getMolstarModules = () => {
             import('@/modules/molstar/useCamera'),
             import('@/modules/molstar/useCameraMigration'),
             import('@/modules/molstar/useComponents'),
-            import('@/modules/molstar/useTrajectories')
-        ]).then(([stageMod, cameraMod, migrationMod, componentsMod, trajectoriesMod]) => ({
+            import('@/modules/molstar/useTrajectories'),
+            import('@/modules/molstar/useEntityRefs'),
+            import('@/modules/molstar/useRepresentations')
+        ]).then(([stageMod, cameraMod, migrationMod, componentsMod, trajectoriesMod, entityRefsMod, reprMod]) => ({
             getMolstarStage: stageMod.default().getStage,
             setInteractionEnabled: stageMod.default().setInteractionEnabled,
             setCameraSnapshot: cameraMod.default().setCameraSnapshot,
             matrixToSnapshot: migrationMod.default().matrixToSnapshot,
             // Phase 7h-ii
             getCurrentModelRef: componentsMod.getCurrentModelRef,
-            setFrame: trajectoriesMod.default().setFrame
+            setFrame: trajectoriesMod.default().setFrame,
+            // Phase 7i follow-up
+            getAllMolstarRefs: entityRefsMod.default().getAllRefs,
+            setRepresentationVisibility: reprMod.default().setRepresentationVisibility
         }))
     }
     return molstarModulesPromise
@@ -325,6 +330,34 @@ export default function useTimeline() {
         })
     }
 
+    // Phase 7i follow-up: found by the user's own manual testing -- the 'bk'
+    // (blank timeline region, no clip/transition active) case below only ever
+    // called `setComponentVisibility(false, stage)`, an NGL-only call
+    // (ngl/useComponents.js) operating on `stage` (this composable's own
+    // top-level `getStage()`, always the NGL stage singleton regardless of
+    // which backend is active, since Viewport.vue -- the only thing that ever
+    // calls NGL's own createStage() -- never mounts while Molstar is active).
+    // Under Molstar this silently did nothing: NGL has a single Component-level
+    // visibility switch layered on top of every representation's own
+    // visibility, which is what "hide everything" meant there; Molstar has no
+    // such master switch, only each representation's own. Hides every
+    // currently-registered ref (representations, measurements, AND labels
+    // alike -- molstar/useEntityRefs.js is one shared registry across every
+    // entity kind) directly instead. Safe regardless of ordering with the
+    // 'kf'/'fr' cases' own setRepresentationsVisibility/setLabelsVisibility
+    // sweeps (7g-i) -- both are already ABSOLUTE sweeps over every known id
+    // (own -> visible, everyone else -> hidden), not toggles, so moving from a
+    // blank region back into a clip/transition re-derives full visibility from
+    // scratch regardless of what this left hidden.
+    const setAllMolstarRepresentationsVisible = (status) => {
+        getMolstarModules().then((m) => {
+            const plugin = m.getMolstarStage()
+            for(const [, ref] of m.getAllMolstarRefs()) {
+                m.setRepresentationVisibility(plugin, ref, status)
+            }
+        })
+    }
+
     const setFrameActions = (moment, stage, timer, currRepr) => {
         let orientation
         // control frames
@@ -438,6 +471,7 @@ export default function useTimeline() {
                       break;
           case 'bk':  // set current component to invisible
                       setComponentVisibility(false, stage)
+                      if(useMolstarBackend.value) setAllMolstarRepresentationsVisible(false)
                       if(getProperty('isTraj') && !fitFrames.value) {
                         playOrPauseTrajectory(false)
                       } else {
@@ -1104,7 +1138,7 @@ export default function useTimeline() {
         });
     }
 
-    return { 
+    return {
         //removeRepresentation,
         playerStatus,
         frameFit,
@@ -1119,7 +1153,10 @@ export default function useTimeline() {
         moveTimelineIntoTheBounds,
         moveFrames,
         fitToTimeline,
-        recalculateAllMaxMin
+        recalculateAllMaxMin,
+        // Phase 7i follow-up: exposed so Timeline.vue's own project-load initial-
+        // orientation code can call it directly -- see its own comment.
+        applyOrientationToMolstar
     }
 
 }

@@ -77,6 +77,7 @@ import ButtonNew from '@/components/timeline/ButtonNew'
 //import useComponents from '@/modules/ngl/useComponents'
 import useRecorder from '@/modules/videos/useRecorder'
 import useTrajectories from '@/modules/ngl/useTrajectories'
+import useDevBackendFlag from '@/modules/molstar/devBackendFlag'
 export default {
   components: { ButtonNew },
   props: ["isProject", "isTraj"],
@@ -88,11 +89,12 @@ export default {
     const { /*storedRepresentations,*/ getAllKeyframes, getRowKeyframes, getLastKeyframe, /*mapFrames,*/ checkTimer, checkTimerC, getTrajectoryStatus, getTrajectorySettingsPropFit } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty, setSaved, getControlFrames } = structureSettings()
-    const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds, moveFrames, recalculateAllMaxMin/*, moveFramesC*/ } = useTimeline()
+    const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds, moveFrames, recalculateAllMaxMin, applyOrientationToMolstar/*, moveFramesC*/ } = useTimeline()
     //const { enableControls, disableControls } = mouseControls()
     const { setStageOrientation } = animationControls()
     const { getStage, waitForRender } = useStage()
     const { setFlagStatus } = useFlags()
+    const { useMolstarBackend } = useDevBackendFlag()
     const { currentRepresentationName, removeClip, reorientFrames, associateClipTrans /*reorientClip, getRepresentationByName, setCurrentRepresentation*/ } = useRepresentations()
     const { removeTransition } = useTransitions()
     const { removeCaption } = useCaptions()
@@ -321,8 +323,16 @@ export default {
         var init_orientation = timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes
                                     .filter(item => item.id === firstKFSelected)[0].orientation
         setStageOrientation(stage, init_orientation)
+        // Phase 7i follow-up: setStageOrientation above is NGL-only (sets the
+        // camera on `stage`, this file's own getStage() -- always the NGL
+        // stage singleton, never created while Molstar is active) -- found by
+        // the user's own manual testing of a reopened project: the initial
+        // camera pose never applied under Molstar at all. Same seam
+        // setFrameActions's own 'kf'/'fr' cases already use for every other
+        // keyframe orientation (Phase 7f-ii).
+        if(useMolstarBackend.value) applyOrientationToMolstar(init_orientation)
         //timeline.object.redraw()
-        
+
         // dirty trick for "resetting" the timeline and avoid to load all the captions at the same time
         timeline.object.setTime(1)
         setTimeout(() => timeline.object.setTime(0), 1 )
