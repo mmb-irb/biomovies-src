@@ -612,7 +612,7 @@ export default function useRepresentations() {
         pushToHistory('timeline', { item_type: 'clip', action: 'remove', item_name: clip })
     }
 
-    const associateClipTrans = (kf1, kf2) => {
+    const associateClipTrans = async (kf1, kf2) => {
 
         const kf1Info = getKeyframeInfo(kf1.id)
         const kf2Info = getKeyframeInfo(kf2.id)
@@ -687,9 +687,19 @@ export default function useRepresentations() {
         }
 
         // DRAW NEW REPRESENTATIONS
+        //
+        // Awaited (same reason createNewClip/cloneClip/createTransition already
+        // are -- 7g-i/7g-ii/7g-iii's own follow-ups): the orientation-setting code
+        // below (timeline.object.setTime) needs every Molstar-side creation this
+        // function triggers to have already finished, or whatever appears moments
+        // later can still visibly disturb the camera after it's been set. This was
+        // the one remaining unconfirmed instance of that same race, found while
+        // fixing the other three -- not yet exercised by the user's own testing at
+        // the time, fixed proactively here since it's the identical, already-
+        // confirmed pattern.
         const clip_to_clone = result_storage.nc
         const clip_trans_relation = result_storage.rel
-        clip_to_clone.list.forEach(o => {
+        await Promise.all(clip_to_clone.list.map(o => {
             let sele = ''
             if(o.properties.selection.id === 'custom') {
                 sele = (o.properties.distBased) ? o.properties.distSelection : o.properties.selectionText
@@ -704,20 +714,30 @@ export default function useRepresentations() {
                 visible: o.visible,
                 color: (o.properties.colorScheme.id === 'uniform') ? o.properties.color : o.properties.colorScheme.id,
             }
-            
+
             var new_trans_name = clip_trans_relation.filter(item => item.clp === o.id)[0].trns
-            cloneRepresentation(stage, new_trans_name, o.properties.style.id, newProps)
-        })
+            return cloneRepresentation(stage, new_trans_name, o.properties.style.id, newProps)
+        }))
 
         // DRAW NEW MEASUREMENTS
+        //
+        // 'trans' (not 't') -- matches structureStorage.js's getMeasurements own
+        // type convention ('trans'/'clip', confirmed by reading it in full) and
+        // every other real call site in this file (cloneClip's own 'clip', this
+        // function's sibling createTransition/createFadeIn/createFadeOut's own
+        // 'trans'). The previous 't' here never matched anything, so under NGL
+        // this would have crashed (getMeasurements returning nothing to clone from)
+        // the first time this path actually had a measurement to carry over --
+        // a pre-existing, unrelated bug found while awaiting this call, fixed
+        // alongside it rather than left in place.
         var new_trans_params = result_storage.nt
-        cloneListOfMeasurements(new_trans_params, stage, 't')
+        await cloneListOfMeasurements(new_trans_params, stage, 'trans')
 
         // DRAW NEW LABELS
-        new_trans_params.labels.forEach(o => {
+        await Promise.all(new_trans_params.labels.map(o => (
             // pass new label id (previously created in representations)
             cloneLabel(currComp, o.copy_of, o.id, transition_to_associate)
-        })
+        )))
 
         // console.log(getAllRepresentations())
 
