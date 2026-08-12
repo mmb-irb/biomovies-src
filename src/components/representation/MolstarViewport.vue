@@ -71,7 +71,7 @@ export default {
     const { setFlagStatus } = useFlags()
     const { setCurrentRepresentation } = useSharedRepresentations()
     const { getFirstClip, getAllCaptions } = structureStorage()
-    const { redrawStage } = useStructureHistory()
+    const { redrawStage, undo, redo } = useStructureHistory()
     const { drawCaptions } = useCaptions()
     const { createStage } = useStage()
     const { loadFileToStage, loadTrajectoryToStage } = useComponents()
@@ -304,6 +304,19 @@ export default {
       // for why a debounced canvas3d.didDraw stands in for NGL's own
       // dragged/scrolled/doubleClicked signals.
       orientationSub = bindOrientationSaving(stage)
+
+      // Phase 7i follow-up: real Viewport.vue's own onMounted wires these the
+      // same way -- undo(stage)/redo(stage) (useStructureHistory.js) ultimately
+      // call loadAndDraw -> deleteAllRepresentations/deleteAllLabels/redrawStage,
+      // all Molstar-aware as of this same phase, so this is now real, working
+      // undo/redo under Molstar too, not just NGL. `stage` here is the Molstar
+      // plugin -- every Molstar-aware branch those functions take resolves the
+      // live plugin internally (getMolstarStage()) and ignores this argument
+      // entirely, the same "harmless to pass, only the NGL branch reads it"
+      // convention already established throughout this migration (redrawStage/
+      // cloneListOfRepresentations/deleteAllRepresentations).
+      ipcRenderer.on("undo", () => undo(stage))
+      ipcRenderer.on("redo", () => redo(stage))
     })
 
     onBeforeUnmount(() => {
@@ -311,6 +324,16 @@ export default {
       orientationSub?.unsubscribe()
       stage?.dispose()
       delete window.__molstarPhase2
+      // Phase 7i follow-up: removes the listeners just added above -- this file
+      // has no "project-close" cleanup handler the way real Viewport.vue does
+      // (a much larger, unrelated block covering recording/HD export/etc, out
+      // of scope here) but Vue's own onBeforeUnmount already fires whenever
+      // Main.vue swaps ActiveViewport or the project closes, so this is the
+      // right place to avoid leaking a stale undo/redo listener (with a
+      // closure over this mount's own now-disposed `stage`) if the SAME
+      // renderer process later mounts a fresh instance of this component.
+      window.ipcRenderer.removeAllListeners("undo")
+      window.ipcRenderer.removeAllListeners("redo")
     })
 
     return { canvasEl, containerEl, framesEl }

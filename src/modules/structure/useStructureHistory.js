@@ -164,19 +164,27 @@ export default function useStructureHistory() {
 
     }
 
-    const loadAndDraw = (str, stage) => {
+    // Phase 7i follow-up: now `async`/awaited throughout -- undo/redo wiring for
+    // Molstar (MolstarViewport.vue, same pass) makes this a genuinely exercised
+    // path there for the first time. `deleteAllRepresentations` now returns its
+    // own promise (commonRepresentations.js, same pass) instead of firing and
+    // forgetting -- awaited here so `redrawStage` doesn't start creating the
+    // redrawn representations before the old ones actually finished being torn
+    // down, the same "zoomed"-race class of bug already fixed repeatedly
+    // elsewhere in this migration for creation, just in reverse order here.
+    const loadAndDraw = async (str, stage) => {
 
         closeModal('labels')
 
         // update whole structure
         setStructureSettings(str.settings, str.timeline, str.timelineGroups)
         setStructureStorage(
-          str.representations, 
-          str.storedRepresentations, 
-          str.representationNames, 
-          str.transitionNames, 
-          str.mappedKeyframes, 
-          str.mappedFrames, 
+          str.representations,
+          str.storedRepresentations,
+          str.representationNames,
+          str.transitionNames,
+          str.mappedKeyframes,
+          str.mappedFrames,
           str.captions,
           str.storedCaptions,
           str.captionNames,
@@ -188,13 +196,13 @@ export default function useStructureHistory() {
         //console.log(str)
 
         // delete all representations
-        deleteAllRepresentations(stage)
+        await deleteAllRepresentations(stage)
 
         // delete all labels
         deleteAllLabels(stage)
 
         // redraw everything
-        redrawStage(stage)
+        await redrawStage(stage)
 
         // DRAW CAPTIONS
         removeAllCaptions()
@@ -202,7 +210,14 @@ export default function useStructureHistory() {
 
         // settings
         document.querySelector("#viewport").style.backgroundColor = '#' + str.settings.bgColor
-        stage.setParameters({ cameraType: str.settings.cameraType })
+        // Phase 7i follow-up: stage.setParameters is an NGL Stage method --
+        // `stage` here is the Molstar plugin under that backend (would throw).
+        // No direct Molstar equivalent of a persistent stage-level camera
+        // projection mode exists -- it's carried per-snapshot instead
+        // (matrixToSnapshot's own `mode` param, applyOrientationToMolstar,
+        // Phase 7f-ii), so there's nothing to set here for Molstar; the next
+        // orientation applied (via the dirty trick below) already carries it.
+        if(!useMolstarBackend.value) stage.setParameters({ cameraType: str.settings.cameraType })
 
         // redraw timeline just in case
         timeline.object.redraw()
@@ -236,7 +251,7 @@ export default function useStructureHistory() {
 
         //console.log(str)
 
-        loadAndDraw(str, stage)
+        await loadAndDraw(str, stage)
 
         setSaved(false)
 
@@ -258,7 +273,7 @@ export default function useStructureHistory() {
 
         const str = JSON.parse(history.structure.filter(item => item.id === itemN.id)[0].obj)
 
-        loadAndDraw(str, stage)
+        await loadAndDraw(str, stage)
 
         setSaved(false)
 

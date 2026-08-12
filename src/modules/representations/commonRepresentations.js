@@ -359,15 +359,21 @@ export default function commonRepresentations() {
     // component, not just the leaf node).
     const deleteAllRepresentations = (stage) => {
         if(useMolstarBackend.value) {
-            getMolstarModules().then(m => {
+            // Phase 7i follow-up: returns the promise (was fire-and-forget) now
+            // that real undo/redo wiring for Molstar makes this a genuinely
+            // exercised path -- redrawStage right after this needs every delete
+            // to have actually committed first, the same "zoomed"-race class of
+            // bug already fixed repeatedly elsewhere in this migration for
+            // creation; here it's the same risk in reverse (creating the redrawn
+            // representations before the old ones finished being torn down).
+            return getMolstarModules().then(async (m) => {
                 const plugin = m.getMolstarStage()
                 for(const [id, ref] of m.getAllMolstarRefs()) {
                     const parentRef = plugin.state.data.cells.get(ref)?.transform?.parent
-                    m.removeRepresentation(plugin, parentRef || ref)
+                    await m.removeRepresentation(plugin, parentRef || ref)
                 }
                 m.clearMolstarRefs()
             })
-            return
         }
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
         currComp.removeAllRepresentations()
