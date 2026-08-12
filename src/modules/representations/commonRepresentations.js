@@ -70,25 +70,40 @@ export default function commonRepresentations() {
     // biomovies-default-normalization setRadiusRepresentation established in 7c-iii-a
     // (can't call that function directly -- see the cycle note above -- so its one-line
     // ratio is duplicated here instead).
-    const cloneRepresentation = (stage, repname, style, props) => {
+    // Phase 7g-i follow-up: now returns a Promise from the Molstar branch
+    // (`await`s its own chain instead of a bare `.then()` + immediate `return`)
+    // -- a real race found by the user's own manual testing of createNewClip
+    // (useRepresentations.js): that caller's own subsequent synchronous code
+    // (setKeyframe/timeline.object.setTime, which triggers useTimeline.js's own
+    // applyOrientationToMolstar to set the camera to the new clip's own
+    // orientation) used to run immediately, with no way to wait for this
+    // function's own fire-and-forget Molstar creation to actually finish first
+    // -- so the camera got set correctly, then whatever Molstar's own internal
+    // camera/clipping-plane adjustments happen when a brand-new representation
+    // is added moments later could still visibly shift the view ("zoomed"
+    // instead of the expected orientation) after the fact. Existing callers
+    // that don't await this (DynamicRepresentation.vue, Controls.vue's own
+    // createNewRepresentation, cloneListOfRepresentations below) are
+    // unaffected -- a returned-but-unawaited promise behaves exactly like the
+    // old fire-and-forget call did for them.
+    const cloneRepresentation = async (stage, repname, style, props) => {
         if(useMolstarBackend.value) {
-            getMolstarModules().then(async (m) => {
-                try {
-                    const molstarType = m.resolveMolstarType(style)
-                    const plugin = m.getMolstarStage()
-                    const structureRef = m.getCurrentStructureRef()
-                    const query = m.getKeywordSelection(props.sele)
-                    const selectionRef = await m.createComponentFromSelection(plugin, structureRef, query, repname)
-                    const color = props.color?.startsWith('#') ? props.color : m.resolveColorSchemeName(props.color)
-                    const ref = await m.drawNewRepresentation(plugin, structureRef, style, { color }, selectionRef, repname)
-                    await m.setRepresentationOpacity(plugin, ref, props.opacity)
-                    const styleDef = globals.style.find(item => item.id === style)?.radius?.def
-                    if(styleDef) await m.setRepresentationRadius(plugin, ref, (props.radius * 10) / styleDef)
-                    if(!props.visible) m.setRepresentationVisibility(plugin, ref, false)
-                } catch (e) {
-                    console.warn(e.message)
-                }
-            })
+            const m = await getMolstarModules()
+            try {
+                const molstarType = m.resolveMolstarType(style)
+                const plugin = m.getMolstarStage()
+                const structureRef = m.getCurrentStructureRef()
+                const query = m.getKeywordSelection(props.sele)
+                const selectionRef = await m.createComponentFromSelection(plugin, structureRef, query, repname)
+                const color = props.color?.startsWith('#') ? props.color : m.resolveColorSchemeName(props.color)
+                const ref = await m.drawNewRepresentation(plugin, structureRef, style, { color }, selectionRef, repname)
+                await m.setRepresentationOpacity(plugin, ref, props.opacity)
+                const styleDef = globals.style.find(item => item.id === style)?.radius?.def
+                if(styleDef) await m.setRepresentationRadius(plugin, ref, (props.radius * 10) / styleDef)
+                if(!props.visible) m.setRepresentationVisibility(plugin, ref, false)
+            } catch (e) {
+                console.warn(e.message)
+            }
             return
         }
 

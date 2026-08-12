@@ -110,7 +110,8 @@ export default function useRepresentations() {
         getAllRepresentations,
         reassociateClipTrans,
         getLabels,
-        getLabelsByClip
+        getLabelsByClip,
+        updateRepresentationListProp
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { settings, timeline, setKeyframe, getProperty, setProperty, setCurrentClip, setSaved, getTimelineRow, pushKeyframesToRow, setKeyframeBound } = structureSettings()
@@ -162,10 +163,10 @@ export default function useRepresentations() {
         return true
     }
 
-    const createNewClip = () => {
+    const createNewClip = async () => {
 
         if(!currClip.value) {
-            toast.add({ 
+            toast.add({
                 severity:'warn', 
                 summary: 'No clip selected', 
                 detail: `Before creating a new clip, an existing one must be selected. The new clip will be added <strong>after this selected clip</strong>. If there
@@ -197,16 +198,66 @@ export default function useRepresentations() {
         // previous clip name (the new one will be exactly after this one)
         const prev_repr_name = currClip.value
 
-        // get current component
-        const currComp = stage.getComponentsByName(currCompName.value).list[0]
-        // create new representation (first one of new clip)
-        const newRepr = currComp.addRepresentation( globals.representations.initRepresentation.style, {
-            name: first_repr_id,
+        // Phase 7g-i follow-up: a real gap found by the user's own manual
+        // testing -- this used to call currComp.addRepresentation(...) directly,
+        // a raw NGL call with no Molstar branch at all, so a brand-new clip's
+        // first representation was never created under the Molstar backend at
+        // all (the clip's own metadata/keyframes were still stored correctly,
+        // it just had nothing to show). Fixed by routing through the same
+        // backend-resolution seam Controls.vue's own createNewRepresentation
+        // already established for adding a representation to an *existing*
+        // clip -- moved addFirstRepresentation (persists the entry) earlier so
+        // its own style/radius can be patched first, exactly mirroring that
+        // precedent: globals.representations.initSettings.style is 'licorice'
+        // (Phase 2, no confirmed Molstar mapping), substituted for ball+stick
+        // and the persisted entry patched to match, so the dropdown doesn't
+        // show "Licorice" for something rendering as ball-and-stick (the same
+        // latent bug 7c-i-a's own bootstrap and 7c-iii-d's createNewRepresentation
+        // already fixed for their own creation paths).
+        addFirstRepresentation(new_repr_name, first_repr_id)
+        const props = {
             sele: globals.representations.initRepresentation.properties.sele,
             radius: globals.representations.initRepresentation.properties.radius,
+            opacity: 1,
+            visible: true,
             color: globals.representations.initRepresentation.properties.color
-        } )
-        registerRef(first_repr_id, newRepr)
+        }
+        let style = globals.representations.initRepresentation.style
+        if(useMolstarBackend.value) {
+            const ballStickStyle = globals.style.find(item => item.id === 'ball+stick')
+            style = ballStickStyle.id
+            props.radius = ballStickStyle.radius.def / 10
+            updateRepresentationListProp(new_repr_name, first_repr_id, 'style', ballStickStyle)
+            updateRepresentationListProp(new_repr_name, first_repr_id, 'radius', ballStickStyle.radius.def)
+        }
+        // create new representation (first one of new clip) -- cloneRepresentation's
+        // own NGL branch calls drawRepresentation.js's drawNewRepresentation, which
+        // already creates the live NGL representation AND registers its ref
+        // internally, so this single call replaces the old raw
+        // currComp.addRepresentation(...) + registerRef(...) pair entirely (for both
+        // backends) rather than running alongside it -- calling both would have
+        // created the NGL representation twice.
+        //
+        // Awaited (cloneRepresentation now returns a Promise, Phase 7g-i
+        // follow-up) -- a real bug found by the user's own manual testing: the
+        // new clip's representation appeared "zoomed" instead of at the
+        // previous clip's own last-keyframe orientation on the very first
+        // render, only correcting itself once the timeline cursor moved again.
+        // Root cause was a race, not a wrong orientation value -- setKeyframe/
+        // timeline.object.setTime below (which triggers useTimeline.js's own
+        // applyOrientationToMolstar, setting the camera to exactly this
+        // orientation) used to fire while this function's own Molstar-side
+        // representation creation was still in flight (fire-and-forget); this
+        // now completes first, so nothing created moments later can visibly
+        // disturb the camera position after it's already been set correctly.
+        await cloneRepresentation(stage, first_repr_id, style, props)
+        // getRef(first_repr_id) resolves to the just-created NGL Representation
+        // under NGL, or undefined under Molstar (cloneRepresentation's own Molstar
+        // branch never registers into ngl/useEntityRefs.js) -- either way is exactly
+        // what setCurrentRepresentation's own `value` param below needs: a live NGL
+        // object when there is one, matching MolstarViewport.vue's own bootstrap
+        // precedent of passing null for this same param under the Molstar backend.
+        const newRepr = getRef(first_repr_id)
 
         // get keyframes from selected clip
         const prevKeyframes = getRowKeyframes(prev_repr_name)
@@ -251,8 +302,8 @@ export default function useRepresentations() {
         // set current representation
         setCurrentRepresentation(newRepr, new_repr_name)
 
-        // create new representation in settings
-        addFirstRepresentation(new_repr_name, first_repr_id)
+        // (representation entry already persisted earlier, before it needed
+        // patching for the Molstar ball+stick substitution -- see above)
 
         // adjust trajectories (tricky)
         adjustTrajectorySettings(prev_repr_name, new_repr_name)
@@ -683,22 +734,68 @@ export default function useRepresentations() {
 
     }
 
+    // Phase 7g-i: real per-tick visibility sweep for the Molstar backend --
+    // "clip"/"transition" is pure application bookkeeping, not an NGL or Molstar
+    // concept (confirmed by dedicated research: this app attaches every clip's
+    // AND every transition's representations to one single, shared structure,
+    // and fakes "the current clip" entirely by sweeping every known id's own
+    // visibility every tick). molstar/useEntityRefs.js already mirrors ngl/
+    // useEntityRefs.js's exact id->ref shape (7c-ii-a), so this reuses the SAME
+    // id lists (`ownIds`/`otherIds`, already derived from storage, backend-
+    // agnostic) and just resolves+sets through the Molstar registry/setter
+    // instead of NGL's -- no new bookkeeping needed, only a second target for
+    // an already-correct sweep. `setRepresentationVisibility` (molstar/
+    // useRepresentations.js) is synchronous once resolved (a plain
+    // `updateCellState` call, no commit to await), so this fires the whole
+    // sweep in one microtask once getMolstarModules()'s cached promise settles,
+    // not once per id.
     const setRepresentationsVisibility = (clip, status) => {
         // set all representations (and measurements) in the group 'clip' to status,
         // unless explicitly marked non-visible in storage
         const clipEntry = getAllRepresentations().filter(item => item.id === clip)[0]
         const ownIds = [...clipEntry.list.map(r => r.name), ...clipEntry.others.map(o => o.id)]
-        ownIds.forEach(id => {
-            if(checkRepresentationVisibility(clip, id) !== false) getRef(id)?.setVisibility(status)
-        })
 
         // set every representation (and measurement) NOT in 'clip' to the opposite status
         const otherIds = getAllRepresentations().filter(item => item.id !== clip)
             .flatMap(item => [...item.list.map(r => r.name), ...item.others.map(o => o.id)])
+
+        if(useMolstarBackend.value) {
+            getMolstarModules().then(m => {
+                const plugin = m.getMolstarStage()
+                ownIds.forEach(id => {
+                    if(checkRepresentationVisibility(clip, id) === false) return
+                    const ref = m.getMolstarRef(id)
+                    if(ref) m.setRepresentationVisibility(plugin, ref, status)
+                })
+                otherIds.forEach(id => {
+                    const ref = m.getMolstarRef(id)
+                    if(ref) m.setRepresentationVisibility(plugin, ref, !status)
+                })
+            })
+            return
+        }
+
+        ownIds.forEach(id => {
+            if(checkRepresentationVisibility(clip, id) !== false) getRef(id)?.setVisibility(status)
+        })
         otherIds.forEach(id => getRef(id)?.setVisibility(!status))
     }
 
+    // Phase 7g-i: same sweep, for labels -- mirrors setRepresentationsVisibility
+    // above exactly (labels have no persisted "explicitly hidden" flag the way a
+    // clip's own representations do, so no checkRepresentationVisibility-style
+    // guard is needed here, matching NGL's own version).
     const setLabelsVisibility = (representation, status) => {
+        if(useMolstarBackend.value) {
+            getMolstarModules().then(m => {
+                const plugin = m.getMolstarStage()
+                getLabels().forEach(label => {
+                    const ref = m.getMolstarRef(label.name)
+                    if(ref) m.setRepresentationVisibility(plugin, ref, label.repr === representation ? status : !status)
+                })
+            })
+            return
+        }
         getLabels().forEach(label => {
             getRef(label.name)?.setVisibility(label.repr === representation ? status : !status)
         })
