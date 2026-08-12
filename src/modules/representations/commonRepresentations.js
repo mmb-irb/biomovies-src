@@ -42,8 +42,18 @@ const getMolstarModules = () => {
             ...reprMod.default(),
             resolveColorSchemeName: reprMod.resolveColorSchemeName,
             ...selectionsMod.default(),
+            // Phase 7i: createDistance/createAngle/createLabel (fresh creation
+            // from a Loci, not cloning) + their own prop translators, needed to
+            // redraw a measurement/label from scratch via the new
+            // getLociForAtomSelector (selectionsMod, already spread above).
+            createMolstarDistance: measurementsMod.default().createDistance,
+            createMolstarAngle: measurementsMod.default().createAngle,
+            createMolstarLabel: measurementsMod.default().createLabel,
             cloneMolstarDistance: measurementsMod.default().cloneDistance,
-            cloneMolstarAngle: measurementsMod.default().cloneAngle
+            cloneMolstarAngle: measurementsMod.default().cloneAngle,
+            cloneMolstarLabel: measurementsMod.default().cloneLabel,
+            translateMolstarMeasurementProps: measurementsMod.translateMeasurementProps,
+            translateMolstarLabelProps: measurementsMod.translateLabelProps
         }))
     }
     return molstarModulesPromise
@@ -224,24 +234,63 @@ export default function commonRepresentations() {
 
     }
 
-    // Phase 7i: unlike cloneListOfMeasurements's own Molstar branch (7g-ii), there
-    // is no LIVE source ref to clone a Loci from here -- redrawStage calls this to
-    // recreate measurements from scratch (project reopen, undo/redo), from nothing
-    // but persisted NGL atom-selector strings (msr.properties.atomPair/atomTriple,
-    // e.g. "123:A.CA/0"). Resolving that string into a Molstar Loci would need a
-    // real NGL-selection-syntax parser that doesn't exist anywhere in this
-    // codebase (confirmed by grepping -- every other measurement/label fix so far
-    // worked by reading a Loci back off an already-live Molstar node, which
-    // doesn't apply when nothing has been drawn yet). Deliberately deferred rather
-    // than built here -- warns once per call (not per item, so reopening a project
-    // with many measurements doesn't spam the console) instead of either crashing
-    // (calling stage.getComponentsByName below would throw for a Molstar plugin
-    // object) or silently doing nothing unexplained.
+    // Phase 7i: unlike cloneListOfMeasurements's own Molstar branch (7g-ii),
+    // there's no LIVE source ref to clone a Loci from here -- redrawStage calls
+    // this to recreate measurements from scratch (project reopen, undo/redo),
+    // from nothing but persisted NGL atom-selector strings
+    // (msr.properties.atomPair/atomTriple, e.g. "123:A.CA/0"). Resolves each
+    // selector to a real Loci via molstar/useSelections.js's own
+    // getLociForAtomSelector (new this pass, closing the parser gap every
+    // earlier phase deferred), then creates fresh via createDistance/createAngle
+    // -- the exact same two-step NGL's own branch below already does in spirit
+    // (re-derive fresh geometry from the persisted selector, not cloning
+    // anything), just through Molstar's own API. `type` doesn't change which
+    // code path runs (confirmed by reading NGL's own branch below -- clip- and
+    // transition-owned measurements are both createDistance/createAngle calls
+    // off the same atomPair/atomTriple selectors, `type` is only ever a
+    // metadata tag on the NGL side too) -- unlike labels (cloneAllTransLabels
+    // below), which DO have a real asymmetry.
     const cloneAllMeasurements = (repr_msrs, stage, type) => {
 
         if(useMolstarBackend.value) {
-            if(repr_msrs.length) console.warn(`Redrawing ${repr_msrs.length} measurement(s) from a reopened project/history entry is not supported yet under the Molstar backend -- no NGL-selector-to-Molstar-Loci parser exists (see molstar-migration plan, Phase 7i).`)
-            return
+            // Phase 7i follow-up: returns the promise (was fire-and-forget) --
+            // found by the user's own manual testing of undo/redo cycled in
+            // quick succession: redrawStage (useStructureHistory.js) never
+            // awaited this, so a SECOND undo/redo's own deleteAllRepresentations
+            // could run (wiping the shared entity-ref registry and every live
+            // Molstar node) while THIS call's own measurement creation was
+            // still in flight -- exactly the kind of overlap that turns "works"
+            // into "matched 0 atoms" nondeterministically depending on timing,
+            // not a real data/query problem. Same fix shape as every other
+            // creation-vs-teardown race already fixed this migration, just not
+            // yet applied to this specific function.
+            return getMolstarModules().then(async (m) => {
+                const plugin = m.getMolstarStage()
+                const structureRef = m.getCurrentStructureRef()
+                for(const msr of repr_msrs) {
+                    try {
+                        const props = {
+                            labelSize: msr.properties.labelSize,
+                            color: msr.properties.color,
+                            labelBackgroundColor: msr.properties.labelBackgroundColor
+                        }
+                        if(msr.kind === 'dist') {
+                            const [a, b] = msr.properties.atomPair[0]
+                            const lociA = m.getLociForAtomSelector(plugin, structureRef, a)
+                            const lociB = m.getLociForAtomSelector(plugin, structureRef, b)
+                            await m.createMolstarDistance(plugin, lociA, lociB, { labelParams: m.translateMolstarMeasurementProps(props, 'dist') }, msr.id)
+                        } else {
+                            const [a, b, c] = msr.properties.atomTriple[0]
+                            const lociA = m.getLociForAtomSelector(plugin, structureRef, a)
+                            const lociB = m.getLociForAtomSelector(plugin, structureRef, b)
+                            const lociC = m.getLociForAtomSelector(plugin, structureRef, c)
+                            await m.createMolstarAngle(plugin, lociA, lociB, lociC, { labelParams: m.translateMolstarMeasurementProps(props, 'angle') }, msr.id)
+                        }
+                    } catch (e) {
+                        console.error(`cloneAllMeasurements: failed to redraw measurement "${msr.id}" (skipping, others still processed): ${e.message}`)
+                    }
+                }
+            })
         }
 
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
@@ -273,14 +322,26 @@ export default function commonRepresentations() {
         })
     }
 
-    // Phase 7i: same deferred gap as cloneAllMeasurements above, same reason --
-    // lbl.properties.selection is a persisted NGL atom-selector string with no
-    // Molstar-Loci resolver, and there's no live node to clone a Loci from either.
+    // Phase 7i: same parser, same reason as cloneAllMeasurements above --
+    // lbl.properties.selection is a persisted NGL atom-selector string, now
+    // resolved via getLociForAtomSelector instead of warning and skipping.
     const cloneAllLabels = (labels, stage) => {
 
         if(useMolstarBackend.value) {
-            if(labels.length) console.warn(`Redrawing ${labels.length} label(s) from a reopened project/history entry is not supported yet under the Molstar backend -- no NGL-selector-to-Molstar-Loci parser exists (see molstar-migration plan, Phase 7i).`)
-            return
+            // Phase 7i follow-up: returns the promise -- see cloneAllMeasurements's
+            // own comment above for why (same undo/redo race).
+            return getMolstarModules().then(async (m) => {
+                const plugin = m.getMolstarStage()
+                const structureRef = m.getCurrentStructureRef()
+                for(const lbl of labels) {
+                    try {
+                        const loci = m.getLociForAtomSelector(plugin, structureRef, lbl.properties.selection)
+                        await m.createMolstarLabel(plugin, loci, { labelParams: m.translateMolstarLabelProps(lbl.properties) }, lbl.name)
+                    } catch (e) {
+                        console.error(`cloneAllLabels: failed to redraw label "${lbl.name}" (skipping, others still processed): ${e.message}`)
+                    }
+                }
+            })
         }
 
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
@@ -297,16 +358,38 @@ export default function commonRepresentations() {
         })
     }
 
-    // Phase 7i: same deferred gap -- createLabelInTransition itself reads the
-    // ORIGINAL label's own already-registered ref (getRef(label.name)?.position,
-    // structure/useLabels.js), which only exists once cloneAllLabels above has
-    // actually drawn it -- under Molstar that never happens (see above), so this
-    // would have nothing to clone from either way.
+    // Phase 7i: a real asymmetry with cloneAllLabels above, not a copy-paste --
+    // createLabelInTransition (structure/useLabels.js, NGL branch below) never
+    // touches lbl.properties.selection at all; it reads the ORIGINAL label's
+    // own already-resolved 3D position directly (getRef(label.name)?.position)
+    // and copies THAT, exactly mirroring NGL's own semantics here: a
+    // transition's own label clone is positioned off the source label's
+    // already-known point, not re-derived from its selector a second time.
+    // Molstar branch mirrors that: resolves the SOURCE label's own live ref
+    // (drawn by cloneAllLabels above, which always runs first in redrawStage's
+    // own call order) and clones from it via 7g-ii's own cloneLabel -- same
+    // "clone from an already-live node" trick used everywhere else in this
+    // migration, no atom-selector parsing needed here at all.
     const cloneAllTransLabels = (labels, stage) => {
 
         if(useMolstarBackend.value) {
-            if(labels.length) console.warn(`Redrawing ${labels.length} transition label(s) from a reopened project/history entry is not supported yet under the Molstar backend -- no NGL-selector-to-Molstar-Loci parser exists (see molstar-migration plan, Phase 7i).`)
-            return
+            // Phase 7i follow-up: returns the promise -- see cloneAllMeasurements's
+            // own comment above for why (same undo/redo race).
+            return getMolstarModules().then(async (m) => {
+                const plugin = m.getMolstarStage()
+                for(const lbl of labels) {
+                    try {
+                        const sourceRef = m.getMolstarRef(lbl.copy_of)
+                        if(!sourceRef) {
+                            console.warn(`cloneAllTransLabels: no live Molstar label found for source "${lbl.copy_of}" -- skipping "${lbl.id}"`)
+                            continue
+                        }
+                        await m.cloneMolstarLabel(plugin, sourceRef, getLabelById(lbl.copy_of).props, lbl.id)
+                    } catch (e) {
+                        console.error(`cloneAllTransLabels: failed to redraw label "${lbl.id}" (skipping, others still processed): ${e.message}`)
+                    }
+                }
+            })
         }
 
         const currComp = stage.getComponentsByName(currCompName.value).list[0]

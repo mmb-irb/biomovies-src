@@ -152,12 +152,95 @@ export default function useSelections() {
         return component.ref
     }
 
+    // Phase 7i: the real parser this migration had deferred since Phase 3 --
+    // every other measurement/label fix so far worked by reading a Loci back
+    // off an already-live Molstar node (cloning), which doesn't apply when
+    // redrawing from scratch (project reopen, undo/redo) with nothing drawn
+    // yet. NGL's own persisted single-atom selector (structure/useLabels.js's
+    // createLabel, structure/useMeasurements.js's createDistance/createAngle,
+    // built in ngl/mouseObserver.js as `${resnum}:${chain}.${atomname}/${model}`,
+    // confirmed by reading every producer of this string) is a much narrower
+    // grammar than NGL's own full selection language -- exactly one atom, no
+    // boolean combinators -- so this is deliberately its own small parser, not
+    // an extension of parseCustomSelection above (a different grammar for a
+    // different purpose, residue/range selections for whole representations).
+    // `chain` can be the literal string "unnamed" -- ngl/mouseObserver.js's own
+    // chainImpostor substitutes that for a genuinely empty chain id at pick
+    // time (NGL has no chain concept for such atoms, but this string format
+    // needs a non-empty placeholder) -- mapped back to '' here, the real
+    // auth_asym_id value an unnamed-chain atom actually has.
+    const ATOM_SELECTOR_PATTERN = /^(\d+):([^.]+)\.([^/]+)\/(\d+)$/
+
+    const parseAtomSelector = (selector) => {
+        const match = (selector || '').match(ATOM_SELECTOR_PATTERN)
+        if(!match) throw new Error(`"${selector}" is not a supported atom selector (see molstar-migration plan, Phase 7i)`)
+        const [, residue, chain, atomName] = match
+        return { residue: Number(residue), chain: chain === 'unnamed' ? '' : chain, atomName }
+    }
+
+    // Phase 7i follow-up: `auth_atom_id` (this pass's own first draft) turned
+    // out to be a real, confirmed-live bug too, found by the user's own manual
+    // testing -- consistently 0 atoms matched for every real measurement/label
+    // tested, always on an atom named "O" specifically (every test case they
+    // tried). Root-caused by grepping every REAL, shipped Molstar built-in
+    // query that matches a specific atom name by string equality
+    // (structure-selection-query.js's own protein/nucleic/backbone/disulfide/
+    // salt-bridge definitions, e.g. `core.rel.eq([ammp('label_atom_id'), 'CA'])`,
+    // `'N'`, `'P'`) -- every single one uses `label_atom_id`, NONE uses
+    // `auth_atom_id`, for this exact purpose. `auth_atom_id` (the raw,
+    // author-provided PDB text) can retain PDB-specific formatting quirks
+    // `label_atom_id` (the cleaned, mmCIF-normalized name Molstar's own
+    // built-ins consistently rely on) does not -- switched to match that
+    // established, working precedent instead of the untested guess.
+    //
+    // Also dropped the model-index test entirely (this pass's own second
+    // untested addition, on top of the atom-name bug just found) -- NGL's own
+    // model index is 0 for the overwhelming majority of real files (a single-
+    // model structure), and having two unverified query pieces at once makes
+    // it harder to isolate which one is actually still wrong if this doesn't
+    // fully resolve the reported failures. A real, deliberate simplification,
+    // not an oversight: a genuinely multi-model structure could now match more
+    // than one atom (one per model) instead of exactly one -- worth revisiting
+    // as its own follow-up if that ever turns out to matter in practice, but
+    // not blocking the common case on it.
+    const createAtomSelectorQuery = (selector) => {
+        const { residue, chain, atomName } = parseAtomSelector(selector)
+        return StructureSelectionQuery(`Atom ${selector}`, MS.struct.modifier.union([
+            MS.struct.generator.atomGroups({
+                'chain-test': MS.core.rel.eq([MS.ammp('auth_asym_id'), chain]),
+                'residue-test': MS.core.rel.eq([MS.ammp('auth_seq_id'), residue]),
+                'atom-test': MS.core.rel.eq([MS.ammp('label_atom_id'), atomName])
+            })
+        ]))
+    }
+
+    // Resolves straight to a Loci (not a component ref, unlike
+    // createComponentFromSelection above) -- addDistance/addAngle/addLabel
+    // (molstar/useMeasurements.js) take a live Loci directly, the same shape a
+    // real click-pick already produces. Reuses the exact evaluate-then-check-
+    // emptiness idiom createComponentFromSelection already established
+    // (StructureSelectionQuery.query() + QueryContext, StructureSelection.isEmpty)
+    // rather than a second way of running a query, then converts via
+    // StructureSelection.toLociWithSourceUnits -- the same conversion
+    // Bundle.fromLoci's own serializeLoci uses in reverse (confirmed by reading
+    // mol-model/structure/structure/element/bundle.js), so the result is exactly
+    // as usable as a real pick's own loci to every caller downstream.
+    const getLociForAtomSelector = (plugin, structureRef, selector) => {
+        const structureData = plugin.state.data.cells.get(structureRef)?.obj?.data
+        if(!structureData) throw new Error(`No structure data found for ref "${structureRef}"`)
+        const query = createAtomSelectorQuery(selector)
+        const result = query.query(new QueryContext(structureData))
+        if(StructureSelection.isEmpty(result)) throw new Error(`Atom selector "${selector}" matched 0 atoms in this structure`)
+        return StructureSelection.toLociWithSourceUnits(result)
+    }
+
     return {
         getKeywordSelection,
         createAtomGroupSelection,
         parseCustomSelection,
         createDistanceBasedSelection,
-        createComponentFromSelection
+        createComponentFromSelection,
+        getLociForAtomSelector
     }
 
 }

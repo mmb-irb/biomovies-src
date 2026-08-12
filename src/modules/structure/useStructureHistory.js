@@ -138,18 +138,30 @@ export default function useStructureHistory() {
         //console.log(repr_msrs, trans_msrs)
 
         // DRAW MEASUREMENTS
+        // Phase 7i follow-up: all four calls below now awaited (cloneAllMeasurements/
+        // cloneAllLabels/cloneAllTransLabels all return their own promise as of
+        // this same pass) -- found by the user's own manual testing that
+        // undo/redo cycled in quick succession could otherwise overlap a still-
+        // in-flight redraw with the NEXT one's own teardown, the same creation-
+        // vs-deletion race already fixed repeatedly elsewhere in this migration.
+        // cloneAllTransLabels also has a real ORDERING dependency on
+        // cloneAllLabels specifically (its own Molstar branch clones from
+        // whatever cloneAllLabels just drew, via copy_of) -- sequential awaits
+        // guarantee that regardless of backend, not just by accident of
+        // fire-and-forget timing.
+        //
         // first create representation measurements
-        cloneAllMeasurements(repr_msrs, stage, 'clip')
+        await cloneAllMeasurements(repr_msrs, stage, 'clip')
 
         // then create transition measurements
-        cloneAllMeasurements(trans_msrs, stage, 'trans')
+        await cloneAllMeasurements(trans_msrs, stage, 'trans')
 
         // DRAW LABELS
         // first create representation labels
-        cloneAllLabels(repr_labels, stage)
+        await cloneAllLabels(repr_labels, stage)
 
         // then create transition labels (we need info from representation labels)
-        cloneAllTransLabels(trans_labels, stage)
+        await cloneAllTransLabels(trans_labels, stage)
 
         // autoView -- Phase 7i: Molstar has no stage.autoView() (an NGL Stage
         // method); plugin.managers.camera.reset() is the equivalent already
