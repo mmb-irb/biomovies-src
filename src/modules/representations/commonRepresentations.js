@@ -28,8 +28,9 @@ const getMolstarModules = () => {
             import('@/modules/molstar/drawRepresentation'),
             import('@/modules/molstar/useStage'),
             import('@/modules/molstar/useComponents'),
-            import('@/modules/molstar/useSelections')
-        ]).then(([entityRefsMod, reprMod, drawMod, stageMod, componentsMod, selectionsMod]) => ({
+            import('@/modules/molstar/useSelections'),
+            import('@/modules/molstar/useMeasurements')
+        ]).then(([entityRefsMod, reprMod, drawMod, stageMod, componentsMod, selectionsMod, measurementsMod]) => ({
             getMolstarRef: entityRefsMod.default().getRef,
             removeMolstarRef: entityRefsMod.default().removeRef,
             resolveMolstarType: drawMod.resolveMolstarType,
@@ -38,7 +39,9 @@ const getMolstarModules = () => {
             getCurrentStructureRef: componentsMod.getCurrentStructureRef,
             ...reprMod.default(),
             resolveColorSchemeName: reprMod.resolveColorSchemeName,
-            ...selectionsMod.default()
+            ...selectionsMod.default(),
+            cloneMolstarDistance: measurementsMod.default().cloneDistance,
+            cloneMolstarAngle: measurementsMod.default().cloneAngle
         }))
     }
     return molstarModulesPromise
@@ -116,9 +119,16 @@ export default function commonRepresentations() {
 
     }
 
+    // Phase 7g-ii follow-up: now returns the aggregate Promise of every per-item
+    // `cloneRepresentation` call (itself always a Promise since 7g-i's own
+    // follow-up made it `async`) instead of nothing, so a caller that needs the
+    // WHOLE clip's worth of Molstar creation to finish before proceeding (`cloneClip`,
+    // `useRepresentations.js`) can await it -- same "returned-but-unawaited behaves
+    // like the old fire-and-forget" guarantee, so the 3 existing unawaited callers
+    // (`useTransitions.js`) are unaffected.
     const cloneListOfRepresentations = (clip, stage) => {
 
-        clip.list.forEach(o => {
+        return Promise.all(clip.list.map(o => {
             let sele = ''
             if(o.properties.selection.id === 'custom') {
                 sele = (o.properties.distBased) ? o.properties.distSelection : o.properties.selectionText
@@ -134,26 +144,66 @@ export default function commonRepresentations() {
                 visible: o.visible,
                 color: (o.properties.colorScheme.id === 'uniform') ? o.properties.color : o.properties.colorScheme.id,
             }
-            cloneRepresentation(stage, o.name, o.properties.style.id, newProps)
-        })
+            return cloneRepresentation(stage, o.name, o.properties.style.id, newProps)
+        }))
 
     }
 
-    const cloneListOfMeasurements = (clip, stage, typed) => {
+    // Phase 7g-ii: was 100% NGL-only (no Molstar branch at all) -- "Clone Clip"
+    // (`useRepresentations.js`'s `cloneClip`) silently dropped every distance/angle
+    // under the Molstar backend instead of crashing (unlike the sibling label-clone
+    // gap fixed alongside this), since nothing here ever threw. Same shape as
+    // `cloneRepresentation`'s own Molstar branch: resolve the SOURCE measurement's
+    // live ref via its pre-rename id, then delegate to molstar/useMeasurements.js's
+    // own cloneDistance/cloneAngle (7g-ii, same file) for the actual Loci-
+    // reconstruction work. `oldNewMap` mirrors `cloneRepresentationFromClip`'s own
+    // `others` return value (structureStorage.js, 7g-ii) -- `o.copy_of` is checked
+    // first since `useRepresentations.js`'s transition-association path
+    // (`associateClipTrans`) already stamps that same field on its own cloned
+    // `others` entries, so this one Molstar branch covers both call sites without
+    // needing two different old-id lookups.
+    //
+    // Returns the aggregate Promise (Promise.all over a mix of Promises and plain
+    // synchronous NGL-branch return values, which Promise.all resolves immediately)
+    // for the exact same reason cloneListOfRepresentations above now does.
+    const cloneListOfMeasurements = (clip, stage, typed, oldNewMap = []) => {
 
         const currComp = stage.getComponentsByName(currCompName.value).list[0]
 
-        clip.others.forEach(o => {
+        return Promise.all(clip.others.map(async o => {
+            if(useMolstarBackend.value) {
+                const oldId = o.copy_of ?? oldNewMap.find(item => item.new === o.id)?.old
+                const m = await getMolstarModules()
+                const ref = oldId && m.getMolstarRef(oldId)
+                if(!ref) {
+                    console.warn(`No Molstar representation registered for measurement "${oldId}" yet -- skipping clone`)
+                    return
+                }
+                const props = {
+                    labelSize: o.properties.labelSize,
+                    color: o.properties.color,
+                    labelBackgroundColor: o.properties.labelBackgroundColor
+                }
+                try {
+                    const plugin = m.getMolstarStage()
+                    if(o.kind === 'dist') await m.cloneMolstarDistance(plugin, ref, props, o.id)
+                    else await m.cloneMolstarAngle(plugin, ref, props, o.id)
+                } catch (e) {
+                    console.warn(e.message)
+                }
+                return
+            }
+
             if(o.kind === 'dist') {
                 // console.log("It's a distance")
                 var ap = getMeasurements('distances', typed).filter(item => item.id === o.id)[0]
-                const nd = createDistance(ap, currComp)
+                createDistance(ap, currComp)
             } else {
                 // console.log("It's an angle")
                 var at = getMeasurements('angles', typed).filter(item => item.id === o.id)[0]
-                const nd = createAngle(at, currComp)
+                createAngle(at, currComp)
             }
-        })
+        }))
 
     }
 

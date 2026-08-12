@@ -128,6 +128,18 @@ export default {
             })
         }
 
+        // Phase 7g-iii follow-up: found by the user's own manual testing -- every
+        // Molstar-branch call site below used to call applyMolstarLabelProps(id)
+        // alone, never mirroring the edit onto trans.in/trans.out the way the
+        // NGL branch's own propagateToClone(trans) already does. checkTransAndModifyLbl
+        // (called before this, same as the NGL branch) already wrote the SAME
+        // property change into each clone's own storage entry -- getLabelById(transKey).props
+        // is already the post-write value -- so applyMolstarLabelProps itself needs
+        // no changes; it just needs to be called again per clone id.
+        const applyMolstarLabelPropsWithClones = (id, trans) => {
+            for(const target of [id, trans.in, trans.out].filter(Boolean)) applyMolstarLabelProps(target)
+        }
+
         let alt_cmd = ref('')
         onMounted(async () => {
             // check platform
@@ -143,7 +155,7 @@ export default {
             const trans = checkTransAndModifyLbl(currReprName.value, id, 'text', txt)
 
             if(useMolstarBackend.value) {
-                applyMolstarLabelProps(id)
+                applyMolstarLabelPropsWithClones(id, trans)
             } else {
                 updateLabelProperty(stage, getLabelById(id))
                 propagateToClone(trans)
@@ -168,7 +180,7 @@ export default {
             const trans = checkTransAndModifyLbl(currReprName.value, id, 'size', val)
 
             if(useMolstarBackend.value) {
-                applyMolstarLabelProps(id)
+                applyMolstarLabelPropsWithClones(id, trans)
             } else {
                 updateLabelProperty(stage, getLabelById(id))
                 propagateToClone(trans)
@@ -202,7 +214,7 @@ export default {
             const trans = checkTransAndModifyLbl(currReprName.value, id, 'color', nc)
 
             if(useMolstarBackend.value) {
-                applyMolstarLabelProps(id)
+                applyMolstarLabelPropsWithClones(id, trans)
             } else {
                 updateLabelProperty(stage, getLabelById(id))
                 propagateToClone(trans)
@@ -238,7 +250,7 @@ export default {
             const trans = checkTransAndModifyLbl(currReprName.value, id, 'background', nc)
 
             if(useMolstarBackend.value) {
-                applyMolstarLabelProps(id)
+                applyMolstarLabelPropsWithClones(id, trans)
             } else {
                 updateLabelProperty(stage, getLabelById(id))
                 propagateToClone(trans)
@@ -265,14 +277,21 @@ export default {
             const trans = checkTransAndDelLbl(currReprName.value, id)
 
             if(useMolstarBackend.value) {
+                // Phase 7g-iii follow-up: mirrors the NGL branch's own trans.in/
+                // trans.out removal below -- the Molstar branch used to only ever
+                // remove `id` itself, leaking each clone's own live Molstar node
+                // (never removed, never shown again either since nothing still
+                // references its now-deleted storage entry).
                 getMolstarModules().then(async (m) => {
-                    const ref = m.getMolstarRef(id)
-                    if(!ref) {
-                        console.warn(`No Molstar representation registered for label "${id}" yet -- skipping live removal`)
-                        return
+                    for(const target of [id, trans.in, trans.out].filter(Boolean)) {
+                        const ref = m.getMolstarRef(target)
+                        if(!ref) {
+                            console.warn(`No Molstar representation registered for label "${target}" yet -- skipping live removal`)
+                            continue
+                        }
+                        await m.removeMeasurement(m.getMolstarStage(), ref)
+                        m.removeMolstarRef(target)
                     }
-                    await m.removeMeasurement(m.getMolstarStage(), ref)
-                    m.removeMolstarRef(id)
                 })
             } else {
                 deleteLabel(stage, id)
@@ -298,7 +317,7 @@ export default {
             const trans = checkTransAndModifyLbl(currReprName.value, id, 'opaque', value)
 
             if(useMolstarBackend.value) {
-                applyMolstarLabelProps(id)
+                applyMolstarLabelPropsWithClones(id, trans)
             } else {
                 updateLabelProperty(stage, getLabelById(id))
                 propagateToClone(trans)

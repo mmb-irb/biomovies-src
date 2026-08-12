@@ -1,4 +1,5 @@
 import { Color } from 'molstar/lib/mol-util/color'
+import { StructureElement } from 'molstar/lib/mol-model/structure/structure'
 import useEntityRefs from '@/modules/molstar/useEntityRefs'
 
 // mirrors src/modules/structure/useMeasurements.js's shape, but each function takes/
@@ -39,6 +40,69 @@ export default function useMeasurements() {
         return result.representation.ref
     }
 
+    // Phase 7g-ii: "Clone Clip"/"Clone Transition" (structure/useLabels.js's own
+    // cloneLabel, and this file's own cloneDistance/cloneAngle below) need a
+    // distance/angle/label counterpart -- NGL's version of a label just clones the
+    // DOM annotation node wholesale (getElementById(oldFullId).cloneNode(true)),
+    // which carries its position along for free since it's the same element, and
+    // its own distance/angle clone (commonRepresentations.js's
+    // cloneListOfMeasurements) just re-derives fresh geometry from the *storage*
+    // atom-selector strings, which never needed a live NGL object at all. Molstar
+    // has no equivalent shortcut for either: addDistance/addAngle/addLabel above all
+    // take a live StructureElement.Loci per picked atom, not a stored id or a
+    // biomovies atom-selector string (there's no parser from that NGL-specific
+    // syntax to a Molstar Loci anywhere in this codebase) -- so re-deriving the
+    // ORIGINAL loci from the SOURCE measurement/label's own already-live Molstar
+    // node is the real work here, not re-styling.
+    //
+    // The manager's own addDistance/addAngle/addLabel (mol-plugin-state/manager/
+    // structure/measurement.js) never keep the Loci object(s) themselves -- each
+    // serializes every input Loci into a StructureElement.Bundle (structure-index
+    // based, so it survives regardless of which representation/camera state is
+    // active later) and stores the whole list as the PARENT selection node's own
+    // params (`MultiStructureSelectionFromBundle`, `{selections: [{key, ref,
+    // bundle}, ...]}` -- one entry per picked atom: 1 for a label, 2 for a
+    // distance, 3 for an angle), with the representation `ref` this module already
+    // tracks (via registerRef) as that selection node's child. So cloning means:
+    // walk from the tracked representation ref up to its parent selection cell,
+    // read the bundle(s) back out, and reconstitute real Loci from them with
+    // `StructureElement.Bundle.toLoci` -- confirmed the right inverse of
+    // `Bundle.fromLoci` (the same manager's own serializeLoci helper) by reading
+    // bundle.js in full. Each entry's own `ref` is the structure cell its bundle
+    // indexes into (cellA/B/C in addDistance/addAngle/addLabel's own code) --
+    // reading its `.obj.data` for the Structure instance `toLoci` needs mirrors
+    // setRepresentationType's own established `cells.get(ref)?.obj?.data` pattern
+    // (useRepresentations.js) rather than introducing a new way to reach a
+    // structure object.
+    const lociListFromRef = (plugin, sourceRef) => {
+        const sourceCell = plugin.state.data.cells.get(sourceRef)
+        if(!sourceCell) throw new Error(`No Molstar state cell found for ref "${sourceRef}"`)
+        const selectionCell = plugin.state.data.cells.get(sourceCell.transform.parent)
+        return selectionCell.transform.params.selections.map(({ ref, bundle }) => {
+            const structureData = plugin.state.data.cells.get(ref)?.obj?.data
+            return StructureElement.Bundle.toLoci(bundle, structureData)
+        })
+    }
+
+    // Once the Loci(s) are back, this is just createLabel/createDistance/createAngle
+    // again -- same functions, same registerRef-on-id contract -- so the actual
+    // visual clone (new selection node + new representation, tagged under `id`) is
+    // not duplicated here.
+    const cloneLabel = async (plugin, sourceRef, props, id) => {
+        const [loci] = lociListFromRef(plugin, sourceRef)
+        return createLabel(plugin, loci, { labelParams: translateLabelProps(props) }, id)
+    }
+
+    const cloneDistance = async (plugin, sourceRef, props, id) => {
+        const [lociA, lociB] = lociListFromRef(plugin, sourceRef)
+        return createDistance(plugin, lociA, lociB, { labelParams: translateMeasurementProps(props, 'dist') }, id)
+    }
+
+    const cloneAngle = async (plugin, sourceRef, props, id) => {
+        const [lociA, lociB, lociC] = lociListFromRef(plugin, sourceRef)
+        return createAngle(plugin, lociA, lociB, lociC, { labelParams: translateMeasurementProps(props, 'angle') }, id)
+    }
+
     // no dedicated remove() exists on StructureMeasurementManager -- removal is the
     // same generic state-tree delete used for representations (see
     // useRepresentations.js's removeRepresentation, which this could reuse directly).
@@ -70,6 +134,9 @@ export default function useMeasurements() {
         createDistance,
         createAngle,
         createLabel,
+        cloneLabel,
+        cloneDistance,
+        cloneAngle,
         removeMeasurement,
         updateMeasurement
     }

@@ -11,6 +11,7 @@ import structureHistory from '@/modules/structure/structureHistory'
 import vector3Utils from '@/modules/utils/vector3'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import useMeasurements, { translateMeasurementProps, translateLabelProps } from '@/modules/molstar/useMeasurements'
+import useEntityRefs from '@/modules/molstar/useEntityRefs'
 import useCamera from '@/modules/molstar/useCamera'
 import useCameraMigration from '@/modules/molstar/useCameraMigration'
 
@@ -157,7 +158,8 @@ export default function mouseObserver() {
     const { pushToHistory } = structureHistory()
     const { addNewDistance, checkTransAndInsertDist, addStorageLabel, checkTransAndInsertLbl, nextEntityId, setKeyframeOrientation } = structureStorage()
     const { calculateDistance, calculateAngle } = vector3Utils()
-    const { createDistance, createAngle, createLabel } = useMeasurements()
+    const { createDistance, createAngle, createLabel, cloneDistance, cloneAngle, cloneLabel } = useMeasurements()
+    const { getRef } = useEntityRefs()
     const { getCameraSnapshot } = useCamera()
     const { snapshotToMatrix } = useCameraMigration()
 
@@ -173,15 +175,29 @@ export default function mouseObserver() {
     const pickInfo = (loci) => ({ loci, label: compactLociLabel(loci), center: Loci.getCenter(loci) })
     const vec3ToXyz = (v) => ({ x: v[0], y: v[1], z: v[2] })
 
+    // Phase 7g-iii follow-up: found by the user's own manual testing -- a
+    // measurement/label added to a clip that already has an associated
+    // transition never showed up in that transition at all under the Molstar
+    // backend, unlike NGL (ngl/mouseObserver.js's own createDistanceEverywhere
+    // already draws `trans.in`/`trans.out` too). `checkTransAndInsertDist`'s
+    // return value used to be discarded entirely here -- real storage
+    // bookkeeping (a clone entry with the right id/copy_of) happened, but
+    // nothing ever created a matching live Molstar node for it. Fixed by
+    // reusing 7g-ii's own cloneDistance -- this measurement's own just-registered
+    // ref IS a real, live source node at this point, exactly what cloneDistance
+    // expects.
     const createDistanceEverywhere = async (plugin, repr, a, b, dist) => {
         const id = `id_${nextEntityId()}`
         const props = buildDistanceProperties(id, [a.label, b.label], DEFAULT_DISTANCE_PROPS)
         await createDistance(plugin, a.loci, b.loci, { labelParams: translateMeasurementProps(DEFAULT_DISTANCE_PROPS, 'dist') }, id)
         addNewDistance(repr, id, props, 'dist', dist)
-        // storage-side bookkeeping only -- no Molstar clip/transition rendering
-        // system exists yet to mirror into (same deferred gap 7e-i/7e-ii already
-        // logged for their own edit-time transition propagation)
-        checkTransAndInsertDist(repr, props, 'dist')
+        const trans = checkTransAndInsertDist(repr, props, 'dist')
+        const ref = getRef(id)
+        if(ref) {
+            for(const target of [trans.in, trans.out].filter(Boolean)) {
+                await cloneDistance(plugin, ref, DEFAULT_DISTANCE_PROPS, target.representation)
+            }
+        }
         return id
     }
 
@@ -198,12 +214,20 @@ export default function mouseObserver() {
         pushToHistory('stage', { item_type: 'dist', action: 'add', item_name: id, clip: repr })
     }
 
+    // Phase 7g-iii follow-up: same fix, same reason, as createDistanceEverywhere
+    // above.
     const createAngleEverywhere = async (plugin, repr, a, b, c, angle) => {
         const id = `id_${nextEntityId()}`
         const props = buildAngleProperties(id, [a.label, b.label, c.label], DEFAULT_ANGLE_PROPS)
         await createAngle(plugin, a.loci, b.loci, c.loci, { labelParams: translateMeasurementProps(DEFAULT_ANGLE_PROPS, 'angle') }, id)
         addNewDistance(repr, id, props, 'angle', angle)
-        checkTransAndInsertDist(repr, props, 'angle')
+        const trans = checkTransAndInsertDist(repr, props, 'angle')
+        const ref = getRef(id)
+        if(ref) {
+            for(const target of [trans.in, trans.out].filter(Boolean)) {
+                await cloneAngle(plugin, ref, DEFAULT_ANGLE_PROPS, target.representation)
+            }
+        }
         return id
     }
 
@@ -220,11 +244,19 @@ export default function mouseObserver() {
         pushToHistory('stage', { item_type: 'angle', action: 'add', item_name: id })
     }
 
+    // Phase 7g-iii follow-up: same fix, same reason, as createDistanceEverywhere
+    // above.
     const createLabelEverywhere = async (plugin, repr, info) => {
         const id = `id_${nextEntityId()}`
         await createLabel(plugin, info.loci, { labelParams: translateLabelProps(DEFAULT_LABEL_PROPS) }, id)
         addStorageLabel({ name: id, repr, selection: info.label, props: { ...DEFAULT_LABEL_PROPS } })
-        checkTransAndInsertLbl(repr, { name: id, props: DEFAULT_LABEL_PROPS })
+        const trans = checkTransAndInsertLbl(repr, { name: id, props: DEFAULT_LABEL_PROPS })
+        const ref = getRef(id)
+        if(ref) {
+            for(const target of [trans.in, trans.out].filter(Boolean)) {
+                await cloneLabel(plugin, ref, DEFAULT_LABEL_PROPS, target.representation)
+            }
+        }
         return id
     }
 

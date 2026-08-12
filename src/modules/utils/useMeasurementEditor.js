@@ -64,12 +64,7 @@ export default function useMeasurementEditor(config) {
     // Phase 7e-i: applies an already-Molstar-shaped props object (built via
     // translateMeasurementProps) to the live Molstar representation registered
     // under `id`. Warns and no-ops rather than throwing when nothing is registered
-    // yet -- real creation through the seam is 7e-iii's job, so under today's dev
-    // flag this can only be exercised via the Phase 4 debug harness registering a
-    // ref by hand, not through the real click-to-create flow yet. Deliberately does
-    // NOT mirror into a transition clone the way propagateToClone does for NGL --
-    // Molstar has no clip/transition system wired yet (see Phase 7c-iii's own
-    // deferred list), so there is nothing to propagate to.
+    // yet.
     const applyMolstarMeasurementProps = (id, nglProps) => {
         getMolstarModules().then(async (m) => {
             const ref = m.getMolstarRef(id)
@@ -79,6 +74,19 @@ export default function useMeasurementEditor(config) {
             }
             await m.updateMeasurement(m.getMolstarStage(), ref, m.translateMeasurementProps(nglProps, measurementKind))
         })
+    }
+
+    // Phase 7g-iii follow-up: found by the user's own manual testing -- every
+    // Molstar-branch call site below used to call applyMolstarMeasurementProps(id, ...)
+    // alone, never mirroring the edit onto trans.in/trans.out the way the NGL
+    // branch's own propagateToClone(trans, ...) already does (the "deliberately
+    // does NOT mirror into a transition clone" reasoning above no longer applies --
+    // that was true before 7g-i/7g-ii gave Molstar a real clip/transition system).
+    // checkTransAndModifyDist (called before this, same as the NGL branch) already
+    // wrote the SAME property change into each clone's own storage entry, so this
+    // just needs to re-apply the same nglProps to each clone id too.
+    const applyMolstarMeasurementPropsWithClones = (id, trans, nglProps) => {
+        for(const target of [id, trans.in, trans.out].filter(Boolean)) applyMolstarMeasurementProps(target, nglProps)
     }
 
     const atomProps = (ap) => ({ [config.atomProp]: [ap.slice(0, config.atomCount)] })
@@ -107,12 +115,12 @@ export default function useMeasurementEditor(config) {
         if(val > config.sizeMax) val = config.sizeMax
 
         updateDistance(currReprName.value, id, 'labelSize', val)
-        // check if associated transition (storage-side bookkeeping only under
-        // Molstar -- see applyMolstarMeasurementProps's own comment)
+        // check if associated transition -- writes the same change into each
+        // clone's own storage entry too, consumed below for both backends
         const trans = checkTransAndModifyDist(currReprName.value, id, 'labelSize', val)
 
         if(useMolstarBackend.value) {
-            applyMolstarMeasurementProps(id, { labelSize: val })
+            applyMolstarMeasurementPropsWithClones(id, trans, { labelSize: val })
             scheduleHistoryPush()
             return
         }
@@ -148,14 +156,14 @@ export default function useMeasurementEditor(config) {
         updateDistance(currReprName.value, id, 'labelBackgroundColor', nc)
         updateDistance(currReprName.value, id, 'labelBorderColor', nc)
         updateDistance(currReprName.value, id, 'color', nc)
-        // check if associated transition (storage-side bookkeeping only under
-        // Molstar -- see applyMolstarMeasurementProps's own comment)
+        // check if associated transition -- writes the same change into each
+        // clone's own storage entry too, consumed below for both backends
         checkTransAndModifyDist(currReprName.value, id, 'labelBackgroundColor', nc)
         checkTransAndModifyDist(currReprName.value, id, 'labelBorderColor', nc)
         const trans = checkTransAndModifyDist(currReprName.value, id, 'color', nc)
 
         if(useMolstarBackend.value) {
-            applyMolstarMeasurementProps(id, { labelBackgroundColor: nc, labelBorderColor: nc, color: nc })
+            applyMolstarMeasurementPropsWithClones(id, trans, { labelBackgroundColor: nc, labelBorderColor: nc, color: nc })
             scheduleHistoryPush()
             return
         }
@@ -178,20 +186,22 @@ export default function useMeasurementEditor(config) {
     const removeMeasurement = (id) => {
         currentIndex = null
         removeMeasurementFromClip(currReprName.value, id)
-        // check if associated transition (storage-side bookkeeping only under
-        // Molstar -- see applyMolstarMeasurementProps's own comment; no Molstar
-        // transition clones exist yet, so trans.in/out are always null there)
         const trans = checkTransAndDelDist(currReprName.value, id)
 
         if(useMolstarBackend.value) {
+            // Phase 7g-iii follow-up: mirrors the NGL branch's own trans.in/
+            // trans.out removal below -- used to only ever remove `id` itself,
+            // leaking each clone's own live Molstar node.
             getMolstarModules().then(async (m) => {
-                const ref = m.getMolstarRef(id)
-                if(!ref) {
-                    console.warn(`No Molstar representation registered for measurement "${id}" yet -- skipping live removal`)
-                    return
+                for(const target of [id, trans.in, trans.out].filter(Boolean)) {
+                    const ref = m.getMolstarRef(target)
+                    if(!ref) {
+                        console.warn(`No Molstar representation registered for measurement "${target}" yet -- skipping live removal`)
+                        continue
+                    }
+                    await m.removeMeasurement(m.getMolstarStage(), ref)
+                    m.removeMolstarRef(target)
                 }
-                await m.removeMeasurement(m.getMolstarStage(), ref)
-                m.removeMolstarRef(id)
             })
         } else {
             deleteMeasurement(stage, id)

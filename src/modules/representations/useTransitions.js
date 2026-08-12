@@ -7,7 +7,6 @@ import structureStorage from '@/modules/structure/structureStorage'
 import structureHistory from '@/modules/structure/structureHistory'
 import structureSettings from '@/modules/structure/structureSettings'
 import useRepresentations from '@/modules/representations/useRepresentations'
-import useMeasurements from '@/modules/structure/useMeasurements'
 import useLabels from '@/modules/structure/useLabels'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
 
@@ -17,7 +16,7 @@ export default function useTransitions() {
 
     const { getStage } = useStage()
     const { currentComponentName/*, currentComponent*/ } = useComponents()
-    const { 
+    const {
         getRowKeyframes,
         storeNewTransition,
         storeNewFade,
@@ -33,23 +32,24 @@ export default function useTransitions() {
         getNextTimelineGapSingle,
         getKeyframeInfo,
         getAllRepresentations,
-        getMeasurements,
         getLabelsByClip
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { settings, timeline, setKeyframe, getProperty, setProperty, setCurrentClip, setSaved, getTimelineRow, pushKeyframesToRow, setKeyframeBound } = structureSettings()
     //const { enableControls } = mouseControls()
     const { /*cloneRepresentation,*/ setCurrentRepresentation, removeRegisteredRepresentations, removeRegisteredLabels } = useRepresentations()
-    const { createDistance, createAngle } = useMeasurements()
     const { cloneLabel } = useLabels()
-    const { cloneListOfRepresentations } = commonRepresentations()
+    // Phase 7g-ii/7g-iii follow-up (found by the user's own manual testing of a
+    // transition's crossfade): `cloneListOfMeasurements` now used here too --
+    // see the three call sites below for why.
+    const { cloneListOfRepresentations, cloneListOfMeasurements } = commonRepresentations()
 
     const stage = getStage()
     const currCompName = computed(() => currentComponentName.value)
     const timelineStep = computed(() => settings.timelineStep)
     const kfPair = computed(() => settings.kfPair)
 
-    const createTransition = () => {
+    const createTransition = async () => {
 
         if(!kfPair.value) {
             toast.add({ 
@@ -105,21 +105,29 @@ export default function useTransitions() {
 
         const new_trans = insertTransitionToRepresentations(new_trans_name, kfPair.value)
 
+        // Phase 7g-iii follow-up: all three clone steps below are now awaited, same
+        // reason `cloneClip`/`createNewClip` already are (7g-i/7g-ii) -- the
+        // orientation-setting code further down (`timeline.object.setTime`) needs
+        // every Molstar-side creation this function triggers to have already
+        // finished, or whatever appears moments later can still visibly disturb the
+        // camera after it's been set.
+        //
         // clone all representations of the new_trans to stage
-        cloneListOfRepresentations(new_trans, stage)
+        await cloneListOfRepresentations(new_trans, stage)
 
-        // clone all measurements of the old_clip to stage
-        new_trans.others.forEach(o => {
-            if(o.kind === 'dist') {
-                // console.log("It's a distance")
-                var ap = getMeasurements('distances').filter(item => item.id === o.id)[0]
-                const nd = createDistance(ap, currComp)
-            } else {
-                // console.log("It's an angle")
-                var at = getMeasurements('angles').filter(item => item.id === o.id)[0]
-                const nd = createAngle(at, currComp)
-            }
-        })
+        // clone all measurements of the new_trans to stage -- was 100% NGL-only
+        // inline code (no Molstar branch at all, unlike `cloneClip`'s own
+        // measurements, 7g-ii), found by the user's own manual testing of a real
+        // transition's crossfade: with no live Molstar node ever created for a
+        // transition's own measurement clones, the per-tick visibility/opacity
+        // sweeps (7g-i/7g-iii) had nothing to resolve a ref for, so they stayed
+        // invisible for the transition's entire duration -- only the surrounding
+        // clips' own boundary keyframes ever showed anything. `new_trans.others`
+        // already carries `copy_of` (`insertTransitionToRepresentations`, `structureStorage.js`),
+        // exactly what `cloneListOfMeasurements`'s own Molstar branch (7g-ii)
+        // already resolves a source ref through -- reusing that shared function
+        // instead of duplicating its NGL branch inline a second time.
+        await cloneListOfMeasurements(new_trans, stage, 'trans')
 
         // labels
         // check if there are labels for the two clips
@@ -127,19 +135,10 @@ export default function useTransitions() {
         var lbls2 = getLabelsByClip(kfPair.value.kfs[1].clip)
 
         // generate new labels if they exist in the two original clips
-        if(lbls1.length) {
-            lbls1.forEach(o => {
-                var trs = new_trans.labels.filter(item => item.copy_of === o.name)[0]
-                cloneLabel(currComp, o.name, trs.id, new_trans_name)
-            })
-        }
-        if(lbls2.length) {
-            lbls2.forEach(o => {
-                var trs = new_trans.labels.filter(item => item.copy_of === o.name)[0]
-                cloneLabel(currComp, o.name, trs.id, new_trans_name)
-            })
-        }
-        //var lbls = [...lbls1, ...lbls2]
+        await Promise.all([...lbls1, ...lbls2].map(o => {
+            var trs = new_trans.labels.filter(item => item.copy_of === o.name)[0]
+            return cloneLabel(currComp, o.name, trs.id, new_trans_name)
+        }))
 
         //console.log(currComp)
 
@@ -228,7 +227,7 @@ export default function useTransitions() {
 
     }
 
-    const createFadeIn = () => {
+    const createFadeIn = async () => {
 
         const cKF = getProperty('selectedKeyframe')
         if(!cKF) {
@@ -313,32 +312,23 @@ export default function useTransitions() {
 
         console.log(new_trans)
 
-        // clone all representations of the new_trans to stage
-        cloneListOfRepresentations(new_trans, stage)
+        // clone all representations of the new_trans to stage (7g-iii follow-up:
+        // awaited -- see createTransition's own comment above for why)
+        await cloneListOfRepresentations(new_trans, stage)
 
-        // clone all measurements of the old_clip to stage
-        new_trans.others.forEach(o => {
-            if(o.kind === 'dist') {
-                // console.log("It's a distance")
-                var ap = getMeasurements('distances').filter(item => item.id === o.id)[0]
-                const nd = createDistance(ap, currComp)
-            } else {
-                // console.log("It's an angle")
-                var at = getMeasurements('angles').filter(item => item.id === o.id)[0]
-                const nd = createAngle(at, currComp)
-            }
-        })
+        // clone all measurements of the new_trans to stage -- was 100% NGL-only
+        // inline code (7g-iii follow-up, same gap createTransition's own equivalent
+        // had, see there for the full explanation)
+        await cloneListOfMeasurements(new_trans, stage, 'trans')
 
         // labels
         // check if there are labels for the clip
         var lbls1 = getLabelsByClip(cKF.clip)
-        // generate new labels if they exist in the two original clips
-        if(lbls1.length) {
-            lbls1.forEach(o => {
-                var trs = new_trans.labels.filter(item => item.copy_of === o.name)[0]
-                cloneLabel(currComp, o.name, trs.id, new_trans_name)
-            })
-        }
+        // generate new labels if they exist in the clip
+        await Promise.all(lbls1.map(o => {
+            var trs = new_trans.labels.filter(item => item.copy_of === o.name)[0]
+            return cloneLabel(currComp, o.name, trs.id, new_trans_name)
+        }))
 
         storeNewFade(new_trans_name, cKF, 'in', prev_tml.prev_val)
 
@@ -370,8 +360,8 @@ export default function useTransitions() {
         pushToHistory('timeline', { item_type: 'transition', action: 'add', item_name: new_trans_name })
     }
 
-    const createFadeOut = () => {
-        
+    const createFadeOut = async () => {
+
         const cKF = getProperty('selectedKeyframe')
         if(!cKF) {
             toast.add({ 
@@ -455,32 +445,23 @@ export default function useTransitions() {
 
         console.log(new_trans)
 
-        // clone all representations of the new_trans to stage
-        cloneListOfRepresentations(new_trans, stage)
+        // clone all representations of the new_trans to stage (7g-iii follow-up:
+        // awaited -- see createTransition's own comment above for why)
+        await cloneListOfRepresentations(new_trans, stage)
 
-        // clone all measurements of the old_clip to stage
-        new_trans.others.forEach(o => {
-            if(o.kind === 'dist') {
-                // console.log("It's a distance")
-                var ap = getMeasurements('distances').filter(item => item.id === o.id)[0]
-                const nd = createDistance(ap, currComp)
-            } else {
-                // console.log("It's an angle")
-                var at = getMeasurements('angles').filter(item => item.id === o.id)[0]
-                const nd = createAngle(at, currComp)
-            }
-        })
+        // clone all measurements of the new_trans to stage -- was 100% NGL-only
+        // inline code (7g-iii follow-up, same gap createTransition's own equivalent
+        // had, see there for the full explanation)
+        await cloneListOfMeasurements(new_trans, stage, 'trans')
 
         // labels
         // check if there are labels for the clip
         var lbls1 = getLabelsByClip(cKF.clip)
-        // generate new labels if they exist in the two original clips
-        if(lbls1.length) {
-            lbls1.forEach(o => {
-                var trs = new_trans.labels.filter(item => item.copy_of === o.name)[0]
-                cloneLabel(currComp, o.name, trs.id, new_trans_name)
-            })
-        }
+        // generate new labels if they exist in the clip
+        await Promise.all(lbls1.map(o => {
+            var trs = new_trans.labels.filter(item => item.copy_of === o.name)[0]
+            return cloneLabel(currComp, o.name, trs.id, new_trans_name)
+        }))
 
         storeNewFade(new_trans_name, cKF, 'out', null, next_tml.next_val)
 

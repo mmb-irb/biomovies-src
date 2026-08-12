@@ -1997,10 +1997,23 @@ export default function structureStorage() {
             item.id = `id_${nextEntityId()}`
             item.name = item.id
         })
+        // Phase 7g-ii: same old-id/new-id bookkeeping as `lbls` below, now also kept
+        // for measurements -- needed so a Molstar-backed clone can resolve the
+        // SOURCE measurement's own live ref (registered under its old id) after this
+        // loop has already overwritten `item.id` with a fresh one, mirroring exactly
+        // why `lbls` already existed for labels.
+        var others = []
         clp.others.forEach(item => {
+            var oldFullId = item.id
+
             item.id = `id_${nextEntityId()}`
             item.name = item.id
             item.properties.name = item.id
+
+            others.push({
+                old: oldFullId,
+                new: item.id
+            })
         })
         var lbls = []
         clp.labels.forEach(item => {
@@ -2022,7 +2035,7 @@ export default function structureStorage() {
         //console.log(representations.value)
 
         // returns new clip
-        return { clip: clp, labels: lbls }
+        return { clip: clp, labels: lbls, others }
 
     }
 

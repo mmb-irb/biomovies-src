@@ -49,6 +49,7 @@ const getMolstarModules = () => {
             import('@/modules/molstar/useSelections')
         ]).then(([entityRefsMod, reprMod, drawMod, stageMod, componentsMod, selectionsMod]) => ({
             getMolstarRef: entityRefsMod.default().getRef,
+            removeMolstarRef: entityRefsMod.default().removeRef,
             resolveColorSchemeName: reprMod.resolveColorSchemeName,
             resolveMolstarType: drawMod.resolveMolstarType,
             getMolstarStage: stageMod.default().getStage,
@@ -322,7 +323,7 @@ export default function useRepresentations() {
         pushToHistory('timeline', { item_type: 'clip', action: 'add', item_name: new_repr_name })
     }
 
-    const cloneClip = () => {
+    const cloneClip = async () => {
 
         if(!currClip.value) {
             toast.add({ 
@@ -363,22 +364,30 @@ export default function useRepresentations() {
         const new_clip = clonedRepr.clip
         // get array of equivalences between original label id and cloned label id
         const labelsOldNew = clonedRepr.labels
+        // get array of equivalences between original measurement id and cloned measurement id (Phase 7g-ii)
+        const othersOldNew = clonedRepr.others
 
         // clone all representations of the old_clip to stage
-        cloneListOfRepresentations(new_clip, stage)
+        //
+        // Awaited (Phase 7g-ii, same reason `createNewClip` above already awaits its
+        // own `cloneRepresentation` call, 7g-i follow-up): the orientation-setting
+        // code below (`timeline.object.setTime`) needs every Molstar-side creation
+        // this function triggers to have already finished, or whatever appears
+        // moments later can still visibly disturb the camera after it's been set.
+        await cloneListOfRepresentations(new_clip, stage)
 
         // clone all measurements of the old_clip to stage
-        cloneListOfMeasurements(new_clip, stage, 'clip')
+        await cloneListOfMeasurements(new_clip, stage, 'clip', othersOldNew)
 
         // labels
         // check if there are labels for the original clip
         var lbls = getLabelsByClip(prev_clip_name)
         if(lbls.length) {
-            lbls.forEach(o => {
+            await Promise.all(lbls.map(o => {
                 // pass new label id (previously created in representations)
                 const newFullId = labelsOldNew.filter(item => item.old === o.name)[0].new
-                cloneLabel(currComp, o.name, newFullId, new_clip_name)
-            })
+                return cloneLabel(currComp, o.name, newFullId, new_clip_name)
+            }))
         }
 
         // create useLabels.cloneLabel
@@ -457,11 +466,46 @@ export default function useRepresentations() {
 
     }
 
+    // Phase 7g-iii follow-up: found by the user's own manual testing -- removing a
+    // clip associated with a transition (or re-associating one, associateClipTrans
+    // below) never reached Molstar at all for the discarded representations/
+    // measurements/labels this cleans up. Both callers already resolve the exact
+    // id list to discard (cleanClipStorage/reassociateClipTrans, backend-agnostic),
+    // but the removal itself was 100% NGL-only -- every one of those live nodes was
+    // left behind under the Molstar backend, exactly why a transition orphaned by
+    // removing one of its two associated clips kept showing that clip's own
+    // supposedly-discarded representation instead of behaving like a fade.
+    // Parent-aware deletion (delete the wrapping selection component, not just the
+    // leaf representation/measurement/label node) mirrors deleteRepresentation's
+    // own established reasoning (commonRepresentations.js, 7c-iii-c) exactly, and
+    // works identically across all three entity kinds (confirmed via 7g-ii's own
+    // research: a measurement/label's parent is the SAME kind of
+    // MultiStructureSelectionFromBundle selection node a representation's is) --
+    // kept local rather than delegating to that function since its own NGL branch
+    // calls a representation-specific `.dispose()`, not the annotation-specific
+    // `component.removeAnnotation()` labels need below.
+    const removeMolstarEntities = (ids) => {
+        getMolstarModules().then(m => {
+            const plugin = m.getMolstarStage()
+            ids.forEach(id => {
+                const ref = m.getMolstarRef(id)
+                if(!ref) return
+                const parentRef = plugin.state.data.cells.get(ref)?.transform?.parent
+                m.removeRepresentation(plugin, parentRef || ref)
+                m.removeMolstarRef(id)
+            })
+        })
+    }
+
     // shared by removeClip/associateClipTrans -- both already have an exact-id list
     // (from cleanClipStorage/reassociateClipTrans) for the representations/measurements
     // and labels a transition association is discarding, so these look each one up
     // directly instead of regex-sweeping every live representation/annotation on the stage
     const removeRegisteredRepresentations = (ids) => {
+        if(useMolstarBackend.value) {
+            removeMolstarEntities(ids)
+            return
+        }
         const comp = stage.getComponentsByName(currCompName.value).list[0]
         ids.forEach(id => {
             const item = getRef(id)
@@ -472,6 +516,10 @@ export default function useRepresentations() {
     }
 
     const removeRegisteredLabels = (ids) => {
+        if(useMolstarBackend.value) {
+            removeMolstarEntities(ids)
+            return
+        }
         const comp = stage.getComponentsByName(currCompName.value).list[0]
         ids.forEach(id => {
             const annotation = getRef(id)
