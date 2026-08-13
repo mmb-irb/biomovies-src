@@ -1,0 +1,90 @@
+import structureSettings from '@/modules/structure/structureSettings'
+import structureStorage from '@/modules/structure/structureStorage'
+import structureHistory from '@/modules/structure/structureHistory'
+import useCamera from '@/modules/molstar/useCamera'
+import useCameraMigration from '@/modules/molstar/useCameraMigration'
+
+// Camera-only actions, split out of mouseObserver.js specifically so
+// Center.vue/KFActions.vue can reach them via a lazy dynamic import (both are
+// mounted regardless of backend via Tools.vue, so neither can statically
+// import the real `molstar` package). mouseObserver.js's own factory ALSO
+// calls the shared representations/useRepresentations.js (for
+// currentRepresentationName), which calls PrimeVue's useToast() at its own
+// top level unconditionally -- useToast() relies on Vue's inject(), which
+// needs an active component instance. That's fine when mouseObserver() runs
+// synchronously inside MolstarViewport.vue's own setup() (Phase 7e-iii), but
+// a real crash found by the user's own manual testing when Center.vue's own
+// lazy loader re-invoked the whole factory from a dynamic-import .then()
+// callback instead -- no active instance exists there at all ("Uncaught (in
+// promise) Error: No PrimeVue Toast provided!"). None of the functions below
+// need useRepresentations() at all, so living in their own module sidesteps
+// the problem rather than working around it.
+export default function useCameraActions() {
+
+    const { getKeyframe, setSaved } = structureSettings()
+    const { setKeyframeOrientation } = structureStorage()
+    const { pushToHistory } = structureHistory()
+    const { getCameraSnapshot, setCameraSnapshot } = useCamera()
+    const { snapshotToMatrix, spinSnapshot, translateSnapshot } = useCameraMigration()
+
+    // Saves the live camera snapshot into the currently-selected keyframe, a
+    // no-op when nothing is selected (same getKeyframe() guard NGL's own
+    // version uses). Converts back through snapshotToMatrix
+    // (useCameraMigration.js) before storing -- keyframe *orientation* is read
+    // by Timeline.vue's own playback (structureStorage.js's
+    // getFrameOrientation/decomposeMatrix4) unconditionally, regardless of
+    // which viewport is active, so it has to stay something NGL's own
+    // decompose()-based playback can read directly, not a raw Molstar
+    // Camera.Snapshot.
+    const saveOrientation = (plugin) => {
+        const kf = getKeyframe()
+        if(!kf) return
+        setKeyframeOrientation(kf, snapshotToMatrix(getCameraSnapshot(plugin)))
+        setSaved(false)
+        pushToHistory('stage', { item_type: 'orientation', action: 'modify' })
+    }
+
+    // Tools.vue's own Center button: mirrors NGL's own Center.vue handler
+    // (stage.autoView(500) + saveOrientation) -- plugin.managers.camera.reset()
+    // is the same operation Molstar's own native "click on nothing" gesture
+    // triggers (PluginCommands.Camera.Reset -> ctx.managers.camera.reset(),
+    // mol-plugin/behavior/static/camera.js), confirmed to be the literal same
+    // call, not just a similar-looking one -- matches this button's own spec
+    // ("same action as clicking outside the structure in molstar") exactly.
+    const centerView = (plugin) => {
+        plugin.managers.camera.reset(undefined, 500)
+        setTimeout(() => {
+            saveOrientation(plugin)
+            setSaved(false)
+            pushToHistory('stage', { item_type: 'center', action: 'modify' })
+        }, 500)
+    }
+
+    // KFActions.vue's own per-axis rotation/translation sliders: mirrors NGL's
+    // own rotate/translate handlers there (stage.viewerControls.spin/translate
+    // + saveOrientation(stage.viewerControls.getOrientation()), called on
+    // every slider tick, immediate -- not debounced; KFActions.vue's own
+    // separate timeOutKFA timer debounces only the setSaved/pushToHistory
+    // part, same on both backends). spinSnapshot/translateSnapshot
+    // (useCameraMigration.js) do the actual math, re-derived from NGL's own
+    // ViewerControls.prototype.spin/translate -- see their own comments.
+    // durationMs: 0 (setCameraSnapshot's default) applies instantly, matching
+    // NGL's own synchronous `.changed()`.
+    const spinCamera = (plugin, axis, angleRad) => {
+        setCameraSnapshot(plugin, spinSnapshot(getCameraSnapshot(plugin), axis, angleRad))
+        saveOrientation(plugin)
+    }
+
+    const translateCamera = (plugin, vector) => {
+        setCameraSnapshot(plugin, translateSnapshot(getCameraSnapshot(plugin), vector))
+        saveOrientation(plugin)
+    }
+
+    return {
+        saveOrientation,
+        centerView,
+        spinCamera,
+        translateCamera
+    }
+
+}

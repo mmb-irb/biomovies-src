@@ -15,11 +15,20 @@
   unrelated #handler query then also failed) -- not two separate bugs, one root
   cause surfacing as two crashes. -->
   <div id="stage">
+    <LetterboxingMattes v-if="loadLetterBoxing" />
     <div id="viewport" ref="containerEl">
       <div>
         <canvas ref="canvasEl" style="width: 100%; height: 100%; display: block;"></canvas>
       </div>
     </div>
+    <!-- Tools.vue's own Tooltips/Rotations buttons: real Viewport.vue's own
+    template mounts these two the same way, right after #viewport -- neither
+    was ever mounted here at all, the real gap behind "Legend does nothing"/
+    "KFActions does nothing" (both fully backend-agnostic components already;
+    bindHoverLegend/spinCamera/translateCamera had nothing to actually render
+    into or be triggered from). -->
+    <Legend />
+    <KFActions v-if="stageLoaded" />
     <!-- Phase 5 debug overlay -- shows frames captured via window.__molstarPhase2.captureFrames() -->
     <div ref="framesEl" style="position: absolute; top: 8px; left: 8px; display: flex; gap: 4px; flex-wrap: wrap; max-width: 90%;"></div>
   </div>
@@ -31,7 +40,7 @@
 // docs/molstar-migration-scoping.md and the molstar-migration plan for context.
 // Takes the same props as the real Viewport.vue so later phases can keep extending
 // this as a true drop-in candidate, even though only `path` is used so far.
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import globals from '@/globals'
 import useFlags from '@/modules/common/useFlags'
 // setCurrentRepresentation only ever touches currentRepresentation(Name) refs +
@@ -51,6 +60,17 @@ import useStructureHistory from '@/modules/structure/useStructureHistory'
 // useSharedRepresentations/structureStorage above. Real Viewport.vue's own
 // onMounted already calls this the same way; this file never did.
 import useCaptions from '@/modules/captions/useCaptions'
+// Tools.vue's own Letterboxing button: pure DOM/flags.letterboxingEnabled,
+// never NGL-coupled (LetterboxingMattes.vue's own document.querySelector
+// calls already target "#viewport div canvas", the exact structure this
+// file's own template comment above already matches) -- real Viewport.vue's
+// own template mounts it the same way, this file just never did.
+import LetterboxingMattes from '@/components/representation/LetterboxingMattes'
+// Tools.vue's own Tooltips/Rotations buttons -- see this file's own template
+// comment. Both fully backend-agnostic (Legend.vue: pure DOM/flags/
+// viewport/useLegend.js; KFActions.vue: Molstar-aware as of this same pass).
+import Legend from '@/components/representation/Legend'
+import KFActions from '@/components/representation/KFActions'
 // Video/GIF export wiring: setMolstarAxesVisible restores the camera-axes
 // widget Timeline.vue's own "record-hd" handler turns off for HD export --
 // see its own comment in useTimeline.js.
@@ -76,12 +96,17 @@ import useVideoRecorder from '@/modules/videos/useRecorder'
 
 export default {
   name: 'MolstarViewport',
+  components: { LetterboxingMattes, Legend, KFActions },
   props: ["path", "trajPath", "isProject", "isTraj", "isTemplate"],
   setup(props) {
     const canvasEl = ref(null)
     const containerEl = ref(null)
     const framesEl = ref(null)
-    const { setFlagStatus } = useFlags()
+    const loadLetterBoxing = ref(false)
+    const { flags, setFlagStatus } = useFlags()
+    // KFActions.vue's own v-if gate -- mirrors real Viewport.vue's own
+    // template (`<KFActions v-if="stageLoaded" />`).
+    const stageLoaded = computed(() => flags.stageLoaded)
     const { setCurrentRepresentation } = useSharedRepresentations()
     const { setLoading, getProperty } = structureSettings()
     const { getFirstClip, getAllCaptions, getLastKeyframe, checkTimer, getTransitionTypes } = structureStorage()
@@ -94,7 +119,7 @@ export default {
     const { removeRepresentation, setRepresentationColor, setRepresentationOpacity, setRepresentationRadius, setRepresentationType, toggleRepresentationVisibility } = useRepresentations()
     const { getKeywordSelection, createAtomGroupSelection, createComponentFromSelection } = useSelections()
     const { removeMeasurement } = useMeasurements()
-    const { bindClickPicking, bindOrientationSaving } = mouseObserver()
+    const { bindClickPicking, bindOrientationSaving, bindHoverLegend } = mouseObserver()
     const { getCameraSnapshot } = useCamera()
     const { captureKeyframedFrames } = useRecorder()
     const { setFrame, getFrameCount } = useTrajectories()
@@ -104,6 +129,7 @@ export default {
     let selectionCount = 0
     let clickSub = null
     let orientationSub = null
+    let hoverLegendSub = null
     let keyframeA = null
     let keyframeB = null
     let modelRef = null
@@ -335,16 +361,24 @@ export default {
       // Phase 7e-iii -- real click-modifier creation wiring, replacing the Phase 4
       // debug harness's own alt-only buffering above. See mouseObserver.js's own
       // comments for the exact chord mapping and why each one is safe from
-      // Molstar's own reserved default bindings. checkMouseSignals-equivalent
-      // hover-driven legend updates are still not included -- a separate,
-      // unscoped gap, not a click-modifier gesture and not part of any Phase 7
-      // sub-phase's own stated scope.
+      // Molstar's own reserved default bindings.
       clickSub = bindClickPicking(stage)
       // Phase 7f -- real keyframe-orientation save wiring, closing the gap this
       // comment used to defer. See mouseObserver.js's own bindOrientationSaving
       // for why a debounced canvas3d.didDraw stands in for NGL's own
       // dragged/scrolled/doubleClicked signals.
       orientationSub = bindOrientationSaving(stage)
+      // Tools.vue's own Tooltips button: checkMouseSignals-equivalent
+      // hover-driven legend updates, closing the gap the comment above used to
+      // leave open -- see mouseObserver.js's own bindHoverLegend.
+      hoverLegendSub = bindHoverLegend(stage)
+
+      // Tools.vue's own Letterboxing button: real Viewport.vue's own onMounted
+      // sets this only once the initial representation has actually loaded
+      // (loadFileToStage's own .then()) -- mirrored here at the equivalent
+      // point in this file's own load sequence (everything above has already
+      // resolved by this point, project or not).
+      loadLetterBoxing.value = true
 
       // Phase 7i follow-up: real Viewport.vue's own onMounted wires these the
       // same way -- undo(stage)/redo(stage) (useStructureHistory.js) ultimately
@@ -435,6 +469,7 @@ export default {
     onBeforeUnmount(() => {
       clickSub?.unsubscribe()
       orientationSub?.unsubscribe()
+      hoverLegendSub?.unsubscribe()
       stage?.dispose()
       delete window.__molstarPhase2
       // Phase 7i follow-up: removes the listeners just added above -- this file
@@ -455,7 +490,7 @@ export default {
       window.ipcRenderer.removeAllListeners("hd-raw-images")
     })
 
-    return { canvasEl, containerEl, framesEl }
+    return { canvasEl, containerEl, framesEl, loadLetterBoxing, stageLoaded }
   }
 }
 </script>

@@ -12,8 +12,8 @@ import vector3Utils from '@/modules/utils/vector3'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import useMeasurements, { translateMeasurementProps, translateLabelProps } from '@/modules/molstar/useMeasurements'
 import useEntityRefs from '@/modules/molstar/useEntityRefs'
-import useCamera from '@/modules/molstar/useCamera'
-import useCameraMigration from '@/modules/molstar/useCameraMigration'
+import useLegend from '@/modules/viewport/useLegend'
+import useCameraActions from '@/modules/molstar/useCameraActions'
 
 // Phase 7e-iii: real click-modifier creation wiring, the Molstar-side counterpart
 // of ngl/mouseObserver.js. Only ever imported by MolstarViewport.vue, which is
@@ -45,6 +45,16 @@ const M = ModifiersKeys.create
 const DISTANCE_BINDING = Binding([Binding.Trigger(B.Primary, M({ alt: true }))], 'pick-distance-or-center', 'Alt + Left click')
 const ANGLE_BINDING = Binding([Binding.Trigger(B.Secondary, M({ alt: true }))], 'pick-angle', 'Alt + Right click')
 const LABEL_BINDING = Binding([Binding.Trigger(B.Primary, M({ alt: true, shift: true }))], 'pick-label', 'Alt + Shift + Left click')
+// CenterAtom.vue's own spec ("leave this button as the only way to center"):
+// now that useStage.js's own createStage excludes Molstar's native
+// Camera.FocusLoci/Representation.FocusLoci behaviors from the plugin spec
+// entirely, plain left-click is free again -- used here to match NGL's own
+// convention for this exact gesture (ngl/mouseObserver.js's own
+// 'clickPick+left', also plain, also mutually exclusive with distance-picking
+// via the same flags.selectingAtom toggle). Distance-picking itself stays on
+// DISTANCE_BINDING (alt+left) unchanged -- this is CenterAtom-mode-only,
+// checked before it in bindClickPicking below.
+const PLAIN_CLICK_BINDING = Binding([Binding.Trigger(B.Primary, M())], 'center-on-atom', 'Left click')
 
 // Sizes confirmed by the user's own manual testing against a real Molstar-rendered
 // measurement/label (Phase 7e-iii follow-up) -- the original 5/5/20 defaults (a
@@ -150,18 +160,40 @@ const compactLociLabel = (loci) => {
     return `${resno}:${chain}.${atomName}/${model}`
 }
 
+// Tools.vue's own Tooltips button: mirrors NGL's own drawLegend (ngl/
+// mouseObserver.js) field-for-field, reading the same properties off a Loci's
+// first location instead of an NGL pickingProxy.atom. Simplified NGL's own
+// isProtein()/isNucleic() gate down to "found in the aminoacids dict, or
+// not" -- that dict IS the whitelist of recognized amino/nucleic residue
+// codes, so membership already implies the same thing that gate exists to
+// check, without needing a separate Molstar-side polymer-type API.
+const legendInfoForLoci = (loci) => {
+    const loc = StructureElement.Loci.getFirstLocation(loci)
+    if(!loc) return null
+    const resname = StructureProperties.residue.auth_comp_id(loc)
+    const aminoacid = globals.aminoacids[resname.toLowerCase()]
+    const residueName = aminoacid ? `${resname} (<span class="lowercase-legend">${aminoacid.name}</span>)` : resname
+    return {
+        model: StructureProperties.unit.model_num(loc) - 1,
+        chainname: StructureProperties.chain.auth_asym_id(loc) || 'unnamed',
+        resname: residueName,
+        resno: StructureProperties.residue.auth_seq_id(loc),
+        atomname: StructureProperties.atom.auth_atom_id(loc)
+    }
+}
+
 export default function mouseObserver() {
 
     const { flags, setFlagStatus } = useFlags()
     const { currentRepresentationName } = useRepresentations()
-    const { setSaved, getKeyframe } = structureSettings()
+    const { setSaved } = structureSettings()
     const { pushToHistory } = structureHistory()
-    const { addNewDistance, checkTransAndInsertDist, addStorageLabel, checkTransAndInsertLbl, nextEntityId, setKeyframeOrientation } = structureStorage()
+    const { updateLegend } = useLegend()
+    const { addNewDistance, checkTransAndInsertDist, addStorageLabel, checkTransAndInsertLbl, nextEntityId } = structureStorage()
     const { calculateDistance, calculateAngle } = vector3Utils()
     const { createDistance, createAngle, createLabel, cloneDistance, cloneAngle, cloneLabel } = useMeasurements()
     const { getRef } = useEntityRefs()
-    const { getCameraSnapshot } = useCamera()
-    const { snapshotToMatrix } = useCameraMigration()
+    const { saveOrientation } = useCameraActions()
 
     const currReprName = computed(() => currentRepresentationName.value)
 
@@ -268,41 +300,12 @@ export default function mouseObserver() {
         pushToHistory('stage', { item_type: 'label', action: 'add', item_name: id })
     }
 
-    // Phase 7f: mirrors ngl/mouseObserver.js's own saveOrientation -- writes the
-    // live camera snapshot into the currently-selected keyframe, a no-op when
-    // nothing is selected (same getKeyframe() guard NGL's own version uses).
-    // structureStorage.js's setKeyframeOrientation/structureSettings.js's
-    // getKeyframe are both already backend-agnostic (pure data functions, no
-    // NGL-specific calls, confirmed by reading both in full) -- no seam/branching
-    // needed at the storage layer, only here (this whole module is only ever
-    // used under the Molstar backend, wired from MolstarViewport.vue).
-    //
-    // A real crash found by the user's own manual testing, not a divergence
-    // safe to accept: an earlier draft stored the raw Molstar Camera.Snapshot
-    // object directly. Unlike a custom-selection descriptor or a display label
-    // (Phase 7d's/7e-iii's own accepted persisted-shape divergences, both
-    // genuinely isolated to Molstar-only consumption), keyframe *orientation* is
-    // read by Timeline.vue's own playback (structureStorage.js's
-    // getFrameOrientation/decomposeMatrix4) unconditionally, regardless of which
-    // viewport is active -- so a Molstar-shaped snapshot saved this way broke
-    // real, currently-shipping NGL playback for that keyframe immediately
-    // (decomposeMatrix4's own arrayToMatrix crashing on `.elements` being
-    // undefined). Fixed by converting back through snapshotToMatrix
-    // (useCameraMigration.js) before storing -- the exact inverse of
-    // matrixToSnapshot, returning a genuine Matrix4 NGL's own playback can
-    // decompose() directly, matching exactly what NGL's own saveOrientation call
-    // sites already pass into setKeyframeOrientation. Real project save/load
-    // under the Molstar backend still isn't wired (so a *reloaded* project's
-    // keyframes remain whatever shape they were saved in on disk -- unaffected
-    // either way), but the live, in-session value now stays universally
-    // decomposable regardless of which backend last touched it.
-    const saveOrientation = (plugin) => {
-        const kf = getKeyframe()
-        if(!kf) return
-        setKeyframeOrientation(kf, snapshotToMatrix(getCameraSnapshot(plugin)))
-        setSaved(false)
-        pushToHistory('stage', { item_type: 'orientation', action: 'modify' })
-    }
+    // saveOrientation/centerView/spinCamera/translateCamera now live in
+    // useCameraActions.js -- see its own file-level comment for why (a real
+    // crash found by the user's own manual testing: Center.vue/KFActions.vue
+    // need to reach these via a lazy dynamic import, and this module's own
+    // factory transitively calls PrimeVue's useToast(), which throws when
+    // re-invoked outside an active component instance).
 
     // Mirrors NGL's own selectAtom (mouseObserver.js) -- animates the camera onto
     // the picked atom via Molstar's own camera-focus manager (the direct equivalent
@@ -358,11 +361,13 @@ export default function mouseObserver() {
     // stop" debouncing elsewhere, and saveOrientation's own getKeyframe() guard
     // still no-ops when nothing is selected.
     let orientationSaveTimer
+    const scheduleOrientationSave = (plugin) => {
+        clearTimeout(orientationSaveTimer)
+        orientationSaveTimer = setTimeout(() => saveOrientation(plugin), globals.timeOutHistory)
+    }
+
     const bindOrientationSaving = (plugin) => {
-        const scheduleSave = () => {
-            clearTimeout(orientationSaveTimer)
-            orientationSaveTimer = setTimeout(() => saveOrientation(plugin), globals.timeOutHistory)
-        }
+        const scheduleSave = () => scheduleOrientationSave(plugin)
         const dragSub = plugin.canvas3d.input.drag.subscribe(scheduleSave)
         const wheelSub = plugin.canvas3d.input.wheel.subscribe(scheduleSave)
         return {
@@ -403,9 +408,17 @@ export default function mouseObserver() {
                 }
                 return
             }
+            // CenterAtom mode, checked first -- see PLAIN_CLICK_BINDING's own
+            // comment for why this is a plain click, not alt-qualified like
+            // the three bindings below, and why checking it here (rather than
+            // folding it into DISTANCE_BINDING's own branch, as it used to be
+            // when plain-left was still reserved) is correct now.
+            if(flags.selectingAtom && Binding.match(PLAIN_CLICK_BINDING, button, modifiers)) {
+                selectAtom(plugin, current.loci)
+                return
+            }
             if(Binding.match(DISTANCE_BINDING, button, modifiers)) {
-                if(flags.selectingAtom) selectAtom(plugin, current.loci)
-                else getDistance(plugin, current.loci)
+                getDistance(plugin, current.loci)
             } else if(Binding.match(ANGLE_BINDING, button, modifiers)) {
                 getAngle(plugin, current.loci)
             } else if(Binding.match(LABEL_BINDING, button, modifiers)) {
@@ -414,9 +427,26 @@ export default function mouseObserver() {
         })
     }
 
+    // Tools.vue's own Tooltips button: mirrors NGL's own drawLegend
+    // (ngl/mouseObserver.js, wired via checkMouseSignals's own
+    // stage.signals.hovered.add) -- populates the same shared Legend overlay
+    // (viewport/useLegend.js) this app already uses under NGL, just fed from
+    // Molstar's own hover stream instead. Gated on flags.legendEnabled the
+    // same way drawLegend gates itself, rather than unsubscribing/
+    // resubscribing this binding on every Tooltips.vue toggle.
+    const bindHoverLegend = (plugin) => {
+        return plugin.behaviors.interaction.hover.subscribe(({ current }) => {
+            if(!flags.legendEnabled) return
+            if(!current || current.loci?.kind !== 'element-loci') return
+            const info = legendInfoForLoci(current.loci)
+            if(info) updateLegend(info)
+        })
+    }
+
     return {
         bindClickPicking,
         bindOrientationSaving,
+        bindHoverLegend,
         getDistance,
         getAngle,
         addNewLabel,

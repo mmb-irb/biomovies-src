@@ -107,6 +107,38 @@ export default function useCameraMigration() {
         return composeMatrix4(translation, rotation, new Vector3(distance, distance, distance))
     }
 
+    // KFActions.vue's own per-axis rotate/translate sliders: faithful ports of
+    // NGL's own ViewerControls.prototype.spin/translate (node_modules/ngl/dist/
+    // ngl.esm.js:57314-57359), re-derived to operate on the same
+    // {translation, rotation, distance} triple this module already decomposes
+    // orientations into, instead of NGL's own three.js rotationGroup/
+    // translationGroup objects.
+    //
+    // NGL's spin(axis, angle) pre-transforms `axis` by the CURRENT rotation's
+    // own inverse before calling Object3D.rotateOnAxis (a LOCAL-space rotate,
+    // post-multiplying the object's quaternion) -- algebraically, rotating a
+    // world-space axis into local space first and then post-multiplying is
+    // exactly equivalent to pre-multiplying the *un*transformed axis in world
+    // space instead (conjugation: R * axisAngle(R⁻¹v, θ) = axisAngle(v, θ) * R
+    // for any rotation R). So the net effect is a plain world-space rotation,
+    // pre-multiplied onto the current orientation -- reproduced directly here
+    // with no need to round-trip through a local-space transform at all.
+    const spinSnapshot = (snapshot, axis, angle) => {
+        const { translation, rotation, distance } = snapshotToOrientationParams(snapshot)
+        const delta = new Quaternion().setFromAxisAngle(new Vector3(...axis), angle)
+        const newRotation = delta.multiply(rotation)
+        return orientationParamsToSnapshot({ translation, rotation: newRotation, distance }, { fov: snapshot.fov, mode: snapshot.mode })
+    }
+
+    // NGL's translate(vector) adds `vector` directly to translationGroup's own
+    // position with no basis transform -- a plain world-space add, mirrored
+    // the same way here onto the decomposed `translation`.
+    const translateSnapshot = (snapshot, vector) => {
+        const { translation, rotation, distance } = snapshotToOrientationParams(snapshot)
+        const newTranslation = translation.clone().add(new Vector3(...vector))
+        return orientationParamsToSnapshot({ translation: newTranslation, rotation, distance }, { fov: snapshot.fov, mode: snapshot.mode })
+    }
+
     // Faithful port of structureStorage.js's decompose/lerp+slerp/compose interpolation,
     // re-derived to operate on two Camera.Snapshots instead of two NGL matrices --
     // replaces useCamera.js's Phase 5 naive per-vector lerp.
@@ -129,7 +161,9 @@ export default function useCameraMigration() {
         snapshotToMatrix,
         orientationParamsToSnapshot,
         snapshotToOrientationParams,
-        interpolateSnapshots
+        interpolateSnapshots,
+        spinSnapshot,
+        translateSnapshot
     }
 
 }

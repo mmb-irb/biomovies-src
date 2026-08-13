@@ -70,6 +70,26 @@ import axisImg from '@/assets/axis/axis.png'
 import axisXImg from '@/assets/axis/axis_x.png'
 import axisYImg from '@/assets/axis/axis_y.png'
 import axisZImg from '@/assets/axis/axis_z.png'
+import useDevBackendFlag from '@/modules/molstar/devBackendFlag'
+
+let molstarModulesPromise = null
+const getMolstarModules = () => {
+    if(!molstarModulesPromise) {
+        molstarModulesPromise = Promise.all([
+            import('@/modules/molstar/useStage'),
+            // useCameraActions, not molstar/mouseObserver.js -- see
+            // Center.vue's own identical comment (same PrimeVue useToast()
+            // crash class, found the same way).
+            import('@/modules/molstar/useCameraActions')
+        ]).then(([stageMod, cameraActionsMod]) => ({
+            getMolstarStage: stageMod.default().getStage,
+            spinCamera: cameraActionsMod.default().spinCamera,
+            translateCamera: cameraActionsMod.default().translateCamera
+        }))
+    }
+    return molstarModulesPromise
+}
+
 export default {
     setup() {
 
@@ -80,6 +100,7 @@ export default {
         const { getStage } = useStage()
         const { saveOrientation } = mouseObserver()
         const { pushToHistory } = structureHistory()
+        const { useMolstarBackend } = useDevBackendFlag()
 
         const stage = getStage()
 
@@ -115,7 +136,7 @@ export default {
         });
 
         const rotate = (id, e) => {
-        
+
             currentAxis.value = id
 
             var diff = old_vals_r[id] > e.value ? -1 : 1
@@ -130,8 +151,13 @@ export default {
                           break;
             }
 
-            stage.viewerControls.spin(axis, diff*(Math.PI / 180))
-            saveOrientation(stage.viewerControls.getOrientation())
+            const angleRad = diff*(Math.PI / 180)
+            if(useMolstarBackend.value) {
+                getMolstarModules().then((m) => m.spinCamera(m.getMolstarStage(), axis, angleRad))
+            } else {
+                stage.viewerControls.spin(axis, angleRad)
+                saveOrientation(stage.viewerControls.getOrientation())
+            }
 
             old_vals_r[id] = e.value
 
@@ -145,7 +171,7 @@ export default {
         }
 
         const translate = (id, e) => {
-        
+
             currentAxis.value = id
 
             var diff = old_vals_t[id] > e.value ? -.1 : .1
@@ -160,8 +186,12 @@ export default {
                           break;
             }
 
-            stage.viewerControls.translate(position)
-            saveOrientation(stage.viewerControls.getOrientation())
+            if(useMolstarBackend.value) {
+                getMolstarModules().then((m) => m.translateCamera(m.getMolstarStage(), position))
+            } else {
+                stage.viewerControls.translate(position)
+                saveOrientation(stage.viewerControls.getOrientation())
+            }
 
             old_vals_t[id] = e.value
 

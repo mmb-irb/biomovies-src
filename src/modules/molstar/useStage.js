@@ -1,16 +1,39 @@
 import { reactive } from 'vue'
 import { PluginContext } from 'molstar/lib/mol-plugin/context'
 import { DefaultPluginSpec } from 'molstar/lib/mol-plugin/spec'
+import { PluginBehaviors } from 'molstar/lib/mol-plugin/behavior'
 import useCameraAnimation from '@/modules/molstar/useCameraAnimation'
 
 let stage = reactive({})
+
+// Tools.vue's own CenterAtom button: DefaultPluginSpec() registers
+// Camera.FocusLoci (mol-plugin/behavior/dynamic/camera.js) and
+// Representation.FocusLoci (.../dynamic/representation.js) by default, both
+// of which move the camera on a plain click (and a few other chords) with no
+// way to opt out via params alone -- confirmed by reading each one's own
+// bindings, this app's own click gestures were deliberately built to use alt
+// specifically to avoid colliding with them (see mouseObserver.js's own
+// DISTANCE_BINDING comment). Found by the user's own manual testing that this
+// native behavior conflicted with CenterAtom's own spec ("leave this button
+// as the only way to center") -- excluded from the spec entirely rather than
+// worked around, since nothing else in this app relies on either (camera
+// focus is always driven explicitly, via useCameraActions.js; this app has
+// no "structure focus" UI panel for Representation.FocusLoci's own
+// non-camera-moving half to feed either).
+const disableNativeFocusLoci = (spec) => {
+    spec.behaviors = spec.behaviors.filter((b) =>
+        b.transformer !== PluginBehaviors.Camera.FocusLoci &&
+        b.transformer !== PluginBehaviors.Representation.FocusLoci
+    )
+    return spec
+}
 
 // Stage interactions -- mirrors src/modules/ngl/useStage.js's shape
 export default function useStage() {
 
     const createStage = async function (canvas, container) {
         if(stage && stage.dispose) stage.dispose()
-        const plugin = new PluginContext(DefaultPluginSpec())
+        const plugin = new PluginContext(disableNativeFocusLoci(DefaultPluginSpec()))
         await plugin.init()
         const ok = await plugin.initViewerAsync(canvas, container)
         if(!ok) throw new Error('Molstar failed to initialize viewer')
