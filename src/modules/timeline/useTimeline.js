@@ -20,6 +20,13 @@ import useTrajectories from '@/modules/ngl/useTrajectories'
 // `molstar` package.
 import useDevBackendFlag from '@/modules/molstar/devBackendFlag'
 
+// Video/GIF export wiring: remembers the axes-widget props that were live
+// before HD export turned them off, so setMolstarAxesVisible(true) can put
+// back exactly what was there (including any future user customization of
+// color/scale/etc) instead of guessing a default -- module-level, matching
+// molstarModulesPromise below, since only one plugin instance is ever alive.
+let savedMolstarAxesProps = null
+
 let molstarModulesPromise = null
 const getMolstarModules = () => {
     if(!molstarModulesPromise) {
@@ -312,6 +319,57 @@ export default function useTimeline() {
             if(!plugin?.canvas3d) return
             const snapshot = m.matrixToSnapshot(orientation, { mode: getProperty('cameraType') })
             m.setCameraSnapshot(plugin, snapshot, 0)
+        })
+    }
+
+    // Video/GIF export wiring (see the molstar-migration plan) -- Molstar
+    // equivalent of NGL's own waitForRender (ngl/useStage.js), needed by
+    // Timeline.vue's own "record-hd" handler below: forceSetTime just above
+    // only updates state, the actual redraw (representations/labels moving to
+    // their new positions) happens on Molstar's own next render pass, deferred
+    // just like NGL's own requestAnimationFrame-driven one -- capturing before
+    // it fires is the same "jumping labels" bug class already fixed for NGL.
+    // Mirrors useComponents.js's own createBootstrapRepresentation's identical
+    // canvas3d.didDraw skip-first-then-resolve idiom (didDraw is a
+    // BehaviorSubject -- it fires its current, stale value synchronously the
+    // instant .subscribe() is called, before a *new* render has happened).
+    const waitForMolstarRender = () => {
+        return getMolstarModules().then((m) => {
+            const plugin = m.getMolstarStage()
+            if(!plugin?.canvas3d) return
+            return new Promise((resolve) => {
+                let skippedStale = false
+                const sub = plugin.canvas3d.didDraw.subscribe(() => {
+                    if(!skippedStale) { skippedStale = true; return }
+                    sub.unsubscribe()
+                    resolve()
+                })
+            })
+        })
+    }
+
+    // Video/GIF export wiring: Molstar draws its own camera-orientation axes
+    // widget by default (NGL never had one, so there's no existing setting
+    // for it) -- shows up in every captured frame during HD export, which the
+    // user doesn't want. `canvas3d.setProps`'s own `camera.helper.axes` is a
+    // MappedStatic param ('on'/'off'): turning it back on needs the exact
+    // params the 'on' state had (setProps's own internal merge multiplies
+    // `params.scale`/`labelScale` by pixelRatio, so it expects a COMPLETE
+    // params object, not a partial one) -- reading the live props back before
+    // switching off, via canvas3d's own `.props` getter, and replaying that
+    // exact value on the way back in sidesteps needing to know or guess
+    // Molstar's own defaults.
+    const setMolstarAxesVisible = (visible) => {
+        return getMolstarModules().then((m) => {
+            const plugin = m.getMolstarStage()
+            if(!plugin?.canvas3d) return
+            if(!visible) {
+                savedMolstarAxesProps = plugin.canvas3d.props.camera.helper.axes
+                plugin.canvas3d.setProps({ camera: { helper: { axes: { name: 'off', params: {} } } } })
+            } else if(savedMolstarAxesProps) {
+                plugin.canvas3d.setProps({ camera: { helper: { axes: savedMolstarAxesProps } } })
+                savedMolstarAxesProps = null
+            }
         })
     }
 
@@ -1156,7 +1214,14 @@ export default function useTimeline() {
         recalculateAllMaxMin,
         // Phase 7i follow-up: exposed so Timeline.vue's own project-load initial-
         // orientation code can call it directly -- see its own comment.
-        applyOrientationToMolstar
+        applyOrientationToMolstar,
+        // Video/GIF export wiring: exposed so Timeline.vue's own "record-hd"
+        // handler can call it directly -- see its own comment.
+        waitForMolstarRender,
+        // Video/GIF export wiring: exposed so MolstarViewport.vue's own
+        // "stop-record-hd" handler can restore it once HD export finishes --
+        // see its own comment.
+        setMolstarAxesVisible
     }
 
 }

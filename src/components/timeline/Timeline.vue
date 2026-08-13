@@ -89,7 +89,7 @@ export default {
     const { /*storedRepresentations,*/ getAllKeyframes, getRowKeyframes, getLastKeyframe, /*mapFrames,*/ checkTimer, checkTimerC, getTrajectoryStatus, getTrajectorySettingsPropFit } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty, setSaved, getControlFrames } = structureSettings()
-    const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds, moveFrames, recalculateAllMaxMin, applyOrientationToMolstar/*, moveFramesC*/ } = useTimeline()
+    const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds, moveFrames, recalculateAllMaxMin, applyOrientationToMolstar, waitForMolstarRender, setMolstarAxesVisible/*, moveFramesC*/ } = useTimeline()
     //const { enableControls, disableControls } = mouseControls()
     const { setStageOrientation } = animationControls()
     const { getStage, waitForRender } = useStage()
@@ -676,15 +676,23 @@ export default {
       // to finish before doing anything else.
       if(frame === 0) {
         await new Promise(resolve => setTimeout(resolve, 500))
+        // Molstar's own camera-orientation axes widget would otherwise show
+        // up in every captured HD frame -- turned off for the duration of the
+        // export, restored once it's done (MolstarViewport.vue's own
+        // "stop-record-hd" handler).
+        if(useMolstarBackend.value) await setMolstarAxesVisible(false)
       }
 
       forceSetTime(frame * globals.timeline.step)
 
-      // wait for NGL to actually render the new orientation before capturing --
-      // label (annotation) positions are only recalculated on NGL's render pass,
-      // which is requestAnimationFrame-deferred and so never done yet at this point.
-      // Skipping this wait is the cause of the "jumping labels" bug in HD video export.
-      await waitForRender(stage)
+      // wait for the active backend to actually render the new orientation
+      // before capturing -- label (annotation) positions are only
+      // recalculated on the backend's own render pass, deferred (NGL:
+      // requestAnimationFrame; Molstar: its own animation loop) and so never
+      // done yet at this point. Skipping this wait is the cause of the
+      // "jumping labels" bug in HD video export.
+      if(useMolstarBackend.value) await waitForMolstarRender()
+      else await waitForRender(stage)
 
       await saveRawFrame(w, h, frame)
 
