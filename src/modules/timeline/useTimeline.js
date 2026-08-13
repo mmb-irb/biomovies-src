@@ -333,14 +333,36 @@ export default function useTimeline() {
     // canvas3d.didDraw skip-first-then-resolve idiom (didDraw is a
     // BehaviorSubject -- it fires its current, stale value synchronously the
     // instant .subscribe() is called, before a *new* render has happened).
+    //
+    // Timed out (500ms -- generous relative to a ~16ms render tick) rather
+    // than waiting on didDraw unconditionally -- a real hang found by the
+    // user's own manual testing of HD export: `didDraw` only fires when
+    // Canvas3D's own continuous render loop actually finds something dirty
+    // to redraw (confirmed by reading canvas3d.js's own `render`/`draw`), so
+    // if a given frame's `forceSetTime` happens to compute the exact same
+    // visual state as the previous one (a static hold, the tail end of an
+    // interpolation, etc. -- content-dependent, not a fixed frame index,
+    // matching the reported "sometimes works, sometimes stops" and no
+    // console error either, since nothing ever throws -- the promise just
+    // never resolved), NOTHING requests a new render and this would wait
+    // forever. `forceSetTime` has already applied the correct state
+    // synchronously either way -- the only reason to wait on `didDraw` at all
+    // is to let an ACTUAL visual change finish rendering before capturing;
+    // when there's no change to render, there's nothing to wait for, so
+    // timing out and capturing anyway is correct, not just a fallback.
     const waitForMolstarRender = () => {
         return getMolstarModules().then((m) => {
             const plugin = m.getMolstarStage()
             if(!plugin?.canvas3d) return
             return new Promise((resolve) => {
                 let skippedStale = false
+                const timer = setTimeout(() => {
+                    sub.unsubscribe()
+                    resolve()
+                }, 500)
                 const sub = plugin.canvas3d.didDraw.subscribe(() => {
                     if(!skippedStale) { skippedStale = true; return }
+                    clearTimeout(timer)
                     sub.unsubscribe()
                     resolve()
                 })

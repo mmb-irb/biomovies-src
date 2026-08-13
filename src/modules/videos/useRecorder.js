@@ -533,7 +533,16 @@ export default function useRecorder() {
       var labels = getSiblings(canvas).after
 
       var viewport = document.querySelector("#stage #viewport");
-      var captions = getSiblings(viewport).after
+      // Filtered to real caption elements only (useCaptions.js's own
+      // classList.add('caption', 'caption-<position>') on every caption it
+      // creates) -- a real regression found while investigating a separate
+      // bug report: MolstarViewport.vue's own template now mounts <Legend>/
+      // <KFActions> as siblings of #viewport too (Tools.vue action-parity
+      // pass), and the Phase 5 debug frames overlay div was always an
+      // unconditional sibling -- all three used to get swept up as "captions"
+      // and fed into drawCaption() unfiltered, producing garbage output for
+      // each (empty/undefined style properties, not a crash, just wrong).
+      var captions = getSiblings(viewport).after.filter((el) => el.classList.contains('caption'))
 
       const cratio = canvas.width / canvas.height
       const resratio = w / h
