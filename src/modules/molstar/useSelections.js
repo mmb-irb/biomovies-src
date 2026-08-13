@@ -212,9 +212,26 @@ export default function useSelections() {
     // section, reached via `MS.acp`, not the `atomProperty.macromolecular`
     // section `MS.ammp` reaches -- the exact bug that produced
     // `_ammp[p] is not a function` the first time `modelIndex` was added).
-    // Without this, a genuinely multi-model structure could match more than
-    // one atom (one per model) for the same residue/chain/atom-name -- ANDed
-    // into the same 'atom-test' slot rather than given its own, since
+    //
+    // A second, real, confirmed-live bug in that re-add, found by the user's
+    // own manual testing (every single measurement/label on a real project
+    // reopen started throwing "matched 0 atoms" again): despite its name,
+    // `MS.acp('modelIndex')` is NOT zero-based -- confirmed by reading its
+    // runtime implementation (mol-script/runtime/query/table.js maps it to
+    // `StructureProperties.unit.model_index`, which mol-model/structure/
+    // structure/properties.js defines as the exact same raw field as
+    // `model_num`, `l.unit.model.modelNum` -- the 1-based mmCIF/PDB model
+    // number, not a true zero-based index despite the property's own name).
+    // `parseAtomSelector`'s own `model` field is zero-based, matching NGL's
+    // own `/model` selector-string convention (confirmed via NGL's own mmCIF
+    // import subtracting 1 from the raw model attribute before ever building
+    // a selection string) -- so comparing it directly against
+    // `modelIndex`/`model_num` was off by exactly one for every single-model
+    // file (`model_num` is 1, the persisted selector's `model` is 0, `1 == 0`
+    // never matches), not just a genuinely multi-model edge case. Fixed by
+    // comparing against `model + 1` instead.
+    //
+    // ANDed into the same 'atom-test' slot rather than given its own, since
     // atomGroups' own params have no dedicated model slot and this is just a
     // boolean expression.
     const createAtomSelectorQuery = (selector) => {
@@ -225,7 +242,7 @@ export default function useSelections() {
                 'residue-test': MS.core.rel.eq([MS.ammp('auth_seq_id'), residue]),
                 'atom-test': MS.core.logic.and([
                     MS.core.rel.eq([MS.ammp('label_atom_id'), atomName]),
-                    MS.core.rel.eq([MS.acp('modelIndex'), model])
+                    MS.core.rel.eq([MS.acp('modelIndex'), model + 1])
                 ])
             })
         ]))
