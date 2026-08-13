@@ -169,13 +169,21 @@ export default function useSelections() {
     // time (NGL has no chain concept for such atoms, but this string format
     // needs a non-empty placeholder) -- mapped back to '' here, the real
     // auth_asym_id value an unnamed-chain atom actually has.
-    const ATOM_SELECTOR_PATTERN = /^(\d+):([^.]+)\.([^/]+)\/(\d+)$/
+    //
+    // Residue number allows an optional leading '-' -- a real gap found while
+    // closing out this parser's own deliberately-narrow scope: NGL's own
+    // producer (mouseObserver.js) interpolates `pickingProxy.atom.resno`
+    // (a plain signed int) into this string with no guard, and real PDB files
+    // occasionally do have negative residue numbers (engineered constructs,
+    // pro-peptide numbering). Model index deliberately stays unsigned --
+    // nothing produces a negative one.
+    const ATOM_SELECTOR_PATTERN = /^(-?\d+):([^.]+)\.([^/]+)\/(\d+)$/
 
     const parseAtomSelector = (selector) => {
         const match = (selector || '').match(ATOM_SELECTOR_PATTERN)
         if(!match) throw new Error(`"${selector}" is not a supported atom selector (see molstar-migration plan, Phase 7i)`)
-        const [, residue, chain, atomName] = match
-        return { residue: Number(residue), chain: chain === 'unnamed' ? '' : chain, atomName }
+        const [, residue, chain, atomName, model] = match
+        return { residue: Number(residue), chain: chain === 'unnamed' ? '' : chain, atomName, model: Number(model) }
     }
 
     // Phase 7i follow-up: `auth_atom_id` (this pass's own first draft) turned
@@ -193,23 +201,32 @@ export default function useSelections() {
     // built-ins consistently rely on) does not -- switched to match that
     // established, working precedent instead of the untested guess.
     //
-    // Also dropped the model-index test entirely (this pass's own second
-    // untested addition, on top of the atom-name bug just found) -- NGL's own
-    // model index is 0 for the overwhelming majority of real files (a single-
-    // model structure), and having two unverified query pieces at once makes
-    // it harder to isolate which one is actually still wrong if this doesn't
-    // fully resolve the reported failures. A real, deliberate simplification,
-    // not an oversight: a genuinely multi-model structure could now match more
-    // than one atom (one per model) instead of exactly one -- worth revisiting
-    // as its own follow-up if that ever turns out to matter in practice, but
-    // not blocking the common case on it.
+    // Model-index re-added (proactive follow-up, closing the gap the comment
+    // above used to leave open): dropped for one diagnostic pass while the
+    // real `auth_atom_id`/`label_atom_id` bug above was being isolated, on
+    // the reasoning that two unverified query pieces at once would make that
+    // bug harder to pin down. Now that `label_atom_id` is confirmed correct
+    // by the user's own re-test, safe to bring back -- using `MS.acp`, not
+    // `MS.ammp` (this migration's own already-confirmed fix elsewhere in this
+    // file: `modelIndex` lives under `structure-query.js`'s `atomProperty.core`
+    // section, reached via `MS.acp`, not the `atomProperty.macromolecular`
+    // section `MS.ammp` reaches -- the exact bug that produced
+    // `_ammp[p] is not a function` the first time `modelIndex` was added).
+    // Without this, a genuinely multi-model structure could match more than
+    // one atom (one per model) for the same residue/chain/atom-name -- ANDed
+    // into the same 'atom-test' slot rather than given its own, since
+    // atomGroups' own params have no dedicated model slot and this is just a
+    // boolean expression.
     const createAtomSelectorQuery = (selector) => {
-        const { residue, chain, atomName } = parseAtomSelector(selector)
+        const { residue, chain, atomName, model } = parseAtomSelector(selector)
         return StructureSelectionQuery(`Atom ${selector}`, MS.struct.modifier.union([
             MS.struct.generator.atomGroups({
                 'chain-test': MS.core.rel.eq([MS.ammp('auth_asym_id'), chain]),
                 'residue-test': MS.core.rel.eq([MS.ammp('auth_seq_id'), residue]),
-                'atom-test': MS.core.rel.eq([MS.ammp('label_atom_id'), atomName])
+                'atom-test': MS.core.logic.and([
+                    MS.core.rel.eq([MS.ammp('label_atom_id'), atomName]),
+                    MS.core.rel.eq([MS.acp('modelIndex'), model])
+                ])
             })
         ]))
     }
