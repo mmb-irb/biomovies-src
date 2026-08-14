@@ -3,6 +3,7 @@ import structureStorage from '@/modules/structure/structureStorage'
 import structureHistory from '@/modules/structure/structureHistory'
 import useCamera from '@/modules/molstar/useCamera'
 import useCameraMigration from '@/modules/molstar/useCameraMigration'
+import { Structure } from 'molstar/lib/mol-model/structure'
 
 // Camera-only actions, split out of mouseObserver.js specifically so
 // Center.vue/KFActions.vue can reach them via a lazy dynamic import (both are
@@ -80,11 +81,39 @@ export default function useCameraActions() {
         saveOrientation(plugin)
     }
 
+    // Real bug found by the user's own manual testing: DynamicRepresentation.vue's
+    // own "Center in this representation" button (NGL: `comp.autoView(sele,
+    // 500)`) had no Molstar branch at all -- it called straight into
+    // `ngl/useStage.js`'s own `getStage()`, which under the Molstar backend
+    // always returns the infinitely-chainable NGL no-op stage (see
+    // ngl/useStage.js's own comment), so every call silently did nothing.
+    // `ref`'s own selection component (`transform.parent`, the same
+    // resolution setInteractionsVisible above already established) holds
+    // exactly the atoms this representation's current selection resolves to
+    // -- `plugin.managers.camera.focusLoci` frames the camera on THOSE,
+    // unlike `centerView` above (always the whole structure). No manual
+    // `StructureElement.Loci.remap` needed here the way setInteractionsVisible
+    // needed it for its own query-building: `focusLoci`'s own internal
+    // `transformedLoci` helper (mol-plugin-state/manager/camera.js) already
+    // remaps a substructure's loci back to its parent before computing the
+    // bounding sphere it frames on.
+    const centerOnRepresentation = (plugin, ref) => {
+        const selectionRef = plugin.state.data.cells.get(ref)?.transform?.parent
+        const targetData = selectionRef ? plugin.state.data.cells.get(selectionRef)?.obj?.data : undefined
+        if(!targetData) return
+        plugin.managers.camera.focusLoci(Structure.toStructureElementLoci(targetData), { durationMs: 500 })
+        setTimeout(() => {
+            saveOrientation(plugin)
+            pushToHistory('representations', { item_type: 'center', action: 'modify' })
+        }, 600)
+    }
+
     return {
         saveOrientation,
         centerView,
         spinCamera,
-        translateCamera
+        translateCamera,
+        centerOnRepresentation
     }
 
 }

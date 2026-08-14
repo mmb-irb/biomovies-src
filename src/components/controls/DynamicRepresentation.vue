@@ -118,6 +118,31 @@ import commonUtils from '@/modules/utils/common'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
 import structureHistory from '@/modules/structure/structureHistory'
 import useDevBackendFlag from '@/modules/molstar/devBackendFlag'
+
+// Phase 7c-i-a's own established backend-resolution seam, mirrored from
+// Center.vue's own lazy loader: this component is always mounted regardless
+// of backend, so it can't statically import the real `molstar` package.
+// `useCameraActions` specifically, not `molstar/mouseObserver.js` -- that
+// module's own factory transitively calls PrimeVue's useToast(), which
+// throws when invoked from a lazy .then() callback instead of a real
+// component's synchronous setup() (see useCameraActions.js's own file-level
+// comment for the exact crash this avoids).
+let molstarModulesPromise = null
+const getMolstarModules = () => {
+    if(!molstarModulesPromise) {
+        molstarModulesPromise = Promise.all([
+            import('@/modules/molstar/useStage'),
+            import('@/modules/molstar/useEntityRefs'),
+            import('@/modules/molstar/useCameraActions')
+        ]).then(([stageMod, entityRefsMod, cameraActionsMod]) => ({
+            getMolstarStage: stageMod.default().getStage,
+            getMolstarRef: entityRefsMod.default().getRef,
+            centerOnRepresentation: cameraActionsMod.default().centerOnRepresentation
+        }))
+    }
+    return molstarModulesPromise
+}
+
 export default {
     props: ["item", "parentName"],
     setup(props) {
@@ -276,6 +301,24 @@ export default {
         }
 
         const centerInRepresentation = () => {
+            // Real bug found by the user's own manual testing: this always
+            // called straight into `ngl/useStage.js`'s own `getStage()`
+            // (this component's own `stage`, resolved at the top of setup()),
+            // which under the Molstar backend always resolves to the
+            // infinitely-chainable NGL no-op stage -- silently doing nothing
+            // instead of centering, no error, no visible sign anything was
+            // wrong. See useCameraActions.js's own centerOnRepresentation for
+            // the actual Molstar implementation.
+            if(useMolstarBackend.value) {
+                getMolstarModules().then((m) => {
+                    const plugin = m.getMolstarStage()
+                    const ref = m.getMolstarRef(settings.value.id)
+                    if(!ref) return
+                    m.centerOnRepresentation(plugin, ref)
+                })
+                return
+            }
+
             let sele
             if(modelSelection.value.id !== 'custom') sele = modelSelection.value.id
             else {
