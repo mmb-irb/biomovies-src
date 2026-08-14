@@ -108,7 +108,18 @@ export default function commonRepresentations() {
                 const molstarType = m.resolveMolstarType(style)
                 const plugin = m.getMolstarStage()
                 const structureRef = m.getCurrentStructureRef()
-                const query = m.getKeywordSelection(props.sele)
+                // Real bug found by the user's own manual testing: a custom
+                // residue/chain selection ("10-22", ":A", ...) survived a
+                // project save but came back invisible (and stayed "dead"
+                // afterward) on reopen -- `getKeywordSelection` throws for
+                // anything not in its fixed keyword table, unlike
+                // `useRepresentations.js`'s own live "change selection" path
+                // (setSelectionRepresentation), which already falls back to
+                // the free-text range/chain parser for exactly this case.
+                // `resolveSelectionQuery` (useSelections.js) is that same
+                // fallback logic, lifted so this reopen/clone path uses the
+                // identical resolution instead of a second, narrower copy.
+                const query = m.resolveSelectionQuery(props.sele)
                 const selectionRef = await m.createComponentFromSelection(plugin, structureRef, query, repname)
                 const color = props.color?.startsWith('#') ? props.color : m.resolveColorSchemeName(props.color)
                 const ref = await m.drawNewRepresentation(plugin, structureRef, style, { color }, selectionRef, repname)

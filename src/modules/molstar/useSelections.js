@@ -268,10 +268,37 @@ export default function useSelections() {
         return StructureSelection.toLociWithSourceUnits(result)
     }
 
+    // Real bug found by the user's own manual testing: a custom residue/chain
+    // selection ("10-22", ":A", ...) survived a project save but came back
+    // invisible on reopen (and stayed "dead" afterward -- changing its style
+    // did nothing, only re-saving with a *different* selection and reopening
+    // again brought it back), throwing `getKeywordSelection`'s own "has no
+    // confirmed Molstar equivalent yet" error. Root cause:
+    // `useRepresentations.js`'s own live "change selection" path
+    // (setSelectionRepresentation) already tries `getKeywordSelection` first
+    // and falls back to `parseCustomSelection` for anything not in the keyword
+    // table -- that's the working path the user described ("working properly
+    // when it's created"). `commonRepresentations.js`'s `cloneRepresentation`
+    // (the reopen-a-saved-project / clone-a-clip path) called
+    // `getKeywordSelection` directly, with no such fallback, so it threw for
+    // every custom selection and the representation never got (re)created at
+    // all. Lifted the resolution logic here, the shared base both files
+    // already import through, so there's one canonical "try the keyword table,
+    // fall back to the free-text parser" resolver instead of two copies that
+    // can (and just did) diverge.
+    const resolveSelectionQuery = (text) => {
+        try {
+            return getKeywordSelection(text)
+        } catch (e) {
+            return parseCustomSelection(text)
+        }
+    }
+
     return {
         getKeywordSelection,
         createAtomGroupSelection,
         parseCustomSelection,
+        resolveSelectionQuery,
         createDistanceBasedSelection,
         createComponentFromSelection,
         getLociForAtomSelector

@@ -886,21 +886,22 @@ export default function useRepresentations() {
     // wholeRes}` descriptor for the distance-based custom case (built by
     // DynamicRepresentation.vue's own getDistBasedSel(), see there for why it can't
     // just return an NGL-style selection string the way it does for the NGL
-    // backend). `resolveQuery` tries the keyword table first, then falls back to
-    // useSelections.js's own range+chain custom-text parser (Phase 7d's own
-    // deliberately narrow subset of NGL's grammar) -- whichever throws last is what
-    // the surrounding try/catch below reports, same "clear error, no crash" pattern
-    // every other seam function already follows. No separate persisted-key
-    // bookkeeping needed: `repname` IS the selection component's own key, the same
-    // key it was created with in molstar/useComponents.js's bootstrap (7c-iii-b), so
-    // this always updates that same component in place (7c-ii-b).
-    const resolveMolstarSelectionQuery = (m, text) => {
-        try {
-            return m.getKeywordSelection(text)
-        } catch (e) {
-            return m.parseCustomSelection(text)
-        }
-    }
+    // backend). `m.resolveSelectionQuery` (useSelections.js) tries the keyword
+    // table first, then falls back to useSelections.js's own range+chain
+    // custom-text parser (Phase 7d's own deliberately narrow subset of NGL's
+    // grammar) -- whichever throws last is what the surrounding try/catch below
+    // reports, same "clear error, no crash" pattern every other seam function
+    // already follows. No separate persisted-key bookkeeping needed: `repname`
+    // IS the selection component's own key, the same key it was created with in
+    // molstar/useComponents.js's bootstrap (7c-iii-b), so this always updates
+    // that same component in place (7c-ii-b).
+    //
+    // Lifted the try-keyword-then-fall-back-to-custom-text logic itself into
+    // useSelections.js's own resolveSelectionQuery (Phase 7i follow-up) -- a
+    // second, local copy of it living only here is exactly how
+    // commonRepresentations.js's own cloneRepresentation ended up calling
+    // `getKeywordSelection` directly with no fallback at all, silently dropping
+    // every custom-selection representation on project reopen/clone.
 
     const setSelectionRepresentation = (stage, repname, selection) => {
         if(useMolstarBackend.value) {
@@ -911,8 +912,8 @@ export default function useRepresentations() {
                     if(!ref) return
                     try {
                         const query = (selection && selection.distBased)
-                            ? m.createDistanceBasedSelection(resolveMolstarSelectionQuery(m, selection.base), selection.distance, selection.wholeRes)
-                            : resolveMolstarSelectionQuery(m, selection)
+                            ? m.createDistanceBasedSelection(m.resolveSelectionQuery(selection.base), selection.distance, selection.wholeRes)
+                            : m.resolveSelectionQuery(selection)
                         await m.createComponentFromSelection(m.getMolstarStage(), m.getCurrentStructureRef(), query, repname)
                     } catch (e) {
                         console.warn(e.message)

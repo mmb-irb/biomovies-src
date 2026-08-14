@@ -31,6 +31,7 @@ export default function useTransitions() {
         getPrevTimelineGapSingle,
         getNextTimelineGapSingle,
         getKeyframeInfo,
+        getKeyframeOrientation,
         getAllRepresentations,
         getLabelsByClip
     } = structureStorage()
@@ -142,7 +143,31 @@ export default function useTransitions() {
 
         //console.log(currComp)
 
-        storeNewTransition(new_trans_name, kfPair.value)
+        // Real bug found by the user's own manual testing (reported for
+        // createFadeOut below, but this is the identical pattern): `kfPair.value`
+        // is a snapshot captured once, back when the two keyframes were first
+        // recognized as a suitable pair (`useTimeline.js`'s own
+        // `setProperty('kfPair', { kfs: suitable.kfs, ... })`) -- its own
+        // `.orientation` field is never refreshed after that. Any camera move
+        // made afterward while one of these keyframes is selected (a plain
+        // mouse-drag orbit already autosaves to the real keyframe via
+        // `mouseObserver.js`'s own `bindOrientationSaving` -> `saveOrientation` ->
+        // `setKeyframeOrientation`, no dedicated "confirm" step needed) updates
+        // the REAL stored orientation but leaves this cached snapshot stale --
+        // so a transition created right after rotating the view silently seeded
+        // itself from whatever orientation the keyframe had *before* that
+        // rotation, not the one actually visible on screen. `storeNewTransition`
+        // only reads `.orientation` off `kfs[0]`/`kfs[1]`, so refreshing just
+        // that field from the authoritative source (`getKeyframeOrientation`,
+        // keyed by the stable `.id`) before this one call is enough.
+        const freshKfPair = {
+            ...kfPair.value,
+            kfs: [
+                { ...kfPair.value.kfs[0], orientation: getKeyframeOrientation(kfPair.value.kfs[0].id) },
+                { ...kfPair.value.kfs[1], orientation: getKeyframeOrientation(kfPair.value.kfs[1].id) }
+            ]
+        }
+        storeNewTransition(new_trans_name, freshKfPair)
 
         // get keyframes from new clip
         const newKeyframes = getRowKeyframes(new_trans_name)
@@ -330,7 +355,12 @@ export default function useTransitions() {
             return cloneLabel(currComp, o.name, trs.id, new_trans_name)
         }))
 
-        storeNewFade(new_trans_name, cKF, 'in', prev_tml.prev_val)
+        // See createTransition's own comment above for the full explanation --
+        // `cKF` (`settings.selectedKeyframe`) is a snapshot taken at selection
+        // time; refresh its `.orientation` from the live source right before
+        // this, the only call that reads it, so a camera move made after
+        // selecting this keyframe isn't silently dropped.
+        storeNewFade(new_trans_name, { ...cKF, orientation: getKeyframeOrientation(cKF.id) }, 'in', prev_tml.prev_val)
 
         // get keyframes from new clip
         const newKeyframes = getRowKeyframes(new_trans_name)
@@ -463,7 +493,23 @@ export default function useTransitions() {
             return cloneLabel(currComp, o.name, trs.id, new_trans_name)
         }))
 
-        storeNewFade(new_trans_name, cKF, 'out', null, next_tml.next_val)
+        // Real bug found by the user's own manual testing: `cKF`
+        // (`settings.selectedKeyframe`) is a snapshot taken back when this
+        // keyframe was selected in the timeline (`useTimeline.js`'s own
+        // `setProperty('selectedKeyframe', { ..., orientation: ... })`) -- its
+        // `.orientation` field is never refreshed after that. A plain mouse-drag
+        // orbit already autosaves to the REAL keyframe (`mouseObserver.js`'s own
+        // `bindOrientationSaving` -> `saveOrientation` -> `setKeyframeOrientation`,
+        // no separate "confirm" step), so rotating the view after selecting this
+        // keyframe and before clicking Fade Out updated the real, live-visible
+        // orientation but left this cached snapshot on the OLD one -- observed by
+        // the user as the fade silently using some earlier ("default"/original
+        // load) orientation instead of the one actually on screen. `storeNewFade`
+        // only reads `.orientation` off the `kf` it's given, so refreshing just
+        // that field from the authoritative source (`getKeyframeOrientation`,
+        // keyed by the stable `.id`) right before this, the only call that reads
+        // it, is enough.
+        storeNewFade(new_trans_name, { ...cKF, orientation: getKeyframeOrientation(cKF.id) }, 'out', null, next_tml.next_val)
 
         // get keyframes from new clip
         const newKeyframes = getRowKeyframes(new_trans_name)
