@@ -13,11 +13,24 @@ import { createStructureRepresentationParams } from 'molstar/lib/mol-plugin-stat
 // testing (a hex `color` silently fell back to the representation's default theme,
 // since it was being looked up as an unrecognized theme *name*, not applied as a
 // value). Exported so drawRepresentation.js's creation path can use the same mapping.
-export const resolveColorTheme = (color) => (
-    color?.startsWith('#')
-        ? { name: 'uniform', params: { value: Color.fromHexStyle(color) } }
-        : { name: color, params: {} }
-)
+//
+// Real bug found by the user's own manual testing: the "Element" scheme
+// (COLOR_SCHEME_BY_ID's own 'element' -> 'element-symbol' below) showed
+// carbon atoms colored by chain (green/orange/...) instead of the expected
+// neutral grey. Root cause: Molstar's own 'element-symbol' theme
+// (mol-theme/color/element-symbol.js) special-cases carbon through a
+// separate `carbonColor` sub-theme, defaulting to 'chain-id' when not given
+// explicit params -- every other element already comes from the theme's own
+// built-in per-element table (N blue, O red, S yellow, ...), only carbon
+// was following chain color instead of that same table's own grey (Jmol's
+// convention, 0x909090). Overriding `carbonColor` to the theme's own
+// 'element-symbol' sub-option (not a separate hardcoded grey) reuses that
+// exact built-in value instead of guessing a new constant.
+export const resolveColorTheme = (color) => {
+    if(color?.startsWith('#')) return { name: 'uniform', params: { value: Color.fromHexStyle(color) } }
+    if(color === 'element-symbol') return { name: color, params: { carbonColor: { name: 'element-symbol', params: {} } } }
+    return { name: color, params: {} }
+}
 
 // Phase 7c-ii-d: biomovies' own persisted colorScheme.id values (globals.js's
 // 12-entry list, NGL-style names) -> the matching Molstar color theme *name*, i.e.

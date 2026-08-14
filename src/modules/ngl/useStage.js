@@ -24,9 +24,25 @@ let selection = reactive({})
 // behavior already accepted for Controls.vue's own live-mutation buttons when the
 // Molstar backend is active, just applied uniformly to every NGL-stage caller
 // instead of one at a time.
+// Real bug found by the user's own manual testing: "RangeError: Maximum call
+// stack size exceeded" in Vue's own `toRaw`, seen "randomly" (i.e. whenever
+// this proxy ends up somewhere Vue's reactivity system inspects it, not tied
+// to any one feature). `toRaw` is `observed["__v_raw"] ? toRaw(observed["__v_raw"])
+// : observed` -- since this proxy already returns itself for ANY prop by
+// design, `NOOP_STAGE["__v_raw"]` returned `NOOP_STAGE` too, so `toRaw` kept
+// "unwrapping" it into itself forever. Same failure mode for Vue's other
+// reactivity marker props (`__v_isReactive`/`__v_isReadonly`/`__v_isShallow`/
+// `__v_skip`, `__v_isRef`, `__isVue`) -- anywhere Vue checks "is this already
+// a ref/reactive/etc" by probing one of these keys, this proxy answered
+// truthily instead of undefined. Excluded the same way `Symbol.toPrimitive`/
+// `'then'` already are, for the same reason: those aren't real stage
+// properties this proxy is meant to stand in for, they're a different
+// library's own introspection probes.
+const VUE_REACTIVITY_PROBE_KEYS = new Set(['__v_raw', '__v_isReactive', '__v_isReadonly', '__v_isShallow', '__v_skip', '__v_isRef', '__isVue'])
+
 const createNoopStage = () => {
     const handler = {
-        get: (target, prop) => (prop === Symbol.toPrimitive || prop === 'then') ? undefined : proxy,
+        get: (target, prop) => (prop === Symbol.toPrimitive || prop === 'then' || VUE_REACTIVITY_PROBE_KEYS.has(prop)) ? undefined : proxy,
         apply: () => proxy
     }
     const proxy = new Proxy(function() {}, handler)

@@ -67,27 +67,87 @@ export default function useSelections() {
         ]))
     }
 
-    // Phase 7d: the common subset of NGL's custom-selection grammar -- a residue
-    // number or range, optionally restricted to one chain: '15', '15:A', '10-20',
-    // '10-20:A', ':A' (chain only). Deliberately narrow, decided with the user
-    // before starting -- NGL's full grammar also supports atom names, insertion
-    // codes, and boolean AND/OR/NOT combinators, a much larger parser/compiler this
-    // pass doesn't attempt. Anything outside this subset throws a clear "not
-    // supported" error naming the accepted syntax, same discipline as
-    // getKeywordSelection's own unmapped-keyword error, rather than silently
-    // misinterpreting it.
+    // User-requested grammar extension (this used to be a deliberately narrow
+    // subset -- a single residue number/range with an optional chain -- decided
+    // with the user at the time). Now also supports:
+    // - a leading 'not' negating the WHOLE selection (every other term
+    //   combined), not per-term -- "not :M" reads as "everything except chain
+    //   M", matching the user's own example, via `exceptBy` against
+    //   `StructureSelectionQueries.all` (the same "*"/all-atoms query
+    //   'all' resolves to elsewhere in this file).
+    // - comma-separated terms, unioned together (Molstar's own
+    //   `struct.combinator.merge`, the same idiom Molstar's own built-in
+    //   PyMOL/VMD/Jmol selection transpilers use for their own OR operator --
+    //   confirmed by reading mol-script/transpilers/*/operators.js) -- each
+    //   term is independently one of the shapes below.
+    // - one atom within one residue/chain ('10:A.C2'), on top of the
+    //   pre-existing residue/range/chain-only term shape.
     const RANGE_CHAIN_PATTERN = /^(?:(\d+)(?:-(\d+))?)?(?::(\w+))?$/
+    // Atom name only excludes ',' (a term separator) and '.' (this pattern's
+    // own field separator) -- otherwise deliberately permissive, real atom
+    // names use characters like "'" and "*" (e.g. "C1'", "O5*").
+    const ATOM_TERM_PATTERN = /^(\d+):(\w+)\.([^.,]+)$/
 
-    const parseCustomSelection = (text) => {
-        const trimmed = (text || '').trim()
-        const match = trimmed.match(RANGE_CHAIN_PATTERN)
+    // One atom, identified the same way parseAtomSelector's own
+    // createAtomSelectorQuery does -- `label_atom_id`, not `auth_atom_id`,
+    // matching that established, already-confirmed-correct fix (see its own
+    // comment above for why) -- but with no model-index test: that parser's
+    // own selector strings are measurement-specific (exactly one atom,
+    // produced from a live pick, always disambiguated by model), while this
+    // one is a representation's own custom selection over the current model.
+    const createAtomNameSelection = ({ chain, residue, atomName }) => (
+        StructureSelectionQuery(`Chain ${chain} / Residue ${residue} / Atom ${atomName}`, MS.struct.modifier.union([
+            MS.struct.generator.atomGroups({
+                'chain-test': MS.core.rel.eq([MS.ammp('auth_asym_id'), chain]),
+                'residue-test': MS.core.rel.eq([MS.ammp('auth_seq_id'), Number(residue)]),
+                'atom-test': MS.core.rel.eq([MS.ammp('label_atom_id'), atomName])
+            })
+        ]))
+    )
+
+    const parseSelectionTerm = (term) => {
+        const atomMatch = term.match(ATOM_TERM_PATTERN)
+        if(atomMatch) {
+            const [, residue, chain, atomName] = atomMatch
+            return createAtomNameSelection({ chain, residue, atomName })
+        }
+        const match = term.match(RANGE_CHAIN_PATTERN)
         if(!match || (match[1] === undefined && match[3] === undefined)) {
-            throw new Error(`"${text}" is not a supported custom selection yet -- only a residue number/range with an optional chain is supported (e.g. "10-20:A"), see the molstar-migration plan, Phase 7d`)
+            throw new Error(`"${term}" is not a supported custom selection term -- a residue number/range with an optional chain ("10-20:A"), a chain on its own (":A"), or one atom ("10:A.C2") is supported, see the molstar-migration plan, Phase 7d`)
         }
         const [, resiStart, resiEnd, chain] = match
         if(resiStart === undefined) return createAtomGroupSelection({ chain })
         if(resiEnd === undefined) return createAtomGroupSelection({ chain, residue: resiStart })
         return createAtomGroupSelection({ chain, residueRange: [resiStart, resiEnd] })
+    }
+
+    const NOT_PREFIX_PATTERN = /^not\s+/i
+
+    const parseCustomSelection = (text) => {
+        const trimmed = (text || '').trim()
+        // Real bug found by the user's own manual testing: clearing the custom-
+        // selection text box (down to empty, or just whitespace) threw "not a
+        // supported custom selection" instead of showing the whole structure --
+        // matches every other "no selection yet" state elsewhere (a brand-new
+        // representation's own default, the '*' keyword) rather than treating
+        // an empty box as an error.
+        if(!trimmed) return getKeywordSelection('*')
+        const negated = NOT_PREFIX_PATTERN.test(trimmed)
+        const body = trimmed.replace(NOT_PREFIX_PATTERN, '')
+        const terms = body.split(',').map(t => t.trim()).filter(t => t.length > 0)
+        if(!terms.length) {
+            throw new Error(`"${text}" is not a supported custom selection yet -- a residue number/range with an optional chain ("10-20:A"), a chain on its own (":A"), or one atom ("10:A.C2") is supported, see the molstar-migration plan, Phase 7d`)
+        }
+        const queries = terms.map(parseSelectionTerm)
+        const merged = queries.length === 1 ? queries[0] : StructureSelectionQuery(
+            body,
+            MS.struct.combinator.merge(queries.map(q => MS.struct.modifier.union([q.expression])))
+        )
+        if(!negated) return merged
+        return StructureSelectionQuery(`Not ${body}`, MS.struct.modifier.exceptBy({
+            0: StructureSelectionQueries.all.expression,
+            by: merged.expression
+        }))
     }
 
     // Phase 7d: mirrors ngl/useStage.js's own distanceBasedSelection -- everything
