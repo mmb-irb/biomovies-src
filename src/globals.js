@@ -87,7 +87,11 @@ export default {
       opacity: 1,
       distBased: false,
       distance: 10,
-      wholeRes: false
+      wholeRes: false,
+      // Molstar-only "Show interactions" toggle (DynamicRepresentation.vue) --
+      // off by default, matching this app's own earlier explicit decision to
+      // disable Molstar's native click-to-focus interactions overlay.
+      showInteractions: false
     },
     trajSettings: {
       step: 1,

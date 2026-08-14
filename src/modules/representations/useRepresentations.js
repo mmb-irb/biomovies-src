@@ -903,26 +903,41 @@ export default function useRepresentations() {
     // `getKeywordSelection` directly with no fallback at all, silently dropping
     // every custom-selection representation on project reopen/clone.
 
+    // Returns a Promise (Molstar branch) resolving once the actual, debounced
+    // update has committed -- needed so callers that must run something
+    // AFTER the selection genuinely changes (DynamicRepresentation.vue's own
+    // "Show interactions" refresh, see setInteractionsRepresentation below)
+    // can chain onto it instead of guessing how long the debounce takes.
+    // Every existing caller already ignores the return value, so this is
+    // purely additive -- "returned but unawaited behaves like the old
+    // fire-and-forget" is already an established pattern elsewhere in this
+    // migration.
     const setSelectionRepresentation = (stage, repname, selection) => {
         if(useMolstarBackend.value) {
             clearTimeout(selectionUpdateTimers.get(repname))
-            selectionUpdateTimers.set(repname, setTimeout(() => {
-                getMolstarModules().then(async (m) => {
-                    const ref = m.getMolstarRef(repname)
-                    if(!ref) return
-                    try {
-                        const query = (selection && selection.distBased)
-                            ? m.createDistanceBasedSelection(m.resolveSelectionQuery(selection.base), selection.distance, selection.wholeRes)
-                            : m.resolveSelectionQuery(selection)
-                        await m.createComponentFromSelection(m.getMolstarStage(), m.getCurrentStructureRef(), query, repname)
-                    } catch (e) {
-                        console.warn(e.message)
-                    }
-                })
-            }, globals.timeOutHistory))
-            return
+            return new Promise((resolve) => {
+                selectionUpdateTimers.set(repname, setTimeout(() => {
+                    getMolstarModules().then(async (m) => {
+                        const ref = m.getMolstarRef(repname)
+                        if(!ref) { resolve(); return }
+                        try {
+                            const query = (selection && selection.distBased)
+                                ? m.createDistanceBasedSelection(m.resolveSelectionQuery(selection.base), selection.distance, selection.wholeRes)
+                                : m.resolveSelectionQuery(selection)
+                            await m.createComponentFromSelection(m.getMolstarStage(), m.getCurrentStructureRef(), query, repname)
+                        } catch (e) {
+                            console.warn(e.message)
+                        }
+                        resolve()
+                    })
+                }, globals.timeOutHistory))
+            })
         }
         getRef(repname)?.setSelection( selection )
+        // NGL branch is synchronous -- returns an already-resolved promise so
+        // every caller can always chain `.then(...)` regardless of backend,
+        // instead of needing its own defensive `Promise.resolve(...)` wrap.
+        return Promise.resolve()
     }
 
     const setOpacityRepresentation = (stage, repname, opacity) => {
@@ -934,6 +949,27 @@ export default function useRepresentations() {
             return
         }
         getRef(repname)?.setParameters( { opacity: (opacity / 100) } )
+    }
+
+    // New feature (user-requested): "Show interactions" toggle
+    // (DynamicRepresentation.vue). Molstar-only -- re-implements Molstar's own
+    // default click-to-focus overlay (disabled app-wide, per the user's own
+    // earlier request) as an explicit per-representation switch instead (see
+    // molstar/useRepresentations.js's own setInteractionsVisible for the full
+    // reasoning). NGL has no equivalent concept to fall back to, so this is
+    // simply a no-op under that backend rather than a silent partial feature.
+    const setInteractionsRepresentation = (stage, repname, visible) => {
+        if(useMolstarBackend.value) {
+            getMolstarModules().then(async (m) => {
+                const ref = m.getMolstarRef(repname)
+                if(!ref) return
+                try {
+                    await m.setInteractionsVisible(m.getMolstarStage(), ref, visible)
+                } catch (e) {
+                    console.warn(e.message)
+                }
+            })
+        }
     }
 
     // Phase 7c-iii-a: found by the user's own manual testing that a flat /10 (NGL's
@@ -1081,6 +1117,7 @@ export default function useRepresentations() {
         getRepresentationByName,
         setSelectionRepresentation,
         setOpacityRepresentation,
+        setInteractionsRepresentation,
         setRadiusRepresentation,
         setColorRepresentation,
         setMolecularRepresentation,

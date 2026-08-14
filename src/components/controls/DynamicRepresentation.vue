@@ -64,7 +64,7 @@
         </div>
         <div class="col-6 pt-1">
             <label class="label-repr pb-1">Mol. Representation&nbsp;<i class="fa-regular fa-circle-question" v-tooltip.bottom="tmolrepr"></i></label>
-            <Dropdown 
+            <Dropdown
             v-model="modelStyle" 
             :options="listStyle" 
             optionLabel="name"
@@ -91,6 +91,14 @@
         <div class="col-6 slider-value" v-if="hasRadius">{{ radius }}</div>
         <div class="col-12" v-if="hasRadius">
             <Slider v-model="radius" class="opacity-slider" :min="min_radius" :max="max_radius" :step="1" />
+        </div>
+        <div class="grid block-trj mt-1" v-if="useMolstarBackend">
+            <div class="col-12">
+                <label class="label-repr">Show interactions&nbsp;<i class="fa-regular fa-circle-question" v-tooltip.bottom="tinteractions"></i></label>
+            </div>
+            <div class="col-12" style="text-align:left">
+                <InputSwitch v-model="showInteractions" />
+            </div>
         </div>
     </div>
 </div>
@@ -135,6 +143,7 @@ export default {
             currentRepresentationName,
             setSelectionRepresentation,
             setOpacityRepresentation,
+            setInteractionsRepresentation,
             setRadiusRepresentation,
             setColorRepresentation,
             //cloneRepresentation,
@@ -165,7 +174,8 @@ export default {
             topacity: 'Percentage of opacity for\nthe current representation',
             tmolrepr: 'Appearance of\nthe representation',
             tcolor: 'Color scheme for\nthe representation',
-            tradius: 'Radius of the\nmolecular representation'
+            tradius: 'Radius of the\nmolecular representation',
+            tinteractions: 'Show non-covalent interactions (hydrogen bonds, ionic,\nhydrophobic, pi-stacking, halogen bonds, metal coordination)\nfor this selection, always as ball+stick regardless of\nthe representation\'s own style'
         })
 
         // settings of this representation 
@@ -247,6 +257,7 @@ export default {
                 opacity: o.props.opacity,
                 visible: true,
                 color: (o.props.colorScheme.id === 'uniform') ? o.props.color : o.props.colorScheme.id,
+                showInteractions: o.props.showInteractions,
             }
             cloneRepresentation(stage, o.name, o.props.style.id, newProps)
             
@@ -397,15 +408,15 @@ export default {
                 if(modelCustomSelection.value !== '') {
                     if(distBased.value) {
                         const sele = getDistBasedSel()
-                        setSelectionRepresentation(stage, settings.value.id, sele)
-                    } else setSelectionRepresentation(stage, settings.value.id, modelCustomSelection.value)
+                        setSelectionRepresentation(stage, settings.value.id, sele).then(refreshInteractionsIfShown)
+                    } else setSelectionRepresentation(stage, settings.value.id, modelCustomSelection.value).then(refreshInteractionsIfShown)
                 }
                 //customSelection.value = true
             } else {
                 lastSel = e.value.id
 
                 // update representation selection
-                setSelectionRepresentation(stage, settings.value.id, modelSelection.value.id)
+                setSelectionRepresentation(stage, settings.value.id, modelSelection.value.id).then(refreshInteractionsIfShown)
 
             }
         }
@@ -418,7 +429,7 @@ export default {
 
             //console.log(modelSelection.value, modelSelection.value.id)
 
-            setSelectionRepresentation(stage, settings.value.id, modelSelection.value.id)
+            setSelectionRepresentation(stage, settings.value.id, modelSelection.value.id).then(refreshInteractionsIfShown)
             updateRepresentationListProp(props.parentName, settings.value.id, 'selection', modelSelection.value)
             // check if associated transition
             const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'selection', modelSelection.value)
@@ -459,7 +470,7 @@ export default {
                     const sele = getDistBasedSel()
 
                     updateRepresentationListProp(props.parentName, settings.value.id, 'distSelection', sele)
-                    setSelectionRepresentation(stage, settings.value.id, sele)
+                    setSelectionRepresentation(stage, settings.value.id, sele).then(refreshInteractionsIfShown)
 
                     // check if associated transition
                     trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'distSelection', sele)
@@ -468,7 +479,7 @@ export default {
 
                 } else {
 
-                    setSelectionRepresentation(stage, settings.value.id, val)
+                    setSelectionRepresentation(stage, settings.value.id, val).then(refreshInteractionsIfShown)
 
                     // check if associated transition
                     trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'selectionText', val)
@@ -494,7 +505,7 @@ export default {
                 const sele = getDistBasedSel()
 
                 updateRepresentationListProp(props.parentName, settings.value.id, 'distSelection', sele)
-                setSelectionRepresentation(stage, settings.value.id, sele)
+                setSelectionRepresentation(stage, settings.value.id, sele).then(refreshInteractionsIfShown)
 
                 // check if associated transition
                 checkTransAndModifyReprProp(props.parentName, settings.value.id, 'distBased', distBased.value)
@@ -506,7 +517,7 @@ export default {
 
             if(modelCustomSelection.value !== '' && !distBased.value) {
                 updateRepresentationListProp(props.parentName, settings.value.id, 'selectionText', modelCustomSelection.value)
-                setSelectionRepresentation(stage, settings.value.id, modelCustomSelection.value)
+                setSelectionRepresentation(stage, settings.value.id, modelCustomSelection.value).then(refreshInteractionsIfShown)
 
                 // check if associated transition
                 checkTransAndModifyReprProp(props.parentName, settings.value.id, 'distBased', distBased.value)
@@ -532,7 +543,7 @@ export default {
                     const sele = getDistBasedSel()
                     
                     updateRepresentationListProp(props.parentName, settings.value.id, 'distSelection', sele)
-                    setSelectionRepresentation(stage, settings.value.id, sele)
+                    setSelectionRepresentation(stage, settings.value.id, sele).then(refreshInteractionsIfShown)
 
                     // check if associated transition
                     checkTransAndModifyReprProp(props.parentName, settings.value.id, 'distance', val)
@@ -560,7 +571,7 @@ export default {
                 if(modelCustomSelection.value !== '') {
                     const sele = getDistBasedSel()
                     updateRepresentationListProp(props.parentName, settings.value.id, 'distSelection', sele)
-                    setSelectionRepresentation(stage, settings.value.id, sele)
+                    setSelectionRepresentation(stage, settings.value.id, sele).then(refreshInteractionsIfShown)
 
                     // check if associated transition
                     checkTransAndModifyReprProp(props.parentName, settings.value.id, 'wholeRes', val)
@@ -726,6 +737,45 @@ export default {
             }
         })
 
+        /* INTERACTIONS */
+
+        // New feature (user-requested): Molstar-only, off by default (matches
+        // this app's own earlier explicit decision to disable Molstar's native
+        // click-to-focus interactions overlay). Template gates the switch
+        // itself on `useMolstarBackend` -- see setInteractionsRepresentation's
+        // own comment (useRepresentations.js) for why there's no NGL branch.
+        const showInteractions = computed({
+            get: () => settings.value.properties.showInteractions,
+            set: val => {
+                updateRepresentationListProp(props.parentName, settings.value.id, 'showInteractions', val)
+                setInteractionsRepresentation(stage, settings.value.id, val)
+
+                // check if associated transition
+                const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'showInteractions', val)
+                if(trans.in) setInteractionsRepresentation(stage, trans.in, val)
+                if(trans.out) setInteractionsRepresentation(stage, trans.out, val)
+
+                // set saved to false & update history
+                setSaved(false)
+                pushToHistory('representations', { item_type: 'interactions', action: 'modify' })
+            }
+        })
+
+        // Real bug found by the user's own re-test: changing the selection
+        // (dropdown, custom text, distance-based params) while "Show
+        // interactions" was already on kept showing bonds for whatever the
+        // selection USED to be -- nothing ever told the overlay a selection
+        // change had happened at all, on top of setInteractionsVisible's own
+        // now-fixed staleness (molstar/useRepresentations.js). Chained after
+        // `setSelectionRepresentation`'s own promise (now resolves once the
+        // real, debounced Molstar update actually lands, not immediately)
+        // at every place below that changes this representation's own
+        // selection, so the refresh always sees the NEW selection, never a
+        // stale one from before the update committed.
+        const refreshInteractionsIfShown = () => {
+            if(showInteractions.value) setInteractionsRepresentation(stage, settings.value.id, true)
+        }
+
         /* RADIUS */
 
         const hasRadius = computed(() => !(settings.value.properties.style.id == 'hyperball' 
@@ -766,8 +816,9 @@ export default {
             modelName, //changeName,
             selection, customSelection, modelSelection, listSelection, selectSelection, switchSelection, modelCustomSelection, distBased, toggleDistSelection, distance, modelResidues,
             modelStyle, listStyle, //selectStyle,
-            modelColor, listColor, selectColor, colorUniform, color, 
+            modelColor, listColor, selectColor, colorUniform, color,
             opacity,
+            showInteractions, useMolstarBackend,
             hasRadius, radius, min_radius, max_radius
         }
 

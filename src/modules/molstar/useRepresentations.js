@@ -1,6 +1,12 @@
 import { PluginCommands } from 'molstar/lib/mol-plugin/commands'
 import { Color } from 'molstar/lib/mol-util/color'
 import { createStructureRepresentationParams } from 'molstar/lib/mol-plugin-state/helpers/structure-representation-params'
+import { StateSelection } from 'molstar/lib/mol-state'
+import { MolScriptBuilder as MS } from 'molstar/lib/mol-script/language/builder'
+import { Structure, StructureElement } from 'molstar/lib/mol-model/structure'
+import { SizeTheme } from 'molstar/lib/mol-theme/size'
+import { InteractionsRepresentationProvider } from 'molstar/lib/mol-model-props/computed/representations/interactions'
+import { InteractionTypeColorThemeProvider } from 'molstar/lib/mol-model-props/computed/themes/interaction-type'
 
 // Biomovies passes color as a single polymorphic string, mirroring NGL's own
 // long-standing convention (ngl/drawRepresentation.js's `color` prop, fed by
@@ -222,6 +228,209 @@ export default function useRepresentations() {
         plugin.state.data.updateCellState(ref, { isHidden: !visible })
     }
 
+    // New feature (user-requested): a per-representation "Show interactions"
+    // toggle. Molstar's own default click-to-focus behavior (disabled
+    // app-wide, per the user's own earlier request -- see useStage.js's
+    // disableNativeFocusLoci) draws a ball+stick "target"+"surroundings"
+    // representation plus a dashed-cylinder "interactions" overlay
+    // (non-covalent contacts -- hydrogen bonds, ionic, hydrophobic,
+    // pi-stacking, halogen bonds, metal coordination) for whatever gets
+    // focused, always ball+stick regardless of the structure's own real
+    // representation style. Reused here almost verbatim -- the params below
+    // are copied from Molstar's own mol-plugin/behavior/dynamic/selection/
+    // structure-focus-representation.js defaults, so this looks exactly like
+    // Molstar's own native version would have -- but wired as an explicit,
+    // per-representation, opt-in toggle instead of an automatic side effect
+    // of clicking.
+    //
+    // Real bug found by the user's own manual testing, round 1: a single
+    // selected residue showed its own bare ball+stick with no bonds at all;
+    // several selected residues showed an unrelated, unexplained cartoon
+    // ribbon on top of everything. Root-caused by comparing against
+    // structure-focus-representation.js's own reference code line by line --
+    // its `nciParams` passes `size: SizeTheme.BuiltIn.uniform` (the actual
+    // SizeTheme PROVIDER OBJECT), not the bare string `'uniform'` this first
+    // draft used. `createStructureRepresentationParams` branches on whether
+    // ANY of type/color/size is a plain string: `type`/`color` here are
+    // already raw provider objects (intentionally, to bypass the registry
+    // entirely), but the stray string `'uniform'` for `size` still tripped
+    // that check, routing the WHOLE call through the string-keyed resolution
+    // path instead -- which then tried `registry.get(InteractionsRepresentationProvider)`
+    // (a registry lookup keyed by NAME, given an object), found nothing, and
+    // silently fell back to `registry.default.provider` -- Molstar's
+    // structure representation registry's own default, 'cartoon'. A single
+    // residue's own cartoon has too little backbone continuity to render
+    // anything visible (matching "shows nothing"); several residues' worth
+    // does (matching the mystery ribbon). Fixed by using the actual
+    // `SizeTheme.BuiltIn.uniform` object, matching type/color's own already-
+    // correct object form.
+    //
+    // Real gap found by the user's own manual testing, round 2 (screenshot
+    // comparison against Molstar's own native behavior): a bare single-
+    // residue selection has nothing else in the same structure passed to the
+    // interactions computation to bond WITH, so nothing could ever be found
+    // regardless of the bug above -- Molstar's own native version always
+    // expands the target to a `radius` (default, and used here, 5 Å)
+    // neighborhood of surrounding atoms first (`includeSurroundings`, which
+    // already includes the target's own atoms in its result -- confirmed
+    // earlier in this file's own createDistanceBasedSelection comment -- so
+    // no separate union with the target is needed). Reused here as ONE
+    // combined target+surroundings selection (not Molstar's own separate
+    // target-only/surroundings-only pair) -- the reference screenshot shows
+    // no visual distinction between the two, and one combined selection is
+    // simpler than keeping two in sync.
+    //
+    // This combined selection is a NEW component, a sibling of the
+    // representation's own selection component (both children of the same
+    // structure root) -- NOT the same node the primary representation
+    // attaches to (an earlier draft's own mistake: reusing that node directly
+    // has no room to expand beyond exactly what's already selected). Tagged
+    // *per representation* (`ref`, already unique) since `applyOrUpdateTagged`
+    // only searches DIRECT CHILDREN of whatever node it's called on
+    // (confirmed by reading its own implementation, mol-state/state/builder.js)
+    // -- every representation's own combined selection is a direct child of
+    // the SAME shared structure root, so a fixed, non-unique tag would have
+    // one representation's own toggle silently reuse (and overwrite) a
+    // different representation's own selection. The target/nci
+    // representations themselves stay under a FIXED tag each -- safe without
+    // per-representation scoping, since they're children of the already-
+    // per-representation-unique combined selection instead.
+    //
+    // Removing the representation still cascades to all of this: deleting
+    // the primary representation deletes its OWN selection component
+    // (commonRepresentations.js's own deleteRepresentation), but this
+    // combined selection is a SEPARATE sibling node under the structure root
+    // and needs its own explicit cleanup -- see setInteractionsVisible's own
+    // removal path, wired into deleteRepresentation there.
+    const INTERACTIONS_TARGET_TAG = 'biomovies-interactions-target'
+    const INTERACTIONS_NCI_TAG = 'biomovies-interactions-nci'
+    const INTERACTIONS_EXPAND_RADIUS = 5
+
+    const setInteractionsVisible = async (plugin, ref, visible) => {
+        const selectionRef = plugin.state.data.cells.get(ref)?.transform?.parent
+        const structureRef = plugin.state.data.cells.get(selectionRef)?.transform?.parent
+        if(!selectionRef || !structureRef) return
+
+        const surrKey = `biomovies-interactions-surroundings-${ref}`
+
+        // Real bug found by the user's own re-test: turning this OFF then
+        // back ON (or changing the representation's own selection while
+        // already on -- see setInteractionsRepresentation's own comment,
+        // representations/useRepresentations.js, for the selection-change
+        // half of this fix) kept showing whatever the FIRST-ever computation
+        // happened to be -- the surroundings query was only ever built once,
+        // on first creation, and never refreshed afterward, even though
+        // the tagged component gets reused (correctly, after the tag-prefix
+        // fix above) every time. Hiding doesn't need a fresh query -- it's
+        // handled as its own branch, no recomputation, just toggling the
+        // existing target/nci refs (if any) off. Showing ALWAYS rebuilds the
+        // query fresh from the representation's own CURRENT selection data
+        // and updates the existing tagged component in place
+        // (`tryCreateComponentFromExpression`'s own `applyOrUpdateTagged`
+        // handles find-and-update vs create transparently either way).
+        if(!visible) {
+            const surrRef = StateSelection.findTagInSubtree(plugin.state.data.tree, structureRef, surrKey)
+            if(!surrRef) return
+            const targetRef = StateSelection.findTagInSubtree(plugin.state.data.tree, surrRef, INTERACTIONS_TARGET_TAG)
+            const nciRef = StateSelection.findTagInSubtree(plugin.state.data.tree, surrRef, INTERACTIONS_NCI_TAG)
+            if(targetRef) setRepresentationVisibility(plugin, targetRef, false)
+            if(nciRef) setRepresentationVisibility(plugin, nciRef, false)
+            return
+        }
+
+        const targetData = plugin.state.data.cells.get(selectionRef)?.obj?.data
+        const structureData = plugin.state.data.cells.get(structureRef)?.obj?.data
+        if(!targetData || !structureData) return
+
+        // Real bug found by the user's own re-test (interactions rendered a
+        // plausible-looking but COMPLETELY WRONG cluster of residues, nowhere
+        // near the actually-selected one), root-caused by reading Molstar's
+        // own source rather than guessing again. `StructureElement.Bundle`
+        // identifies atoms as `(unit id, UNIT-LOCAL element index)` pairs --
+        // confirmed by reading Bundle.fromLoci/toExpression
+        // (mol-model/structure/structure/element/bundle.js): those indices
+        // are positions into `unit.elements`, NOT global atom ids. A
+        // selection component's own substructure keeps its parent's unit
+        // *ids* but has a much smaller `elements` array, so unit-local index
+        // N there means a totally different atom than index N in the parent
+        // structure. This built the bundle from the substructure's own loci
+        // and then evaluated the resulting expression against the PARENT
+        // structure (`tryCreateComponentFromExpression(structureRef, ...)`
+        // below) -- reading the right indices out of the wrong array, hence
+        // a real, contiguous, entirely unrelated set of residues.
+        // `StructureElement.Loci.remap` is exactly the missing translation
+        // step (it re-resolves each unit by id in the target structure and
+        // maps indices across via `OrderedSet.indexedIntersect` on the two
+        // `elements` arrays) -- and it's precisely what Molstar's own native
+        // focus behavior does for this same reason
+        // (`StructureElement.Loci.remap(sourceLoci, parent.obj.data)`,
+        // mol-plugin/behavior/dynamic/selection/structure-focus-representation.js's
+        // own `focus()`), which this whole feature is a re-implementation of.
+        // `extendToWholeResidues` mirrors that same reference code's own next
+        // line, so a partial-residue selection (e.g. a single-atom custom
+        // selection like "10:A.C2") still shows its whole residue in
+        // ball+stick the way the user's own reference screenshot does.
+        const targetLoci = StructureElement.Loci.extendToWholeResidues(
+            StructureElement.Loci.remap(Structure.toStructureElementLoci(targetData), structureData)
+        )
+        const targetExpression = StructureElement.Bundle.toExpression(
+            StructureElement.Bundle.fromLoci(targetLoci)
+        )
+        const surroundingsExpression = MS.struct.modifier.includeSurroundings({
+            0: targetExpression,
+            radius: INTERACTIONS_EXPAND_RADIUS,
+            'as-whole-residues': true
+        })
+        // `surrKey` is passed as an explicit extra tag (not just Molstar's
+        // own internal, differently-prefixed `key`) so this file's own
+        // lookups can find the exact same node next time without needing to
+        // hardcode/guess Molstar's own internal `structure-component-`
+        // prefixing convention (a real bug found by the user's own re-test
+        // previously, see this function's git history/plan log entry).
+        const surrComponent = await plugin.builders.structure.tryCreateComponentFromExpression(structureRef, surroundingsExpression, surrKey, { tags: [surrKey] })
+        const surrRef = surrComponent?.ref
+        if(!surrRef) return
+
+        let targetRef = StateSelection.findTagInSubtree(plugin.state.data.tree, surrRef, INTERACTIONS_TARGET_TAG)
+        let nciRef = StateSelection.findTagInSubtree(plugin.state.data.tree, surrRef, INTERACTIONS_NCI_TAG)
+
+        if(!targetRef) {
+            const target = await plugin.builders.structure.representation.addRepresentation(surrRef, {
+                type: 'ball-and-stick',
+                size: 'physical',
+                typeParams: { sizeFactor: 0.22, sizeAspectRatio: 0.73, adjustCylinderLength: true, xrayShaded: true, aromaticBonds: false, multipleBonds: 'off', excludeTypes: ['hydrogen-bond', 'metal-coordination'] }
+            }, { tag: INTERACTIONS_TARGET_TAG })
+            targetRef = target?.ref
+        }
+        if(!nciRef) {
+            const nci = await plugin.builders.structure.representation.addRepresentation(surrRef, {
+                type: InteractionsRepresentationProvider,
+                color: InteractionTypeColorThemeProvider,
+                size: SizeTheme.BuiltIn.uniform
+            }, { tag: INTERACTIONS_NCI_TAG })
+            nciRef = nci?.ref
+        }
+
+        if(targetRef) setRepresentationVisibility(plugin, targetRef, true)
+        if(nciRef) setRepresentationVisibility(plugin, nciRef, true)
+    }
+
+    // Companion to setInteractionsVisible above -- the combined surroundings
+    // selection it creates is a SEPARATE sibling node under the structure
+    // root, not a child of the representation's own selection component, so
+    // removing a representation doesn't cascade to it automatically the way
+    // it does for the representation's own primary selection/repr subtree.
+    // Wired into commonRepresentations.js's own deleteRepresentation.
+    const removeInteractionsRepresentation = async (plugin, ref) => {
+        const selectionRef = plugin.state.data.cells.get(ref)?.transform?.parent
+        const structureRef = plugin.state.data.cells.get(selectionRef)?.transform?.parent
+        if(!structureRef) return
+        const surrKey = `biomovies-interactions-surroundings-${ref}`
+        const surrRef = StateSelection.findTagInSubtree(plugin.state.data.tree, structureRef, surrKey)
+        if(!surrRef) return
+        await removeRepresentation(plugin, surrRef)
+    }
+
     return {
         removeRepresentation,
         setRepresentationColor,
@@ -229,7 +438,9 @@ export default function useRepresentations() {
         setRepresentationRadius,
         setRepresentationType,
         setRepresentationVisibility,
-        toggleRepresentationVisibility
+        toggleRepresentationVisibility,
+        setInteractionsVisible,
+        removeInteractionsRepresentation
     }
 
 }

@@ -127,6 +127,12 @@ export default function commonRepresentations() {
                 const styleDef = globals.style.find(item => item.id === style)?.radius?.def
                 if(styleDef) await m.setRepresentationRadius(plugin, ref, (props.radius * 10) / styleDef)
                 if(!props.visible) m.setRepresentationVisibility(plugin, ref, false)
+                // restores the "Show interactions" toggle (DynamicRepresentation.vue)
+                // on project reopen/clip-clone -- see molstar/useRepresentations.js's
+                // own setInteractionsVisible for why this is safe to call
+                // unconditionally on the same selectionRef the representation
+                // itself just attached to.
+                if(props.showInteractions) await m.setInteractionsVisible(plugin, ref, true)
             } catch (e) {
                 console.warn(e.message)
             }
@@ -177,6 +183,7 @@ export default function commonRepresentations() {
                     opacity: o.properties.opacity,
                     visible: o.visible,
                     color: (o.properties.colorScheme.id === 'uniform') ? o.properties.color : o.properties.colorScheme.id,
+                    showInteractions: o.properties.showInteractions,
                 }
                 return cloneRepresentation(stage, o.name, o.properties.style.id, newProps)
             } catch (e) {
@@ -425,6 +432,13 @@ export default function commonRepresentations() {
                 const plugin = m.getMolstarStage()
                 const ref = m.getMolstarRef(repname)
                 if(!ref) return
+                // must run BEFORE deleting ref's own parent below -- it walks
+                // ref's own transform.parent chain, which needs ref to still
+                // resolve to a live cell (see setInteractionsVisible's own
+                // comment, molstar/useRepresentations.js, for why this
+                // "Show interactions" overlay is a separate sibling node that
+                // doesn't get cleaned up by the representation's own cascade).
+                await m.removeInteractionsRepresentation(plugin, ref)
                 const parentRef = plugin.state.data.cells.get(ref)?.transform?.parent
                 await m.removeRepresentation(plugin, parentRef || ref)
                 m.removeMolstarRef(repname)
@@ -463,6 +477,13 @@ export default function commonRepresentations() {
             return getMolstarModules().then(async (m) => {
                 const plugin = m.getMolstarStage()
                 for(const [id, ref] of m.getAllMolstarRefs()) {
+                    // see deleteRepresentation's own comment just above for
+                    // why this "Show interactions" cleanup has to run before
+                    // ref's own parent gets deleted, and why it's needed at
+                    // all here (a separate sibling node, not part of the
+                    // representation's own selection/repr subtree this loop
+                    // already deletes).
+                    await m.removeInteractionsRepresentation(plugin, ref)
                     const parentRef = plugin.state.data.cells.get(ref)?.transform?.parent
                     await m.removeRepresentation(plugin, parentRef || ref)
                 }

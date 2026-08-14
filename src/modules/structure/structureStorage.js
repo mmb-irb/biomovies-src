@@ -73,7 +73,8 @@ let representations = reactive({
                         distBased: globals.representations.initSettings.distBased,
                         distance: globals.representations.initSettings.distance,
                         distSelection: '',
-                        wholeRes: globals.representations.initSettings.wholeRes
+                        wholeRes: globals.representations.initSettings.wholeRes,
+                        showInteractions: globals.representations.initSettings.showInteractions
                     }
                 }
             ],
@@ -1201,7 +1202,8 @@ export default function structureStorage() {
                         distBased: globals.representations.initSettings.distBased,
                         distance: globals.representations.initSettings.distance,
                         distSelection: '',
-                        wholeRes: globals.representations.initSettings.wholeRes
+                        wholeRes: globals.representations.initSettings.wholeRes,
+                        showInteractions: globals.representations.initSettings.showInteractions
                       }
                 }
             ],
@@ -1363,7 +1365,8 @@ export default function structureStorage() {
             distBased: globals.representations.initSettings.distBased,
             distance: globals.representations.initSettings.distance,
             distSelection: '',
-            wholeRes: globals.representations.initSettings.wholeRes
+            wholeRes: globals.representations.initSettings.wholeRes,
+            showInteractions: globals.representations.initSettings.showInteractions
         }
         console.log(`create new representation ${name}`)
         representations.value.filter(item => item.id === repr)[0].list
@@ -2055,7 +2058,8 @@ export default function structureStorage() {
             distBased: r.properties.distBased,
             distance: r.properties.distance,
             distSelection: r.properties.distSelection,
-            wholeRes: r.properties.wholeRes
+            wholeRes: r.properties.wholeRes,
+            showInteractions: r.properties.showInteractions
         }
         console.log(`cloning new representation ${name} from ${r.id}`)
         representations.value.filter(item => item.id === clip)[0].list
@@ -2484,7 +2488,8 @@ export default function structureStorage() {
                         distBased: globals.representations.initSettings.distBased,
                         distance: globals.representations.initSettings.distance,
                         distSelection: '',
-                        wholeRes: globals.representations.initSettings.wholeRes
+                        wholeRes: globals.representations.initSettings.wholeRes,
+                        showInteractions: globals.representations.initSettings.showInteractions
                     }
                 }
             ],
