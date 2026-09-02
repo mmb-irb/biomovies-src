@@ -2340,7 +2340,17 @@ export default function structureStorage() {
                                     kind: 'repr',
                                     initial: item.initial,
                                     visible: item.visible,
-                                    opacity: item.properties.opacity
+                                    opacity: item.properties.opacity,
+                                    // `style` and `radius` are only read by
+                                    // transitionControls.js's own coverage-preserving crossfade, to
+                                    // work out which SIDE of the transition visually envelops the
+                                    // other -- see there for why that decision is what makes the
+                                    // fade smooth, and why radius only breaks the tie when both
+                                    // sides are the same style. Nothing else consumes either;
+                                    // measurements (below) deliberately have neither and are
+                                    // excluded from that decision.
+                                    style: item.properties.style.id,
+                                    radius: item.properties.radius
                                 }))
 
         const measures_types = representations.value.filter(item => item.id === trans)[0].others

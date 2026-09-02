@@ -138,6 +138,73 @@ export default function useRepresentations() {
         await update.commit()
     }
 
+    // Per-tick transition-crossfade alpha, deliberately NOT the same mechanism as
+    // setRepresentationOpacity above.
+    //
+    // Real bug found by the user's own manual testing (a real HD export of a
+    // membrane project, plus live playback and cursor-dragging): the FIRST frame
+    // of a transition intermittently rendered with the previous tick's -- or the
+    // node's own un-faded -- alpha, one frame before snapping to the correct
+    // value. Root-caused by reading Molstar's own source rather than guessing:
+    // within one timeline tick, useTimeline.js's setFrameActions writes
+    // visibility BEFORE opacity, and the two writes have completely different
+    // latencies. setRepresentationVisibility is `plugin.state.data.updateCellState`,
+    // which fires `events.cell.stateUpdated` SYNCHRONOUSLY (mol-state/state.js
+    // `~line 88`, a plain rx Subject.next) straight into Molstar's own
+    // UpdateRepresentationVisibility behavior -> `canvas3d.syncVisibility()` ->
+    // `requestDraw()` (mol-plugin/behavior/static/representation.js). Opacity, by
+    // contrast, went through `plugin.build().to(ref).update(...).commit()` -- a
+    // real state-tree transaction run as a Molstar Task, which yields to the
+    // event loop. So the unhide always won the race by at least one animation
+    // frame, and whether a frame actually got drawn in that window is exactly why
+    // this reproduced only "sometimes". HD export made it systematic:
+    // waitForMolstarRender resolves on `didDraw`, and the draw it waited for was
+    // the visibility one, before the alpha commit had landed.
+    //
+    // `alphaFactor` is Molstar's own per-representation alpha MULTIPLIER, held on
+    // the live Representation object's state rather than in the state tree
+    // (mol-repr/representation.js's own Representation.State/createState). It is
+    // fully wired through both halves of the renderer -- Scene's opaque-vs-
+    // transparent classification (mol-gl/scene.js's calculateOpacityAverage/
+    // calculateTransparencyMin/calculateHasOpaque all read
+    // `alpha * state.alphaFactor`) and the per-object uniform alpha the shaders
+    // actually get (mol-gl/renderer.js, same clamped product) -- and every
+    // representation kind this app registers a ref for forwards it to its visuals:
+    // structure representations via units-representation.js/complex-representation.js's
+    // own setState, and measurements' and labels' Shape representations via
+    // mol-repr/shape/representation.js's. So this is a complete, first-class
+    // substitute for the state-tree `alpha` write for fade purposes, not a
+    // partial one.
+    //
+    // Being a plain field write plus `canvas3d.update`, it is fully SYNCHRONOUS --
+    // it lands in the same event-loop turn as the visibility write it races, so
+    // the window that caused the bug no longer exists. It also removes one whole
+    // state-tree commit per faded entity per frame, which every transition frame
+    // in the editor and in HD export was paying.
+    //
+    // `keepSphere = true` matters: the alternative recomputes the scene's bounding
+    // sphere, and this app is already deliberately careful about anything that can
+    // hand Molstar's own render loop an excuse to auto-reset the camera (see
+    // useStage.js's `camera.manualReset` note). Alpha never changes geometry
+    // bounds, so keeping the existing sphere is both correct and cheaper.
+    //
+    // This multiplies with the node's own persisted `type.params.alpha`, which is
+    // exactly the composition the callers want: a clip representation's clone is
+    // created with `alpha` set to its own persisted opacity
+    // (commonRepresentations.js's cloneRepresentation), kept in sync by
+    // setOpacityRepresentation, while measurements and labels are created with no
+    // alpha at all (i.e. 1). So passing the transition's own 0-1 fade factor here
+    // reproduces the previous `o.opacity * opacity[type]` product for
+    // representations and the bare `opacity[type]` for measurements/labels,
+    // without this per-tick path ever overwriting persisted state.
+    const setRepresentationAlphaFactor = (plugin, ref, factor) => {
+        const repr = plugin.state.data.cells.get(ref)?.obj?.data?.repr
+        if(!repr) return false
+        repr.setState({ alphaFactor: factor })
+        plugin.canvas3d?.update(repr, true)
+        return true
+    }
+
     const toggleRepresentationVisibility = (plugin, ref) => {
         return PluginCommands.State.ToggleVisibility(plugin, { state: plugin.state.data, ref })
     }
@@ -435,6 +502,7 @@ export default function useRepresentations() {
         removeRepresentation,
         setRepresentationColor,
         setRepresentationOpacity,
+        setRepresentationAlphaFactor,
         setRepresentationRadius,
         setRepresentationType,
         setRepresentationVisibility,

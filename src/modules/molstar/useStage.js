@@ -52,17 +52,48 @@ export default function useStage() {
         // the correct, fully solid look the instant alpha hit exactly 1 (a
         // real state change: alpha===1 bypasses the transparency pass
         // entirely and renders through Molstar's normal, unlimited-depth-
-        // complexity opaque path). 'blended' -- plain sequential alpha
-        // blending, no fixed per-pixel layer budget to run out of -- is what
-        // NGL (built on three.js's own default alpha blending) was already
-        // doing, so this is a like-for-like match to the pre-migration
-        // baseline, not a new behavior. Costs any exact back-to-front
-        // per-triangle sorting ('blended' draws in whatever order Molstar's
-        // own Scene already submits primitives, unsorted) but that only
-        // risks minor hue-mixing artifacts between distinct transparent
-        // objects -- the reported bug is about opacity MAGNITUDE, which the
-        // standard "over" compositing operator gets right regardless of
-        // draw order.
+        // complexity opaque path).
+        //
+        // That was first fixed by switching to 'blended' -- plain sequential
+        // alpha blending, no fixed per-pixel layer budget to run out of, which
+        // is what NGL (built on three.js's own default alpha blending) was
+        // already doing. It fixed the opacity MAGNITUDE, but the trade-off
+        // noted at the time ("only risks minor hue-mixing artifacts between
+        // distinct transparent objects") was badly understated, and the user's
+        // own next HD export showed why: during a transition where a protein
+        // and a lipid membrane are BOTH mid-fade, the protein rendered as if it
+        // were behind the membrane for the whole transition, then snapped in
+        // front the instant both reached alpha 1 -- an even more obvious
+        // "jumping" artifact than the original one. Confirmed by reading
+        // mol-gl/renderer.js's own renderBlendedTransparent: it does
+        // `state.depthMask(false)` and then walks `group.renderables` in
+        // whatever order Scene already holds them, with no back-to-front sort
+        // whatsoever. So with two overlapping alpha<1 representations, whichever
+        // Molstar happens to submit LAST wins every shared pixel regardless of
+        // actual depth -- not a subtle hue artifact but a wholesale, wrong
+        // occlusion order. At alpha exactly 1 both become opaque
+        // (scene.js's calculateHasOpaque), get real depth testing, and the
+        // correct order appears in one frame: the pop.
+        //
+        // 'dpoit' (Depth Peeling order-independent transparency) is the third
+        // option Molstar offers and the only one that gets BOTH right: dual
+        // depth peeling resolves the transparent fragments per pixel in true
+        // depth order and composites them with the ordinary "over" operator
+        // (mol-canvas3d/passes/{draw,dpoit}.js), so occlusion order is correct
+        // AND accumulated opacity is exact -- unlike WBOIT's single-pass
+        // weighted average, which is what caused the original magnitude bug.
+        // Safe to request unconditionally: DrawPass falls back to 'blended' by
+        // itself if the required WebGL extensions are missing (draw.js's own
+        // `this.transparencyMode = this.dpoit.supported ? 'dpoit' : 'blended'`),
+        // so the worst case is exactly today's behavior.
+        //
+        // The one real limit is the peel budget: `dpoitIterations`
+        // (Canvas3DParams, default 2) caps how many transparent layers per pixel
+        // are resolved, and anything deeper is dropped -- which would read as
+        // under-opacity again, the original complaint. A whole lipid membrane is
+        // easily deep enough to matter, so this is the knob to turn first if any
+        // magnitude problem comes back; it costs a full extra transparent-
+        // geometry pass per iteration, hence not raised pre-emptively here.
         //
         // `transparency` lives on the CONTEXT (`Canvas3DContext.Params`,
         // canvas3d.js), not on `Canvas3D` itself -- `Canvas3DParams` (what
@@ -74,7 +105,78 @@ export default function useStage() {
         // (mol-canvas3d/canvas3d.js, `~line 379`) does the exact same
         // `ctx.setProps({ transparency: 'blended' })` call on
         // `canvas3dContext`, not `canvas3d` -- that's the correct target.
-        plugin.canvas3dContext.setProps({ transparency: 'blended' })
+        // `dpoitIterations` is the opposite: it really does live on
+        // `Canvas3DParams`, so it goes through `plugin.canvas3d.setProps`.
+        plugin.canvas3dContext.setProps({ transparency: 'dpoit' })
+
+        // Real bug found by the user's own manual testing, with a real HD export as
+        // evidence: during a transition whose two sides are the same geometry (a
+        // pure colour change), the structure abruptly lost all of its shading for
+        // two frames in the middle and got it back afterwards -- reported as a
+        // sudden "big difference of opacity", but nothing about the opacity changed
+        // at those frames at all.
+        //
+        // Root-caused arithmetically, not guessed. Molstar enables screen-space
+        // ambient occlusion by DEFAULT (`PostprocessingParams.occlusion` is
+        // `PD.MappedStatic('on', ...)`, mol-canvas3d/passes/postprocessing.js) and
+        // this app has never configured postprocessing at all, so it inherits that.
+        // Whether AO also covers TRANSPARENT geometry is then gated, per frame, on
+        // `SsaoPass.isTransparentEnabled` (mol-canvas3d/passes/ssao.js):
+        //
+        //     scene.opacityAverage < 1 && scene.transparencyMin < props.transparentThreshold
+        //
+        // with `transparentThreshold` defaulting to 0.4. `scene.transparencyMin`
+        // (mol-gl/scene.js's calculateTransparencyMin) is the smallest `1 - alpha`
+        // over the visible primitives, so during the old symmetric crossfade it was
+        // `min(t, 1-t)` -- which rises above 0.4 for exactly the middle fifth of
+        // every transition. Worked through against the user's own frame numbers for
+        // a 26->39 transition: AO on through frame 31, OFF at 32 and 33, back on at
+        // 34 -- an exact match for the two frames they flagged.
+        //
+        // Raising the threshold to 1 makes the test `transparencyMin < 1`, i.e.
+        // true whenever anything on screen is transparent at all, so the effect can
+        // no longer switch itself on and off partway through a fade. It only ever
+        // widens when transparent AO applies; it cannot disable AO anywhere it
+        // already worked. Note this is the one postprocessing param that has to be
+        // set explicitly rather than left default -- the coverage-preserving
+        // crossfade (transitionControls.js) independently guarantees one side of
+        // every transition is fully opaque, which keeps the OPAQUE half of the same
+        // pass fed with a real depth buffer throughout, but it cannot affect this
+        // threshold.
+        //
+        // `canvas3d.setProps` merges `postprocessing` with a SHALLOW Object.assign
+        // (canvas3d.js `~line 1116`), so the whole `occlusion` mapped-static value
+        // has to be handed over intact rather than just the one param -- hence
+        // spreading the live params, and carrying the existing `name` through
+        // instead of hardcoding 'on', so this only ever adjusts the threshold and
+        // never silently switches the effect itself on or off.
+        const occlusion = plugin.canvas3d.props.postprocessing.occlusion
+        plugin.canvas3d.setProps({
+            postprocessing: {
+                occlusion: {
+                    name: occlusion.name,
+                    params: { ...occlusion.params, transparentThreshold: 1 }
+                }
+            }
+        })
+
+        // Choosing between the three transparency modes is a purely visual
+        // judgement call on real projects, and this is now the third attempt at
+        // it -- so expose it the same DevTools-only way devBackendFlag.js already
+        // exposes the NGL/Molstar switch, rather than needing a rebuild per
+        // comparison. `__setMolstarTransparency('wboit'|'blended'|'dpoit', n?)`;
+        // the optional second argument sets `dpoitIterations` (1-10, see above).
+        // Logs the mode DrawPass actually ended up in, which is not necessarily
+        // the one requested (the 'dpoit' -> 'blended' fallback above).
+        window.__setMolstarTransparency = (mode, iterations) => {
+            plugin.canvas3dContext.setProps({ transparency: mode })
+            if(iterations !== undefined) plugin.canvas3d.setProps({ dpoitIterations: iterations })
+            // forces the next frame to actually redraw with the new mode rather
+            // than waiting for some unrelated scene change to dirty it
+            plugin.canvas3d.update(void 0, true)
+            plugin.canvas3d.requestDraw()
+            console.log(`Molstar transparency requested: "${mode}", actually active: "${plugin.canvas3dContext.passes.draw.transparency}", dpoitIterations: ${plugin.canvas3d.props.dpoitIterations}`)
+        }
 
         // Real bug found by the user's own manual testing: switching a
         // representation's style (ball+stick -> spacefill in particular, since
