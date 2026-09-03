@@ -6,6 +6,14 @@ import useCameraAnimation from '@/modules/molstar/useCameraAnimation'
 
 let stage = reactive({})
 
+// The full SsaoParams value the ambient-occlusion effect runs with when it is ON,
+// captured once in createStage below. Needed because Molstar models `occlusion`
+// as a MappedStatic whose 'off' branch is `PD.Group({})` -- switching the effect
+// off therefore DISCARDS its params, so re-enabling it has to hand a complete set
+// back rather than an empty object (which would leave SSAO running with no radius,
+// bias or sample count). See setAmbientOcclusion.
+let occlusionOnParams = null
+
 // Tools.vue's own CenterAtom button: DefaultPluginSpec() registers
 // Camera.FocusLoci (mol-plugin/behavior/dynamic/camera.js) and
 // Representation.FocusLoci (.../dynamic/representation.js) by default, both
@@ -151,12 +159,10 @@ export default function useStage() {
         // instead of hardcoding 'on', so this only ever adjusts the threshold and
         // never silently switches the effect itself on or off.
         const occlusion = plugin.canvas3d.props.postprocessing.occlusion
+        occlusionOnParams = { ...occlusion.params, transparentThreshold: 1 }
         plugin.canvas3d.setProps({
             postprocessing: {
-                occlusion: {
-                    name: occlusion.name,
-                    params: { ...occlusion.params, transparentThreshold: 1 }
-                }
+                occlusion: { name: occlusion.name, params: occlusionOnParams }
             }
         })
 
@@ -237,11 +243,57 @@ export default function useStage() {
         plugin.canvas3d.webgl.gl.canvas.style.pointerEvents = enabled ? 'auto' : 'none'
     }
 
+    // User-facing on/off switch for ambient occlusion (the soft contact shading
+    // that darkens crevices where surfaces come close together, which is what
+    // makes a structure read as three-dimensional rather than flat).
+    //
+    // Requested by the user as an escape hatch for a defect that cannot be fixed
+    // any other way: during a transition between two representations that are
+    // EXACTLY coincident (same style, same radius) but differently coloured, the
+    // occlusion visibly fades out and then snaps back on the final frame.
+    // Root-caused in Molstar's own shaders rather than guessed --
+    // `mol-gl/shader/ssao.frag.js` multiplies a TRANSPARENT occluder's occlusion
+    // contribution by that occluder's own alpha (`sampleDepthWithAlpha.y`, twice),
+    // and the depth function is `gl.LESS` (renderer.js only ever changes it inside
+    // renderDepthOpaqueBack, restoring it immediately), so at exactly equal depth
+    // the FIRST-submitted fragment wins the transparent-depth write -- the
+    // outgoing side, created first, whose alpha is precisely what has to fade for
+    // the colour to change at all under dpoit's MAX front-colour blend. Occlusion
+    // strength and the colour crossfade are therefore hard-wired to the same
+    // number, in opposite directions. No alpha schedule can satisfy both, and a
+    // geometric offset to break the coincidence was tried and reverted: a radial
+    // nudge is mostly LATERAL for thin geometry, so ball+stick and line
+    // representations rendered visibly doubled instead.
+    //
+    // Necessarily GLOBAL rather than per-representation, which is what the user
+    // asked about first: ambient occlusion is a screen-space post-process
+    // computed from the whole canvas depth buffer (`Canvas3DParams.postprocessing.
+    // occlusion`), and `mol-repr/representation.js`'s own Representation.State has
+    // no occlusion field at all -- confirmed by grepping every file under
+    // mol-repr/ for "occlusion", which finds nothing. There is no way to exempt a
+    // single representation from it.
+    const setAmbientOcclusion = (plugin, enabled) => {
+        if(!plugin?.canvas3d) return
+        plugin.canvas3d.setProps({
+            postprocessing: {
+                occlusion: enabled
+                    // `occlusionOnParams` is captured in createStage while the
+                    // effect is still in its default ON state, so this always has
+                    // a complete params set to restore -- see its declaration.
+                    ? { name: 'on', params: occlusionOnParams ?? {} }
+                    : { name: 'off', params: {} }
+            }
+        })
+        // no explicit redraw needed: canvas3d.setProps ends in its own
+        // requestDraw() unless told not to (canvas3d.js `~line 1153`)
+    }
+
     return {
         stage,
         createStage,
         getStage,
-        setInteractionEnabled
+        setInteractionEnabled,
+        setAmbientOcclusion
     }
 
 }

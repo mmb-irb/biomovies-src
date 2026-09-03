@@ -12,6 +12,7 @@
             <Tooltips />
             <Rotations />
             <Letterboxing />
+            <AmbientOcclusion />
         </div>
         </div>
     </div>
@@ -29,6 +30,7 @@ import CenterAtom from '@/components/representation/tools/CenterAtom'
 import Tooltips from '@/components/representation/tools/Tooltips'
 import Rotations from '@/components/representation/tools/Rotations'
 import Letterboxing from '@/components/representation/tools/Letterboxing'
+import AmbientOcclusion from '@/components/representation/tools/AmbientOcclusion'
 export default {
     components: {
         Handler,
@@ -41,6 +43,7 @@ export default {
         Tooltips,
         Rotations,
         Letterboxing,
+        AmbientOcclusion,
     },
     setup() {
 

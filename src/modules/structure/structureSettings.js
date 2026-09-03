@@ -22,6 +22,14 @@ let settings = reactive({
     bgColor: 'f1f1f1',
     stageTooltips: false,
     cameraType: 'perspective',
+    // Ambient occlusion -- the soft contact shading that darkens crevices where
+    // surfaces come close together. On by default (Molstar's own default too), so
+    // the app looks its best out of the box; the Tools-menu switch
+    // (tools/AmbientOcclusion.vue) exists so it can be turned off, which is
+    // currently the only escape hatch for the transition defect documented in
+    // molstar/useStage.js's setAmbientOcclusion. Molstar-only -- NGL has no
+    // equivalent effect.
+    ambientOcclusion: true,
     currentFile: null,
     timelineStep: globals.timeline.step,
     removeClip: {
@@ -278,6 +286,10 @@ export default function structureSettings() {
         settings.bgColor = _settings.bgColor
         settings.stageTooltips = false
         settings.cameraType = _settings.cameraType
+        // `?? true` rather than a bare assignment: every project file saved before
+        // this setting existed has no such key, and `undefined` would silently read
+        // as "off" and turn the effect off on reopen for all of them.
+        settings.ambientOcclusion = _settings.ambientOcclusion ?? true
         settings.currentFile = _settings.currentFile
         settings.timelineStep = globals.timeline.step
         settings.removeClip = {
@@ -345,6 +357,7 @@ export default function structureSettings() {
         settings.bgColor = 'f1f1f1'
         settings.stageTooltips = false
         settings.cameraType = 'perspective'
+        settings.ambientOcclusion = true
         settings.currentFile = null
         settings.timelineStep = globals.timeline.step
         settings.removeClip = {

@@ -12,7 +12,8 @@ let molstarModulesPromise = null
 const getMolstarModules = () => {
     if(!molstarModulesPromise) {
         molstarModulesPromise = import('@/modules/molstar/useStage').then((stageMod) => ({
-            getMolstarStage: stageMod.default().getStage
+            getMolstarStage: stageMod.default().getStage,
+            setAmbientOcclusion: stageMod.default().setAmbientOcclusion
         }))
     }
     return molstarModulesPromise
@@ -230,6 +231,19 @@ export default function useStructureHistory() {
         // Phase 7f-ii), so there's nothing to set here for Molstar; the next
         // orientation applied (via the dirty trick below) already carries it.
         if(!useMolstarBackend.value) stage.setParameters({ cameraType: str.settings.cameraType })
+
+        // Ambient occlusion, unlike cameraType above, DOES have a persistent
+        // stage-level equivalent under Molstar, so undo/redo has to re-apply it or
+        // `settings.ambientOcclusion` and what is actually on screen drift apart --
+        // nothing else in this function or in the tool button itself would ever
+        // resync them (tools/AmbientOcclusion.vue only applies on mount).
+        // `?? true` for the same reason setStructureSettings needs it: history
+        // entries captured before this setting existed carry no such key.
+        if(useMolstarBackend.value) {
+            getMolstarModules().then((m) => {
+                m.setAmbientOcclusion(m.getMolstarStage(), str.settings.ambientOcclusion ?? true)
+            })
+        }
 
         // redraw timeline just in case
         timeline.object.redraw()
