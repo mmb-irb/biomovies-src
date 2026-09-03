@@ -2341,16 +2341,22 @@ export default function structureStorage() {
                                     initial: item.initial,
                                     visible: item.visible,
                                     opacity: item.properties.opacity,
-                                    // `style` and `radius` are only read by
+                                    // `style`, `radius` and `color` are only read by
                                     // transitionControls.js's own coverage-preserving crossfade, to
                                     // work out which SIDE of the transition visually envelops the
-                                    // other -- see there for why that decision is what makes the
-                                    // fade smooth, and why radius only breaks the tie when both
-                                    // sides are the same style. Nothing else consumes either;
-                                    // measurements (below) deliberately have neither and are
-                                    // excluded from that decision.
+                                    // other, and whether the two sides are geometrically COINCIDENT
+                                    // (same style + same radius) and if so whether they even look
+                                    // different -- see there for why each of those decisions is what
+                                    // makes the fade smooth. `color` is collapsed the same way
+                                    // commonRepresentations.js's cloneListOfRepresentations already
+                                    // collapses it for the clone itself (a uniform scheme is
+                                    // identified by its hex colour, any other scheme by its id), so
+                                    // the two agree on what "same appearance" means. Nothing else
+                                    // consumes any of the three; measurements (below) deliberately
+                                    // have none of them and are excluded from those decisions.
                                     style: item.properties.style.id,
-                                    radius: item.properties.radius
+                                    radius: item.properties.radius,
+                                    color: (item.properties.colorScheme.id === 'uniform') ? item.properties.color : item.properties.colorScheme.id
                                 }))
 
         const measures_types = representations.value.filter(item => item.id === trans)[0].others

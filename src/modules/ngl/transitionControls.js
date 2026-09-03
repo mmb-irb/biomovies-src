@@ -69,19 +69,35 @@ const getMolstarModules = () => {
 const STYLE_ENVELOPE_RANK = { surface: 2, spacefill: 2 }
 const THIN_ENVELOPE_RANK = 1
 
-// How long the held-opaque side stays effectively opaque before easing to 0,
-// as the exponent p in `1 - t^p`. See getCoverageOpacity for the trade-off
-// these two numbers encode; tunable live via
-// `window.__setTransitionHoldExponents` (registered below).
-const holdExponent = {
-    // The outer side genuinely envelops the inner one, so the inner one's fade
-    // is mostly hidden anyway -- stay close to a hard hold, which keeps the
-    // background bleed this curve costs down to ~5.7% at its worst.
-    enveloped: 6,
-    // Neither side envelops the other, so the held side really is visible where
-    // it overflows and its fade has to be gradual there. Costs ~10.5% worst-case
-    // bleed to buy that.
-    mutual: 3
+// Where the transition hands the "opaque" role over from the outgoing side to
+// the incoming one (see getCoverageOpacity). Before this point the outgoing side
+// is exactly opaque and the incoming one fades in; after it, the incoming side is
+// exactly opaque and the outgoing one fades out. The split decides how much of
+// the duration each of the two fades gets, so it is placed to give the fade that
+// is actually VISIBLE most of the time. Tunable live via
+// `window.__setTransitionPhaseSplit` (registered below).
+// Deliberately only a mild lean rather than something like 0.75/0.25: the phase
+// that is nominally hidden (the counterpart's fade, behind a fully opaque side)
+// is only hidden to the extent the envelope is real, and the user's own report
+// shows it often is not -- "when first is cartoon and the second is spacefill
+// with low radius ... part of the cartoon representation overflows the spacefill
+// one". Since that fade may well be visible after all, its per-frame step is
+// worth keeping small too. On a 13-frame transition these splits keep every step
+// under ~0.19; 0.75/0.25 would have pushed the short phase to ~0.31.
+const phaseSplit = {
+    // The incoming side envelops the outgoing one, so the incoming fade-in is the
+    // visible transformation and gets the larger share; the outgoing side then
+    // fades out underneath it.
+    endEnvelops: 0.6,
+    // Mirror image: the outgoing side envelops the incoming one, so the outgoing
+    // fade-out is the visible transformation.
+    initEnvelops: 0.4,
+    // Neither envelops the other, so both fades are visible somewhere (each side
+    // overflows the other) and they split the duration evenly.
+    mutual: 0.5,
+    // NOT a split -- the exponent for the one case that cannot use the two-phase
+    // handover at all (see getCoverageOpacity's coincident-geometry branch).
+    coincidentBlendExponent: 3
 }
 
 // The crossfade schedule for a transition's REPRESENTATIONS (not its
@@ -104,77 +120,70 @@ const holdExponent = {
 // crossfade that holds coverage at 1; that is a property of alpha compositing,
 // not something to tune.
 //
-// So exactly one side fades and the other is held opaque underneath it. Which one
-// fades is not arbitrary -- for the perceived mix to still be (1-t) : t, the side
-// held opaque has to be the one BEHIND. Behind, for two representations of the
-// same atoms, means the less bulky one (a cartoon ribbon sits inside a spacefill
-// surface of the same residues), hence STYLE_BULK_RANK above. Working the `over`
-// algebra through both cases:
+// So exactly one side can fade at a time, and the other has to sit at exactly 1
+// while it does. Two earlier attempts got this wrong in opposite directions and
+// are worth recording, because each one's failure is what proves the current
+// shape:
 //
-//   end side is outer:  a_end = t,     a_init = 1  -> visible end = t,
-//                                                     visible init = 1*(1-t) = 1-t
-//   init side is outer: a_init = 1-t,  a_end = 1   -> visible init = 1-t,
-//                                                     visible end = 1*(1-(1-t)) = t
+// Attempt 1 held ONE side at a hard 1 for the whole transition and dropped it to
+// 0 at t=1. Correct wherever the fading side covers the held one -- there, the
+// held side's perceived contribution is already `1 - 1 = 0` when it is dropped --
+// but the user's own systematic sweep of the real style pairs found every
+// remaining "jump" was a case where that premise is false. Where the held side
+// OVERFLOWS its counterpart, those pixels went 100% -> 0% in one frame with
+// nothing in front to hide it. Their words: "when the first representation fits
+// into the second one there is no problem ... but when first is cartoon and the
+// second is spacefill with low radius, the problem persists because part of the
+// cartoon representation overflows the spacefill one".
 //
-// Both give the intended linear mix at coverage 1 on every single frame. The
-// difference is direction: a GROWING transition (cartoon -> spacefill) has the
-// incoming side outer, so the new representation grows in over a solid old one; a
-// SHRINKING one (spacefill -> cartoon) has the outgoing side outer, so the old
-// representation dissolves to reveal a solid new one underneath. Both read as a
-// real, smooth transformation, which the old schedule managed for neither.
+// Attempt 2 therefore softened the held side from a hard 1 to `1 - t^p`,
+// accepting the resulting coverage bleed (~5-10%) as the price. That was a bad
+// trade, for a reason that only shows up in Molstar's own renderer: alpha is not
+// a smooth dial there, it is a CATEGORICAL switch. `mol-gl/renderer.js`'s
+// `checkOpaque` requires `alpha === 1` exactly (alpha being
+// `values.alpha * state.alphaFactor`), so a representation at 0.999 leaves the
+// opaque pass entirely and joins the transparent one -- which under 'dpoit' is
+// capped at `dpoitIterations` peeled layers per pixel, with everything deeper
+// silently dropped. Softening the held side put BOTH sides in that capped pass
+// for the whole transition, and the user's own screenshot of a
+// spacefill -> ball+stick transition showed exactly the consequence: the
+// ball+stick rendered visibly "cut", its sticks chopped wherever the spacefill
+// spheres in front had already used up the peel budget. It also reintroduced
+// enough bleed to make a transition between two IDENTICAL representations
+// visible again -- the very bug attempt 1 had fixed.
 //
-// ---- Second pass, after the user's own systematic testing of the real pairs ----
+// ---- Current shape: hand the opaque role over mid-transition ----
 //
-// The first version of this held the inner side at a hard `1` and then dropped it
-// to 0 the instant the outer side reached alpha 1. That is continuous in what the
-// viewer sees ONLY where the outer side genuinely covers the inner one -- there,
-// the inner side's perceived contribution is already `1 - 1 = 0` when it is
-// dropped. The user tested the real pairs one by one and every remaining "jump"
-// was a case where that premise is false: where the inner side OVERFLOWS the
-// outer one, those overflowing pixels went from 100% to 0% in a single frame,
-// with nothing in front of them to hide it. Their own words: "when the first
-// representation fits into the second one there is no problem ... but when first
-// is cartoon and the second is spacefill with low radius, the problem persists
-// because part of the cartoon representation overflows the spacefill one".
+// Both sides fade gradually AND one side is always at exactly 1, by splitting the
+// transition at `s` and swapping which side is opaque:
 //
-// Two changes, both from their data:
+//   t <= s:  a_init = 1,                 a_end  = t / s          (incoming fades in)
+//   t >= s:  a_init = (1 - t) / (1 - s), a_end  = 1               (outgoing fades out)
 //
-// 1. The pattern is now only chosen by a STRICT envelope-rank increase, and the
-//    rank table (STYLE_ENVELOPE_RANK above) no longer pretends thin styles nest
-//    in each other. Every same-rank pair -- which is all of
-//    backbone/ball+stick/cartoon/line/etc. against each other, including a pure
-//    colour change -- now takes the "outgoing fades out gradually" pattern, which
-//    is the one they confirmed works (it is what spacefill->cartoon and
-//    surface->spacefill were already getting, purely by accident of their high
-//    rank).
-// 2. The held side is no longer held at a hard `1`. It follows `1 - t^p`, which
-//    leaves 1 exactly at t=0, reaches 0 exactly at t=1, and stays near 1 for most
-//    of the transition before easing down -- so an overflowing inner side
-//    dissolves over several frames instead of vanishing in one, and there is no
-//    piecewise corner anywhere in the curve.
+// Properties, all verified numerically before this was built:
+// - Coverage is exactly 1 on every frame -- one side is always exactly 1, so the
+//   `(1 - a_init)(1 - a_end)` bleed term is always zero. No approximation.
+// - Exactly ONE side is ever below 1, so only one side is ever in the capped
+//   transparent pass and the other keeps the opaque pass (and its real depth
+//   buffer) populated. This is what fixes the "cut" artifact, and it also keeps
+//   `scene.hasOpaque` true throughout, which stabilises ambient occlusion.
+// - Neither side ever makes a one-frame jump: both fades are plain linear ramps.
+// - Both boundary keyframes come out exact (t=0 -> {1,0}, t=1 -> {0,1}) with no
+//   special-casing, unlike attempt 1's `t < 1 ? 1 : 0` form.
+// - Two representations that are genuinely IDENTICAL are invisible through the
+//   whole transition for free, with no identical-pair detection anywhere: one of
+//   them is always fully opaque and the other looks exactly the same, so no
+//   mixture of the two can differ from either. This is what the user asked for
+//   ("just R1 at 100% and R2 at 0%, one or 2 frames with both at 100% and then R1
+//   at 0% and R2 at 100%") -- and it falls out of the schedule rather than being
+//   a special case, so it holds for the awkward variant they flagged too, where
+//   one side carries a representation identical to the other side's AND a second,
+//   completely different one. Each side's own representations share a schedule,
+//   so the identical pair stays invisible while the odd one out really does fade.
 //
-// Change 2 is a real trade-off, not a free win, and it is worth being explicit
-// about why it cannot be avoided. Bleed (background showing through where both
-// sides overlap) is `(1 - a_init)(1 - a_end)`, and full coverage needs one of the
-// two to be exactly 1. Softening the held side away from 1 therefore MUST cost
-// some bleed; the only question is how much and where. For `1 - t^p` the worst
-// case is `(1/(p+1)) * (p/(p+1))^p`: ~10.5% at p=3, ~8.2% at p=4, ~5.7% at p=6,
-// against the 25% of the original symmetric crossfade. It peaks late (at
-// t = p/(p+1)), where the outer side is already at ~75-86% alpha and visually
-// dominant, which is the cheapest place to spend it. `holdExponent` picks a
-// higher p when the outer side really does envelop the inner one (bleed matters,
-// the hidden fade does not) and a lower one when neither envelops the other
-// (the overflowing fade matters more than the bleed).
-//
-// Working the `over` algebra through both patterns, with `h` the hold curve:
-//
-//   end side outer:  a_end = t,     a_init = 1 - t^p        -> visible end = t,
-//                                                              visible init ~ 1-t
-//   init side outer: a_init = 1 - t, a_end = 1 - (1-t)^p     -> visible init = 1-t,
-//                                                              visible end ~ t
-//
-// Both are exact at both boundary keyframes (t=0 -> {1,0}, t=1 -> {0,1}) with no
-// special-casing, which the previous `t < 1 ? 1 : 0` form needed.
+// `s` only decides how the duration is divided between the two fades, so it is
+// placed to give whichever fade is actually visible the larger share -- see
+// `phaseSplit` above and the envelope reasoning below.
 const getCoverageOpacity = (trans_types, opacity) => {
     // `opacity.end` IS the transition's progress t: useTimeline.js builds this
     // object as `{init: 1-t, end: t}` for interior frames (getFrameOpacity) and as
@@ -195,8 +204,11 @@ const getCoverageOpacity = (trans_types, opacity) => {
         const rank = own.reduce((max, o) => Math.max(max, STYLE_ENVELOPE_RANK[o.style] ?? THIN_ENVELOPE_RANK), 0)
         const atRank = own.filter(o => (STYLE_ENVELOPE_RANK[o.style] ?? THIN_ENVELOPE_RANK) === rank)
         const styles = new Set(atRank.map(o => o.style))
-        return { rank, styles, radius: atRank.reduce((max, o) => Math.max(max, o.radius ?? 0), 0) }
+        const colors = new Set(atRank.map(o => o.color))
+        return { rank, styles, colors, radius: atRank.reduce((max, o) => Math.max(max, o.radius ?? 0), 0) }
     }
+
+    const sameSet = (a, b) => a.size === b.size && [...a].every(v => b.has(v))
 
     const init = profileOf(true)
     const end = profileOf(false)
@@ -207,32 +219,72 @@ const getCoverageOpacity = (trans_types, opacity) => {
     // is already correct and is what a fade is supposed to look like.
     if(!init || !end) return opacity
 
-    let endIsOuter
-    if(end.rank !== init.rank) {
-        endIsOuter = end.rank > init.rank
-    } else if(init.styles.size === 1 && end.styles.size === 1 && [...init.styles][0] === [...end.styles][0]) {
-        // Same single style on both sides, so radius is directly comparable and is
-        // exactly what decides whether one grows out of the other. Straight from
-        // the user's own report: "when both representations have the same mol repr
-        // and the second one's radius is greater than the first one's then it
-        // works. When the second one's radius is lower or equal than the first
-        // one, then it does the jump." Equal radii fall to the outgoing-fades
-        // pattern too, which is safe for the identical-representation case they
-        // already confirmed fixed -- when both sides look the same, any schedule
-        // that keeps coverage at 1 is equally invisible.
-        endIsOuter = end.radius > init.radius
-    } else {
-        // Same rank, different styles: neither envelops the other (this is the
-        // whole set of pairs the user found still jumping). Fade the outgoing side
-        // out gradually, which is the pattern they confirmed works.
-        endIsOuter = false
+    // The one case the two-phase handover physically cannot do: geometry that is
+    // EXACTLY coincident on both sides (same single style, same radius) but that
+    // LOOKS different (different colour). Found by the user's own testing right
+    // after the handover landed -- such a transition stopped happening at all,
+    // becoming a hard cut at t = s.
+    //
+    // Confirmed by reading Molstar's own dpoit fragment shader
+    // (mol-gl/shader/chunks/dpoit-write.glsl.js), not guessed. A transparent
+    // fragment survives only if
+    //
+    //     preFogAlpha != 1.0 && fragmentDepth < getDepth(coords)
+    //
+    // i.e. only if it is STRICTLY in front of the opaque depth already written;
+    // otherwise it hits the `else { discard; }`. Coincident geometry produces
+    // exactly equal depths, so the moment one side is opaque the other is
+    // discarded outright rather than blended -- which is why the handover shows
+    // only the opaque side and flips colour in one frame when the roles swap.
+    // (The same shader confirms the converse: coincident fragments that are BOTH
+    // transparent do survive each other, via its `fragmentDepth == nearestDepth`
+    // branch.) So here, and only here, both sides have to stay below 1 -- which
+    // necessarily costs coverage bleed, since full coverage requires one side at
+    // exactly 1. `1 - t` against `1 - (1-t)^p` keeps that to `t * (1-t)^p`, worst
+    // case ~10.5% at p=3, and is the exact shape the user confirmed produced a
+    // good colour transition in the previous iteration.
+    //
+    // Deliberately scoped as tightly as possible. Coincident geometry that looks
+    // the SAME on both sides falls through to the handover below, where it is
+    // invisible at zero bleed -- that is the identical-representations case the
+    // user has already confirmed fixed, and it must stay that way. Blending is
+    // only needed when there is genuinely something different to blend.
+    const coincident = init.styles.size === 1 && end.styles.size === 1 &&
+        [...init.styles][0] === [...end.styles][0] && init.radius === end.radius
+    if(coincident && !sameSet(init.colors, end.colors)) {
+        const p = phaseSplit.coincidentBlendExponent
+        return { init: 1 - t, end: 1 - Math.pow(1 - t, p) }
     }
 
-    const p = (Math.abs(end.rank - init.rank) >= 1) ? holdExponent.enveloped : holdExponent.mutual
+    let s
+    if(end.rank !== init.rank) {
+        s = end.rank > init.rank ? phaseSplit.endEnvelops : phaseSplit.initEnvelops
+    } else if(init.styles.size === 1 && end.styles.size === 1 && [...init.styles][0] === [...end.styles][0]) {
+        // Same single style on both sides, so radius is directly comparable and is
+        // exactly what decides which one grows out of the other. Straight from the
+        // user's own report: "when both representations have the same mol repr and
+        // the second one's radius is greater than the first one's then it works.
+        // When the second one's radius is lower or equal than the first one, then
+        // it does the jump."
+        //
+        // Equal radii reaching this point means the two sides are coincident AND
+        // look the same (a colour difference would already have been handled by
+        // the coincident branch above), i.e. genuinely identical representations.
+        // Those are invisible under any split, so which one is picked here does
+        // not matter.
+        s = end.radius > init.radius ? phaseSplit.endEnvelops : phaseSplit.initEnvelops
+    } else {
+        // Same rank, different styles: neither envelops the other. This is the
+        // whole set of pairs the user found jumping under attempt 1
+        // (backbone/ball+stick/cartoon/line against each other, and
+        // spacefill<->surface), and it is precisely the case where BOTH fades are
+        // visible somewhere, so they get an even split.
+        s = phaseSplit.mutual
+    }
 
-    return endIsOuter
-        ? { init: 1 - Math.pow(t, p), end: t }
-        : { init: 1 - t, end: 1 - Math.pow(1 - t, p) }
+    return (t <= s)
+        ? { init: 1, end: t / s }
+        : { init: (1 - t) / (1 - s), end: 1 }
 }
 
 export default function transitionControls() {
@@ -255,19 +307,23 @@ export default function transitionControls() {
     // way to lose the same race the fade fix below closes.
     if(useMolstarBackend.value) getMolstarModules()
 
-    // The two hold exponents trade background bleed against how gradually an
-    // overflowing representation dissolves (see getCoverageOpacity), and which
-    // point on that trade-off looks best is a visual judgement on real projects --
-    // the user asked to "experiment with some kind of asymmetrical fade", so
+    // The three phase splits only divide each transition's duration between its
+    // fade-in half and its fade-out half (see getCoverageOpacity) -- none of them
+    // can break the coverage or single-transparent-side guarantees, whatever they
+    // are set to, so this is safe to scrub through. Which division looks best is a
+    // visual judgement on real projects, and the user asked to experiment, so
     // expose it live the same DevTools-only way devBackendFlag.js exposes the
     // backend switch and useStage.js the transparency mode, instead of needing a
-    // rebuild per value. Takes effect on the next timeline tick; scrub the cursor
-    // back and forth across a transition to see it.
-    window.__setTransitionHoldExponents = (enveloped, mutual) => {
-        if(enveloped !== undefined) holdExponent.enveloped = enveloped
-        if(mutual !== undefined) holdExponent.mutual = mutual
+    // rebuild per value. Takes effect on the next timeline tick; drag the timeline
+    // cursor back and forth across a transition to see it.
+    window.__setTransitionPhaseSplit = (endEnvelops, initEnvelops, mutual, coincidentBlendExponent) => {
+        if(endEnvelops !== undefined) phaseSplit.endEnvelops = endEnvelops
+        if(initEnvelops !== undefined) phaseSplit.initEnvelops = initEnvelops
+        if(mutual !== undefined) phaseSplit.mutual = mutual
+        if(coincidentBlendExponent !== undefined) phaseSplit.coincidentBlendExponent = coincidentBlendExponent
         const worst = (p) => (1 / (p + 1)) * Math.pow(p / (p + 1), p)
-        console.log(`Transition hold exponents -- enveloped: ${holdExponent.enveloped} (worst-case bleed ${(worst(holdExponent.enveloped) * 100).toFixed(1)}%), mutual: ${holdExponent.mutual} (worst-case bleed ${(worst(holdExponent.mutual) * 100).toFixed(1)}%). 1 = plain symmetric crossfade (25% bleed, the original bug); higher = closer to a hard hold.`)
+        console.log(`Transition phase splits -- endEnvelops: ${phaseSplit.endEnvelops}, initEnvelops: ${phaseSplit.initEnvelops}, mutual: ${phaseSplit.mutual}. Each is the fraction of the transition spent fading the INCOMING side in (over a fully opaque outgoing side); the remainder fades the outgoing side out (over a fully opaque incoming side). Nearer 1 = the incoming fade gets more of the duration.`)
+        console.log(`Coincident-geometry blend exponent: ${phaseSplit.coincidentBlendExponent} (worst-case bleed ${(worst(phaseSplit.coincidentBlendExponent) * 100).toFixed(1)}%). Only used for same-style, same-radius, DIFFERENT-colour pairs, which cannot use the phase handover at all; higher = less bleed but a faster incoming ramp.`)
     }
 
     // runs every timeline tick during a transition -- trans_types/labels.value already
