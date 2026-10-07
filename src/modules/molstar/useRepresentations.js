@@ -270,14 +270,48 @@ export default function useRepresentations() {
     // typeParams merges over the new type's own PD defaults (structure-
     // representation-params.js's createParamsProvider), so this only overrides alpha,
     // not any other type-specific param.
+    // Builds the replacement params OUTSIDE the builder's own producer, and hands
+    // `.update()` a plain object rather than a callback.
+    //
+    // Real (harmless but noisy) console warning reported by the user after
+    // switching representation style repeatedly: "The return value does not
+    // contain any draft, please use 'rawReturn()' to wrap the return value to
+    // improve performance." That comes from mutative, which is what Molstar 5.x
+    // routes its `produce` through (mol-util/produce.js wraps `create` from
+    // mutative; the message itself is mutative.esm.js `~line 1335`). A producer
+    // recipe is expected either to MUTATE the draft and return nothing, or to
+    // return a new value built from the draft -- and this one did neither
+    // usefully: `createStructureRepresentationParams` copies the draft's values
+    // into a completely fresh object (createParamsProvider's own
+    // `Object.assign(colorDefaultParams, props.colorParams)`), so what came back
+    // contained no draft at all and mutative had to scan it to find that out.
+    // Purely a performance advisory, never a correctness problem, which is why it
+    // only ever showed up as console noise.
+    //
+    // Every other `.update((old) => ...)` in this module mutates the draft and
+    // returns undefined, i.e. already the correct form -- this was the only one
+    // returning a fresh object. Fixed by not running a producer at all: read the
+    // current params from `plugin.state.data.tree.transforms`, which is the exact
+    // same source builder.js's own producer reads
+    // (`this.state.tree.transforms.get(this.ref).params`), build the new params
+    // from those, and pass them as a plain object.
+    //
+    // Passing a plain object makes `.update()` REPLACE the whole params object
+    // instead of merging it (builder.js's update(): only the callback form calls
+    // `produce`) -- normally the trap documented on setRepresentationColor above,
+    // but a full replacement is exactly right here and is precisely what this
+    // function already did. `createStructureRepresentationParams` returns the
+    // complete `{type, colorTheme, sizeTheme}` shape a StructureRepresentation3D
+    // takes (createParamsProvider's own return), so nothing is dropped.
     const setRepresentationType = async (plugin, ref, structureRef, molstarType) => {
         const structureData = plugin.state.data.cells.get(structureRef)?.obj?.data
+        const oldParams = plugin.state.data.tree.transforms.get(ref)?.params
         const update = plugin.build()
-        update.to(ref).update((old) => createStructureRepresentationParams(plugin, structureData, {
+        update.to(ref).update(createStructureRepresentationParams(plugin, structureData, {
             type: molstarType,
-            typeParams: { alpha: old.type?.params?.alpha },
-            color: old.colorTheme?.name,
-            colorParams: old.colorTheme?.params
+            typeParams: { alpha: oldParams?.type?.params?.alpha },
+            color: oldParams?.colorTheme?.name,
+            colorParams: oldParams?.colorTheme?.params
         }))
         await update.commit()
     }
