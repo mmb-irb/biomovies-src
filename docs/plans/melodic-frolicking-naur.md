@@ -8136,3 +8136,50 @@ exported frames for a project), script prints the numbers, hypothesis is
 confirmed or refuted on the data. Verified end-to-end against a synthetic
 alpha-ramp frame set (ramp recovered exactly) plus the repo's own test
 snapshots; `npx eslint scripts/analyze-frames.js` clean.
+
+## 2026-10-07: Fade In / Fade Out -- ball+stick invisible until the last frame (same cause as the transition "cut")
+
+**Symptom (user-reported, `/Users/gbayarri/Downloads/transtions-fades.biomovies`
+plus `fadein01/02.png`, `fadeout01/02.png`):** the two transitions in that project
+were fine, but the Fade In (`id_4`) and Fade Out (`id_20`) were wrong: the
+ball+stick was not visible until the very last frame of the fade in, and the
+mirror image on the fade out. Each fade holds an all-atom ball+stick (opacity 1,
+secondary-structure colour) and a teal spacefill (opacity 0.16, radius 15) on the
+same atoms. In the supplied frames the sticks inside the spacefill are faint on
+the frame before the last one and crisp on the last one (and the reverse for the
+fade out).
+
+**Root cause.** Fades were never given the transition fixes' schedule.
+`getCoverageOpacity` returns the plain linear `{init: 1-t, end: t}` whenever one
+side has no representations (`if(!init || !end) return opacity`), which is every
+fade. That was fine as far as coverage goes, but not for Molstar's categorical
+alpha: `checkOpaque` needs `alpha === 1` exactly, so on the first tick the
+ball+stick drops below 1, leaves the opaque pass and joins the capped `dpoit`
+transparent pass, where a dense translucent spacefill on the same atoms uses up
+the `dpoitIterations` peel budget and the sticks behind it are silently dropped.
+They reappear only on the frame their alpha is exactly 1 again. This is the same
+"ball+stick chopped by spacefill spheres in front" artifact recorded in the
+2026-09-02 passes; the transitions escaped it because the handover always keeps
+one side at exactly 1.
+
+**Fix** (`src/modules/ngl/transitionControls.js`, Molstar branch only): new
+`getFadeAlpha`, the one-sided counterpart of the handover. Within a fade, the
+representations at the side's lowest envelope rank (thin styles) fade over the
+first `phaseSplit.fade` (0.6) of a fade IN / the last of a fade OUT, and the
+bulkier ones (spacefill/surface, rank 2) take the rest -- so only one group is ever
+below 1: the other is exactly 1 (opaque pass, real depth buffer) or exactly 0 (not
+drawn). One formula serves both directions in terms of the side's own factor `a`
+(0->1 on a fade in, 1->0 on a fade out): thin `min(1, a/s)`, bulky
+`max(0, (a-s)/(1-s))`. Returns null (plain linear fade, unchanged) when every
+representation on the side shares one rank, or the transition has two sides.
+Measurements/labels keep their linear fade. NGL path untouched. `fade` is tunable
+live: `window.__setTransitionPhaseSplit(undefined, undefined, undefined,
+undefined, fade)`.
+
+**Verified**: `npx eslint` clean; `npx electron-vite build`, `npm run
+electron:build:mac`, `codesign --sign - --force --deep` + `--verify --deep
+--strict` all pass. **Not yet re-tested by the user** -- reopen
+`transtions-fades.biomovies` and check the fade in/out: the ball+stick should now
+appear gradually first, with the faint spacefill fading in over it, and the
+reverse on the fade out. If it looks wrong, quick check of the peel-budget theory:
+`window.__setMolstarTransparency('dpoit', 8)` in DevTools; and tune `fade`.

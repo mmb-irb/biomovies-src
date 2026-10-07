@@ -97,7 +97,11 @@ const phaseSplit = {
     mutual: 0.5,
     // NOT a split -- the exponent for the one case that cannot use the two-phase
     // handover at all (see getCoverageOpacity's coincident-geometry branch).
-    coincidentBlendExponent: 3
+    coincidentBlendExponent: 3,
+    // NOT a split between two sides either -- see getFadeAlpha. Within a Fade In/Out
+    // (one side only) this is the fraction of the fade spent on the THIN
+    // representations; the bulky (spacefill/surface) ones take the remainder.
+    fade: 0.6
 }
 
 // The crossfade schedule for a transition's REPRESENTATIONS (not its
@@ -184,6 +188,48 @@ const phaseSplit = {
 // `s` only decides how the duration is divided between the two fades, so it is
 // placed to give whichever fade is actually visible the larger share -- see
 // `phaseSplit` above and the envelope reasoning below.
+// The Fade In / Fade Out counterpart of the handover above. A fade has ONE side,
+// so getCoverageOpacity has nothing to hand the opaque role to and returns the
+// plain linear fade -- and under Molstar that is wrong for the same reason the
+// plain crossfade was: alpha is a categorical switch (`checkOpaque` needs
+// `alpha === 1` exactly), so on the very first tick every representation leaves
+// the opaque pass and joins the transparent one, which under 'dpoit' resolves only
+// `dpoitIterations` layers per pixel and silently drops the rest. A dense
+// translucent spacefill sitting on the same atoms as a ball+stick uses up that
+// whole budget, so the sticks inside it are dropped for the entire fade and only
+// appear on the exact frame their alpha reaches 1 (the user's fadein01/02 and
+// fadeout01/02 frames, project transtions-fades.biomovies: ball+stick at opacity
+// 1 plus a 0.16 spacefill).
+//
+// Same cure as the transitions: only one group is ever below 1 at a time, the
+// other sits at exactly 1 (opaque pass, real depth buffer) or exactly 0 (nothing
+// drawn). Representations at the lowest envelope rank on the side (the thin ones)
+// fade over the first `phaseSplit.fade` of the fade-IN and the last of the
+// fade-OUT; the bulkier ones (spacefill/surface) take the rest, so they always
+// fade over thin geometry that is already fully opaque. Both directions are the
+// same formula in terms of `a`, the side's own opacity factor (0 -> 1 on a fade
+// in, 1 -> 0 on a fade out), so there is nothing direction-specific.
+//
+// Returns null when the plain linear fade is already right: every representation
+// on the side shares one rank (nothing to sequence), or the transition has two
+// sides (getCoverageOpacity's job).
+const getFadeAlpha = (trans_types, opacity) => {
+    const reprs = trans_types.filter(o => o.kind === 'repr')
+    if(!reprs.length) return null
+    const initial = !!reprs[0].initial
+    if(reprs.some(o => !!o.initial !== initial)) return null
+
+    const rankOf = (o) => STYLE_ENVELOPE_RANK[o.style] ?? THIN_ENVELOPE_RANK
+    const lowest = Math.min(...reprs.map(rankOf))
+    if(reprs.every(o => rankOf(o) === lowest)) return null
+
+    const a = opacity[initial ? 'init' : 'end']
+    const s = phaseSplit.fade
+    return (o) => rankOf(o) === lowest
+        ? Math.min(1, a / s)
+        : Math.max(0, (a - s) / (1 - s))
+}
+
 const getCoverageOpacity = (trans_types, opacity) => {
     // `opacity.end` IS the transition's progress t: useTimeline.js builds this
     // object as `{init: 1-t, end: t}` for interior frames (getFrameOpacity) and as
@@ -316,7 +362,8 @@ export default function transitionControls() {
     // backend switch and useStage.js the transparency mode, instead of needing a
     // rebuild per value. Takes effect on the next timeline tick; drag the timeline
     // cursor back and forth across a transition to see it.
-    window.__setTransitionPhaseSplit = (endEnvelops, initEnvelops, mutual, coincidentBlendExponent) => {
+    window.__setTransitionPhaseSplit = (endEnvelops, initEnvelops, mutual, coincidentBlendExponent, fade) => {
+        if(fade !== undefined) phaseSplit.fade = fade
         if(endEnvelops !== undefined) phaseSplit.endEnvelops = endEnvelops
         if(initEnvelops !== undefined) phaseSplit.initEnvelops = initEnvelops
         if(mutual !== undefined) phaseSplit.mutual = mutual
@@ -324,6 +371,7 @@ export default function transitionControls() {
         const worst = (p) => (1 / (p + 1)) * Math.pow(p / (p + 1), p)
         console.log(`Transition phase splits -- endEnvelops: ${phaseSplit.endEnvelops}, initEnvelops: ${phaseSplit.initEnvelops}, mutual: ${phaseSplit.mutual}. Each is the fraction of the transition spent fading the INCOMING side in (over a fully opaque outgoing side); the remainder fades the outgoing side out (over a fully opaque incoming side). Nearer 1 = the incoming fade gets more of the duration.`)
         console.log(`Coincident-geometry blend exponent: ${phaseSplit.coincidentBlendExponent} (worst-case bleed ${(worst(phaseSplit.coincidentBlendExponent) * 100).toFixed(1)}%). Only used for same-style, same-radius, DIFFERENT-colour pairs, which cannot use the phase handover at all; higher = less bleed but a faster incoming ramp.`)
+        console.log(`Fade split: ${phaseSplit.fade}. Within a Fade In/Out whose representations mix thin styles with spacefill/surface, the fraction of the fade given to the thin ones (they appear first on a fade in, vanish last on a fade out).`)
     }
 
     // runs every timeline tick during a transition -- trans_types/labels.value already
@@ -341,6 +389,9 @@ export default function transitionControls() {
         // lose coverage against, and a symmetric fade is what a label crossfading
         // between two clips should actually look like.
         const reprOpacity = getCoverageOpacity(trans_types, opacity)
+        // Molstar only (NGL has no capped transparent pass to protect): per-entity
+        // schedule for a one-sided Fade In/Out, or null for the plain linear fade.
+        const fadeAlpha = useMolstarBackend.value ? getFadeAlpha(trans_types, opacity) : null
 
         // Phase 7g-iii: the opacity-fade math itself, the last of 7g's three
         // planned checkpoints -- a Molstar equivalent of the crossfade below,
@@ -381,7 +432,7 @@ export default function transitionControls() {
                     if(!ref) return
                     var type = o.initial ? 'init' : 'end'
                     var values = (o.kind === 'repr') ? reprOpacity : opacity
-                    m.setRepresentationAlphaFactor(plugin, ref, values[type])
+                    m.setRepresentationAlphaFactor(plugin, ref, (o.kind === 'repr' && fadeAlpha) ? fadeAlpha(o) : values[type])
                 })
 
                 labels.value.filter(label => label.repr === trans_id).forEach(label => {
