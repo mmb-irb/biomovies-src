@@ -8183,3 +8183,214 @@ electron:build:mac`, `codesign --sign - --force --deep` + `--verify --deep
 appear gradually first, with the faint spacefill fading in over it, and the
 reverse on the fade out. If it looks wrong, quick check of the peel-budget theory:
 `window.__setMolstarTransparency('dpoit', 8)` in DevTools; and tune `fade`.
+
+## 2026-10-08: project reopens SOMETIMES, randomly, absurdly zoomed in (`distances.blink2.biomovies`)
+
+**Symptom (user-reported, `wrong.png` vs `ok.png`, project
+`/Users/gbayarri/Downloads/distances.blink2.biomovies`, 1kx5.pdb, ball+stick):**
+most opens show the whole nucleosome, but randomly one shows a dense close-up of a
+small part of it (a ~20 A window onto a ~200 A object). Same file, same saved
+camera (`initOrientation` scale ~259, i.e. a 259 A camera distance).
+
+**Root cause** (read out of `mol-canvas3d/canvas3d.js` and `controls/trackball.js`,
+not guessed). `resolveCameraReset` resolves EVERY camera reset request on the render
+loop's next tick, against `scene.boundingSphereVisible` AS IT IS THEN. With
+`trackball.autoAdjustMinMaxDistance` on (the default) it first runs
+`controls.setProps({ maxDistance: max(10 * radius, 20) })` -- before its own
+`radius > 0` check. A reset that lands while the structure is still being committed
+(empty or partial sphere) pins `maxDistance` to 20 A, and the trackball's
+`checkDistances` then pulls the eye back to that distance on the next frame,
+whatever the keyframe's camera distance is. Requests that can land early: the
+`plugin.managers.camera.reset()` at the end of `loadFileToStage` (runs before ANY
+representation exists, so radius is always 0 there), the project's initial
+`requestCameraReset`, and `syncVisibility`'s own `radiusMax === 0` fallback (NOT
+gated by `manualReset`). Whether a later, correctly-timed reset repairs it is a race
+between the commit queue and the render loop -- hence "sometimes".
+
+Two sibling defects from the same code, fixed in the same pass:
+- `resolveCameraReset` applies a snapshot only `if (radius > 0)` but clears the
+  pending snapshot unconditionally, so a `setCameraSnapshot` issued while nothing
+  visible is committed yet is silently DROPPED.
+- With `manualReset: true` (set in 2026-08-14's zoom fix), Molstar's own
+  `commitScene` skips `camera.setState({ radiusMax: getSceneRadius() })`, so
+  `radiusMax` is only written by a reset from a possibly partial scene, and
+  `checkDistances` also caps the eye at `radiusMax * 1000`.
+
+**Fix.**
+1. `molstar/useStage.js`: `trackball: { minDistance: 5, autoAdjustMinMaxDistance:
+   { name: 'off' } }` -- the app owns camera framing, so Molstar's per-reset
+   distance clamp is off. `minDistance` 5 is exactly what the auto mode always
+   produced (0 * radius + padding 5); `maxDistance` falls back to its 1e150 default.
+2. `molstar/useStage.js`: a `canvas3d.commited` subscription that keeps
+   `camera.radiusMax` in step with the committed scene (same formula and zero-
+   duration `setState` Molstar uses itself when `manualReset` is off).
+3. `molstar/useCamera.js`: `setCameraSnapshot` holds a snapshot back until
+   `boundingSphereVisible.radius > 0` (re-checked on each `didDraw`), latest wins
+   via a module-level subscription, instead of letting the request be dropped.
+   When something is already visible it is applied immediately as before, so
+   playback is unchanged.
+
+**Verified**: `npx eslint` clean on both files; `npx electron-vite build`, `npm run
+electron:build:mac`, `codesign --sign - --force --deep` + `--verify --deep --strict`
+all pass. **Not yet re-tested by the user**, and the bug is a race, so one good open
+proves little: reopen `distances.blink2.biomovies` repeatedly (a dozen or so) and
+check it always frames the whole structure; also that scroll-zooming in still stops
+around 5 A, and that zooming far out is no longer limited to ~10x the structure.
+
+## 2026-10-08 (second entry): moving a clip keyframe wipes the frames of OTHER clips/transitions whose id merely starts with the same text
+
+**Symptom (user-reported, `distances.blink2.biomovies` and `membrane.biomovies`):**
+in distances.blink2, moving clip 1's second keyframe away from the first
+transition made that transition "disappear" (nothing shown on any of its frames),
+moving it back did not restore it, "Associate transition to clip" then did
+nothing, undo sometimes made a clip-3 representation show up on clip 1, and
+playback got jerky over the transitions. Only that ONE of the four clip/transition
+connections misbehaved. In membrane.biomovies, disconnecting the initial fade in
+from clip 1 broke most of the remaining clips and transitions. Hard to reproduce
+in a fresh file.
+
+**Root cause (found by reading the data, not by guessing).** `mapFrames`,
+`mapFramesC`, `delClipFrames` and `delCaptionFrames` in `structureStorage.js`
+removed a clip's old frames from `mappedFrames` with `value.indexOf(r) !== -1`,
+where each value is `${owner}_${time}`. That is a SUBSTRING test:
+`'id_14_1080'.indexOf('id_1') !== -1`. `setKeyframeValue` calls `mapFrames(..., clip)`
+on every keyframe move (every pixel of a drag), so moving clip `id_1` deleted the
+frames of `id_14` too -- and only `id_1`'s own frames are ever regenerated, so
+`id_14`'s never came back, even after moving the keyframe back. With no entry in
+`mappedFrames`, `checkTimer` returns blank for every frame of the transition, i.e.
+everything hidden. Checked against the real files: blink2's clip `id_1` is a
+prefix of transition `id_14` (moving `id_1` wiped 12 of `id_14`'s frames), and
+membrane's `id_1` is a prefix of `id_11`, `id_13`, `id_15` and `id_18` (the "rest
+of the project"; likewise `id_3` vs `id_32`/`id_38`). The other three blink2
+connections (`id_3`/`id_9`/`id_7`/`id_14`) have no id that is a prefix of another's,
+which is why they were fine. The same family of bug had already been fixed once for
+`copiedFromClip` (the `repr_1`-vs-`repr_10` comment); these four were missed. The
+saved project files themselves are consistent (checked: every `mappedFrames` entry
+matches what the stored keyframes imply), so the damage is runtime-only and never
+reached disk.
+
+**Fix.** `structureStorage.js`: new `ownsFrame(value, owner)` comparing the owner
+parsed with `globals.timeline.f_regex` (the same regex `checkTimer` already uses to
+read the owner back) for equality; used by all four functions.
+
+**Not explained, honestly:** the "undo moves a clip-3 representation and its
+orientation onto clip 1" symptom. The visibility sweeps and `deleteAllRepresentations`
+all use exact ids and the live ref registry, so nothing there matches by substring;
+it is most likely downstream of the wiped frames (history snapshots taken after the
+corruption capture the broken `mappedFrames`), but I could not show that. If it
+still happens once the frames stop being wiped, it is a separate bug and needs a
+reproduction.
+
+**Verified**: `npx eslint` clean; `npx electron-vite build`, `npm run
+electron:build:mac`, `codesign --sign - --force --deep` + `--verify --deep --strict`
+all pass. **Not yet re-tested by the user** -- repeat the exact steps on
+distances.blink2 (move clip 1's keyframe 2 away from, then back to, the first
+transition) and on membrane.biomovies (move the fade in's keyframe away from clip 1):
+the transitions/clips should keep playing and showing their frames.
+
+## 2026-10-08 (third entry): CORRECTION -- two of the first entry's camera fixes were wrong (stale bounding spheres); plus a stale Molstar ref registry
+
+**Symptoms (user-reported, after the previous two fixes landed):** moving the
+keyframe back left the whole file without rotations; opening
+`distance.blink.biomovies`/`distances.blink2.biomovies`/`membrane.biomovies` after a
+close, "most of the time", left the structure static at its initial pose; sometimes
+blink2's `id_19` was missing from the stage AND from the clip's list; a fresh
+`wrong.png` (correct distance, ~1.8x zoom, off-centre); and the packaged
+`dist_electron/.../biomovies.app` showed nothing at all for any file. Files on disk
+were checked and are healthy (`id_19` present, 3 distinct orientations, frame map
+consistent), so all of it is runtime state.
+
+**Root cause #1 -- my own bug.** The first entry's fixes 2 and 3 read
+`canvas3d.boundingSphere` / `canvas3d.boundingSphereVisible`. Canvas3D exposes those
+as plain properties evaluated ONCE at creation (`canvas3d.js ~1029`:
+`boundingSphere: scene.boundingSphere`), i.e. the scene's shared Sphere3D object,
+which is recomputed lazily and ONLY when Molstar's own code calls the scene getter
+(a commit, a reset). Read from outside it is stale -- typically 0. So:
+- `setCameraSnapshot` deferred every snapshot behind "radius > 0", which could stay
+  false forever: the camera stopped following the timeline (static structure, no
+  rotations), or the snapshot landed late/at the wrong moment (the off-centre
+  `wrong.png`: a plain auto-reset framing a partial scene). Whether it worked depended
+  on whether some internal call happened to refresh the object, hence random,
+  "sometimes fixed by restarting", and the earlier 15 clean opens.
+- The `commited` subscription wrote `radiusMax` from that stale sphere.
+
+**Fix #1.** `molstar/useCamera.js`: the "is anything visible yet" gate now walks the
+live scene with `canvas3d.getRenderObjects()` (`state.visible`, `drawCount`,
+`boundingSphere` -- the same conditions `calculateBoundingSphere` uses) instead of
+the stale property. `molstar/useStage.js`: the `radiusMax` subscription is REMOVED
+(not essential: resets still set `radiusMax` from the fresh scene); the
+`autoAdjustMinMaxDistance: off` / `minDistance: 5` part of the first entry stays, it
+does not read any sphere.
+
+**Root cause #2 -- stale Molstar entity-ref registry.** `Home.vue`'s project-close
+clears `ngl/useEntityRefs` only; `molstar/useEntityRefs`' id -> state-tree-ref map
+survived project close and pointed into the disposed plugin. Ids repeat across
+projects (`id_2`, `id_19`, ...), so a project reopened in the same session started
+with every id already "registered" to a dead node, which visibility sweeps, per-tick
+fades and undo's delete-everything pass resolve through before the new
+representations exist. This fits "close, reopen in the same session -> broken;
+restart -> fine". It is NOT shown to be the cause of the missing `id_19` -- that list
+is read straight from storage -- only a plausible contributor; if `id_19` goes missing
+again it needs a reproduction with the console open.
+**Fix #2.** `MolstarViewport.vue` `onBeforeUnmount` now calls the Molstar registry's
+`clearRefs()` right where the plugin is disposed.
+
+**Packaged app showing nothing:** not reproduced or confirmed. Most likely the same
+stale-gate bug (the reset at load runs before any representation exists, so the
+camera depended entirely on the gated snapshot), but unverified -- retest it.
+
+**Verified**: `npx eslint` clean on the four touched files; `npx electron-vite
+build`, `npm run electron:build:mac`, `codesign --sign - --force --deep` + `--verify
+--deep --strict` all pass. **Not yet re-tested by the user.**
+
+## 2026-10-08 (fourth entry): undo/redo -- overlapping redraws leak untracked representations ("id_19 on clips 1 and 2", slowdown, "Could not find node")
+
+**Symptom (user-reported, `crash.mp4`, `crash2.mp4`, console output):** in the
+complex projects (`distances.blink`, `distances.blink2`, `membrane`) -- never in simple
+ones -- pressing Cmd+Z several times made clip 3's `id_19` representation appear on
+the stage on clips 1 and 2 (stage only, never in the representation list), froze the
+rotations again, logged `commonRepresentations.js:137` warnings ("Could not find node
+'...'", "Parent '...' must be present in the tree") and
+`cloneAllTransLabels: no live Molstar label found for source "id_5"`, and left the
+timeline slower after every undo (a leak). Moving clips/keyframes and moving them back
+WITHOUT undo was fine. The user's own reading: the base structure gets corrupted by
+many undo/redo cycles.
+
+**Root cause.** Nothing serialised undo/redo. `MolstarViewport.vue` calls
+`undo(stage)` straight from the IPC listener, and each one is `loadAndDraw`: tear down
+every live node, then rebuild all of them, awaiting real Molstar state commits. On a
+complex project that takes long enough that a held or repeated Cmd+Z starts the next
+redraw while the previous one is still creating representations. The second teardown
+deletes nodes the first rebuild is mid-way through creating (exactly the "Could not
+find node" / "Parent must be present" warnings, which `cloneRepresentation` catches and
+logs), and its `clearRefs()` wipes the id -> ref registry under the first. Anything the
+first redraw creates after that is a LIVE node no id points to: the visibility sweeps
+only touch registered ids, so it is never hidden (it just shows -- `id_19` on clips 1
+and 2), and `deleteAllRepresentations` only walks registered refs, so it is never
+deleted either (one more leaked node set per overlapped undo = the slowdown/memory
+growth). The missing label source `id_5` is the same thing seen from the label side.
+Heavier projects take longer per redraw, so they overlap more often -- hence "only
+complicated files". Not a stored-data corruption: the structure in memory is restored
+correctly from each history snapshot; it is the LIVE Molstar scene that diverges.
+
+**Fix.**
+1. `structure/useStructureHistory.js`: undo/redo move the history index synchronously
+   (no press is lost) but only ONE redraw runs at a time (module-level `redrawLoop`);
+   presses made meanwhile just mark "draw again", and the loop draws whatever the index
+   is when it gets there, so intermediate states are skipped (also faster). The loop is
+   started on a microtask so its `finally` cannot run before the assignment.
+2. `representations/commonRepresentations.js`: `deleteAllRepresentations`' Molstar loop
+   now catches per ref and continues, so one already-gone node can no longer abort the
+   teardown and leave the rest alive and untracked.
+
+**Not done / caveats.** This stops NEW leaks; a session already holding leaked nodes
+keeps them until the project is reopened. I did not add a "sweep every untracked node"
+safety net -- if the extra representation still appears after this, that is the next
+step, and the console warnings at that moment would say what overlapped.
+
+**Verified**: `npx eslint` clean on both files; `npx electron-vite build`, `npm run
+electron:build:mac`, `codesign --sign - --force --deep` + `--verify --deep --strict`
+all pass. **Not yet re-tested by the user** -- repeat the crash.mp4 sequence on
+`distances.blink2` (move clips/keyframes, then hold or mash Cmd+Z), and Cmd+Shift+Z
+back: no extra `id_19`, rotations keep working, no "Could not find node" warnings, no
+slowdown across repeated undos.
