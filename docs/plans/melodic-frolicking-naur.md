@@ -6315,6 +6315,8 @@ multi-model-only edge case as the previous pass assumed.
 
 ## START HERE for a new session: current status (2026-08-13, supersedes the earlier "Phase 7i cutover brief" above for navigation)
 
+> **Superseded for navigation by "START HERE: current status (2026-10-08)" at the END of this file.** The 2026-08-13 text below is still accurate background.
+
 **Current phase: open-ended bug-fixing during the testing phase, NOT the
 Phase 7i NGL-removal cutover yet.** The earlier "Phase 7i cutover brief"
 section above (search for that heading) still has accurate background on
@@ -8394,3 +8396,344 @@ all pass. **Not yet re-tested by the user** -- repeat the crash.mp4 sequence on
 `distances.blink2` (move clips/keyframes, then hold or mash Cmd+Z), and Cmd+Shift+Z
 back: no extra `id_19`, rotations keep working, no "Could not find node" warnings, no
 slowdown across repeated undos.
+
+## START HERE: current status (2026-10-08) -- supersedes the 2026-08-13 "START HERE" above
+
+**Phase:** still open-ended bug fixing under Molstar as the default backend (NGL only
+via `window.__setMolstarBackend(false)` in DevTools); NGL removal (Phase 7i cutover)
+not started. Work is on `molstar-migration`; last commit of this stretch is `2c29c5f`
+(everything up to the undo/redo fix is committed, working tree clean).
+
+**This file lives in the repo: `docs/plans/melodic-frolicking-naur.md`.** Append dated
+sections to the END of THIS copy (the old `~/.claude/plans/` copy is no longer used).
+It is ~8.5k lines: grep the `##` headings rather than reading it whole.
+
+### Working agreement (unchanged except where noted)
+1. User reports a symptom (console output, screenshots, files); diagnose from the
+   actual code / Molstar source (`node_modules/molstar/lib/...`), never guess.
+2. Fix, then run: `npx eslint <files>` -> `npx electron-vite build` ->
+   `npm run electron:build:mac` -> `codesign --sign - --force --deep
+   dist_electron/mac-arm64/biomovies.app` -> `codesign --verify --deep --strict ...`.
+   No Playwright. The user tests by hand, in `npm run electron:serve` and sometimes
+   the packaged `.app`.
+3. Append a dated section here (symptom, root cause, fix, "not yet re-tested").
+4. Commit ONLY when the user says "commit"; one commit per fix is the preferred shape.
+5. **New:** the session CAN view images (Read displays PNG/JPG), so screenshots and
+   exported frames are useful; it CANNOT view videos. For project files:
+   `.biomovies` is a zip -- `unzip` it into the scratchpad and read `project.json`.
+   `scripts/analyze-frames.js` still gives exact numbers for exported frames.
+
+### Where the 2026-10-07/08 stretch landed (all committed, all user-confirmed unless noted)
+- Fade In / Fade Out schedule (`getFadeAlpha`, transitionControls.js) -- confirmed.
+- Random zoom on project open: trackball `autoAdjustMinMaxDistance` off + snapshots held
+  back until the live scene has visible geometry (useCamera.js / useStage.js) --
+  confirmed after a correction (see below).
+- Moving a clip keyframe wiped other clips'/transitions' frames: `mapFrames` & co matched
+  by substring (structureStorage.js) -- confirmed.
+- Stale Molstar entity-ref registry across close/open -- fixed (MolstarViewport.vue).
+- Undo/redo overlapping redraws leaked untracked representations (useStructureHistory.js
+  `redrawLoop`, commonRepresentations.js) -- first tests good, user wants MORE intensive
+  testing before calling it closed.
+
+### Pitfalls learned the hard way (check these before assuming a new cause)
+- **`canvas3d.boundingSphere` / `boundingSphereVisible` are STALE.** Canvas3D exposes
+  them as plain properties captured once at creation (shared, lazily-recomputed Sphere3D
+  objects only refreshed by Molstar's own internal getter calls). Never read them from
+  app code; use `canvas3d.getRenderObjects()` (live) or Molstar's own reset path. One of
+  this stretch's own fixes was wrong because of this (see the "third entry" correction).
+- **`requestCameraReset` is a request with ONE shared slot.** It is resolved on the next
+  render tick against the visible sphere at that moment, applies a snapshot only if
+  `radius > 0` but clears it regardless, and a later plain `reset()` overwrites a pending
+  snapshot. `manualReset: true` does NOT gate `syncVisibility`'s `radiusMax === 0` reset.
+- **Never match ids by substring** (`id_1` is a prefix of `id_10`..`id_19`, `id_3` of
+  `id_30`..): compare exact owners. Already bitten three times (`copiedFromClip`,
+  `mapFrames` family).
+- **Module-level singletons survive project close** (entity-ref registry, lazy module
+  caches, `useCamera`'s pending subscription). Anything holding ids/refs/plugin handles
+  must be cleared where the plugin is disposed (`MolstarViewport.vue` onBeforeUnmount).
+- **Undo/redo redraws are slow and async**: never start one while another runs; any new
+  teardown/rebuild path must go through `redrawToCurrent`.
+- Saved `.biomovies` files are NOT where the "corruption" lives in these bugs -- check
+  the file first (consistency of `mappedFrames` vs `storedRepresentations`, distinct
+  orientations); in this stretch every case was runtime state.
+
+### Open items to carry forward
+- **Missing `id_19`** (clip 3 of `distances.blink2`) sometimes absent from stage AND the
+  clip's list after close/reopen: NOT explained (the list is read straight from storage,
+  the file on disk is healthy). Possibly the stale-ref registry, possibly not. Needs a
+  console log from the moment it happens.
+- **"Associate transition to clip" did nothing in the broken state** -- never
+  investigated separately; likely downstream of the wiped frames, unverified.
+- **Choppy playback over transitions** in that state -- unverified whether it was the
+  wiped frames or the undo leak.
+- **No sweep for untracked live nodes.** If an extra representation shows up again after
+  undo, the next step is a safety net that deletes every state-tree node under the
+  structure that no registered id points to.
+- Undo/redo (and the whole stretch) wants longer, rougher manual testing: hold/mash
+  Cmd+Z / Cmd+Shift+Z on `distances.blink`, `distances.blink2`, `membrane`.
+- `history`/`storedRepresentations` aliasing: `fitToTimeline` carries an old comment that
+  "storedRepresentations AND timelineModel ARE LINKED BEFORE DOING SOME UNDO";
+  `setStructureStorage` assigns the parsed snapshot objects directly. Not shown to cause
+  anything, but it is the first place to look if state ever DOES diverge across undos.
+
+## 2026-10-08 (fifth entry): transition alpha -- thin representations dropped under a dense translucent one (chungui-transition)
+
+**Symptom (user-reported, `chungui-transition.biomovies` + `f1..f4.png`):** transition
+c1 -> c2, c1 = one ball+stick; c2 = ball+stick, cartoon, a 10%-opacity spacefill over the
+WHOLE structure (`id_6`) and a 100% spacefill over residues 6-26 (`id_7`). Frame f1 has no
+cartoon at all; the very next frame f2 has it fully -- the cartoon jumps 0 -> 100% in one
+frame. Disabling `id_6` removes the problem. Replacing `id_6`'s spacefill by a surface
+removes the cartoon problem, but then `id_7` shows a similar one (f3 -> f4).
+
+**Reading the frames.** f1/f2: the cartoon is absent while end-side alpha < 1 and
+present at exactly 1 (opaque pass). f3/f4 (zoomed crops): in f3 the dense cyan spacefill
+is translucent with broken "shards" inside the spheres (incomplete depth peeling); in f4
+it is solid.
+
+**Root cause (same mechanism as the Fade In/Out entry above and the 2026-09-02/03 "cut"
+passes).** `getCoverageOpacity` only divides the duration between the two SIDES; every
+representation on a side then shares that side's factor. During the end side's fade-in
+the cartoon, ball+stick and both spacefills are all at 0 < alpha < 1, i.e. all in
+`dpoit`'s transparent pass, capped at `dpoitIterations` layers per pixel. A 10% spacefill
+over the whole structure is dozens of layers deep, so it uses the entire budget and the
+(single-layer) cartoon is silently dropped, until alpha is exactly 1 and it pops into the
+opaque pass.
+
+**Fix** (`ngl/transitionControls.js`, Molstar branch only): `getFadeAlpha` (Fade In/Out
+only) is generalised into `getSequencedAlpha`, applied to EVERY side of EVERY
+transition/fade that mixes thin styles with spacefill/surface. Inside such a side the
+thin representations (lowest envelope rank) take the first `phaseSplit.fade` (0.6) of the
+side's own factor, the bulky ones the rest: thin `min(1, a/s)`, bulky `max(0, (a-s)/(1-s))`.
+Bulky geometry therefore always fades over thin geometry that is already exactly opaque,
+and while the thin ones fade the bulky ones sit at alpha 0 (excluded from the transparent
+pass entirely -- `renderer.js` `alpha !== 0` -- so no peel budget used). On chungui at the
+default split: cartoon/ball+stick reach 1 at t=0.36, the spacefills ramp over t=0.36-0.60.
+Sides with one rank, and the coincident-geometry blend branch (now flagged `blend`), are
+untouched. NGL untouched. `window.__setTransitionPhaseSplit(..., fade)` still tunes it.
+
+**Known limit, NOT solved:** the f3/f4 spacefill-shard look. A dense spacefill that is
+itself fading in (here `id_7`, alpha 1 at the end) is rendered in the transparent pass
+with incomplete peeling while 0 < alpha < 1, then turns solid at exactly 1. Sequencing
+cannot fix that -- the sphere cluster is the only transparent thing left and is still
+deeper than the budget. Candidate next step: raise `dpoitIterations` (cost: one full
+transparent-geometry pass per iteration). Quick test for the user, no rebuild:
+`window.__setMolstarTransparency('dpoit', 6)` in DevTools on the f3/f4 frames.
+
+**Verified**: `npx eslint` clean; schedule checked numerically on the chungui numbers;
+`npx electron-vite build`, `npm run electron:build:mac`, `codesign --sign - --force
+--deep` + `--verify --deep --strict` all pass. **Not yet re-tested by the user.**
+
+## 2026-10-08 (sixth entry): transition alpha -- one group mid-fade at a time, across BOTH sides (haze last/first)
+
+**Context.** The fifth entry's within-side sequencing fixed the cartoon jump (confirmed by
+the user). Two things were still wrong on `chungui-transition`: (a) the 100% spacefill over
+a few residues (`id_7`) still looked shattered while fading in; (b) with clip 2's ball+stick
+disabled, the OUTGOING ball+stick from clip 1 vanished in one frame (two screenshots,
+16:01:19 -> 16:01:25: solid sticks, then almost none). The user proposed separating the
+100%-opacity bulky representations from the <100% ones and keeping them from overlapping.
+
+**Root cause of (b).** The fifth entry only sequenced a side that is FADING IN with its own
+factor. In the second half of a transition the end side is held at factor 1, but a
+representation whose own opacity is < 1 (the 10% spacefill over the whole structure, `id_6`)
+is still translucent at factor 1 -- it sits in `dpoit`'s capped transparent pass for the whole
+second half, dozens of layers deep, and the outgoing ball+stick that is now at 0 < alpha < 1
+is dropped behind it on the first frame it leaves the opaque pass. Same mechanism again;
+this time the budget hog is the other side's permanent haze.
+
+**Fix** (`ngl/transitionControls.js`, Molstar only): `getSequencedAlpha` is rewritten as one
+timeline across both sides with exactly one group strictly between 0 and 1 at any moment.
+Groups per side: `thin`, `bo` (bulky -- spacefill/surface -- with own opacity 1), `bt`
+(bulky with own opacity < 1: the haze, the only thing that is translucent even when fully
+in). Six stages, in order: 1 init `bt` out (outgoing haze first, alone) -> 2 end `thin` in ->
+3 end `bo` in -> 4 init `bo` out -> 5 init `thin` out -> 6 end `bt` in (incoming haze last,
+alone, over fully opaque geometry). Stages 2-3 and 4-5 are `getCoverageOpacity`'s existing
+two-phase handover (its split `s` now rides on the returned pair as `split`) subdivided with
+`phaseSplit.fade`; stages 1 and 6 are `phaseSplit.translucent` (0.12, relative to 1 for the
+whole handover). A side's "primary" group is the first of thin/bo/bt it has and runs in the
+ordinary stage 2/5, so a side with a single group, or only a haze, is unchanged -- a plain
+transition returns null from `getSequencedAlpha` and keeps its exact schedule (checked). A
+one-sided fade is the same list with the empty side's stages absent. Coincident-geometry
+blend branch untouched. NGL untouched.
+
+**Checked numerically against the real functions** (a Node harness that loads the source
+between `STYLE_ENVELOPE_RANK` and `export default`): never more than one group mid-fade
+across 201 sampled t on chungui (with and without clip 2's ball+stick), haze on both sides,
+and the fade in/out of the transtions-fades project; boundary frames exact (t=0, t=1).
+On chungui: cartoon/ball+stick in over t 0-0.32, `id_7` over 0.32-0.54, outgoing ball+stick
+out over 0.54-0.89, haze in over 0.89-1.
+
+**Behaviour change to be aware of:** Fade In/Out of a ball+stick + faint spacefill now
+brings the faint spacefill in during the last ~11% (was the last 40%) and takes it out in
+the first ~11%. `window.__setTransitionPhaseSplit(undefined, undefined, undefined,
+undefined, fade, translucent)` tunes both live.
+
+**Still NOT solved:** (a) `id_7`'s shards while it fades in. It now ramps ALONE in the
+transparent pass (everything else is opaque or at 0), but a dense cluster of ~20 residues of
+spacefill is itself deeper than `dpoitIterations`, so it still renders incompletely until it
+is exactly 1. Next candidate: raise `dpoitIterations` (cost: one full transparent-geometry
+pass per iteration), e.g. only while a transition is current. Quick check without a rebuild:
+`window.__setMolstarTransparency('dpoit', 6)` in DevTools on those frames.
+
+**Verified**: `npx eslint` clean; schedule harness as above; `npx electron-vite build`, `npm
+run electron:build:mac`, `codesign --sign - --force --deep` + `--verify --deep --strict` all
+pass. **Not yet re-tested by the user.**
+
+## 2026-10-08 (seventh entry): sequenced transitions -- stages that change nothing on screen no longer eat the duration
+
+**Symptom (user-reported, `chungui-transition`, 20 frames, end side WITH ball+stick):** the
+cascade added in the sixth entry is good when clip 2's ball+stick is disabled, but with it
+enabled there were ~7 frames in which nothing visibly happened, then the cyan spacefill
+(`id_7`) appeared in a couple of frames, "suddenly".
+
+**Cause.** The six-stage timeline gave every stage its normal share. Stage 5 (outgoing
+thin group out) is the outgoing ball+stick of clip 1 -- and clip 2 has an IDENTICAL
+ball+stick (same style, radius, colour, atoms), held at exactly 1 while it fades. The fade
+happens entirely underneath its twin and changes nothing on screen, yet it took ~36% of the
+duration (~7 frames of 20) while the visible stages were squeezed.
+
+**Fix** (`ngl/transitionControls.js` + one field in `structureStorage.js`'s
+`getTransitionTypes`): a primary stage whose representations ALL have an identical twin on
+the other side (`sameAppearance`: style, radius, colour, atoms, own opacity) keeps only
+`phaseSplit.hidden` (0.1) of its normal weight. It must still exist so the group reaches
+exactly 0/1, but it now lasts about a frame. `getTransitionTypes` gained a `sele` string
+(selection id/text/distance-based descriptor) so "same atoms" is part of "identical"; nothing
+else reads it. Applies to both `endP` and `initP`, and only inside the sequenced path (a plain
+transition still returns null from `getSequencedAlpha` and is unchanged). Tunable live as the
+7th argument of `window.__setTransitionPhaseSplit`.
+Resulting 20-frame timeline on chungui (checked with the real functions): cartoon/ball+stick
+in over frames 1-9, `id_7` over 10-16 (was ~2-4), outgoing ball+stick out in ~1 frame
+(invisible), haze over 17-20. A twin on a DIFFERENT selection is not "identical" and keeps its
+normal share (checked).
+
+**Vocabulary** (used in the sixth entry and the user asked): "haze" = a bulky
+(spacefill/surface) representation whose own opacity is < 1, i.e. translucent even in its
+final state (here the 10% spacefill `id_6`). "Haze on both sides" was only a stress scenario
+in the schedule harness (clips 1 and 2 each carrying one), not something in the user's file.
+
+**Verified**: `npx eslint` clean on both files; schedule harness (invariant: never more than
+one group mid-fade, boundary frames exact); `npx electron-vite build`, `npm run
+electron:build:mac`, `codesign --sign - --force --deep` + `--verify --deep --strict` all pass.
+**Not yet re-tested by the user.** Still open from the sixth entry: `id_7`'s shards while it
+fades (it now has 6 frames and fades alone, but is deeper than `dpoitIterations`).
+
+## 2026-10-08 (eighth entry): "haze on both sides" -- a haze must not decide the envelope or the coincidence check
+
+**Request (user):** develop the haze-on-both-sides case (a transition whose outgoing AND
+incoming clips each carry a bulky representation with own opacity < 1; they had `id_6` on
+clip 2 only). Confirmed first: `id_7`'s shards are fine now.
+
+**Found by running the case through the real schedule (harness, 20 frames).** With a red 10%
+spacefill haze on clip 1 and a blue 10% one on clip 2 (plus ball+stick -> cartoon underneath)
+`getSequencedAlpha` did NOT run at all. `getCoverageOpacity`'s `profileOf` takes the highest
+envelope rank per side, so the hazes (rank 2) became the profile of both sides; same style, same
+radius, different colour = "coincident, looks different" -> the coincident blend branch, which
+returns ONE alpha pair for the whole side. That sent the cartoon and ball+stick through the
+same transparent pass as the deep hazes again (the original dropped-behind-haze bug) and
+disabled the haze-first/haze-last stages. A haze also set the envelope split `s` for every
+transition it appeared in, though a 10% haze envelops nothing.
+
+**Fix** (`ngl/transitionControls.js`): new shared `isHaze(o)` (bulky + own opacity < 1).
+`profileOf` now leaves hazes out of a side's profile whenever the side has any solid
+representation (a side made ONLY of haze still profiles on it, so haze -> haze with nothing
+else keeps the existing coincident colour blend). Effects: the envelope split and the
+coincidence test are decided by the solid geometry; a haze can no longer hijack a transition
+into the blend branch. Unchanged: chungui (its end profile was already decided by the 100%
+spacefill; checked frame by frame), plain transitions (still `null`), haze-only transitions.
+(`getCoverageOpacity` is shared with NGL, which gets the same envelope decision.)
+
+**Resulting behaviour, 20 frames, ball+stick + haze -> cartoon + haze (checked):**
+outgoing haze out in frames 0-2, alone; cartoon in over 2-10; ball+stick out over 10-18;
+incoming haze in over 18-20, alone. Identical hazes on both sides (same style/radius/colour/
+atoms/opacity) follow the same schedule.
+
+**Known trade-off, not changed:** the haze is absent for ~85% of the transition, even when
+the two hazes are identical (it goes out in the first frames and returns in the last).
+That is the price of keeping every fading group out of `dpoit`'s capped pass: a haze present
+throughout would drop the thin groups behind it again. Visible only for hazes of noticeable
+opacity (10% is subtle). Options if it bothers: keep an identical-twin haze on screen and
+accept dropped layers; or raise `dpoitIterations` while a transition is current and then keep
+hazes on screen. Not done without the user's call.
+
+**Verified**: `npx eslint` clean; harness (never more than one group mid-fade, across all
+scenarios including the new ones); `npx electron-vite build`, `npm run electron:build:mac`,
+`codesign --sign - --force --deep` + `--verify --deep --strict` all pass. **Not yet re-tested
+by the user** (needs a project with a haze on both clips).
+
+## 2026-10-08 (ninth entry): frame-index rounding bug (repeated/skipped frames) + diagnostic for a one-frame ball+stick vanish
+
+**Symptom (user-reported, `blink-structure.biomovies`, `f1..f4.png`):** transition ball+stick +
+33% surface -> cartoon + 15% spacefill (a haze-on-both-sides case), stretched to 42 frames with
+the "move selected frames" tool. In the middle of the transition the whole ball+stick (dots
+included) is gone for exactly one frame (f2), back the next (f3), then starts fading (f4).
+
+**Checked first, clean:** the saved file's `mappedKeyframes`/`mappedFrames` are consistent with its
+keyframes (no stray mapping from the frame-move tool), and the transition holds exactly its 4
+representations. The schedule (real functions, harness) is monotonic and never has the ball+stick
+below 1 before the outgoing stage: ball+stick 1 until frame 21, 0.941 at 22, ... The cartoon reaches
+exactly 1 at frame 21, so frame 22 is the first frame the ball+stick is in the transparent pass.
+
+**Found and FIXED -- a real, pre-existing bug on the way:** `calculateAlphaInterpolation`
+(structureStorage.js) computes the frame index as `Math.ceil(((timer-k0)/total) * num_frames)`.
+For an on-grid timer that ratio is an exact integer in real arithmetic but in floating point can
+come out a hair above it (22.000000000000004), and `ceil` jumps a whole frame. On this 42-frame
+transition t repeated on frames 23/24 and 27/28 (the frame before each repeat jumped two frames
+ahead). Over 1,596 realistic spans (steps 20/25/40/50, 2-400 frames) the old formula gave the
+wrong frame index 11,924 times; with `- 1e-6` inside the `ceil` it gives 0, and off-grid timers
+(the +1 ms "dirty trick") still round up exactly as before. The same function drives the camera
+orientation interpolation (`getFrameOrientation`) and `checkTransitionSector`, so every
+transition's fades AND camera moves had random one-frame stalls. This is a likely cause of the
+earlier "playback gets a little stuck over transitions" remark (distances.blink2 session) that was
+put down to corruption -- not verified, but the mechanism is real.
+
+**NOT root-caused: the one-frame ball+stick vanish.** It is not the schedule (see above) and not
+the saved mapping. It coincides exactly with the first frame the outgoing ball+stick leaves the
+opaque pass, but the Molstar source I read (`draw.js` `_renderDpoit`, `scene.js` caches,
+`renderer.js` checkOpaque/checkTransparent, `shader-manager.js`) shows no reason for a one-frame
+drop, and I would rather not guess a fix. Added a DevTools-only diagnostic instead:
+`window.__debugTransitions = true`, then scrub/step through the bad frame: every tick logs, per
+representation of the transition, the alpha APPLIED next to what the renderer holds afterwards
+(per render object: visible flag and values.alpha * state.alphaFactor). If the table shows
+ball+stick applied 0.941 / visible / effective 0.941 on the bad frame, the drop is on the
+renderer side (next step: compare `window.__setMolstarTransparency('blended')` and `'wboit'`
+on that frame to see whether it is dpoit-specific); if it shows something else, that is the
+bug. Not yet seen by the user.
+
+**Verified**: `npx eslint` clean; frame-index change checked numerically as above; `npx
+electron-vite build`, `npm run electron:build:mac`, `codesign --sign - --force --deep` +
+`--verify --deep --strict` all pass. **Not yet re-tested by the user.**
+
+## 2026-10-08 (tenth entry): ROOT CAUSE of the one-frame ball+stick vanish -- alpha 0.99999999999999978 is "transparent" in JS and exactly 1.0 in the shader
+
+**User's clue:** "it has something to do with the length of the transition... 17 frames works, 16
+or 18 fail, always at the middle frame."
+
+**Root cause (reproduced in the schedule harness, full precision).** With an even frame count
+there is a frame at exactly t = 0.5, and on this transition (ball+stick + 33% surface ->
+cartoon + 15% spacefill) the schedule has a stage boundary at exactly 0.5 (outgoing haze 0.12,
+cartoon-in 0.5, ball+stick-out 0.5, incoming haze 0.12; boundary = 0.62/1.24). That quotient is not
+exact in floating point and lands just under 0.5, so at t = 0.5 the ball+stick factor is
+`0.99999999999999978` instead of 1. In JavaScript that is `!== 1`, so Molstar's
+`checkOpaque` (needs `alpha === 1`) sends the object to the TRANSPARENT pass; but the shader's
+`uAlpha` is a 32-bit float, where that value IS exactly 1.0, and the dpoit write shader discards
+every fragment with `preFogAlpha == 1.0` (`dpoit-write.glsl.js`: `preFogAlpha != 1.0 && ...`).
+Neither pass drew it -- a whole representation (dots included) missing for exactly that one
+frame. Odd frame counts never put a frame on 0.5 and so never showed it. (The earlier
+"first transparent frame" suspicion in the ninth entry was wrong; the diagnostic added there
+was not needed for this.)
+
+**How widespread:** counted over N = 2..200 frames: in the two haze scenarios 108 frames across
+103 of 199 frame counts (every even count) had an alpha within 1e-6 of 0/1 but not exactly 0/1;
+ball+stick -> cartoon + 100% spacefill: 14 frames (counts like 5, 10, 20, 40, 65, ...); the plain
+fade in: 0. Any stage boundary landing on a frame can do it.
+
+**Fix** (`molstar/useRepresentations.js`, `setRepresentationAlphaFactor` -- the single point
+every alpha-factor write goes through, so fades, transitions, measurements and labels are all
+covered): the factor is snapped to exactly 1 when >= 1 - 1e-6 and to exactly 0 when <= 1e-6.
+Within 1e-6 of 1 is indistinguishable from 1 on screen (and lands in the opaque pass, which is
+where it was meant to be); near 0 the same rounding would leave an invisible object in the
+transparent pass using depth-peeling budget (Molstar skips only alpha === 0 exactly).
+
+**Verified**: `npx eslint` clean; harness counts above; `npx electron-vite build`, `npm run
+electron:build:mac`, `codesign --sign - --force --deep` + `--verify --deep --strict` all pass.
+**Not yet re-tested by the user** -- 16- and 18-frame versions of blink-structure should now keep
+the ball+stick on the middle frame. `window.__debugTransitions` stays available.
