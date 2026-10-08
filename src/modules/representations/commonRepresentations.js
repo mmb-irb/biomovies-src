@@ -477,15 +477,23 @@ export default function commonRepresentations() {
             return getMolstarModules().then(async (m) => {
                 const plugin = m.getMolstarStage()
                 for(const [id, ref] of m.getAllMolstarRefs()) {
-                    // see deleteRepresentation's own comment just above for
-                    // why this "Show interactions" cleanup has to run before
-                    // ref's own parent gets deleted, and why it's needed at
-                    // all here (a separate sibling node, not part of the
-                    // representation's own selection/repr subtree this loop
-                    // already deletes).
-                    await m.removeInteractionsRepresentation(plugin, ref)
-                    const parentRef = plugin.state.data.cells.get(ref)?.transform?.parent
-                    await m.removeRepresentation(plugin, parentRef || ref)
+                    // one failing delete (a ref whose node is already gone) must not
+                    // abort the loop: everything after it would be left alive, and
+                    // the clearMolstarRefs() below then makes those nodes untracked
+                    // for good -- see useStructureHistory.js's redrawLoop comment.
+                    try {
+                        // see deleteRepresentation's own comment just above for
+                        // why this "Show interactions" cleanup has to run before
+                        // ref's own parent gets deleted, and why it's needed at
+                        // all here (a separate sibling node, not part of the
+                        // representation's own selection/repr subtree this loop
+                        // already deletes).
+                        await m.removeInteractionsRepresentation(plugin, ref)
+                        const parentRef = plugin.state.data.cells.get(ref)?.transform?.parent
+                        await m.removeRepresentation(plugin, parentRef || ref)
+                    } catch (e) {
+                        console.warn(`deleteAllRepresentations: could not delete "${id}" (${e.message}), continuing`)
+                    }
                 }
                 m.clearMolstarRefs()
             })

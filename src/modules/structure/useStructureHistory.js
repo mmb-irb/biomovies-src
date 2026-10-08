@@ -19,6 +19,30 @@ const getMolstarModules = () => {
     return molstarModulesPromise
 }
 
+// Undo/redo coalescing -- module-level, because every caller builds its own
+// useStructureHistory() instance and there must be exactly ONE redraw in flight.
+//
+// Real bug found by the user (crash.mp4, console warnings "Could not find node ...",
+// "Parent ... must be present in the tree"): undo()/redo() were fired straight from the
+// IPC listener with nothing preventing overlap, and a redraw (`loadAndDraw`: tear down
+// everything, rebuild everything, awaiting real Molstar state commits) takes long
+// enough on a complex project that holding/repeating Cmd+Z starts the next one while the
+// previous is still creating representations. The second teardown then deletes nodes the
+// first rebuild is mid-way through creating (the warnings above, from
+// commonRepresentations' per-representation try/catch), and `clearRefs` wipes the id ->
+// ref registry out from under it, so anything it creates afterwards is a live node no id
+// points to: never swept by the visibility passes (it just stays visible -- clip 3's
+// `id_19` showing on clips 1 and 2) and never deleted again (each undo leaks more, hence
+// the timeline getting slower and slower). Heavier projects take longer per redraw and
+// so overlap more often, which is why simple files never showed it.
+//
+// The history INDEX still moves synchronously on every press, so no press is lost, but
+// only the state it finally lands on is ever drawn: while a redraw runs, further presses
+// just mark "redraw again when done", and the loop draws whatever the index is then.
+let redrawLoop = null
+let redrawAgain = false
+let redrawStageArg = null
+
 export default function useStructureHistory() {
 
     const { useMolstarBackend } = useDevBackendFlag()
@@ -255,6 +279,33 @@ export default function useStructureHistory() {
 
     }
 
+    const redrawToCurrent = (stage) => {
+        redrawStageArg = stage
+        redrawAgain = true
+        if(redrawLoop) return redrawLoop
+
+        // started on a microtask so `finally` can never run before this assignment
+        // (which would leave redrawLoop stuck on an already-finished promise)
+        redrawLoop = Promise.resolve().then(async () => {
+            try {
+                while(redrawAgain) {
+                    redrawAgain = false
+                    const item = getCurrent()
+                    const str = JSON.parse(history.structure.filter(entry => entry.id === item.id)[0].obj)
+                    try {
+                        await loadAndDraw(str, redrawStageArg)
+                    } catch (e) {
+                        console.error(`undo/redo: failed to redraw history item "${item.id}": ${e.message}`)
+                    }
+                }
+            } finally {
+                redrawLoop = null
+            }
+        })
+
+        return redrawLoop
+    }
+
     const undo = async (stage) => {
 
         const index = getIndex()
@@ -266,18 +317,9 @@ export default function useStructureHistory() {
             return false
         }
 
-        const itemP = getPrevious()
+        getPrevious()
 
-        //console.log(itemP)
-
-        // get prev structure 
-        //const str = history.structure.filter(item => item.id === itemP.id)[0]
-
-        const str = JSON.parse(history.structure.filter(item => item.id === itemP.id)[0].obj)
-
-        //console.log(str)
-
-        await loadAndDraw(str, stage)
+        await redrawToCurrent(stage)
 
         setSaved(false)
 
@@ -292,14 +334,9 @@ export default function useStructureHistory() {
             return false
         }
 
-        const itemN = getNext()
+        getNext()
 
-        // get next structure 
-        //const str = history.structure.filter(item => item.id === itemN.id)[0]
-
-        const str = JSON.parse(history.structure.filter(item => item.id === itemN.id)[0].obj)
-
-        await loadAndDraw(str, stage)
+        await redrawToCurrent(stage)
 
         setSaved(false)
 
