@@ -2374,7 +2374,18 @@ export default function structureStorage() {
                                     // have none of them and are excluded from those decisions.
                                     style: item.properties.style.id,
                                     radius: item.properties.radius,
-                                    color: (item.properties.colorScheme.id === 'uniform') ? item.properties.color : item.properties.colorScheme.id
+                                    color: (item.properties.colorScheme.id === 'uniform') ? item.properties.color : item.properties.colorScheme.id,
+                                    // which atoms: with style/radius/color/opacity, what decides whether a
+                                    // representation on one side is IDENTICAL to one on the other (and so
+                                    // fades invisibly underneath it) -- see transitionControls.js
+                                    sele: JSON.stringify([
+                                        item.properties.selection?.id,
+                                        item.properties.selectionText,
+                                        item.properties.distBased,
+                                        item.properties.distSelection,
+                                        item.properties.distance,
+                                        item.properties.wholeRes
+                                    ])
                                 }))
 
         const measures_types = representations.value.filter(item => item.id === trans)[0].others

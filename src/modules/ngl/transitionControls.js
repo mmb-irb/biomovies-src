@@ -98,10 +98,18 @@ const phaseSplit = {
     // NOT a split -- the exponent for the one case that cannot use the two-phase
     // handover at all (see getCoverageOpacity's coincident-geometry branch).
     coincidentBlendExponent: 3,
-    // NOT a split between two sides either -- see getFadeAlpha. Within a Fade In/Out
-    // (one side only) this is the fraction of the fade spent on the THIN
-    // representations; the bulky (spacefill/surface) ones take the remainder.
-    fade: 0.6
+    // NOT a split between two sides either -- see getSequencedAlpha. Within ONE side
+    // (a Fade In/Out, or either side of a transition) this is the fraction of that
+    // side's own fade spent on its THIN representations; the bulky (spacefill/surface)
+    // ones take the remainder.
+    fade: 0.6,
+    // Relative duration of each of the two haze stages (a bulky representation whose
+    // own opacity is < 1 fading out FIRST on the outgoing side / in LAST on the
+    // incoming one), against 1 for the two-phase handover as a whole.
+    translucent: 0.12,
+    // Fraction of its normal weight a primary stage keeps when every representation in
+    // it is hidden behind an identical twin on the other side (see getSequencedAlpha).
+    hidden: 0.1
 }
 
 // The crossfade schedule for a transition's REPRESENTATIONS (not its
@@ -188,46 +196,137 @@ const phaseSplit = {
 // `s` only decides how the duration is divided between the two fades, so it is
 // placed to give whichever fade is actually visible the larger share -- see
 // `phaseSplit` above and the envelope reasoning below.
-// The Fade In / Fade Out counterpart of the handover above. A fade has ONE side,
-// so getCoverageOpacity has nothing to hand the opaque role to and returns the
-// plain linear fade -- and under Molstar that is wrong for the same reason the
-// plain crossfade was: alpha is a categorical switch (`checkOpaque` needs
-// `alpha === 1` exactly), so on the very first tick every representation leaves
-// the opaque pass and joins the transparent one, which under 'dpoit' resolves only
-// `dpoitIterations` layers per pixel and silently drops the rest. A dense
-// translucent spacefill sitting on the same atoms as a ball+stick uses up that
-// whole budget, so the sticks inside it are dropped for the entire fade and only
-// appear on the exact frame their alpha reaches 1 (the user's fadein01/02 and
-// fadeout01/02 frames, project transtions-fades.biomovies: ball+stick at opacity
-// 1 plus a 0.16 spacefill).
-//
-// Same cure as the transitions: only one group is ever below 1 at a time, the
-// other sits at exactly 1 (opaque pass, real depth buffer) or exactly 0 (nothing
-// drawn). Representations at the lowest envelope rank on the side (the thin ones)
-// fade over the first `phaseSplit.fade` of the fade-IN and the last of the
-// fade-OUT; the bulkier ones (spacefill/surface) take the rest, so they always
-// fade over thin geometry that is already fully opaque. Both directions are the
-// same formula in terms of `a`, the side's own opacity factor (0 -> 1 on a fade
-// in, 1 -> 0 on a fade out), so there is nothing direction-specific.
-//
-// Returns null when the plain linear fade is already right: every representation
-// on the side shares one rank (nothing to sequence), or the transition has two
-// sides (getCoverageOpacity's job).
-const getFadeAlpha = (trans_types, opacity) => {
-    const reprs = trans_types.filter(o => o.kind === 'repr')
-    if(!reprs.length) return null
-    const initial = !!reprs[0].initial
-    if(reprs.some(o => !!o.initial !== initial)) return null
+// A "haze": bulky (spacefill/surface) with its own opacity < 1, i.e. translucent even
+// when fully faded in (see getSequencedAlpha).
+const isHaze = (o) => STYLE_ENVELOPE_RANK[o.style] !== undefined && (o.opacity ?? 1) < 1
 
-    const rankOf = (o) => STYLE_ENVELOPE_RANK[o.style] ?? THIN_ENVELOPE_RANK
-    const lowest = Math.min(...reprs.map(rankOf))
-    if(reprs.every(o => rankOf(o) === lowest)) return null
+// Sequencing of the representations of a transition or fade ACROSS its two sides.
+//
+// getCoverageOpacity above only decides how much of the duration each SIDE gets; every
+// representation on a side then shared that side's factor. Under Molstar that is wrong
+// whenever bulky, many-layered geometry is on screen while anything else is fading:
+// alpha is a categorical switch (`checkOpaque` needs `alpha === 1` exactly), so a
+// representation at 0.99 is in the transparent pass, and under 'dpoit' that pass
+// resolves only `dpoitIterations` layers per pixel and silently drops the rest. A 10%
+// spacefill over the whole structure is dozens of layers deep, so it uses the whole
+// budget and ANYTHING else that is mid-fade behind it is dropped, then pops in at
+// exactly 1 (or at exactly 0, for something fading out). Found by the user on
+// chungui-transition: a cartoon fading in absent one frame and complete the next; a
+// ball+stick fading out vanishing in one frame once the other side's haze was already at
+// its final alpha; and on Fade In/Out, sticks inside a translucent spacefill appearing
+// only on the last frame.
+//
+// So the rule is: at any moment AT MOST ONE GROUP is strictly between 0 and 1; every
+// other group is at exactly 1 (opaque pass, real depth buffer) or exactly 0 (excluded
+// from the transparent pass altogether -- renderer.js `alpha !== 0` -- so it costs
+// nothing and uses no peel budget). Each side's representations fall into three groups:
+//   thin  -- cartoon, ball+stick, line, ...
+//   bo    -- bulky (spacefill/surface) whose own opacity is 1: opaque once fully in
+//   bt    -- bulky whose own opacity is < 1: translucent even in its final state (the
+//            haze), the one thing that can never leave the transparent pass
+// and the whole transition runs through six stages, in this order, each fading ONE group:
+//   1. init bt out    the haze of the outgoing side goes first, alone
+//   2. end  thin in   \  the incoming side, thin first, over the outgoing side held at 1
+//   3. end  bo in     /
+//   4. init bo out    \  the outgoing side, bulky first, over the incoming side held at 1
+//   5. init thin out  /
+//   6. end  bt in     the incoming haze comes last, alone, over fully opaque geometry
+// Stages 2-3 and 4-5 are the existing two-phase handover (getCoverageOpacity's split `s`,
+// which still decides how the duration divides between "incoming" and "outgoing" and
+// still guarantees coverage), now subdivided; stages 1 and 6 are new and short
+// (`phaseSplit.translucent`). A side that has only one group, or only a bt group, simply
+// has no sub-stages: its single (or "primary", the first of thin/bo/bt it has) group runs
+// in stage 2 or 5 exactly as before, so a plain transition keeps its exact schedule.
+// A one-sided fade (no representations on one side) is the same list with that side's
+// stages absent and the other side taking the whole duration.
+//
+// Returns null when nothing needs sequencing (no side has more than its primary group),
+// or the pair came from getCoverageOpacity's coincident-geometry branch (`blend`), whose
+// both-below-1 blend is exactly what that branch needs and must not be reshaped.
+const getSequencedAlpha = (trans_types, opacity, reprOpacity) => {
+    if(reprOpacity.blend) return null
 
-    const a = opacity[initial ? 'init' : 'end']
-    const s = phaseSplit.fade
-    return (o) => rankOf(o) === lowest
-        ? Math.min(1, a / s)
-        : Math.max(0, (a - s) / (1 - s))
+    const isBulky = (o) => STYLE_ENVELOPE_RANK[o.style] !== undefined
+    const classOf = (o) => !isBulky(o) ? 'thin' : ((o.opacity ?? 1) >= 1 ? 'bo' : 'bt')
+
+    const sideInfo = (initial) => {
+        const reprs = trans_types.filter(o => o.kind === 'repr' && !!o.initial === initial)
+        if(!reprs.length) return null
+        const has = { thin: false, bo: false, bt: false }
+        reprs.forEach(o => { has[classOf(o)] = true })
+        const primary = ['thin', 'bo', 'bt'].find(c => has[c])
+        return { has, primary }
+    }
+    const init = sideInfo(true)
+    const end = sideInfo(false)
+    if(!init && !end) return null
+
+    // the stage a representation belongs to, within its own side
+    const stageOf = (o) => {
+        const info = o.initial ? init : end
+        const cls = classOf(o)
+        const kind = cls === info.primary ? 'P' : (cls === 'bo' ? 'BO' : 'BT')
+        return `${o.initial ? 'init' : 'end'}${kind}`
+    }
+
+    // A primary group is HIDDEN when every one of its representations has an identical
+    // twin (same style, radius, colour, atoms and own opacity) on the other side: that
+    // side is held at exactly 1 while this group fades, so the fade happens entirely
+    // underneath its twin and changes nothing on screen. Giving it a normal share of the
+    // duration just burns frames on an invisible change while the visible ones (the other
+    // groups) are squeezed -- the user's chungui case: 7 frames of nothing while the
+    // outgoing ball+stick faded under an identical incoming ball+stick, then the
+    // spacefill appearing in two. Such a stage keeps only `phaseSplit.hidden` of its
+    // normal weight (it still has to exist, so the group reaches exactly 0/1).
+    const sameAppearance = (a, b) => a.style === b.style && a.radius === b.radius &&
+        a.color === b.color && a.sele === b.sele && (a.opacity ?? 1) === (b.opacity ?? 1)
+    const isHidden = (initial, info) => {
+        if(!init || !end) return false
+        const own = trans_types.filter(o => o.kind === 'repr' && !!o.initial === initial && classOf(o) === info.primary)
+        const other = trans_types.filter(o => o.kind === 'repr' && !!o.initial !== initial)
+        return own.length > 0 && own.every(o => other.some(p => sameAppearance(o, p)))
+    }
+    const hiddenFactor = (initial, info) => (info && isHidden(initial, info)) ? phaseSplit.hidden : 1
+
+    const f = phaseSplit.fade
+    const hasBOStage = (info) => !!info && info.primary === 'thin' && info.has.bo
+    const hasBTStage = (info) => !!info && info.primary !== 'bt' && info.has.bt
+    // `split` is only present on the two-sided handover; a one-sided fade gives its
+    // single side the whole duration
+    const A = init && end ? reprOpacity.split : 1
+    const B = init && end ? 1 - reprOpacity.split : 1
+
+    const stages = [
+        ['initBT', hasBTStage(init) ? phaseSplit.translucent : 0],
+        ['endP', end ? A * (hasBOStage(end) ? f : 1) * hiddenFactor(false, end) : 0],
+        ['endBO', hasBOStage(end) ? A * (1 - f) : 0],
+        ['initBO', hasBOStage(init) ? B * (1 - f) : 0],
+        ['initP', init ? B * (hasBOStage(init) ? f : 1) * hiddenFactor(true, init) : 0],
+        ['endBT', hasBTStage(end) ? phaseSplit.translucent : 0]
+    ]
+    // nothing but primary groups: the plain two-phase schedule is already right
+    if(!stages.some(([key, w]) => w > 0 && !key.endsWith('P'))) return null
+
+    const total = stages.reduce((sum, [, w]) => sum + w, 0)
+    const segment = {}
+    let acc = 0
+    stages.forEach(([key, w]) => {
+        if(w <= 0) return
+        segment[key] = [acc / total, (acc + w) / total]
+        acc += w
+    })
+
+    // `opacity.end` IS the transition's progress t (see getCoverageOpacity)
+    const t = opacity.end
+    const progress = (key) => {
+        const [t0, t1] = segment[key]
+        return t <= t0 ? 0 : (t >= t1 ? 1 : (t - t0) / (t1 - t0))
+    }
+
+    return (o) => {
+        const p = progress(stageOf(o))
+        return o.initial ? 1 - p : p
+    }
 }
 
 const getCoverageOpacity = (trans_types, opacity) => {
@@ -244,9 +343,21 @@ const getCoverageOpacity = (trans_types, opacity) => {
     // styles (molstar/useRepresentations.js's setRepresentationRadius rescales it
     // per style, since 'uniform' sizeTheme takes an absolute size and 'physical'
     // takes a multiplier on each atom's own van der Waals radius).
+    //
+    // A HAZE (bulky with its own opacity < 1, e.g. a 10% spacefill over the whole
+    // structure) is left out of this profile whenever the side has anything solid: it
+    // envelops nothing visually, and letting it set the rank/styles made it decide the
+    // WHOLE transition. Two hazes of the same style and radius but different colour on
+    // the two sides, for instance, looked "coincident" and sent everything -- the
+    // cartoons and ball+sticks underneath too -- through the coincident blend branch
+    // below, which hands one alpha pair to every representation on a side and so
+    // disables getSequencedAlpha's haze-first/haze-last stages (the dropped-behind-haze
+    // bug, back again). A side made ONLY of haze still profiles on its haze.
     const profileOf = (side) => {
-        const own = trans_types.filter(o => o.kind === 'repr' && !!o.initial === side)
-        if(!own.length) return null
+        const all = trans_types.filter(o => o.kind === 'repr' && !!o.initial === side)
+        if(!all.length) return null
+        const solid = all.filter(o => !isHaze(o))
+        const own = solid.length ? solid : all
         const rank = own.reduce((max, o) => Math.max(max, STYLE_ENVELOPE_RANK[o.style] ?? THIN_ENVELOPE_RANK), 0)
         const atRank = own.filter(o => (STYLE_ENVELOPE_RANK[o.style] ?? THIN_ENVELOPE_RANK) === rank)
         const styles = new Set(atRank.map(o => o.style))
@@ -299,7 +410,7 @@ const getCoverageOpacity = (trans_types, opacity) => {
         [...init.styles][0] === [...end.styles][0] && init.radius === end.radius
     if(coincident && !sameSet(init.colors, end.colors)) {
         const p = phaseSplit.coincidentBlendExponent
-        return { init: 1 - t, end: 1 - Math.pow(1 - t, p) }
+        return { init: 1 - t, end: 1 - Math.pow(1 - t, p), blend: true }
     }
 
     let s
@@ -328,9 +439,10 @@ const getCoverageOpacity = (trans_types, opacity) => {
         s = phaseSplit.mutual
     }
 
+    // `split` rides along for getSequencedAlpha, which subdivides the two phases
     return (t <= s)
-        ? { init: 1, end: t / s }
-        : { init: (1 - t) / (1 - s), end: 1 }
+        ? { init: 1, end: t / s, split: s }
+        : { init: (1 - t) / (1 - s), end: 1, split: s }
 }
 
 export default function transitionControls() {
@@ -362,8 +474,10 @@ export default function transitionControls() {
     // backend switch and useStage.js the transparency mode, instead of needing a
     // rebuild per value. Takes effect on the next timeline tick; drag the timeline
     // cursor back and forth across a transition to see it.
-    window.__setTransitionPhaseSplit = (endEnvelops, initEnvelops, mutual, coincidentBlendExponent, fade) => {
+    window.__setTransitionPhaseSplit = (endEnvelops, initEnvelops, mutual, coincidentBlendExponent, fade, translucent, hidden) => {
+        if(hidden !== undefined) phaseSplit.hidden = hidden
         if(fade !== undefined) phaseSplit.fade = fade
+        if(translucent !== undefined) phaseSplit.translucent = translucent
         if(endEnvelops !== undefined) phaseSplit.endEnvelops = endEnvelops
         if(initEnvelops !== undefined) phaseSplit.initEnvelops = initEnvelops
         if(mutual !== undefined) phaseSplit.mutual = mutual
@@ -371,7 +485,7 @@ export default function transitionControls() {
         const worst = (p) => (1 / (p + 1)) * Math.pow(p / (p + 1), p)
         console.log(`Transition phase splits -- endEnvelops: ${phaseSplit.endEnvelops}, initEnvelops: ${phaseSplit.initEnvelops}, mutual: ${phaseSplit.mutual}. Each is the fraction of the transition spent fading the INCOMING side in (over a fully opaque outgoing side); the remainder fades the outgoing side out (over a fully opaque incoming side). Nearer 1 = the incoming fade gets more of the duration.`)
         console.log(`Coincident-geometry blend exponent: ${phaseSplit.coincidentBlendExponent} (worst-case bleed ${(worst(phaseSplit.coincidentBlendExponent) * 100).toFixed(1)}%). Only used for same-style, same-radius, DIFFERENT-colour pairs, which cannot use the phase handover at all; higher = less bleed but a faster incoming ramp.`)
-        console.log(`Fade split: ${phaseSplit.fade}. Within a Fade In/Out whose representations mix thin styles with spacefill/surface, the fraction of the fade given to the thin ones (they appear first on a fade in, vanish last on a fade out).`)
+        console.log(`Within-side split: ${phaseSplit.fade}. On any side (of a transition or fade) that mixes thin styles with spacefill/surface, the fraction of that side's fade given to the thin ones (they appear first when fading in, vanish last when fading out). Haze stage weight: ${phaseSplit.translucent} (relative to 1 for the whole handover) for bulky representations with opacity < 1, which fade out first / in last, alone. Hidden-stage weight: ${phaseSplit.hidden} (a stage whose representations all have an identical twin on the other side keeps only this fraction of its time).`)
     }
 
     // runs every timeline tick during a transition -- trans_types/labels.value already
@@ -390,8 +504,9 @@ export default function transitionControls() {
         // between two clips should actually look like.
         const reprOpacity = getCoverageOpacity(trans_types, opacity)
         // Molstar only (NGL has no capped transparent pass to protect): per-entity
-        // schedule for a one-sided Fade In/Out, or null for the plain linear fade.
-        const fadeAlpha = useMolstarBackend.value ? getFadeAlpha(trans_types, opacity) : null
+        // sequencing inside each side (see getSequencedAlpha), or null when every
+        // side already shares one schedule.
+        const sequencedAlpha = useMolstarBackend.value ? getSequencedAlpha(trans_types, opacity, reprOpacity) : null
 
         // Phase 7g-iii: the opacity-fade math itself, the last of 7g's three
         // planned checkpoints -- a Molstar equivalent of the crossfade below,
@@ -427,13 +542,38 @@ export default function transitionControls() {
             const applyMolstarFade = (m) => {
                 const plugin = m.getMolstarStage()
 
+                const applied = []
                 trans_types.forEach(o => {
                     const ref = m.getMolstarRef(o.id)
-                    if(!ref) return
+                    if(!ref) {
+                        applied.push({ id: o.id, style: o.style, side: o.initial ? 'init' : 'end', applied: 'NO REF' })
+                        return
+                    }
                     var type = o.initial ? 'init' : 'end'
                     var values = (o.kind === 'repr') ? reprOpacity : opacity
-                    m.setRepresentationAlphaFactor(plugin, ref, (o.kind === 'repr' && fadeAlpha) ? fadeAlpha(o) : values[type])
+                    const factor = (o.kind === 'repr' && sequencedAlpha) ? sequencedAlpha(o) : values[type]
+                    m.setRepresentationAlphaFactor(plugin, ref, factor)
+                    applied.push({ id: o.id, style: o.style, side: o.initial ? 'init' : 'end', applied: +factor.toFixed(3), ref })
                 })
+
+                // DevTools-only per-tick diagnostic (`window.__debugTransitions = true`):
+                // what this tick APPLIED to each representation, next to what the
+                // renderer actually holds for it afterwards (visible flag and effective
+                // alpha = values.alpha * state.alphaFactor, per render object -- a
+                // ball+stick is several). Added to tell a wrong schedule apart from a
+                // rendering-side drop when a representation vanishes for one frame.
+                if(window.__debugTransitions === true) {
+                    console.log(`transition tick ${trans_id}: t=${(+opacity.end).toFixed(4)}`)
+                    console.table(applied.map(row => {
+                        const repr = row.ref && plugin.state.data.cells.get(row.ref)?.obj?.data?.repr
+                        const ros = repr?.renderObjects ?? []
+                        return {
+                            id: row.id, style: row.style, side: row.side, applied: row.applied,
+                            visible: ros.map(ro => ro.state.visible ? 1 : 0).join('/'),
+                            effectiveAlpha: ros.map(ro => +(ro.values.alpha.ref.value * ro.state.alphaFactor).toFixed(3)).join('/')
+                        }
+                    }))
+                }
 
                 labels.value.filter(label => label.repr === trans_id).forEach(label => {
                     const ref = m.getMolstarRef(label.name)
