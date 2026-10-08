@@ -197,10 +197,25 @@ export default function useRepresentations() {
     // reproduces the previous `o.opacity * opacity[type]` product for
     // representations and the bare `opacity[type]` for measurements/labels,
     // without this per-tick path ever overwriting persisted state.
+    //
+    // `factor` is snapped to exactly 0 or 1 when it is within 1e-6 of them. Real bug
+    // found by the user (blink-structure.biomovies): with an EVEN number of frames the
+    // ball+stick vanished on the middle frame, and never with an odd number. A stage
+    // boundary of the transition schedule (0.62 / 1.24) is not exact in floating point and
+    // landed just under 0.5, so at exactly t = 0.5 the factor came out as
+    // 0.99999999999999978 -- `!== 1` in JavaScript, so Molstar's `checkOpaque` (needs
+    // `alpha === 1`) puts the object in the TRANSPARENT pass, but the shader's `uAlpha`
+    // is a 32-bit float where that value IS exactly 1.0, and the dpoit write shader
+    // discards any fragment with `preFogAlpha == 1.0` (`dpoit-write.glsl.js`). Neither
+    // pass drew it: a whole representation missing for one frame. Any factor that close
+    // to 1 is indistinguishable from 1 on screen, so it is made exactly 1 (opaque pass).
+    // Near 0 the same rounding would leave an invisible object in the transparent pass,
+    // using up depth-peeling budget for nothing (Molstar skips only alpha === 0 exactly).
     const setRepresentationAlphaFactor = (plugin, ref, factor) => {
         const repr = plugin.state.data.cells.get(ref)?.obj?.data?.repr
         if(!repr) return false
-        repr.setState({ alphaFactor: factor })
+        const snapped = factor >= 1 - 1e-6 ? 1 : (factor <= 1e-6 ? 0 : factor)
+        repr.setState({ alphaFactor: snapped })
         plugin.canvas3d?.update(repr, true)
         return true
     }
