@@ -1118,8 +1118,15 @@ export default function structureStorage() {
         //const num_frames = (total / globals.timeline.step)
         // calculate frame interval on a 0-1 scale
         const fr_int = 1 / num_frames
-        // calculate current frame in the transition (NOT SURE)
-        const curr_fr = Math.ceil(((timer - kfs[0].val) / total) * num_frames)
+        // calculate current frame in the transition. The ratio below is an exact integer
+        // for every on-grid timer in real arithmetic, but in floating point it can come
+        // out a hair ABOVE it (e.g. 22.000000000000004), and `ceil` then jumps a whole
+        // frame: a frame repeated or skipped in the middle of a transition (frames 23/24
+        // and 27/28 of a 42-frame one) -- a visible stall in every fade and in the camera
+        // interpolation, which shares this function. The tiny epsilon absorbs that
+        // rounding; an off-grid timer (e.g. the +1ms "dirty trick") is a real fraction of
+        // a frame and still rounds up exactly as before.
+        const curr_fr = Math.ceil(((timer - kfs[0].val) / total) * num_frames - 1e-6)
         // calculate alpha for lerp / slerp
         const alpha = curr_fr*fr_int
 
