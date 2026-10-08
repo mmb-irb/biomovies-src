@@ -207,6 +207,33 @@ export default function useStage() {
         // keep working exactly as before.
         plugin.canvas3d.setProps({ camera: { manualReset: true } })
 
+        // Real bug found by the user: reopening a project SOMETIMES, randomly, shows
+        // the structure absurdly zoomed in (a ~20 A window onto a ~200 A object) while
+        // most opens are fine. Root-caused in `canvas3d.js`'s `resolveCameraReset`,
+        // not guessed: every camera reset REQUEST -- the explicit
+        // `plugin.managers.camera.reset()` at the end of loadFileToStage (which runs
+        // before any representation exists), the project's initial-orientation
+        // `requestCameraReset`, even `syncVisibility`'s own radiusMax === 0 fallback,
+        // which `manualReset` does not gate -- is resolved on the next render tick
+        // against whatever `scene.boundingSphereVisible` is AT THAT MOMENT, and with
+        // `trackball.autoAdjustMinMaxDistance` on (the default) that runs
+        //
+        //     controls.setProps({ maxDistance: max(10 * radius, 20) })
+        //
+        // BEFORE its own `radius > 0` check. A reset that lands while the structure is
+        // still being committed (empty or partial sphere) therefore pins maxDistance
+        // to 20 A, and `checkDistances` in controls/trackball.js then drags the eye
+        // back to that distance on the next frame, whatever the keyframe's real camera
+        // distance is. Whether it happens is a pure race between the commit queue and
+        // the render loop, hence "sometimes".
+        //
+        // This app owns camera framing itself (`manualReset` above, explicit
+        // keyframes), so Molstar's per-reset distance clamp is turned off. `minDistance`
+        // keeps the exact value the auto mode always produced (factor 0 * radius plus
+        // padding 5), so zooming in is unchanged; `maxDistance` falls back to its
+        // 1e150 default, and `checkDistances` still bounds it by `camera.state.radiusMax * 1000`.
+        plugin.canvas3d.setProps({ trackball: { minDistance: 5, autoAdjustMinMaxDistance: { name: 'off', params: {} } } })
+
         // Molstar's default click/hover "Picking Level" is 'residue' -- clicking a
         // cartoon/backbone representation (Molstar's own default preset) resolves to
         // a whole-residue Loci, not a specific atom, which is why atom-level picks
