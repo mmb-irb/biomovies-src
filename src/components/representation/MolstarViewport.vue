@@ -76,6 +76,7 @@ import KFActions from '@/components/representation/KFActions'
 // see its own comment in useTimeline.js.
 import useTimeline from '@/modules/timeline/useTimeline'
 import useStage from '@/modules/molstar/useStage'
+import useMolstarEntityRefs from '@/modules/molstar/useEntityRefs'
 import useComponents from '@/modules/molstar/useComponents'
 import drawRepresentation, { resolveMolstarType } from '@/modules/molstar/drawRepresentation'
 import useRepresentations, { resolveColorSchemeName } from '@/modules/molstar/useRepresentations'
@@ -114,6 +115,7 @@ export default {
     const { drawCaptions } = useCaptions()
     const { setMolstarAxesVisible } = useTimeline()
     const { createStage } = useStage()
+    const { clearRefs: clearMolstarRefs } = useMolstarEntityRefs()
     const { loadFileToStage, loadTrajectoryToStage } = useComponents()
     const { drawNewRepresentation, cloneRepresentation } = drawRepresentation()
     const { removeRepresentation, setRepresentationColor, setRepresentationOpacity, setRepresentationRadius, setRepresentationType, toggleRepresentationVisibility } = useRepresentations()
@@ -472,6 +474,16 @@ export default {
       hoverLegendSub?.unsubscribe()
       stage?.dispose()
       delete window.__molstarPhase2
+      // The id -> state-tree-ref registry points into the plugin just disposed, and
+      // nothing else clears it on close: Home.vue's project-close only clears the NGL
+      // registry (ngl/useEntityRefs). Project ids are small and repeat across projects
+      // (id_2, id_19, ...), so the next project opened in the same session started with
+      // every one of them already "registered" to a dead node -- visibility sweeps,
+      // per-tick fades and undo's delete-everything pass all resolve ids through it
+      // before the new representations exist. A restart cleared it, which is why
+      // closing and reopening a project in one session misbehaved "sometimes" and an
+      // app restart "fixed" it.
+      clearMolstarRefs()
       // Phase 7i follow-up: removes the listeners just added above -- this file
       // has no "project-close" cleanup handler the way real Viewport.vue does
       // but Vue's own onBeforeUnmount already fires whenever Main.vue swaps
