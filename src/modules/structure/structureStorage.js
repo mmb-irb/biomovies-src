@@ -220,12 +220,23 @@ export default function structureStorage() {
         delete mappedKeyframesC[kf2];
     }
 
+    // A mappedFrames/mappedFramesC value is `${owner}_${time}` (owner = a clip,
+    // transition or caption id). Frames must be matched by that OWNER, exactly --
+    // never by substring: `'id_14_1080'.indexOf('id_1') !== -1`, so moving or removing
+    // clip `id_1` used to wipe every frame of `id_10`..`id_19` (and `id_3` those of
+    // `id_30`..`id_39`, `caption_1` those of `caption_10`..), which is exactly "a
+    // transition disappears and nothing is shown on its frames" -- and, since
+    // moving the clip back only regenerates the CLIP's own frames, it never came back.
+    // Only ever hit the clip/transition pairs whose ids happen to be prefixes of each
+    // other, hence "the other 3 connections are fine".
+    const ownsFrame = (value, owner) => value.match(globals.timeline.f_regex)?.[1] === owner
+
     // add single frames
     const mapFrames = (kfs, r) => {
 
         // search if fs with this r (name) and remove them
         for (const [key, value] of Object.entries(mappedFrames)) {
-            if(value.indexOf(r) !== -1) delete mappedFrames[key]
+            if(ownsFrame(value, r)) delete mappedFrames[key]
         }
         
         // calculate frames between the 2 kfs
@@ -248,7 +259,7 @@ export default function structureStorage() {
 
         // search if fs with this r (name) and remove them
         for (const [key, value] of Object.entries(mappedFramesC)) {
-            if(value.indexOf(r) !== -1) delete mappedFramesC[key]
+            if(ownsFrame(value, r)) delete mappedFramesC[key]
         }
         
         // calculate frames between the 2 kfs
@@ -269,14 +280,14 @@ export default function structureStorage() {
     // remove clip from frames
     const delClipFrames = (clip) => {
         for (const [key, value] of Object.entries(mappedFrames)) {
-            if(value.indexOf(clip) !== -1) delete mappedFrames[key]
+            if(ownsFrame(value, clip)) delete mappedFrames[key]
         }
     }
 
     // remove caption from frames
     const delCaptionFrames = (caption) => {
         for (const [key, value] of Object.entries(mappedFramesC)) {
-            if(value.indexOf(caption) !== -1) delete mappedFramesC[key]
+            if(ownsFrame(value, caption)) delete mappedFramesC[key]
         }
     }
 
