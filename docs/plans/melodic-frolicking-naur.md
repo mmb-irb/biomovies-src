@@ -8397,7 +8397,9 @@ all pass. **Not yet re-tested by the user** -- repeat the crash.mp4 sequence on
 back: no extra `id_19`, rotations keep working, no "Could not find node" warnings, no
 slowdown across repeated undos.
 
-## START HERE: current status (2026-10-08) -- supersedes the 2026-08-13 "START HERE" above
+## START HERE: current status (2026-10-08) -- superseded for navigation by "START HERE: current status (2026-10-09)" at the END of this file
+
+> The text below is still accurate background (working agreement, pitfalls); its "NGL removal not started" line is OUTDATED -- NGL is fully removed, see the 2026-10-09 status at the end.
 
 **Phase:** still open-ended bug fixing under Molstar as the default backend (NGL only
 via `window.__setMolstarBackend(false)` in DevTools); NGL removal (Phase 7i cutover)
@@ -9279,3 +9281,71 @@ Step 10 committed as `9222ce5`. **Step 11** is code hygiene only, no behaviour c
   residues in a chain `10-20:A`, atom `10:A.C2`, comma-separated terms, leading `not`). The unused `.dynres-link` CSS rule was removed. **TODO (user): a documentation page explaining exactly what can be done.**
 - NOT done: the untracked/ignored `src/modules/timeline/useTimeline.js.bk` and `useTimeline.OK.js.bk` backup files (the user's own, not deleted).
 **Verified**: `npx eslint --ext .js,.vue src/modules src/components src/views` clean; `npx electron-vite build`, `npm run electron:build:mac`, `codesign --sign - --force --deep` + `--verify --deep --strict` all pass.
+
+## START HERE: current status (2026-10-09) -- supersedes the 2026-10-08 "START HERE" for navigation
+
+**Phase:** the NGL removal (Phase 7i cutover) is FUNCTIONALLY COMPLETE and committed. Molstar is the only viewport
+backend. What is left before merging is the user's intensive manual testing of the whole phase.
+
+**Branch state:** work is on `molstar-migration` (92 commits ahead of `master`; `master` is 0 commits ahead, so the
+merge is a fast-forward-able one). Last commit of the NGL removal: `7844a3a`. **Rollback tag `molstar-with-ngl` = `6d249a4`**
+(the last commit that still had NGL, with the DevTools `window.__setMolstarBackend(false)` switch). Merge only when the user says so.
+
+**Working agreement (unchanged, see the 2026-10-08 START HERE for the full text):** user reports symptoms (console, screenshots,
+project files); diagnose from real code / Molstar source; fix; run `npx eslint --ext .js,.vue src/modules src/components src/views` ->
+`npx electron-vite build` -> `npm run electron:build:mac` -> `codesign --sign - --force --deep dist_electron/mac-arm64/biomovies.app` ->
+`codesign --verify --deep --strict ...`; no Playwright / no automated UI tests; append a dated section at the END of this file;
+commit ONLY when the user says "commit" (never put apostrophes in a commit-message heredoc: macOS bash 3.2 breaks); use they/them for
+people whose pronouns are unknown. The user tests by hand and, for the NGL removal, asked to be told after every step exactly what to test and why.
+
+### What the NGL removal did (commits, oldest first; entries 6th-16th of 2026-10-09 above have the detail)
+| Step | Commit | What |
+|---|---|---|
+| 2 | `937298e` | Main.vue mounts only `MolstarViewport.vue`; NGL `Viewport.vue` deleted (its global CSS moved into `MolstarViewport.vue`) |
+| 3 | `6030ef4` | NGL branches of KFActions, Center, DynamicRepresentation dropped |
+| (fixes) | `0f9c3dd` | "Show interactions": camera clipping, overlay lifecycle, fade (marked NOT FULLY TESTED, see below) |
+| 4 | `159c4c8` | `ngl/mouseControls.js`, `ngl/mouseObserver.js` deleted |
+| 5 | `47a371f` | `transitionControls.js` moved to `src/modules/transitions/`, NGL branch dropped |
+| 6 | `7b66934` | `ngl/animationControls.js` deleted |
+| 7 | `9c062ca` | `ngl/useTrajectories.js` and the dead NGL `loadFileToStage` deleted |
+| 8 | `e639220` | NGL branches of `commonRepresentations.js` / `representations/useRepresentations.js` collapsed; `ngl/drawRepresentation.js` deleted; `setCurrentRepresentation(name)` |
+| 9 | `388c681` | last `useMolstarBackend` branches (labels, measurements editor, tool buttons, history, timeline); NGL `useEntityRefs`, `structure/useMeasurements`, `molstar/devBackendFlag` deleted |
+| 10 | `9222ce5` | the `stage` argument and the NOOP stage removed everywhere; `src/modules/ngl/` and the `ngl` npm dependency deleted (`three` stays) |
+| 11 | `7844a3a` | dead code / stale comments cleaned; the NGL selection help link replaced by a tooltip |
+Result: `grep -r "ngl" src` finds only historical comments and the persisted atom-selector format (`"123:A.CA/0"`, inherited from NGL and still what
+project files store); renderer bundle 9.1 MB -> 6.6 MB; no DevTools backend switch any more.
+
+### What the user's intensive testing should cover (everything here is committed but NOT yet re-tested end to end)
+Run it in `npm run electron:serve` AND in the packaged `.app` (some bugs only showed packaged). Use the problem files: `distances.blink`,
+`distances.blink2`, `membrane(s)`, `chungui-transition`, `transtions-fades`, `align`, an interactions project (`ints.biomovies`), a trajectory project.
+- Open / close / reopen projects repeatedly (random zoom, missing `id_19`, stale registries, nothing left from the previous project).
+- Timeline: click clips / keyframes / transitions, drag keyframes, move several frames at once, scrub, play, blank regions (everything hides).
+- Representations: add / edit (selection incl. custom and distance-based, style, colour, opacity, radius, visibility) / delete / clone, on clips WITH transitions or fades.
+- Clips and transitions: create, clone, associate a transition to a clip, fades in and out, transitions between different representation mixes (haze cases).
+- Undo / redo, including holding and mashing Cmd+Z / Cmd+Shift+Z on the problem files (watch the console for "swept N untracked node(s)": a leak is visible there).
+- Measurements and labels: create, edit, remove, clone with a clip/transition; label/measurement editing now only has the Molstar path.
+- Tools: camera type, legend/tooltips, background, ambient occlusion, centre, align first/last keyframe, Show interactions.
+- Layout: dividers (stage/timeline, stage/controls), View menu entries, status bar, fullscreen: the stage must refit (only Molstar's own resize observer does it now).
+- Video / GIF / HD export, including a movie that starts with a fade in.
+- Trajectory project with "Fit trajectory" on.
+
+### Open items (carry forward; ON HOLD per the standing rule until the intensive testing says what is real)
+- **"Show interactions" overlay does not fade** in transitions where the two sides differ ONLY in the switch (e.g. a clip with it on followed by a clone with it off). Committed, marked
+  NOT FULLY TESTED. Diagnostic ready: `window.__debugTransitions = true` logs an `overlay` column. User will collect cases during testing.
+- Missing `id_19` after reopen (unexplained); "Associate transition to clip" in the broken state; choppy playback over transitions (unverified); `history`/`storedRepresentations` aliasing watch point;
+  `keepHaze` (`window.__setTransitionKeepHaze(true)`) needs a larger `dpoitIterations` and is UNTESTED; a high-opacity haze visibly dips during a transition (accepted).
+- Free-running trajectory playback (without "Fit clip in timeline") is not supported under Molstar (`playOrPauseTrajectory` only warns once).
+- Backlog / future: a tool to toggle the Molstar camera clipping / fog look (user idea); a documentation page explaining exactly what the custom selection box accepts (the tooltip lists the grammar for now:
+  residue, range, chain, residues in a chain, atom, comma-separated terms, leading `not`); possible parity gap: after creating or cloning a clip the stage mouse gate may stay closed until its keyframe is clicked (the user's test said it works).
+- Untouched on purpose: the user's own `src/modules/timeline/useTimeline.js.bk` and `useTimeline.OK.js.bk` (untracked/ignored backups that reference modules that no longer exist).
+
+### After the testing
+1. Fix whatever the testing finds (one fix, one entry, one commit, as before).
+2. When the user says so: merge `molstar-migration` into `master` (it is 0 behind, so a fast-forward), keep the `molstar-with-ngl` tag as the way back.
+3. Follow-ups after the merge: the documentation page above, and any of the backlog items.
+
+### New pitfalls from the removal (add to the 2026-10-08 list)
+- The `stage` argument no longer exists: Molstar modules get the plugin from `molstar/useStage`'s `getStage()`. Do not reintroduce a `stage` parameter on shared functions.
+- There is no backend flag and no NOOP stage any more: an unguarded call on a missing object now throws instead of silently doing nothing, so a console error after this phase is a real signal.
+- Stage resizing relies ONLY on Molstar's ResizeObserver on the canvas's parent (`#viewport`'s wrapper must be 100% x 100%): do not put sizing back on the canvas.
+- When removing code with a script, slice by exact markers and re-read the diff (one slip while removing a commented block took live code with it; caught by the diff stat and restored from git before commit).
