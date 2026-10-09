@@ -112,7 +112,6 @@ import useComponents from '@/modules/ngl/useComponents'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
 import useRepresentations from '@/modules/representations/useRepresentations'
-import drawRepresentation from '@/modules/ngl/drawRepresentation'
 import useStage from '@/modules/ngl/useStage'
 import commonUtils from '@/modules/utils/common'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
@@ -177,7 +176,6 @@ export default {
             //deleteRepresentation
         } = useRepresentations()
         const { getStage, distanceBasedSelection } = useStage()
-        const { drawTransitionRepresentations } = drawRepresentation()
         const { hex2rgba } = commonUtils()
         const { cloneRepresentation, deleteRepresentation } = commonRepresentations()
         const { pushToHistory } = structureHistory()
@@ -264,7 +262,7 @@ export default {
             }
         }
 
-        const cloneCurrentRepresentation = () => {
+        const cloneCurrentRepresentation = async () => {
             var o = cloneRepresentationFromList(props.parentName, settings.value.id)
             //console.log(o.props)
 
@@ -284,14 +282,20 @@ export default {
                 color: (o.props.colorScheme.id === 'uniform') ? o.props.color : o.props.colorScheme.id,
                 showInteractions: o.props.showInteractions,
             }
-            cloneRepresentation(stage, o.name, o.props.style.id, newProps)
-            
-            // check if associated transition
+            const draws = [cloneRepresentation(stage, o.name, o.props.style.id, newProps)]
+
+            // check if associated transition: the data side adds the copy to it, and the
+            // live copy has to be drawn too, through the same backend-aware
+            // cloneRepresentation as the clone itself (the NGL-only
+            // drawTransitionRepresentations this used to call drew nothing under Molstar,
+            // and under NGL drew it with the default style instead of the cloned one).
+            // Created hidden: the timeline's visibility sweep shows it while the playhead
+            // is inside the transition.
             const trans = checkTransAndInsertToRepr(currReprName.value, o.name, o.props)
-            if(trans.in || trans.out) {
-                var comp = stage.getComponentsByName(currCompName.value).list[0]
-                drawTransitionRepresentations(trans, comp, globals.representations.initRepresentation.style, newProps)
+            for(const side of [trans.in, trans.out]) {
+                if(side) draws.push(cloneRepresentation(stage, side.representation, o.props.style.id, { ...newProps, visible: false }))
             }
+            await Promise.all(draws)
 
             // set saved to false & update history
             setSaved(false)

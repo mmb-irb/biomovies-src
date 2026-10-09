@@ -59,7 +59,6 @@ import useComponents from '@/modules/ngl/useComponents'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import useStructureHistory from '@/modules/structure/useStructureHistory'
-import drawRepresentation from '@/modules/ngl/drawRepresentation'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
 import commonUtils from '@/modules/utils/common'
 import structureHistory from '@/modules/structure/structureHistory'
@@ -84,7 +83,6 @@ export default {
     const { /*representations,*/ addNewRepresentation, getClipRepresentations, checkTransAndInsertToRepr, getStorage, getKeyframeInfo, updateRepresentationListProp } = structureStorage()
     const { initHistory } = useStructureHistory()
     const { currentComponentName } = useComponents()
-    const { drawTransitionRepresentations } = drawRepresentation()
     const { cloneRepresentation } = commonRepresentations()
     const { generateStructure } = commonUtils()
     const { pushToHistory } = structureHistory()
@@ -173,9 +171,8 @@ export default {
     // cloneRepresentation(stage, repname, style, props) already handles for both
     // backends (7c-iii-c) -- routed through that instead of duplicating a second
     // Molstar branch here.
-    const createNewRepresentation = () => {
+    const createNewRepresentation = async () => {
       var o = addNewRepresentation(currentRepresentationName.value)
-      var comp = stage.getComponentsByName(currCompName.value).list[0]
       //console.log(o.props)
       const props = {
           sele: o.props.selection.id,
@@ -199,12 +196,21 @@ export default {
         updateRepresentationListProp(currentRepresentationName.value, o.name, 'style', ballStickStyle)
         updateRepresentationListProp(currentRepresentationName.value, o.name, 'radius', ballStickStyle.radius.def)
       }
-      cloneRepresentation(stage, o.name, style, props)
-      // check if associated transition
+      const draws = [cloneRepresentation(stage, o.name, style, props)]
+      // check if associated transition (a clip next to a transition or a fade): the data
+      // side adds the copy of the new representation to it, and the live copy has to be
+      // drawn too -- through the same backend-aware cloneRepresentation as the clip's own
+      // (the NGL-only drawTransitionRepresentations this used to call drew nothing under
+      // Molstar, so the transition listed the new representation but never showed it
+      // until "Associate transition to clip" rebuilt every copy). Created hidden: the
+      // timeline's visibility sweep shows it while the playhead is inside the
+      // transition, and until then it must not sit on top of the clip's own.
       const trans = checkTransAndInsertToRepr(currentRepresentationName.value, o.name, o.props)
       //console.log(trans)
-      if(trans.in || trans.out)
-        drawTransitionRepresentations(trans, comp, globals.representations.initRepresentation.style, props)
+      for(const side of [trans.in, trans.out]) {
+        if(side) draws.push(cloneRepresentation(stage, side.representation, style, { ...props, visible: false }))
+      }
+      await Promise.all(draws)
 
       // set saved to false & update history
       setSaved(false)
