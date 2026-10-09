@@ -9162,3 +9162,17 @@ Step 3 and the interactions fixes are committed (`6030ef4`, `0f9c3dd`; interacti
 Effect: one of the two direct `ngl` package imports is gone (`MouseActions`); the other is `import * as NGL` in `ngl/useStage.js`.
 **Verified**: `npx eslint` clean; `npx electron-vite build`, `npm run electron:build:mac`, `codesign --sign - --force --deep` + `--verify --deep
 --strict` all pass. **Not yet tested by the user.**
+
+## 2026-10-09 (tenth entry): NGL removal, step 5 -- `transitionControls.js` leaves the ngl folder
+
+Step 4 committed as `159c4c8` (user-tested: the stage mouse gate). **Step 5:** `modules/ngl/transitionControls.js` is NOT NGL code (it holds the whole
+transition/fade schedule: `getCoverageOpacity`, `getSequencedAlpha`, haze handling, the DevTools hooks), it just lived in the folder that is about to be
+deleted. Moved with `git mv` to `modules/transitions/transitionControls.js` (history follows), its one importer (`timeline/useTimeline.js`) updated, and its
+NGL branch removed: the NGL imports (`ngl/useEntityRefs`, `getRef`, `hex2rgba`/`commonUtils`, `devBackendFlag`), the `useMolstarBackend` checks, and the whole
+NGL tail of `setRepresentationsOpacity` (`item.setParameters({opacity})` for representations and measurements, and the `annotation.element.innerHTML` rewrite
+that blended a DOM label's colours -- NGL labels were DOM overlays with no alpha of their own). The Molstar path is unchanged (the block is un-wrapped from
+the former `if(useMolstarBackend.value)`); `getMolstarModules()` is now warmed unconditionally. The schedule functions are byte-for-byte the same: the Node
+harness, pointed at the new path, gives identical numbers (chungui, plain transition `null`, haze-only, the saved `ints.biomovies` transition, the
+interactions cases).
+**Verified**: `npx eslint` clean; harness identical; `npx electron-vite build`, `npm run electron:build:mac`, `codesign --sign - --force --deep` +
+`--verify --deep --strict` all pass. **Not yet tested by the user.**

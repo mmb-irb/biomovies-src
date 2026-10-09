@@ -1,18 +1,12 @@
 import { computed } from 'vue'
 import structureStorage from '@/modules/structure/structureStorage'
-import commonUtils from '@/modules/utils/common'
-import useEntityRefs from '@/modules/ngl/useEntityRefs'
-// Phase 7g-iii: same dev-only backend-resolution seam every other Phase 7
-// checkpoint already established. Lazily loaded, not statically imported --
-// this composable is used by the always-mounted useTimeline.js, and every
-// molstar/* module transitively pulls in the real `molstar` package.
-import useDevBackendFlag from '@/modules/molstar/devBackendFlag'
 
 const { getLabels } = structureStorage()
-const { hex2rgba } = commonUtils()
 
 const labels = computed(() => getLabels())
 
+// The molstar/* modules are loaded lazily, not statically imported: this composable is used by the
+// always-mounted useTimeline.js, and every molstar/* module transitively pulls in the real `molstar` package.
 let molstarModulesPromise = null
 // The RESOLVED modules, once available -- so the per-tick fade below can run
 // fully synchronously instead of always deferring itself by at least a microtask
@@ -529,15 +523,7 @@ const getCoverageOpacity = (trans_types, opacity) => {
 
 export default function transitionControls() {
 
-    const { getRef } = useEntityRefs()
-    const { useMolstarBackend } = useDevBackendFlag()
-
-    // Warm the lazy import as early as this composable is constructed, but ONLY
-    // under the Molstar backend -- the laziness above exists purely so the NGL
-    // backend never transitively pulls in the real `molstar` package through
-    // always-mounted useTimeline.js, and that stays true. Under Molstar the
-    // package is loaded anyway (MolstarViewport.vue mounts it), so there is
-    // nothing to save by waiting.
+    // Warm the lazy import as early as this composable is constructed.
     //
     // Without this, the very first frame of the FIRST transition of a session
     // paid a cold `import()` -- a real macrotask, unlike every subsequent tick --
@@ -545,7 +531,7 @@ export default function transitionControls() {
     // copy of the same modules (representations/useRepresentations.js) was already
     // warm from every ordinary clip tick. That asymmetry is a second, independent
     // way to lose the same race the fade fix below closes.
-    if(useMolstarBackend.value) getMolstarModules()
+    getMolstarModules()
 
     // The three phase splits only divide each transition's duration between its
     // fade-in half and its fade-out half (see getCoverageOpacity) -- none of them
@@ -591,15 +577,13 @@ export default function transitionControls() {
         // lose coverage against, and a symmetric fade is what a label crossfading
         // between two clips should actually look like.
         const reprOpacity = getCoverageOpacity(trans_types, opacity)
-        // Molstar only (NGL has no capped transparent pass to protect): per-entity
-        // sequencing inside each side (see getSequencedAlpha), or null when every
+        // Per-entity sequencing inside each side (see getSequencedAlpha), or null when every
         // side already shares one schedule.
-        const sequencedAlpha = useMolstarBackend.value ? getSequencedAlpha(trans_types, opacity, reprOpacity) : null
+        const sequencedAlpha = getSequencedAlpha(trans_types, opacity, reprOpacity)
 
         // Phase 7g-iii: the opacity-fade math itself, the last of 7g's three
         // planned checkpoints -- a Molstar equivalent of the crossfade below,
-        // reusing the SAME already-computed `type`/value per entity rather than
-        // a second, independent calculation that could drift from NGL's own.
+        // reusing the SAME already-computed `type`/value per entity.
         // Confirmed via `molstar/useRepresentations.js`'s own setRepresentationOpacity
         // comment (7c-iii-a) that it's already kind-agnostic: a plain structure
         // representation's alpha lives under `type.params.alpha`, while a
@@ -626,104 +610,55 @@ export default function transitionControls() {
         // passing the bare fade factor here (rather than the
         // `o.opacity * opacity[type]` product) reproduces the exact same final
         // alpha.
-        if(useMolstarBackend.value) {
-            const applyMolstarFade = (m) => {
-                const plugin = m.getMolstarStage()
+        const applyMolstarFade = (m) => {
+            const plugin = m.getMolstarStage()
 
-                const applied = []
-                trans_types.forEach(o => {
-                    const ref = m.getMolstarRef(o.id)
-                    if(!ref) {
-                        applied.push({ id: o.id, style: o.style, side: o.initial ? 'init' : 'end', applied: 'NO REF' })
-                        return
-                    }
-                    var type = o.initial ? 'init' : 'end'
-                    var values = (o.kind === 'repr') ? reprOpacity : opacity
-                    const factor = (o.kind === 'repr' && sequencedAlpha) ? sequencedAlpha(o) : values[type]
-                    m.setRepresentationAlphaFactor(plugin, ref, factor)
-                    applied.push({ id: o.id, style: o.style, side: o.initial ? 'init' : 'end', applied: +factor.toFixed(3), ref })
-                })
-
-                // DevTools-only per-tick diagnostic (`window.__debugTransitions = true`):
-                // what this tick APPLIED to each representation, next to what the
-                // renderer actually holds for it afterwards (visible flag and effective
-                // alpha = values.alpha * state.alphaFactor, per render object -- a
-                // ball+stick is several). Added to tell a wrong schedule apart from a
-                // rendering-side drop when a representation vanishes for one frame.
-                if(window.__debugTransitions === true) {
-                    console.log(`transition tick ${trans_id}: t=${(+opacity.end).toFixed(4)}`)
-                    console.table(applied.map(row => {
-                        const repr = row.ref && plugin.state.data.cells.get(row.ref)?.obj?.data?.repr
-                        const ros = repr?.renderObjects ?? []
-                        return {
-                            id: row.id, style: row.style, side: row.side, applied: row.applied,
-                            visible: ros.map(ro => ro.state.visible ? 1 : 0).join('/'),
-                            effectiveAlpha: ros.map(ro => +(ro.values.alpha.ref.value * ro.state.alphaFactor).toFixed(3)).join('/'),
-                            // the Show-interactions overlay of this representation: shown|hidden/alphaFactor of
-                            // its ball+stick target and of its interaction lines, or "-" when it has none registered
-                            overlay: (() => { const ov = row.ref && m.getInteractionOverlay(plugin, row.ref); return ov ? `on=${ov.on} target=${ov.target} nci=${ov.nci}` : '-' })()
-                        }
-                    }))
+            const applied = []
+            trans_types.forEach(o => {
+                const ref = m.getMolstarRef(o.id)
+                if(!ref) {
+                    applied.push({ id: o.id, style: o.style, side: o.initial ? 'init' : 'end', applied: 'NO REF' })
+                    return
                 }
+                var type = o.initial ? 'init' : 'end'
+                var values = (o.kind === 'repr') ? reprOpacity : opacity
+                const factor = (o.kind === 'repr' && sequencedAlpha) ? sequencedAlpha(o) : values[type]
+                m.setRepresentationAlphaFactor(plugin, ref, factor)
+                applied.push({ id: o.id, style: o.style, side: o.initial ? 'init' : 'end', applied: +factor.toFixed(3), ref })
+            })
 
-                labels.value.filter(label => label.repr === trans_id).forEach(label => {
-                    const ref = m.getMolstarRef(label.name)
-                    if(!ref) return
-                    var tp = label.initial ? 'init' : 'end'
-                    m.setRepresentationAlphaFactor(plugin, ref, opacity[tp])
-                })
+            // DevTools-only per-tick diagnostic (`window.__debugTransitions = true`):
+            // what this tick APPLIED to each representation, next to what the
+            // renderer actually holds for it afterwards (visible flag and effective
+            // alpha = values.alpha * state.alphaFactor, per render object -- a
+            // ball+stick is several). Added to tell a wrong schedule apart from a
+            // rendering-side drop when a representation vanishes for one frame.
+            if(window.__debugTransitions === true) {
+                console.log(`transition tick ${trans_id}: t=${(+opacity.end).toFixed(4)}`)
+                console.table(applied.map(row => {
+                    const repr = row.ref && plugin.state.data.cells.get(row.ref)?.obj?.data?.repr
+                    const ros = repr?.renderObjects ?? []
+                    return {
+                        id: row.id, style: row.style, side: row.side, applied: row.applied,
+                        visible: ros.map(ro => ro.state.visible ? 1 : 0).join('/'),
+                        effectiveAlpha: ros.map(ro => +(ro.values.alpha.ref.value * ro.state.alphaFactor).toFixed(3)).join('/'),
+                        // the Show-interactions overlay of this representation: shown|hidden/alphaFactor of
+                        // its ball+stick target and of its interaction lines, or "-" when it has none registered
+                        overlay: (() => { const ov = row.ref && m.getInteractionOverlay(plugin, row.ref); return ov ? `on=${ov.on} target=${ov.target} nci=${ov.nci}` : '-' })()
+                    }
+                }))
             }
 
-            if(molstarModules) applyMolstarFade(molstarModules)
-            else getMolstarModules().then(applyMolstarFade)
-            return
+            labels.value.filter(label => label.repr === trans_id).forEach(label => {
+                const ref = m.getMolstarRef(label.name)
+                if(!ref) return
+                var tp = label.initial ? 'init' : 'end'
+                m.setRepresentationAlphaFactor(plugin, ref, opacity[tp])
+            })
         }
 
-        trans_types.forEach(o => {
-            const item = getRef(o.id)
-            if(!item) return
-
-            var type = o.initial ? 'init' : 'end'
-            var repr_opacity = o.opacity
-
-            if(o.kind === 'repr')
-                item.setParameters( { opacity: repr_opacity * reprOpacity[type]} )
-            else
-                // Phase 7e-iv: was a hard setVisibility(true/false) toggle at the
-                // transition's midpoint (sector) -- a pre-existing bug, confirmed
-                // by the user during Phase 7b-iii-b as not a regression from this
-                // migration, and logged then as worth a real fix once distance/
-                // angle rendering was verified elsewhere in the app (Phase 7e).
-                // measurements have no persisted per-item opacity the way `repr`
-                // entries do (no `o.opacity` here), so this crossfades on
-                // `opacity[type]` alone -- the same 0-1 value the `repr` branch
-                // above and the labels loop below already fade on, confirmed via
-                // NGL's own Representation base class supporting a plain `opacity`
-                // parameter on every representation type, distance/angle included.
-                item.setParameters( { opacity: opacity[type] } )
-        })
-
-        // LABELS (NOT WORKING PROPERLY WHEN CHANGES TEXT, SIZE, ETC)
-        labels.value.filter(label => label.repr === trans_id).forEach(label => {
-            const annotation = getRef(label.name)
-            if(!annotation) return
-
-            var tp = label.initial ? 'init' : 'end'
-            var opacity_bg = label.props.opaque ? opacity[tp] * .5 : 0;
-            annotation.element.innerHTML = `<div id="${label.name}"
-            style="color: ${hex2rgba(label.props.color, opacity[tp])};
-            background-color: ${hex2rgba(label.props.background, opacity_bg)};
-            padding: 15px;
-            font-size: ${label.props.size}px;
-            font-family: Arial;
-            text-shadow: ${hex2rgba("#000000", opacity[tp])} -1px 1px 0px,
-                         ${hex2rgba("#000000", opacity[tp])} 1px 1px 0px,
-                         ${hex2rgba("#000000", opacity[tp])} 1px -1px 0px,
-                         ${hex2rgba("#000000", opacity[tp])} -1px -1px 0px;">
-                ${label.props.text}
-            </div>`
-        })
-
+        if(molstarModules) applyMolstarFade(molstarModules)
+        else getMolstarModules().then(applyMolstarFade)
     }
 
     return {
