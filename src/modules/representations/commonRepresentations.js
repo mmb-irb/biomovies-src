@@ -495,6 +495,17 @@ export default function commonRepresentations() {
                         console.warn(`deleteAllRepresentations: could not delete "${id}" (${e.message}), continuing`)
                     }
                 }
+                // Everything tracked is gone, so whatever is STILL under the structure or
+                // in the Measurements group was leaked (created with no id pointing to it)
+                // and would otherwise stay on screen, and slow every frame, until the
+                // project is closed. Delete it before the redraw recreates the real ones;
+                // warn so a leak is visible instead of silent.
+                try {
+                    const swept = await m.removeUntrackedNodes(plugin, m.getCurrentStructureRef())
+                    if(swept) console.warn(`deleteAllRepresentations: swept ${swept} untracked node(s) left over from an earlier redraw`)
+                } catch (e) {
+                    console.warn(`deleteAllRepresentations: sweep of untracked nodes failed (${e.message}), continuing`)
+                }
                 m.clearMolstarRefs()
             })
         }

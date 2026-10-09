@@ -1,7 +1,8 @@
 import { PluginCommands } from 'molstar/lib/mol-plugin/commands'
 import { Color } from 'molstar/lib/mol-util/color'
 import { createStructureRepresentationParams } from 'molstar/lib/mol-plugin-state/helpers/structure-representation-params'
-import { StateSelection } from 'molstar/lib/mol-state'
+import { StateSelection, StateTransform } from 'molstar/lib/mol-state'
+import { MeasurementGroupTag } from 'molstar/lib/mol-plugin-state/manager/structure/measurement'
 import { MolScriptBuilder as MS } from 'molstar/lib/mol-script/language/builder'
 import { Structure, StructureElement } from 'molstar/lib/mol-model/structure'
 import { SizeTheme } from 'molstar/lib/mol-theme/size'
@@ -94,6 +95,42 @@ export default function useRepresentations() {
         const update = plugin.build()
         update.delete(ref)
         await update.commit()
+    }
+
+    // Safety net for LEAKED live nodes -- ones no registered id points to, so nothing
+    // else (visibility sweeps, per-tick fades, deleteAllRepresentations' walk over the
+    // ref registry) can ever find them again. The way they arise was a real bug (undo/redo
+    // redraws overlapping, see useStructureHistory.js's redrawLoop): a node created after
+    // the registry was cleared just stays on screen and never goes away. That cause is
+    // fixed, but a leak is silent and cumulative (each one also slows every later frame), so
+    // the teardown that precedes every full redraw ends by deleting whatever is STILL there.
+    //
+    // Only meaningful right after every tracked node has been deleted and before the
+    // redraw recreates them -- at that moment anything left is an orphan by definition.
+    // The two places this app's nodes live: (1) everything hanging off the structure --
+    // selection components with their representations, and the "Show interactions"
+    // siblings; (2) the children of Molstar's own "Measurements" group at the ROOT of the
+    // tree (distances, angles and labels are NOT under the structure; see
+    // mol-plugin-state/manager/structure/measurement.js's getGroup). The structure node
+    // itself, the model above it and the Measurements group are left alone (the manager
+    // re-finds the group by tag and re-creates it if it is missing). Returns how many
+    // nodes were deleted, so a caller can make a leak visible instead of silent.
+    const removeUntrackedNodes = async (plugin, structureRef) => {
+        const tree = plugin.state.data.tree
+        const orphans = []
+
+        if(structureRef && tree.transforms.has(structureRef)) {
+            tree.children.get(structureRef)?.forEach(ref => orphans.push(ref))
+        }
+
+        const groupRef = StateSelection.findTagInSubtree(tree, StateTransform.RootRef, MeasurementGroupTag)
+        if(groupRef) tree.children.get(groupRef)?.forEach(ref => orphans.push(ref))
+
+        if(!orphans.length) return 0
+        const update = plugin.build()
+        orphans.forEach(ref => update.delete(ref))
+        await update.commit()
+        return orphans.length
     }
 
     const setRepresentationColor = async (plugin, ref, color) => {
@@ -549,6 +586,7 @@ export default function useRepresentations() {
 
     return {
         removeRepresentation,
+        removeUntrackedNodes,
         setRepresentationColor,
         setRepresentationOpacity,
         setRepresentationAlphaFactor,
