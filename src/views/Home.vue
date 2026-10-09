@@ -111,7 +111,6 @@ import globals from '@/globals'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureHistory from '@/modules/structure/structureHistory'
-import useEntityRefs from '@/modules/ngl/useEntityRefs'
 import LoaderProject from '@/components/common/LoaderProject'
 import useFlags from '@/modules/common/useFlags'
 import useModals from '@/modules/common/useModals'
@@ -128,7 +127,6 @@ export default {
     const { generateStructure, getDateTime } = commonUtils()
     const { setFlagStatus } = useFlags()
     const { openModal, closeModal, setBlockUI } = useModals()
-    const { clearRefs } = useEntityRefs()
 
     const $router = inject('$router')
     const pckg = inject('$package')
@@ -175,7 +173,6 @@ export default {
         resetStructureSettings()
         resetStructureStorage()
         resetStructureHistory()
-        clearRefs()
         //console.warn(str_path.value)
       }
 

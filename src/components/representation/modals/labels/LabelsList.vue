@@ -48,18 +48,13 @@
 <script>
 import { computed, watch, ref, onMounted } from 'vue'
 import globals from '@/globals'
-import useLabels from '@/modules/structure/useLabels'
-import useStage from '@/modules/ngl/useStage'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureHistory from '@/modules/structure/structureHistory'
-// Phase 7e-ii: backend-resolution seam for label editing, the same dev-only flag
-// pattern 7e-i's useMeasurementEditor.js already established for distances/angles.
-// Lazily loaded, not statically imported, for the same reason -- this component is
-// always mounted (ModalLabels.vue), and every molstar/* module transitively pulls in
-// the real `molstar` package.
-import useDevBackendFlag from '@/modules/molstar/devBackendFlag'
+// Lazily loaded, not statically imported: this component is always mounted
+// (ModalLabels.vue), and every molstar/* module transitively pulls in the real
+// `molstar` package.
 
 let molstarModulesPromise = null
 const getMolstarModules = () => {
@@ -84,30 +79,16 @@ export default {
 
         const ipcRenderer = window.ipcRenderer
 
-        const { getStage } = useStage()
-        const { updateLabelProperty, deleteLabel } = useLabels()
         const { currentRepresentationName } = useRepresentations()
         const { setSaved } = structureSettings()
         const { getLabels, getLabelById, removeStorageLabel, updateStorageLabel, checkTransAndDelLbl, checkTransAndModifyLbl } = structureStorage()
         const { pushToHistory } = structureHistory()
-        const { useMolstarBackend } = useDevBackendFlag()
 
-        const stage = getStage()
         const currReprName = computed(() => currentRepresentationName.value)
         const labelsList = computed(() => getLabels().filter(item => item.repr === currReprName.value))
         let timeOutLb
 
-        // mirrors a label property change onto its transition clone(s): checkTransAndModifyLbl
-        // already wrote the changed property into the clone's storage entry, so this just
-        // re-reads the clone's now-current full properties and re-renders its NGL label.
-        const propagateToClone = (trans) => {
-            for(const transKey of [trans.in, trans.out].filter(Boolean)) {
-                updateLabelProperty(stage, getLabelById(transKey))
-            }
-        }
-
-        // Phase 7e-ii: mirrors updateLabelProperty's own "re-read the label's full
-        // current props from storage and re-render the whole thing" semantics (rather
+        // Re-reads the label's full current props from storage and re-renders the whole thing (rather
         // than a per-field partial update) -- getLabelById(id).props is already the
         // post-write value, since every mutator below writes to storage first. Warns
         // and no-ops (not throws) when nothing is registered yet, same discipline as
@@ -154,12 +135,7 @@ export default {
             updateStorageLabel(currReprName.value, id, 'text', txt)
             const trans = checkTransAndModifyLbl(currReprName.value, id, 'text', txt)
 
-            if(useMolstarBackend.value) {
-                applyMolstarLabelPropsWithClones(id, trans)
-            } else {
-                updateLabelProperty(stage, getLabelById(id))
-                propagateToClone(trans)
-            }
+            applyMolstarLabelPropsWithClones(id, trans)
 
             // set saved to false & update history
             clearTimeout(timeOutLb)
@@ -179,12 +155,7 @@ export default {
             updateStorageLabel(currReprName.value, id, 'size', val)
             const trans = checkTransAndModifyLbl(currReprName.value, id, 'size', val)
 
-            if(useMolstarBackend.value) {
-                applyMolstarLabelPropsWithClones(id, trans)
-            } else {
-                updateLabelProperty(stage, getLabelById(id))
-                propagateToClone(trans)
-            }
+            applyMolstarLabelPropsWithClones(id, trans)
 
             // set saved to false & update history
             clearTimeout(timeOutLb)
@@ -213,12 +184,7 @@ export default {
             updateStorageLabel(currReprName.value, id, 'color', nc)
             const trans = checkTransAndModifyLbl(currReprName.value, id, 'color', nc)
 
-            if(useMolstarBackend.value) {
-                applyMolstarLabelPropsWithClones(id, trans)
-            } else {
-                updateLabelProperty(stage, getLabelById(id))
-                propagateToClone(trans)
-            }
+            applyMolstarLabelPropsWithClones(id, trans)
 
             // set saved to false & update history
             clearTimeout(timeOutLb)
@@ -249,12 +215,7 @@ export default {
             updateStorageLabel(currReprName.value, id, 'background', nc)
             const trans = checkTransAndModifyLbl(currReprName.value, id, 'background', nc)
 
-            if(useMolstarBackend.value) {
-                applyMolstarLabelPropsWithClones(id, trans)
-            } else {
-                updateLabelProperty(stage, getLabelById(id))
-                propagateToClone(trans)
-            }
+            applyMolstarLabelPropsWithClones(id, trans)
 
             // set saved to false & update history
             clearTimeout(timeOutLb)
@@ -276,28 +237,18 @@ export default {
             removeStorageLabel(currReprName.value, id)
             const trans = checkTransAndDelLbl(currReprName.value, id)
 
-            if(useMolstarBackend.value) {
-                // Phase 7g-iii follow-up: mirrors the NGL branch's own trans.in/
-                // trans.out removal below -- the Molstar branch used to only ever
-                // remove `id` itself, leaking each clone's own live Molstar node
-                // (never removed, never shown again either since nothing still
-                // references its now-deleted storage entry).
-                getMolstarModules().then(async (m) => {
-                    for(const target of [id, trans.in, trans.out].filter(Boolean)) {
-                        const ref = m.getMolstarRef(target)
-                        if(!ref) {
-                            console.warn(`No Molstar representation registered for label "${target}" yet -- skipping live removal`)
-                            continue
-                        }
-                        await m.removeMeasurement(m.getMolstarStage(), ref)
-                        m.removeMolstarRef(target)
+            // removes the label and each of its transition clones (trans.in/trans.out)
+            getMolstarModules().then(async (m) => {
+                for(const target of [id, trans.in, trans.out].filter(Boolean)) {
+                    const ref = m.getMolstarRef(target)
+                    if(!ref) {
+                        console.warn(`No Molstar representation registered for label "${target}" yet -- skipping live removal`)
+                        continue
                     }
-                })
-            } else {
-                deleteLabel(stage, id)
-                if(trans.in) deleteLabel(stage, trans.in)
-                if(trans.out) deleteLabel(stage, trans.out)
-            }
+                    await m.removeMeasurement(m.getMolstarStage(), ref)
+                    m.removeMolstarRef(target)
+                }
+            })
         }
 
         /* WATCHERS COLORS */
@@ -316,12 +267,7 @@ export default {
             updateStorageLabel(currReprName.value, id, 'opaque', value)
             const trans = checkTransAndModifyLbl(currReprName.value, id, 'opaque', value)
 
-            if(useMolstarBackend.value) {
-                applyMolstarLabelPropsWithClones(id, trans)
-            } else {
-                updateLabelProperty(stage, getLabelById(id))
-                propagateToClone(trans)
-            }
+            applyMolstarLabelPropsWithClones(id, trans)
 
             // set saved to false & update history
             clearTimeout(timeOutLb)

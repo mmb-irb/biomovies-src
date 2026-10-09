@@ -3,10 +3,7 @@ import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
 import useModals from '@/modules/common/useModals'
-// Phase 7i: same dev-only backend-resolution seam every other Phase 7 checkpoint
-// already established. Lazily loaded -- this composable is used by the
-// always-mounted Viewport.vue.
-import useDevBackendFlag from '@/modules/molstar/devBackendFlag'
+// Lazily loaded: keeps the real `molstar` package out of this always-imported module.
 
 let molstarModulesPromise = null
 const getMolstarModules = () => {
@@ -45,7 +42,6 @@ let redrawStageArg = null
 
 export default function useStructureHistory() {
 
-    const { useMolstarBackend } = useDevBackendFlag()
     const { history, getIndex, incIndex, decIndex, addItemToHistory } = structureHistory()
     const { timeline, setStructureSettings, setSaved } = structureSettings()
     const { setStructureStorage, getAllRepresentations, setKeyframeValue } = structureStorage()
@@ -188,16 +184,9 @@ export default function useStructureHistory() {
         // then create transition labels (we need info from representation labels)
         await cloneAllTransLabels(trans_labels, stage)
 
-        // autoView -- Phase 7i: Molstar has no stage.autoView() (an NGL Stage
-        // method); plugin.managers.camera.reset() is the equivalent already
-        // established throughout this migration (molstar/useComponents.js's own
-        // createBootstrapRepresentation, Phase 7h-i).
-        if(useMolstarBackend.value) {
-            const m = await getMolstarModules()
-            m.getMolstarStage().managers.camera.reset()
-        } else {
-            stage.autoView()
-        }
+        // fit the camera to the whole structure
+        const m = await getMolstarModules()
+        m.getMolstarStage().managers.camera.reset()
 
     }
 
@@ -247,27 +236,18 @@ export default function useStructureHistory() {
 
         // settings
         document.querySelector("#viewport").style.backgroundColor = '#' + str.settings.bgColor
-        // Phase 7i follow-up: stage.setParameters is an NGL Stage method --
-        // `stage` here is the Molstar plugin under that backend (would throw).
-        // No direct Molstar equivalent of a persistent stage-level camera
-        // projection mode exists -- it's carried per-snapshot instead
-        // (matrixToSnapshot's own `mode` param, applyOrientationToMolstar,
-        // Phase 7f-ii), so there's nothing to set here for Molstar; the next
-        // orientation applied (via the dirty trick below) already carries it.
-        if(!useMolstarBackend.value) stage.setParameters({ cameraType: str.settings.cameraType })
+        // cameraType is not set here: Molstar carries the projection mode per camera
+        // snapshot (matrixToSnapshot's `mode` param), so the orientation applied by
+        // the dirty trick below already carries it.
 
-        // Ambient occlusion, unlike cameraType above, DOES have a persistent
-        // stage-level equivalent under Molstar, so undo/redo has to re-apply it or
-        // `settings.ambientOcclusion` and what is actually on screen drift apart --
-        // nothing else in this function or in the tool button itself would ever
-        // resync them (tools/AmbientOcclusion.vue only applies on mount).
-        // `?? true` for the same reason setStructureSettings needs it: history
-        // entries captured before this setting existed carry no such key.
-        if(useMolstarBackend.value) {
-            getMolstarModules().then((m) => {
-                m.setAmbientOcclusion(m.getMolstarStage(), str.settings.ambientOcclusion ?? true)
-            })
-        }
+        // Ambient occlusion has a persistent stage-level setting under Molstar, so
+        // undo/redo has to re-apply it or `settings.ambientOcclusion` and what is on
+        // screen drift apart (tools/AmbientOcclusion.vue only applies on mount).
+        // `?? true` because history entries captured before this setting existed
+        // carry no such key.
+        getMolstarModules().then((m) => {
+            m.setAmbientOcclusion(m.getMolstarStage(), str.settings.ambientOcclusion ?? true)
+        })
 
         // redraw timeline just in case
         timeline.object.redraw()

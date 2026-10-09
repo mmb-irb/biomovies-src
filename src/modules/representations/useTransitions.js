@@ -2,7 +2,6 @@ import { ref, computed } from 'vue'
 import globals from '@/globals'
 import { useToast } from 'primevue/usetoast'
 import useStage from '@/modules/ngl/useStage'
-import useComponents from '@/modules/ngl/useComponents'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureHistory from '@/modules/structure/structureHistory'
 import structureSettings from '@/modules/structure/structureSettings'
@@ -15,7 +14,6 @@ export default function useTransitions() {
     const toast = useToast()
 
     const { getStage } = useStage()
-    const { currentComponentName/*, currentComponent*/ } = useComponents()
     const {
         getRowKeyframes,
         storeNewTransition,
@@ -46,7 +44,6 @@ export default function useTransitions() {
     const { cloneListOfRepresentations, cloneListOfMeasurements } = commonRepresentations()
 
     const stage = getStage()
-    const currCompName = computed(() => currentComponentName.value)
     const timelineStep = computed(() => settings.timelineStep)
     const kfPair = computed(() => settings.kfPair)
 
@@ -102,7 +99,6 @@ export default function useTransitions() {
         const new_trans_name = `id_${nextEntityId()}`
         
         // get current component
-        const currComp = stage.getComponentsByName(currCompName.value).list[0]
 
         const new_trans = insertTransitionToRepresentations(new_trans_name, kfPair.value)
 
@@ -138,7 +134,7 @@ export default function useTransitions() {
         // generate new labels if they exist in the two original clips
         await Promise.all([...lbls1, ...lbls2].map(o => {
             var trs = new_trans.labels.filter(item => item.copy_of === o.name)[0]
-            return cloneLabel(currComp, o.name, trs.id, new_trans_name)
+            return cloneLabel(o.name, trs.id)
         }))
 
         //console.log(currComp)
@@ -331,7 +327,6 @@ export default function useTransitions() {
         const new_trans_name = `id_${nextEntityId()}`
         
         // get current component
-        const currComp = stage.getComponentsByName(currCompName.value).list[0]
 
         const new_trans = insertFadeToRepresentations(new_trans_name, cKF.clip, 'in')
 
@@ -352,7 +347,7 @@ export default function useTransitions() {
         // generate new labels if they exist in the clip
         await Promise.all(lbls1.map(o => {
             var trs = new_trans.labels.filter(item => item.copy_of === o.name)[0]
-            return cloneLabel(currComp, o.name, trs.id, new_trans_name)
+            return cloneLabel(o.name, trs.id)
         }))
 
         // See createTransition's own comment above for the full explanation --
@@ -469,7 +464,6 @@ export default function useTransitions() {
         const new_trans_name = `id_${nextEntityId()}`
         
         // get current component
-        const currComp = stage.getComponentsByName(currCompName.value).list[0]
 
         const new_trans = insertFadeToRepresentations(new_trans_name, cKF.clip, 'out')
 
@@ -490,7 +484,7 @@ export default function useTransitions() {
         // generate new labels if they exist in the clip
         await Promise.all(lbls1.map(o => {
             var trs = new_trans.labels.filter(item => item.copy_of === o.name)[0]
-            return cloneLabel(currComp, o.name, trs.id, new_trans_name)
+            return cloneLabel(o.name, trs.id)
         }))
 
         // Real bug found by the user's own manual testing: `cKF`

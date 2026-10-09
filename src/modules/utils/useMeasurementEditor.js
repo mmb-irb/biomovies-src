@@ -1,18 +1,12 @@
 import { computed, watch } from 'vue'
 import globals from '@/globals'
-import useMeasurements from '@/modules/structure/useMeasurements'
-import useStage from '@/modules/ngl/useStage'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureHistory from '@/modules/structure/structureHistory'
-// Phase 7e-i: backend-resolution seam for measurement editing, the same dev-only
-// flag pattern representations/useRepresentations.js and commonRepresentations.js
-// already established (7c-iii). Lazily loaded, not statically imported, for the
-// same reason commonRepresentations.js's own getMolstarModules() is lazy -- this
-// composable is imported unconditionally by DistancesList.vue/AnglesList.vue, and
-// every molstar/* module transitively pulls in the real `molstar` package.
-import useDevBackendFlag from '@/modules/molstar/devBackendFlag'
+// Lazily loaded, not statically imported: this composable is imported
+// unconditionally by DistancesList.vue/AnglesList.vue, and every molstar/* module
+// transitively pulls in the real `molstar` package.
 
 let molstarModulesPromise = null
 const getMolstarModules = () => {
@@ -48,15 +42,11 @@ export default function useMeasurementEditor(config) {
     //           atomCount: 2|3, sizeMin: number, sizeMax: number, historyItemType: string }
 
     const measurementKind = MEASUREMENT_KIND_BY_KEY[config.key]
-    const { getStage } = useStage()
-    const { deleteMeasurement, updatePropsMeasurement } = useMeasurements()
     const { currentRepresentationName } = useRepresentations()
     const { getMeasurements, removeMeasurementFromClip, checkTransAndDelDist, checkTransAndModifyDist, updateDistance } = structureStorage()
     const { setSaved } = structureSettings()
     const { pushToHistory } = structureHistory()
-    const { useMolstarBackend } = useDevBackendFlag()
 
-    const stage = getStage()
     const currReprName = computed(() => currentRepresentationName.value)
     const list = computed(() => getMeasurements(config.key, 'clip').filter(item => item.repr === currReprName.value))
     let timeOut
@@ -89,16 +79,6 @@ export default function useMeasurementEditor(config) {
         for(const target of [id, trans.in, trans.out].filter(Boolean)) applyMolstarMeasurementProps(target, nglProps)
     }
 
-    const atomProps = (ap) => ({ [config.atomProp]: [ap.slice(0, config.atomCount)] })
-
-    // mirrors a change onto a transition clone: for each of trans.in/trans.out
-    // present, applies the matching NGL props built by `buildProps`.
-    const propagateToClone = (trans, buildProps) => {
-        for(const transKey of [trans.in, trans.out].filter(Boolean)) {
-            updatePropsMeasurement(stage, transKey, buildProps())
-        }
-    }
-
     const scheduleHistoryPush = () => {
         clearTimeout(timeOut)
         timeOut = setTimeout(() => {
@@ -119,18 +99,7 @@ export default function useMeasurementEditor(config) {
         // clone's own storage entry too, consumed below for both backends
         const trans = checkTransAndModifyDist(currReprName.value, id, 'labelSize', val)
 
-        if(useMolstarBackend.value) {
-            applyMolstarMeasurementPropsWithClones(id, trans, { labelSize: val })
-            scheduleHistoryPush()
-            return
-        }
-
-        // get atom selection (NGL trick)
-        const ap = getMeasurements(config.key).filter(item => item.id === id)[0].sele
-        // update size
-        updatePropsMeasurement(stage, id, { ...atomProps(ap), labelSize: val })
-        propagateToClone(trans, () => ({ ...atomProps(ap), labelSize: val }))
-
+        applyMolstarMeasurementPropsWithClones(id, trans, { labelSize: val })
         scheduleHistoryPush()
     }
 
@@ -162,18 +131,7 @@ export default function useMeasurementEditor(config) {
         checkTransAndModifyDist(currReprName.value, id, 'labelBorderColor', nc)
         const trans = checkTransAndModifyDist(currReprName.value, id, 'color', nc)
 
-        if(useMolstarBackend.value) {
-            applyMolstarMeasurementPropsWithClones(id, trans, { labelBackgroundColor: nc, labelBorderColor: nc, color: nc })
-            scheduleHistoryPush()
-            return
-        }
-
-        // get atom selection (NGL trick)
-        const ap = getMeasurements(config.key).filter(item => item.id === id)[0].sele
-        // update color
-        updatePropsMeasurement(stage, id, { ...atomProps(ap), labelBackgroundColor: nc, labelBorderColor: nc, color: nc })
-        propagateToClone(trans, () => ({ ...atomProps(ap), labelBackgroundColor: nc, labelBorderColor: nc, color: nc }))
-
+        applyMolstarMeasurementPropsWithClones(id, trans, { labelBackgroundColor: nc, labelBorderColor: nc, color: nc })
         scheduleHistoryPush()
     }
 
@@ -188,26 +146,18 @@ export default function useMeasurementEditor(config) {
         removeMeasurementFromClip(currReprName.value, id)
         const trans = checkTransAndDelDist(currReprName.value, id)
 
-        if(useMolstarBackend.value) {
-            // Phase 7g-iii follow-up: mirrors the NGL branch's own trans.in/
-            // trans.out removal below -- used to only ever remove `id` itself,
-            // leaking each clone's own live Molstar node.
-            getMolstarModules().then(async (m) => {
-                for(const target of [id, trans.in, trans.out].filter(Boolean)) {
-                    const ref = m.getMolstarRef(target)
-                    if(!ref) {
-                        console.warn(`No Molstar representation registered for measurement "${target}" yet -- skipping live removal`)
-                        continue
-                    }
-                    await m.removeMeasurement(m.getMolstarStage(), ref)
-                    m.removeMolstarRef(target)
+        // removes the measurement and each of its transition clones (trans.in/trans.out)
+        getMolstarModules().then(async (m) => {
+            for(const target of [id, trans.in, trans.out].filter(Boolean)) {
+                const ref = m.getMolstarRef(target)
+                if(!ref) {
+                    console.warn(`No Molstar representation registered for measurement "${target}" yet -- skipping live removal`)
+                    continue
                 }
-            })
-        } else {
-            deleteMeasurement(stage, id)
-            if(trans.in) deleteMeasurement(stage, trans.in)
-            if(trans.out) deleteMeasurement(stage, trans.out)
-        }
+                await m.removeMeasurement(m.getMolstarStage(), ref)
+                m.removeMolstarRef(target)
+            }
+        })
 
         // set saved to false & update history
         setSaved(false)

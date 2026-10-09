@@ -55,9 +55,8 @@ import useFlags from '@/modules/common/useFlags'
 // since 'useRepresentations' is already taken below by the Molstar-side module.
 import useSharedRepresentations from '@/modules/representations/useRepresentations'
 // Phase 7i: same reasoning as useSharedRepresentations above -- both are
-// genuinely backend-agnostic seams (structureStorage.js's own data, and
-// redrawStage's own useMolstarBackend branch, Phase 7i), not Molstar-side
-// modules, despite living under structure/.
+// genuinely backend-agnostic seams (structureStorage.js's own data), not
+// Molstar-side modules, despite living under structure/.
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import useStructureHistory from '@/modules/structure/useStructureHistory'

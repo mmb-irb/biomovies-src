@@ -62,7 +62,6 @@ import useStructureHistory from '@/modules/structure/useStructureHistory'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
 import commonUtils from '@/modules/utils/common'
 import structureHistory from '@/modules/structure/structureHistory'
-import useDevBackendFlag from '@/modules/molstar/devBackendFlag'
 import globals from '@/globals'
 import DynamicRepresentation from '@/components/controls/DynamicRepresentation'
 import Caption from '@/components/controls/Caption'
@@ -86,7 +85,6 @@ export default {
     const { cloneRepresentation } = commonRepresentations()
     const { generateStructure } = commonUtils()
     const { pushToHistory } = structureHistory()
-    const { useMolstarBackend } = useDevBackendFlag()
 
     console.log("controls loaded")
 
@@ -162,15 +160,10 @@ export default {
       }*/
     })
 
-    // Phase 7c-iii-d: this "add a new representation to the current clip" button was
-    // its own, separate NGL-only creation path (called ngl/drawRepresentation.js's
-    // drawNewRepresentation directly) -- never touched by 7c-iii-a/b/c, which only
-    // wired DynamicRepresentation.vue's own editing/cloning controls. Its own call
-    // shape (`sele`/`radius`/`opacity`/`visible`/`color`, reconstructed from freshly
-    // persisted props) is the exact same shape commonRepresentations.js's own
-    // cloneRepresentation(stage, repname, style, props) already handles for both
-    // backends (7c-iii-c) -- routed through that instead of duplicating a second
-    // Molstar branch here.
+    // "Add a new representation to the current clip" button. Its call shape
+    // (`sele`/`radius`/`opacity`/`visible`/`color`, reconstructed from freshly
+    // persisted props) is the one commonRepresentations.js's cloneRepresentation
+    // already handles.
     const createNewRepresentation = async () => {
       var o = addNewRepresentation(currentRepresentationName.value)
       //console.log(o.props)
@@ -188,14 +181,11 @@ export default {
       // "Licorice" for a representation that's actually rendering as ball-and-stick,
       // the exact bug 7c-iii-a's third round found and fixed for the bootstrap
       // representation, here for the same reason on every *subsequently* added one.
-      let style = globals.representations.initRepresentation.style
-      if(useMolstarBackend.value) {
-        const ballStickStyle = globals.style.find(item => item.id === 'ball+stick')
-        style = ballStickStyle.id
-        props.radius = ballStickStyle.radius.def / 10
-        updateRepresentationListProp(currentRepresentationName.value, o.name, 'style', ballStickStyle)
-        updateRepresentationListProp(currentRepresentationName.value, o.name, 'radius', ballStickStyle.radius.def)
-      }
+      const ballStickStyle = globals.style.find(item => item.id === 'ball+stick')
+      const style = ballStickStyle.id
+      props.radius = ballStickStyle.radius.def / 10
+      updateRepresentationListProp(currentRepresentationName.value, o.name, 'style', ballStickStyle)
+      updateRepresentationListProp(currentRepresentationName.value, o.name, 'radius', ballStickStyle.radius.def)
       const draws = [cloneRepresentation(stage, o.name, style, props)]
       // check if associated transition (a clip next to a transition or a fade): the data
       // side adds the copy of the new representation to it, and the live copy has to be

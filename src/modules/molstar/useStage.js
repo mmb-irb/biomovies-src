@@ -168,8 +168,7 @@ export default function useStage() {
 
         // Choosing between the three transparency modes is a purely visual
         // judgement call on real projects, and this is now the third attempt at
-        // it -- so expose it the same DevTools-only way devBackendFlag.js already
-        // exposes the NGL/Molstar switch, rather than needing a rebuild per
+        // it -- so expose it as a DevTools-only hook, rather than needing a rebuild per
         // comparison. `__setMolstarTransparency('wboit'|'blended'|'dpoit', n?)`;
         // the optional second argument sets `dpoitIterations` (1-10, see above).
         // Logs the mode DrawPass actually ended up in, which is not necessarily

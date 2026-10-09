@@ -538,8 +538,8 @@ export default function transitionControls() {
     // can break the coverage or single-transparent-side guarantees, whatever they
     // are set to, so this is safe to scrub through. Which division looks best is a
     // visual judgement on real projects, and the user asked to experiment, so
-    // expose it live the same DevTools-only way devBackendFlag.js exposes the
-    // backend switch and useStage.js the transparency mode, instead of needing a
+    // expose it live as a DevTools-only hook, like useStage.js does for the
+    // transparency mode, instead of needing a
     // rebuild per value. Takes effect on the next timeline tick; drag the timeline
     // cursor back and forth across a transition to see it.
     window.__setTransitionKeepHaze = (on) => {

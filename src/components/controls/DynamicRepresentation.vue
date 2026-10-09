@@ -738,11 +738,8 @@ export default {
 
         /* INTERACTIONS */
 
-        // New feature (user-requested): Molstar-only, off by default (matches
-        // this app's own earlier explicit decision to disable Molstar's native
-        // click-to-focus interactions overlay). Template gates the switch
-        // itself on `useMolstarBackend` -- see setInteractionsRepresentation's
-        // own comment (useRepresentations.js) for why there's no NGL branch.
+        // Off by default (matches this app's own earlier explicit decision to
+        // disable Molstar's native click-to-focus interactions overlay).
         const showInteractions = computed({
             get: () => settings.value.properties.showInteractions,
             set: val => {

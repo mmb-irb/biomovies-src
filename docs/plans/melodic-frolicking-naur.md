@@ -9227,3 +9227,22 @@ Step 7 committed as `9c062ca`. **Step 8:**
 - `ngl/drawRepresentation.js` deleted (no importers left; the Molstar one lives in `molstar/drawRepresentation.js`).
 **Verified**: `npx eslint --ext .js,.vue src/modules src/components src/views` clean; `npx electron-vite build`, `npm run electron:build:mac`, `codesign --sign - --force
 --deep` + `--verify --deep --strict` all pass. **Not yet tested by the user.**
+
+## 2026-10-09 (fourteenth entry): NGL removal, step 9 -- last `useMolstarBackend` branches, NGL `useEntityRefs`, NGL `useMeasurements`, `devBackendFlag.js` deleted
+
+Step 8 committed as `e639220`. **Step 9** collapses every remaining backend branch outside the stage plumbing; `grep useMolstarBackend src` now finds nothing.
+- `components/representation/modals/labels/LabelsList.vue`: five identical `if(flag) applyMolstarLabelPropsWithClones else updateLabelProperty+propagateToClone` blocks and the
+  remove branch collapsed; no `useStage`/`useLabels` any more.
+- `utils/useMeasurementEditor.js` (shared by DistancesList/AnglesList): same collapse for size, colour and remove; the NGL-only `atomProps`/`propagateToClone` helpers are gone.
+- `structure/useLabels.js` now exports only `cloneLabel` (the NGL `createLabel`/`createLabelInTransition`/`updateLabelProperty`/`deleteLabel` were DOM-annotation code); its signature is
+  `cloneLabel(oldFullId, newFullId)` (the unused `component`/`newParentId` params dropped) and its 5 callers in `useRepresentations.js`/`useTransitions.js` were updated, which also let both files
+  drop `useComponents`/`currCompName` and their three `stage.getComponentsByName(...)` lookups.
+- `structure/useMeasurements.js` (NGL `distance`/`angle` representations) deleted: its only users were the editor branches above.
+- `structure/useStructureHistory.js`: `loadAndDraw` always resets the Molstar camera (was `stage.autoView()` for NGL), always re-applies ambient occlusion, and the NGL `stage.setParameters({cameraType})` is gone.
+- Tool buttons `Camera.vue`, `Tooltips.vue`, `Background.vue`, `AmbientOcclusion.vue` (its button is no longer disabled by the flag), `Controls.vue` (new representation: ball+stick substitution unconditional),
+  `Timeline.vue` (HD export always uses `setMolstarAxesVisible`/`waitForMolstarRender`; the NGL `waitForRender` use is gone), `useTimeline.js` (`'bk'` always hides all Molstar representations).
+- `Home.vue`: `clearRefs()` of the NGL registry removed (Molstar's registry is cleared by `MolstarViewport.vue`'s `onBeforeUnmount`). `ngl/useEntityRefs.js` deleted.
+- `molstar/devBackendFlag.js` (the constant `true` flag) deleted; stale comments about it reworded.
+`src/modules/ngl/` now holds only `useStage.js` (NGL import + NOOP stage) and `useComponents.js` (`currentComponentName`, `setComponentVisibility`).
+**Verified**: `npx eslint --ext .js,.vue src/modules src/components src/views` clean; `npx electron-vite build`, `npm run electron:build:mac`, `codesign --sign - --force --deep` + `--verify --deep --strict`
+all pass. **Not yet tested by the user.**

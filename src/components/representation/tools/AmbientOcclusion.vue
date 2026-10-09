@@ -1,12 +1,11 @@
 <template>
-  <Button :icon="`fas ${ambientOcclusion ? 'fa-circle-half-stroke' : 'fa-circle'}`" class="p-shadow-2" v-tooltip.right="ttp" @click="handleClick" :disabled="!useMolstarBackend" />
+  <Button :icon="`fas ${ambientOcclusion ? 'fa-circle-half-stroke' : 'fa-circle'}`" class="p-shadow-2" v-tooltip.right="ttp" @click="handleClick" />
 </template>
 
 <script>
 import { computed } from 'vue'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureHistory from '@/modules/structure/structureHistory'
-import useDevBackendFlag from '@/modules/molstar/devBackendFlag'
 
 // Same lazy backend-resolution seam every other tool button uses (Camera.vue,
 // Background.vue) -- only `molstar/useStage` is needed here.
@@ -28,7 +27,6 @@ export default {
 
     const { getProperty, setProperty, setSaved } = structureSettings()
     const { pushToHistory } = structureHistory()
-    const { useMolstarBackend } = useDevBackendFlag()
 
     const ambientOcclusion = computed(() => getProperty('ambientOcclusion'))
     const ttp = computed(() => (ambientOcclusion.value ? 'Disable' : 'Enable') + ' ambient occlusion (contact shading)')
@@ -41,10 +39,6 @@ export default {
     // setAmbientOcclusion for the full reasoning, and for the transition defect
     // this switch exists to let the user opt out of.
     //
-    // Molstar-only. NGL has no ambient-occlusion equivalent at all (nothing under
-    // modules/ngl/ references it), so under that backend this is a no-op rather
-    // than a silently partial feature -- and the button disables itself, matching
-    // how Rotations.vue guards an action that cannot apply.
     const applyToMolstar = (enabled) => {
         getMolstarModules().then((m) => {
             m.setAmbientOcclusion(m.getMolstarStage(), enabled)
@@ -56,19 +50,19 @@ export default {
     // the project JSON has already been through setStructureSettings, so this
     // setup-time call IS the load path -- exactly how Camera.vue and
     // Background.vue restore theirs.
-    if(useMolstarBackend.value) applyToMolstar(ambientOcclusion.value)
+    applyToMolstar(ambientOcclusion.value)
 
     const handleClick = () => {
       const enabled = !ambientOcclusion.value
       setProperty('ambientOcclusion', enabled)
-      if(useMolstarBackend.value) applyToMolstar(enabled)
+      applyToMolstar(enabled)
 
       // set saved to false & update history
       setSaved(false)
       pushToHistory('settings', { item_type: 'ambientOcclusion', action: 'modify' })
     }
 
-    return { ttp, handleClick, ambientOcclusion, useMolstarBackend }
+    return { ttp, handleClick, ambientOcclusion }
   }
 }
 </script>

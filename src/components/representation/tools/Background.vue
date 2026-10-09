@@ -10,7 +10,6 @@ import { ref, watch, computed } from 'vue'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureHistory from '@/modules/structure/structureHistory'
 import globals from '@/globals'
-import useDevBackendFlag from '@/modules/molstar/devBackendFlag'
 
 let molstarModulesPromise = null
 const getMolstarModules = () => {
@@ -31,7 +30,6 @@ setup() {
 
     const { getProperty, setProperty, setSaved } = structureSettings()
     const { pushToHistory } = structureHistory()
-    const { useMolstarBackend } = useDevBackendFlag()
 
     const ttp = computed(() => cpVisible.value ? "Click to close color picker" : "Change background color")
     const cpVisible = ref(false)
@@ -57,7 +55,7 @@ setup() {
     // set init color
     document.querySelector("#viewport").style.backgroundColor = '#' + color.value
     //document.querySelector("#stage").style.backgroundColor = '#' + color.value
-    if(useMolstarBackend.value) setMolstarBackground(color.value)
+    setMolstarBackground(color.value)
 
     let timeOutBG
 
@@ -68,7 +66,7 @@ setup() {
     watch(color, (color, prevColor) => {
         document.querySelector("#viewport").style.backgroundColor = '#' + color
         //document.querySelector("#stage").style.backgroundColor = '#' + color
-        if(useMolstarBackend.value) setMolstarBackground(color)
+        setMolstarBackground(color)
         setProperty('bgColor', color)
 
         // set saved to false & update history

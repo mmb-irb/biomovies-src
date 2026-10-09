@@ -1,37 +1,19 @@
 import { ref, computed } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import useStage from '@/modules/ngl/useStage'
-import useComponents from '@/modules/ngl/useComponents'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureHistory from '@/modules/structure/structureHistory'
 import structureSettings from '@/modules/structure/structureSettings'
 import useLabels from '@/modules/structure/useLabels'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
 import globals from '@/globals'
-// Phase 7c-iii-a: this module's own generic name/location (vs. ngl/useRepresentations.js,
-// which doesn't exist -- everything NGL-specific lives directly here) is exactly the
-// backend-resolution seam the Phase 7c intro's research flagged as missing: real
-// wiring for setSelectionRepresentation is deferred (Molstar has no arbitrary-
-// selection-string parsing yet -- see Phase 3's own deferred list), but the 5
-// functions below (opacity/radius/color/style/visibility) now resolve to either
-// backend depending on the same dev-only flag Phase 7c-i-a already introduced.
-// Defaults to the NGL path with zero behavior change whenever the flag is off (every
-// real user of this app, today) -- only resolves to Molstar when MolstarViewport.vue
-// is the active viewport.
-//
-// devBackendFlag.js is a plain vue `ref`, no molstar dependency -- safe to import
-// statically (Main.vue already does). The rest of the molstar/* modules this seam
-// needs all transitively pull in the real `molstar` package, which is what Main.vue's
-// own `defineAsyncComponent(() => import(MolstarViewport))` (7c-i-a) was specifically
-// built to keep OUT of the app's normal startup path. This module, unlike
-// MolstarViewport.vue, is imported unconditionally by the real, always-mounted
-// DynamicRepresentation.vue -- a static import here would silently undo that same
-// protection for every real user, on every launch, regardless of whether the flag is
-// ever touched. Loaded lazily instead, resolved once and cached; by the time the
-// Molstar branch below can actually run (Controls.vue only renders once
-// MolstarViewport.vue's own onMounted has already set stageLoaded), that same module
-// graph is already loaded and evaluated via MolstarViewport.vue's own static imports,
-// so this dynamic import() resolves from the bundler's module cache, not a fresh fetch.
+// The molstar/* modules this file needs all transitively pull in the real `molstar`
+// package, which Main.vue's `defineAsyncComponent(() => import(MolstarViewport))`
+// keeps out of the app's normal startup path. This module is imported unconditionally
+// by the always-mounted DynamicRepresentation.vue, so a static import here would undo
+// that. Loaded lazily instead, resolved once and cached; by the time it can run
+// (Controls.vue only renders once MolstarViewport.vue's onMounted has set stageLoaded)
+// the module graph is already loaded, so the import() resolves from the bundler's cache.
 
 let molstarModulesPromise = null
 const getMolstarModules = () => {
@@ -84,7 +66,6 @@ export default function useRepresentations() {
 
     const toast = useToast()
     const { getStage } = useStage()
-    const { currentComponentName/*, currentComponent*/ } = useComponents()
     const { 
         //representationNames, 
         setClipBounds,
@@ -115,8 +96,6 @@ export default function useRepresentations() {
     const { cloneLabel } = useLabels()
     const { cloneListOfRepresentations, cloneRepresentation, cloneListOfMeasurements } = commonRepresentations()
     const stage = getStage()
-    const currCompName = computed(() => currentComponentName.value)
-    //const currComp = computed(() => currentComponent.value)
     //const timelineStep = computed(() => settings.timelineStep)
     const currClip = computed(() => settings.currentClip)
     const kfPair = computed(() => settings.kfPair)
@@ -322,7 +301,6 @@ export default function useRepresentations() {
         const prev_clip_name = currClip.value
         
         // get current component
-        const currComp = stage.getComponentsByName(currCompName.value).list[0]
 
         // get new clip (cloned from old one)
         const clonedRepr = cloneRepresentationFromClip(prev_clip_name, new_clip_name)
@@ -351,7 +329,7 @@ export default function useRepresentations() {
             await Promise.all(lbls.map(o => {
                 // pass new label id (previously created in representations)
                 const newFullId = labelsOldNew.filter(item => item.old === o.name)[0].new
-                return cloneLabel(currComp, o.name, newFullId, new_clip_name)
+                return cloneLabel(o.name, newFullId)
             }))
         }
 
@@ -629,7 +607,6 @@ export default function useRepresentations() {
         const trans_representations = result_storage.tr
 
         // CLEAN STAGE FROM DISCARDED REPRESENTATIONS
-        const currComp = stage.getComponentsByName(currCompName.value).list[0]
         if(trans_representations) {
             removeRegisteredRepresentations([...trans_representations.transitions, ...trans_representations.measurements])
             removeRegisteredLabels(trans_representations.labels)
@@ -685,7 +662,7 @@ export default function useRepresentations() {
         // DRAW NEW LABELS
         await Promise.all(new_trans_params.labels.map(o => (
             // pass new label id (previously created in representations)
-            cloneLabel(currComp, o.copy_of, o.id, transition_to_associate)
+            cloneLabel(o.copy_of, o.id)
         )))
 
         // console.log(getAllRepresentations())

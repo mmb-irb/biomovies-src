@@ -74,7 +74,6 @@ import useCaptions from '@/modules/captions/useCaptions'
 import ButtonNew from '@/components/timeline/ButtonNew'
 //import useComponents from '@/modules/ngl/useComponents'
 import useRecorder from '@/modules/videos/useRecorder'
-import useDevBackendFlag from '@/modules/molstar/devBackendFlag'
 export default {
   components: { ButtonNew },
   props: ["isProject", "isTraj"],
@@ -87,9 +86,8 @@ export default {
     const { pushToHistory } = structureHistory()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty, setSaved, getControlFrames } = structureSettings()
     const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds, moveFrames, recalculateAllMaxMin, applyOrientationToMolstar, waitForMolstarRender, setMolstarAxesVisible/*, moveFramesC*/ } = useTimeline()
-    const { getStage, waitForRender } = useStage()
+    const { getStage } = useStage()
     const { setFlagStatus } = useFlags()
-    const { useMolstarBackend } = useDevBackendFlag()
     const { currentRepresentationName, removeClip, reorientFrames, associateClipTrans /*reorientClip, getRepresentationByName, setCurrentRepresentation*/ } = useRepresentations()
     const { removeTransition } = useTransitions()
     const { removeCaption } = useCaptions()
@@ -665,7 +663,7 @@ export default {
         // up in every captured HD frame -- turned off for the duration of the
         // export, restored once it's done (MolstarViewport.vue's own
         // "stop-record-hd" handler).
-        if(useMolstarBackend.value) await setMolstarAxesVisible(false)
+        await setMolstarAxesVisible(false)
       }
 
       forceSetTime(frame * globals.timeline.step)
@@ -676,8 +674,7 @@ export default {
       // requestAnimationFrame; Molstar: its own animation loop) and so never
       // done yet at this point. Skipping this wait is the cause of the
       // "jumping labels" bug in HD video export.
-      if(useMolstarBackend.value) await waitForMolstarRender()
-      else await waitForRender(stage)
+      await waitForMolstarRender()
 
       await saveRawFrame(w, h, frame)
 

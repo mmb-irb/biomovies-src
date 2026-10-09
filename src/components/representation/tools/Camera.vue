@@ -6,8 +6,6 @@
 import { computed } from 'vue'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureHistory from '@/modules/structure/structureHistory'
-import useStage from '@/modules/ngl/useStage'
-import useDevBackendFlag from '@/modules/molstar/devBackendFlag'
 
 let molstarModulesPromise = null
 const getMolstarModules = () => {
@@ -29,12 +27,9 @@ export default {
 
     const { getProperty, setProperty, setSaved } = structureSettings()
     const { pushToHistory } = structureHistory()
-    const { getStage } = useStage()
-    const { useMolstarBackend } = useDevBackendFlag()
 
     const cameraType = computed(() => getProperty('cameraType'))
     const ttp = computed(() => "Switch camera mode to " + (cameraType.value === 'perspective' ? 'orthographic' : 'perspective'))
-    const stage = getStage()
 
     // Molstar's own Camera.Snapshot already carries `mode` ('perspective'/
     // 'orthographic', the same two string values `cameraType` already uses --
@@ -43,8 +38,7 @@ export default {
     // now, not just the mode a future keyframe-orientation apply would use,
     // just means re-requesting the current snapshot with `mode` overridden --
     // `requestCameraReset`'s own durationMs: 0 (setCameraSnapshot's default)
-    // applies it instantly, matching NGL's own stage.setParameters (also
-    // instant, no transition).
+    // applies it instantly.
     const setMolstarCameraType = (camT) => {
         getMolstarModules().then((m) => {
             const plugin = m.getMolstarStage()
@@ -53,14 +47,12 @@ export default {
         })
     }
 
-    if(useMolstarBackend.value) setMolstarCameraType(cameraType.value)
-    else stage.setParameters({ cameraType: cameraType.value })
+    setMolstarCameraType(cameraType.value)
 
     const handleClick = () => {
       var camT = cameraType.value === 'perspective' ? 'orthographic' : 'perspective'
       setProperty('cameraType', camT)
-      if(useMolstarBackend.value) setMolstarCameraType(camT)
-      else stage.setParameters({ cameraType: camT })
+      setMolstarCameraType(camT)
 
       // set saved to false & update history
       setSaved(false)

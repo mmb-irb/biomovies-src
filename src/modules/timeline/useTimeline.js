@@ -15,7 +15,6 @@ import useCaptions from '@/modules/captions/useCaptions'
 // getMolstarModules() is lazy -- this composable is used by the always-mounted
 // Timeline.vue, and every molstar/* module transitively pulls in the real
 // `molstar` package.
-import useDevBackendFlag from '@/modules/molstar/devBackendFlag'
 
 // Video/GIF export wiring: remembers the axes-widget props that were live
 // before HD export turned them off, so setMolstarAxesVisible(true) can put
@@ -99,7 +98,6 @@ export default function useTimeline() {
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { setRepresentationsOpacity } = transitionControls()
-    const { useMolstarBackend } = useDevBackendFlag()
     const { setComponentVisibility } = useComponents()
     const { setRepresentationsVisibility, setLabelsVisibility, setCurrentRepresentation } = useRepresentations()
     const { getKeyframe, timelineModel, /*settings,*/ getControlFrames, setControlFrames, setSaved, timeline, setKeyframe, setKeyframeC, setClip, setCaption, setCurrentClip, setCurrentCaption, unsetClip, unsetCaption, deselectAllKeyFrames, deselectAllKeyFramesC, setProperty, getProperty } = structureSettings()
@@ -510,7 +508,7 @@ export default function useTimeline() {
                       break;
           case 'bk':  // set current component to invisible
                       setComponentVisibility(false, stage)
-                      if(useMolstarBackend.value) setAllMolstarRepresentationsVisible(false)
+                      setAllMolstarRepresentationsVisible(false)
                       if(getProperty('isTraj') && !fitFrames.value) {
                         playOrPauseTrajectory(false)
                       } else {
