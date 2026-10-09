@@ -107,9 +107,22 @@ const phaseSplit = {
     // own opacity is < 1 fading out FIRST on the outgoing side / in LAST on the
     // incoming one), against 1 for the two-phase handover as a whole.
     translucent: 0.12,
+    // Same, for the haze of a one-sided Fade In / Fade Out, against 1 for the rest of the
+    // fade (0.67 => the haze gets ~40% of it, the share bulky geometry had before the
+    // haze-first / haze-last stages existed).
+    fadeHaze: 0.67,
     // Fraction of its normal weight a primary stage keeps when every representation in
     // it is hidden behind an identical twin on the other side (see getSequencedAlpha).
-    hidden: 0.1
+    hidden: 0.1,
+    // Hold a haze that has an identical twin on the other side CONSTANT through the whole
+    // transition (it never goes away) instead of fading it out first / in last. Off by
+    // default on purpose: with a haze on screen while anything else is mid-fade, the
+    // capped transparent pass drops the fading geometry behind it (a 10% spacefill over
+    // the whole structure is dozens of layers deep). Only worth turning on together with a
+    // larger `dpoitIterations`, i.e. `window.__setMolstarTransparency('dpoit', 8)`, and
+    // only if that actually keeps the fading geometry visible -- test both on a real frame.
+    // Tunable live: `window.__setTransitionKeepHaze(true)`.
+    keepHaze: false
 }
 
 // The crossfade schedule for a transition's REPRESENTATIONS (not its
@@ -243,90 +256,154 @@ const isHaze = (o) => STYLE_ENVELOPE_RANK[o.style] !== undefined && (o.opacity ?
 // Returns null when nothing needs sequencing (no side has more than its primary group),
 // or the pair came from getCoverageOpacity's coincident-geometry branch (`blend`), whose
 // both-below-1 blend is exactly what that branch needs and must not be reshaped.
+// Two representations that look exactly the same: same style, radius, colour, atoms and own
+// opacity. Used to find representations that have an identical twin on the OTHER side of a
+// transition.
+const sameAppearance = (a, b) => a.style === b.style && a.radius === b.radius &&
+    a.color === b.color && a.sele === b.sele && (a.opacity ?? 1) === (b.opacity ?? 1)
+const hasTwin = (o, reprs) => reprs.some(p => !!p.initial !== !!o.initial && sameAppearance(o, p))
+
 const getSequencedAlpha = (trans_types, opacity, reprOpacity) => {
-    if(reprOpacity.blend) return null
+    const reprs = trans_types.filter(o => o.kind === 'repr')
+    if(!reprs.length) return null
+
+    // A transition between two sides in which EVERY representation has an identical twin on
+    // the other side changes nothing on screen, so it must not show anything: the user's
+    // case of two identical clips, where the haze used to fade out and back in. The init
+    // copies stay at exactly 1 and the end copies at exactly 0 for the whole transition
+    // (not both at 1: two coincident translucent copies would double the haze).
+    if(reprs.some(o => o.initial) && reprs.some(o => !o.initial) && reprs.every(o => hasTwin(o, reprs))) {
+        return (o) => o.initial ? 1 : 0
+    }
+
+    // Optional (`phaseSplit.keepHaze`, off by default): a haze with an identical twin on the
+    // other side is held constant (init copy at 1, end copy at 0) instead of being faded out
+    // first / in last, so it never disappears. See phaseSplit.keepHaze for why this is a
+    // switch and not the default.
+    const held = new Set(phaseSplit.keepHaze ? reprs.filter(o => isHaze(o) && hasTwin(o, reprs)).map(o => o.id) : [])
+    const rest = reprs.filter(o => !held.has(o.id))
+    const holdValue = (o) => o.initial ? 1 : 0
+    const pairValue = (o) => reprOpacity[o.initial ? 'init' : 'end']
 
     const isBulky = (o) => STYLE_ENVELOPE_RANK[o.style] !== undefined
     const classOf = (o) => !isBulky(o) ? 'thin' : ((o.opacity ?? 1) >= 1 ? 'bo' : 'bt')
 
     const sideInfo = (initial) => {
-        const reprs = trans_types.filter(o => o.kind === 'repr' && !!o.initial === initial)
-        if(!reprs.length) return null
+        const own = rest.filter(o => !!o.initial === initial)
+        if(!own.length) return null
         const has = { thin: false, bo: false, bt: false }
-        reprs.forEach(o => { has[classOf(o)] = true })
+        own.forEach(o => { has[classOf(o)] = true })
         const primary = ['thin', 'bo', 'bt'].find(c => has[c])
-        return { has, primary }
+        return { has, primary, solid: own.some(o => !isHaze(o)) }
     }
     const init = sideInfo(true)
     const end = sideInfo(false)
-    if(!init && !end) return null
-
-    // the stage a representation belongs to, within its own side
-    const stageOf = (o) => {
-        const info = o.initial ? init : end
-        const cls = classOf(o)
-        const kind = cls === info.primary ? 'P' : (cls === 'bo' ? 'BO' : 'BT')
-        return `${o.initial ? 'init' : 'end'}${kind}`
-    }
-
-    // A primary group is HIDDEN when every one of its representations has an identical
-    // twin (same style, radius, colour, atoms and own opacity) on the other side: that
-    // side is held at exactly 1 while this group fades, so the fade happens entirely
-    // underneath its twin and changes nothing on screen. Giving it a normal share of the
-    // duration just burns frames on an invisible change while the visible ones (the other
-    // groups) are squeezed -- the user's chungui case: 7 frames of nothing while the
-    // outgoing ball+stick faded under an identical incoming ball+stick, then the
-    // spacefill appearing in two. Such a stage keeps only `phaseSplit.hidden` of its
-    // normal weight (it still has to exist, so the group reaches exactly 0/1).
-    const sameAppearance = (a, b) => a.style === b.style && a.radius === b.radius &&
-        a.color === b.color && a.sele === b.sele && (a.opacity ?? 1) === (b.opacity ?? 1)
-    const isHidden = (initial, info) => {
-        if(!init || !end) return false
-        const own = trans_types.filter(o => o.kind === 'repr' && !!o.initial === initial && classOf(o) === info.primary)
-        const other = trans_types.filter(o => o.kind === 'repr' && !!o.initial !== initial)
-        return own.length > 0 && own.every(o => other.some(p => sameAppearance(o, p)))
-    }
-    const hiddenFactor = (initial, info) => (info && isHidden(initial, info)) ? phaseSplit.hidden : 1
-
-    const f = phaseSplit.fade
-    const hasBOStage = (info) => !!info && info.primary === 'thin' && info.has.bo
-    const hasBTStage = (info) => !!info && info.primary !== 'bt' && info.has.bt
-    // `split` is only present on the two-sided handover; a one-sided fade gives its
-    // single side the whole duration
-    const A = init && end ? reprOpacity.split : 1
-    const B = init && end ? 1 - reprOpacity.split : 1
-
-    const stages = [
-        ['initBT', hasBTStage(init) ? phaseSplit.translucent : 0],
-        ['endP', end ? A * (hasBOStage(end) ? f : 1) * hiddenFactor(false, end) : 0],
-        ['endBO', hasBOStage(end) ? A * (1 - f) : 0],
-        ['initBO', hasBOStage(init) ? B * (1 - f) : 0],
-        ['initP', init ? B * (hasBOStage(init) ? f : 1) * hiddenFactor(true, init) : 0],
-        ['endBT', hasBTStage(end) ? phaseSplit.translucent : 0]
-    ]
-    // nothing but primary groups: the plain two-phase schedule is already right
-    if(!stages.some(([key, w]) => w > 0 && !key.endsWith('P'))) return null
-
-    const total = stages.reduce((sum, [, w]) => sum + w, 0)
-    const segment = {}
-    let acc = 0
-    stages.forEach(([key, w]) => {
-        if(w <= 0) return
-        segment[key] = [acc / total, (acc + w) / total]
-        acc += w
-    })
 
     // `opacity.end` IS the transition's progress t (see getCoverageOpacity)
     const t = opacity.end
-    const progress = (key) => {
-        const [t0, t1] = segment[key]
-        return t <= t0 ? 0 : (t >= t1 ? 1 : (t - t0) / (t1 - t0))
+    const buildProgress = (stages) => {
+        const total = stages.reduce((sum, [, w]) => sum + w, 0)
+        const segment = {}
+        let acc = 0
+        stages.forEach(([key, w]) => {
+            if(w <= 0) return
+            segment[key] = [acc / total, (acc + w) / total]
+            acc += w
+        })
+        return (key) => {
+            const [t0, t1] = segment[key]
+            return t <= t0 ? 0 : (t >= t1 ? 1 : (t - t0) / (t1 - t0))
+        }
     }
 
-    return (o) => {
-        const p = progress(stageOf(o))
-        return o.initial ? 1 - p : p
+    let core = null
+    if(reprOpacity.blend) {
+        // Coincident geometry of a different colour (same style and radius on both sides):
+        // both sides have to stay below 1 TOGETHER for the colour blend (see
+        // getCoverageOpacity), which puts both in the capped transparent pass at once -- so a
+        // haze in front of them drops them (the user's ball+stick -> ball+stick of a
+        // different colour, first and last two frames, with a haze on one or both clips).
+        // Same cure as everywhere else: the haze of a side that has anything solid goes out
+        // first / comes in last, ALONE, and the blend runs in between with no haze present.
+        const staged = (o) => isHaze(o) && (o.initial ? init : end)?.solid
+        const hazeOut = !!init && rest.some(o => o.initial && staged(o))
+        const hazeIn = !!end && rest.some(o => !o.initial && staged(o))
+        if(hazeOut || hazeIn) {
+            const progress = buildProgress([
+                ['initBT', hazeOut ? phaseSplit.translucent : 0],
+                ['blend', 1],
+                ['endBT', hazeIn ? phaseSplit.translucent : 0]
+            ])
+            const p = phaseSplit.coincidentBlendExponent
+            core = (o) => {
+                if(staged(o)) {
+                    const v = progress(o.initial ? 'initBT' : 'endBT')
+                    return o.initial ? 1 - v : v
+                }
+                const u = progress('blend')
+                return o.initial ? 1 - u : 1 - Math.pow(1 - u, p)
+            }
+        }
+    } else if(init || end) {
+        // the stage a representation belongs to, within its own side
+        const stageOf = (o) => {
+            const info = o.initial ? init : end
+            const cls = classOf(o)
+            const kind = cls === info.primary ? 'P' : (cls === 'bo' ? 'BO' : 'BT')
+            return `${o.initial ? 'init' : 'end'}${kind}`
+        }
+
+        // A primary group is HIDDEN when every one of its representations has an identical
+        // twin on the other side: that side is held at exactly 1 while this group fades, so
+        // the fade happens entirely underneath its twin and changes nothing on screen. Giving
+        // it a normal share of the duration just burns frames on an invisible change while
+        // the visible ones (the other groups) are squeezed -- the user's chungui case: 7
+        // frames of nothing while the outgoing ball+stick faded under an identical incoming
+        // ball+stick, then the spacefill appearing in two. Such a stage keeps only
+        // `phaseSplit.hidden` of its normal weight (it still has to exist, so the group
+        // reaches exactly 0/1).
+        const isHidden = (initial, info) => {
+            if(!init || !end) return false
+            const own = rest.filter(o => !!o.initial === initial && classOf(o) === info.primary)
+            return own.length > 0 && own.every(o => hasTwin(o, reprs))
+        }
+        const hiddenFactor = (initial, info) => (info && isHidden(initial, info)) ? phaseSplit.hidden : 1
+
+        const f = phaseSplit.fade
+        const hasBOStage = (info) => !!info && info.primary === 'thin' && info.has.bo
+        const hasBTStage = (info) => !!info && info.primary !== 'bt' && info.has.bt
+        // `split` is only present on the two-sided handover; a one-sided fade gives its
+        // single side the whole duration
+        const A = init && end ? reprOpacity.split : 1
+        const B = init && end ? 1 - reprOpacity.split : 1
+
+        // The haze stages are a short bracket around a transition (the incoming clip's
+        // haze must not share the transparent pass with anything else, but is a minor
+        // element of a crossfade). On a Fade In/Out there is nothing else going on and the
+        // haze is a visible part of what fades, so it gets a real share (`fadeHaze`) -- at
+        // the transition weight it was ~10% of the fade, i.e. a single frame: the haze only
+        // appeared on the very last frame of a Fade In (the first frame of the clip).
+        const hazeWeight = init && end ? phaseSplit.translucent : phaseSplit.fadeHaze
+        const stages = [
+            ['initBT', hasBTStage(init) ? hazeWeight : 0],
+            ['endP', end ? A * (hasBOStage(end) ? f : 1) * hiddenFactor(false, end) : 0],
+            ['endBO', hasBOStage(end) ? A * (1 - f) : 0],
+            ['initBO', hasBOStage(init) ? B * (1 - f) : 0],
+            ['initP', init ? B * (hasBOStage(init) ? f : 1) * hiddenFactor(true, init) : 0],
+            ['endBT', hasBTStage(end) ? hazeWeight : 0]
+        ]
+        // nothing but primary groups: the plain two-phase schedule is already right
+        if(stages.some(([key, w]) => w > 0 && !key.endsWith('P'))) {
+            const progress = buildProgress(stages)
+            core = (o) => {
+                const v = progress(stageOf(o))
+                return o.initial ? 1 - v : v
+            }
+        }
     }
+
+    if(!core && !held.size) return null
+    return (o) => held.has(o.id) ? holdValue(o) : (core ? core(o) : pairValue(o))
 }
 
 const getCoverageOpacity = (trans_types, opacity) => {
@@ -474,7 +551,13 @@ export default function transitionControls() {
     // backend switch and useStage.js the transparency mode, instead of needing a
     // rebuild per value. Takes effect on the next timeline tick; drag the timeline
     // cursor back and forth across a transition to see it.
-    window.__setTransitionPhaseSplit = (endEnvelops, initEnvelops, mutual, coincidentBlendExponent, fade, translucent, hidden) => {
+    window.__setTransitionKeepHaze = (on) => {
+        phaseSplit.keepHaze = !!on
+        console.log(`Identical hazes are now ${phaseSplit.keepHaze ? 'HELD constant through the transition' : 'faded out first / in last'}. Takes effect on the next timeline tick.${phaseSplit.keepHaze ? ' Pair it with window.__setMolstarTransparency("dpoit", 8) or fading geometry behind the haze will be dropped.' : ''}`)
+    }
+
+    window.__setTransitionPhaseSplit = (endEnvelops, initEnvelops, mutual, coincidentBlendExponent, fade, translucent, hidden, fadeHaze) => {
+        if(fadeHaze !== undefined) phaseSplit.fadeHaze = fadeHaze
         if(hidden !== undefined) phaseSplit.hidden = hidden
         if(fade !== undefined) phaseSplit.fade = fade
         if(translucent !== undefined) phaseSplit.translucent = translucent
