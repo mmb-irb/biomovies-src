@@ -8903,3 +8903,39 @@ identical-clip, blend and chungui schedules re-checked unchanged.
 
 **Verified**: `npx eslint` clean; harness; `npx electron-vite build`, `npm run electron:build:mac`,
 `codesign --sign - --force --deep` + `--verify --deep --strict` all pass. **Not yet re-tested by the user.**
+
+## 2026-10-09 (fourth entry): adding a representation to a clip next to a transition/fade -- the live copy was never drawn under Molstar
+
+**Request (user):** with a transition (or a Fade In/Out) already associated to a clip, adding a new
+representation to the clip (e.g. a haze) is not picked up by the transition/fade; the
+"Associate transition to clip" button is needed. "How difficult would it be to do it automatically?"
+
+**Finding: it was already automatic on the DATA side, and tiny on the live side.** Both add paths --
+Controls.vue `createNewRepresentation` (the "+" button) and DynamicRepresentation.vue
+`cloneCurrentRepresentation` -- call `structureStorage.checkTransAndInsertToRepr`, which pushes the
+copy of the new representation into the transition's `list` (`initial: false` for `trans_in`,
+`true` for `trans_out`; a fade is just a transition with one side, so the same code covers it). Then
+they drew the live copy with `drawTransitionRepresentations`, imported from
+`ngl/drawRepresentation.js`, which talks to NGL's stage -- the infinitely chainable no-op stand-in
+under Molstar -- so NOTHING was created in Molstar. Result: the transition's data (and therefore the
+schedule, which counts the entry) listed the new representation, but no live node existed for its id,
+the per-tick fade skipped it ("no ref"), and it never appeared. "Associate" worked because it rebuilds
+every copy through the backend-aware `commonRepresentations.cloneRepresentation`. (Under NGL the old
+helper also drew the copy with the default style instead of the new representation's own.)
+
+**Fix:** both call sites now draw each transition copy with `cloneRepresentation(stage,
+side.representation, <the representation's style>, { ...props, visible: false })`, in parallel with
+the clip's own clone, awaited (both handlers are now `async`). Created hidden: the timeline's
+visibility sweep shows it while the playhead is inside the transition, and until then it must not sit
+on top of the clip's own. The now-unused `drawRepresentation` import/destructuring is removed from
+both files. No other change needed: every later edit/delete in DynamicRepresentation already
+propagates to `trans.in` / `trans.out` through the registry by id (visibility, selection, style,
+colour, opacity, radius, delete), so the new copies are kept in sync like the associated ones.
+Measurements/labels already had their own Molstar version of this (`molstar/mouseObserver.js` draws
+`trans.in`/`trans.out` itself), so representations were the only gap.
+
+**Verified**: `npx eslint` clean on both files; `npx electron-vite build`, `npm run electron:build:mac`,
+`codesign --sign - --force --deep` + `--verify --deep --strict` all pass. **Not yet tested by the user**:
+add a representation (and clone one) to a clip next to a transition, and next to a fade, then scrub
+the transition/fade without pressing "Associate transition to clip" -- the new representation should
+fade like the others, and edits to it should follow.
