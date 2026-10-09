@@ -101,7 +101,7 @@ export default function useTimeline() {
     const { setRepresentationsOpacity } = transitionControls()
     const { useMolstarBackend } = useDevBackendFlag()
     const { setComponentVisibility } = useComponents()
-    const { setRepresentationsVisibility, setLabelsVisibility, getRepresentationByName, setCurrentRepresentation } = useRepresentations()
+    const { setRepresentationsVisibility, setLabelsVisibility, setCurrentRepresentation } = useRepresentations()
     const { getKeyframe, timelineModel, /*settings,*/ getControlFrames, setControlFrames, setSaved, timeline, setKeyframe, setKeyframeC, setClip, setCaption, setCurrentClip, setCurrentCaption, unsetClip, unsetCaption, deselectAllKeyFrames, deselectAllKeyFramesC, setProperty, getProperty } = structureSettings()
     const { setCaptionsVisibility } = useCaptions()
 
@@ -745,8 +745,7 @@ export default function useTimeline() {
                     setKeyframeC(null)
                     //console.log(timeline.object.getSelectedKeyframes())
                     // change current representation
-                    var rep = getRepresentationByName(moment.value.representation)
-                    setCurrentRepresentation(rep, moment.value.representation)
+                    setCurrentRepresentation(moment.value.representation)
 
                 } else {
 
@@ -761,11 +760,7 @@ export default function useTimeline() {
                             timeline.object.select(obj.selected)
                             //setClip(obj.target.group.group, obj.target.group.keyframes[0].model.id)
                             setClip(obj.selected[0].clip, obj.selected[0].id)
-                            //var rep = getRepresentationByName(obj.target.group.group)
-                            var rep2 = getRepresentationByName(obj.selected[0].clip)
-                            //console.log(rep, obj.target.group.group)
-                            //setCurrentRepresentation(rep, obj.target.group.group)
-                            setCurrentRepresentation(rep2, obj.selected[0].clip)
+                            setCurrentRepresentation(obj.selected[0].clip)
                         }
 
                         //console.log(obj)
@@ -817,7 +812,7 @@ export default function useTimeline() {
                                 setKeyframe(null)
                             }*/
 
-                            setCurrentRepresentation(null, null)
+                            setCurrentRepresentation(null)
 
                             /*if(suitable.consecutive && !suitable.gap)
                                 console.log(`${obj.selected[0].id} and ${obj.selected[1].id} are consecutive but the gap is too small`)
@@ -862,11 +857,7 @@ export default function useTimeline() {
                 timeline.object.select(obj.target.keyframes)
                 //setClip(obj.target.group.group, obj.target.group.keyframes[0].model.id)
                 setClip(obj.target.keyframes[0].clip, obj.target.keyframes[0].id)
-                //var rep = getRepresentationByName(obj.target.group.group)
-                var rep = getRepresentationByName(obj.target.keyframes[0].clip)
-                //console.log(rep, obj.target.group.group)
-                //setCurrentRepresentation(rep, obj.target.group.group)
-                setCurrentRepresentation(rep, obj.target.keyframes[0].clip)
+                setCurrentRepresentation(obj.target.keyframes[0].clip)
 
                 //setKeyframeC(null)
 

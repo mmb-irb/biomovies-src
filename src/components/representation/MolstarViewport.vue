@@ -354,7 +354,7 @@ export default {
       // isProject branch already uses), now that redrawStage above actually
       // replays its representations first.
       setFlagStatus('stageLoaded', true)
-      setCurrentRepresentation(null, props.isProject === 'true' ? getFirstClip() : globals.representations.first_name)
+      setCurrentRepresentation(props.isProject === 'true' ? getFirstClip() : globals.representations.first_name)
 
       // Phase 7i follow-up: found by the user's own manual testing -- a
       // reopened project's own persisted captions never appeared at all under

@@ -5,10 +5,8 @@ import useComponents from '@/modules/ngl/useComponents'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureHistory from '@/modules/structure/structureHistory'
 import structureSettings from '@/modules/structure/structureSettings'
-import drawRepresentation from '@/modules/ngl/drawRepresentation'
 import useLabels from '@/modules/structure/useLabels'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
-import useEntityRefs from '@/modules/ngl/useEntityRefs'
 import globals from '@/globals'
 // Phase 7c-iii-a: this module's own generic name/location (vs. ngl/useRepresentations.js,
 // which doesn't exist -- everything NGL-specific lives directly here) is exactly the
@@ -34,7 +32,6 @@ import globals from '@/globals'
 // MolstarViewport.vue's own onMounted has already set stageLoaded), that same module
 // graph is already loaded and evaluated via MolstarViewport.vue's own static imports,
 // so this dynamic import() resolves from the bundler's module cache, not a fresh fetch.
-import useDevBackendFlag from '@/modules/molstar/devBackendFlag'
 
 let molstarModulesPromise = null
 const getMolstarModules = () => {
@@ -81,7 +78,6 @@ const getMolstarModules = () => {
 // are the one operation that can make a ref disappear out from under a later call.
 let selectionUpdateTimers = new Map()
 
-let currentRepresentation = ref(null)
 let currentRepresentationName = ref(null)
 
 export default function useRepresentations() {
@@ -116,13 +112,8 @@ export default function useRepresentations() {
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { settings, timeline, setKeyframe, getProperty, setProperty, setCurrentClip, setSaved, getTimelineRow, pushKeyframesToRow, setKeyframeBound } = structureSettings()
-    const { drawNewRepresentation } = drawRepresentation()
     const { cloneLabel } = useLabels()
     const { cloneListOfRepresentations, cloneRepresentation, cloneListOfMeasurements } = commonRepresentations()
-    const { registerRef, getRef, removeRef } = useEntityRefs()
-
-    const { useMolstarBackend } = useDevBackendFlag()
-
     const stage = getStage()
     const currCompName = computed(() => currentComponentName.value)
     //const currComp = computed(() => currentComponent.value)
@@ -130,22 +121,18 @@ export default function useRepresentations() {
     const currClip = computed(() => settings.currentClip)
     const kfPair = computed(() => settings.kfPair)
 
-    const setCurrentRepresentation = (value, name) => {
+    const setCurrentRepresentation = (name) => {
         if(name) {
             const entry = getAllRepresentations().filter(item => item.id === name)[0]
             if(entry?.type === 'trans') {
-                currentRepresentation.value = null
                 currentRepresentationName.value = null
             } else {
-                currentRepresentation.value = value
-                //currentRepresentationName.value = currentRepresentation.value.name
                 currentRepresentationName.value = name
                 console.log('setting current representation to ', name)
             }
         }
 
-        if(value === null && name === null) {
-            currentRepresentation.value = null
+        if(name === null) {
             currentRepresentationName.value = null
 
             console.log('setting current representation to null')
@@ -222,22 +209,12 @@ export default function useRepresentations() {
             visible: true,
             color: globals.representations.initRepresentation.properties.color
         }
-        let style = globals.representations.initRepresentation.style
-        if(useMolstarBackend.value) {
-            const ballStickStyle = globals.style.find(item => item.id === 'ball+stick')
-            style = ballStickStyle.id
-            props.radius = ballStickStyle.radius.def / 10
-            updateRepresentationListProp(new_repr_name, first_repr_id, 'style', ballStickStyle)
-            updateRepresentationListProp(new_repr_name, first_repr_id, 'radius', ballStickStyle.radius.def)
-        }
-        // create new representation (first one of new clip) -- cloneRepresentation's
-        // own NGL branch calls drawRepresentation.js's drawNewRepresentation, which
-        // already creates the live NGL representation AND registers its ref
-        // internally, so this single call replaces the old raw
-        // currComp.addRepresentation(...) + registerRef(...) pair entirely (for both
-        // backends) rather than running alongside it -- calling both would have
-        // created the NGL representation twice.
-        //
+        const ballStickStyle = globals.style.find(item => item.id === 'ball+stick')
+        const style = ballStickStyle.id
+        props.radius = ballStickStyle.radius.def / 10
+        updateRepresentationListProp(new_repr_name, first_repr_id, 'style', ballStickStyle)
+        updateRepresentationListProp(new_repr_name, first_repr_id, 'radius', ballStickStyle.radius.def)
+        // create new representation (first one of new clip)
         // Awaited (cloneRepresentation now returns a Promise, Phase 7g-i
         // follow-up) -- a real bug found by the user's own manual testing: the
         // new clip's representation appeared "zoomed" instead of at the
@@ -251,14 +228,6 @@ export default function useRepresentations() {
         // now completes first, so nothing created moments later can visibly
         // disturb the camera position after it's already been set correctly.
         await cloneRepresentation(stage, first_repr_id, style, props)
-        // getRef(first_repr_id) resolves to the just-created NGL Representation
-        // under NGL, or undefined under Molstar (cloneRepresentation's own Molstar
-        // branch never registers into ngl/useEntityRefs.js) -- either way is exactly
-        // what setCurrentRepresentation's own `value` param below needs: a live NGL
-        // object when there is one, matching MolstarViewport.vue's own bootstrap
-        // precedent of passing null for this same param under the Molstar backend.
-        const newRepr = getRef(first_repr_id)
-
         // get keyframes from selected clip
         const prevKeyframes = getRowKeyframes(prev_repr_name)
         //console.log(prevKeyframes)
@@ -297,7 +266,7 @@ export default function useRepresentations() {
         setKeyframe(new_kf)
 
         // set current representation
-        setCurrentRepresentation(newRepr, new_repr_name)
+        setCurrentRepresentation(new_repr_name)
 
         // (representation entry already persisted earlier, before it needed
         // patching for the Molstar ball+stick substitution -- see above)
@@ -427,7 +396,7 @@ export default function useRepresentations() {
         // set current representation
         // Not sure if this null will work. If not, get the first representation of the new clip (repr_X.1)
         // ????????????????
-        setCurrentRepresentation(null, new_clip_name)
+        setCurrentRepresentation(new_clip_name)
         // ????????????????
 
         setProperty('removeClipEnabled', true)
@@ -505,33 +474,9 @@ export default function useRepresentations() {
     // (from cleanClipStorage/reassociateClipTrans) for the representations/measurements
     // and labels a transition association is discarding, so these look each one up
     // directly instead of regex-sweeping every live representation/annotation on the stage
-    const removeRegisteredRepresentations = (ids) => {
-        if(useMolstarBackend.value) {
-            removeMolstarEntities(ids)
-            return
-        }
-        const comp = stage.getComponentsByName(currCompName.value).list[0]
-        ids.forEach(id => {
-            const item = getRef(id)
-            if(!item) return
-            comp.removeRepresentation(item)
-            removeRef(id)
-        })
-    }
+    const removeRegisteredRepresentations = (ids) => removeMolstarEntities(ids)
 
-    const removeRegisteredLabels = (ids) => {
-        if(useMolstarBackend.value) {
-            removeMolstarEntities(ids)
-            return
-        }
-        const comp = stage.getComponentsByName(currCompName.value).list[0]
-        ids.forEach(id => {
-            const annotation = getRef(id)
-            if(!annotation) return
-            comp.removeAnnotation(annotation)
-            removeRef(id)
-        })
-    }
+    const removeRegisteredLabels = (ids) => removeMolstarEntities(ids)
 
     const removeClip = (clip) => {
         console.log(`removing clip ${clip}`)
@@ -605,7 +550,7 @@ export default function useRepresentations() {
         var last_repr = getLastRepresentationNames()
         //console.log(last_repr)
         
-        setCurrentRepresentation(null, last_repr)
+        setCurrentRepresentation(last_repr)
 
         setProperty('removeClip', { status: false, name: null })
 
@@ -758,7 +703,6 @@ export default function useRepresentations() {
         // set saved to false & update history
         setSaved(false)
         pushToHistory('timeline', { item_type: 'group', action: 'associate' })
-        
     }
 
     const reorientFrames = (type) => {
@@ -835,26 +779,18 @@ export default function useRepresentations() {
         const otherIds = getAllRepresentations().filter(item => item.id !== clip)
             .flatMap(item => [...item.list.map(r => r.name), ...item.others.map(o => o.id)])
 
-        if(useMolstarBackend.value) {
-            getMolstarModules().then(m => {
-                const plugin = m.getMolstarStage()
-                ownIds.forEach(id => {
-                    if(checkRepresentationVisibility(clip, id) === false) return
-                    const ref = m.getMolstarRef(id)
-                    if(ref) m.setRepresentationVisibility(plugin, ref, status)
-                })
-                otherIds.forEach(id => {
-                    const ref = m.getMolstarRef(id)
-                    if(ref) m.setRepresentationVisibility(plugin, ref, !status)
-                })
+        getMolstarModules().then(m => {
+            const plugin = m.getMolstarStage()
+            ownIds.forEach(id => {
+                if(checkRepresentationVisibility(clip, id) === false) return
+                const ref = m.getMolstarRef(id)
+                if(ref) m.setRepresentationVisibility(plugin, ref, status)
             })
-            return
-        }
-
-        ownIds.forEach(id => {
-            if(checkRepresentationVisibility(clip, id) !== false) getRef(id)?.setVisibility(status)
+            otherIds.forEach(id => {
+                const ref = m.getMolstarRef(id)
+                if(ref) m.setRepresentationVisibility(plugin, ref, !status)
+            })
         })
-        otherIds.forEach(id => getRef(id)?.setVisibility(!status))
     }
 
     // Phase 7g-i: same sweep, for labels -- mirrors setRepresentationsVisibility
@@ -862,29 +798,13 @@ export default function useRepresentations() {
     // clip's own representations do, so no checkRepresentationVisibility-style
     // guard is needed here, matching NGL's own version).
     const setLabelsVisibility = (representation, status) => {
-        if(useMolstarBackend.value) {
-            getMolstarModules().then(m => {
-                const plugin = m.getMolstarStage()
-                getLabels().forEach(label => {
-                    const ref = m.getMolstarRef(label.name)
-                    if(ref) m.setRepresentationVisibility(plugin, ref, label.repr === representation ? status : !status)
-                })
+        getMolstarModules().then(m => {
+            const plugin = m.getMolstarStage()
+            getLabels().forEach(label => {
+                const ref = m.getMolstarRef(label.name)
+                if(ref) m.setRepresentationVisibility(plugin, ref, label.repr === representation ? status : !status)
             })
-            return
-        }
-        getLabels().forEach(label => {
-            getRef(label.name)?.setVisibility(label.repr === representation ? status : !status)
         })
-    }
-
-    // canonical "the representation" for a clip/transition id: its first-created
-    // representation (getClipRepresentations/getAllRepresentations' list is in
-    // creation order), replacing the old regex match that relied on NGL's own
-    // reprList ordering happening to return the same one
-    const getRepresentationByName = (name) => {
-        const entry = getAllRepresentations().filter(item => item.id === name)[0]
-        if(!entry || !entry.list.length) return undefined
-        return getRef(entry.list[0].name)
     }
 
     // Phase 7c-iii-b/7d: `selection` is whatever DynamicRepresentation.vue's own
@@ -921,42 +841,31 @@ export default function useRepresentations() {
     // fire-and-forget" is already an established pattern elsewhere in this
     // migration.
     const setSelectionRepresentation = (stage, repname, selection) => {
-        if(useMolstarBackend.value) {
-            clearTimeout(selectionUpdateTimers.get(repname))
-            return new Promise((resolve) => {
-                selectionUpdateTimers.set(repname, setTimeout(() => {
-                    getMolstarModules().then(async (m) => {
-                        const ref = m.getMolstarRef(repname)
-                        if(!ref) { resolve(); return }
-                        try {
-                            const query = (selection && selection.distBased)
-                                ? m.createDistanceBasedSelection(m.resolveSelectionQuery(selection.base), selection.distance, selection.wholeRes)
-                                : m.resolveSelectionQuery(selection)
-                            await m.createComponentFromSelection(m.getMolstarStage(), m.getCurrentStructureRef(), query, repname)
-                        } catch (e) {
-                            console.warn(e.message)
-                        }
-                        resolve()
-                    })
-                }, globals.timeOutHistory))
-            })
-        }
-        getRef(repname)?.setSelection( selection )
-        // NGL branch is synchronous -- returns an already-resolved promise so
-        // every caller can always chain `.then(...)` regardless of backend,
-        // instead of needing its own defensive `Promise.resolve(...)` wrap.
-        return Promise.resolve()
+        clearTimeout(selectionUpdateTimers.get(repname))
+        return new Promise((resolve) => {
+            selectionUpdateTimers.set(repname, setTimeout(() => {
+                getMolstarModules().then(async (m) => {
+                    const ref = m.getMolstarRef(repname)
+                    if(!ref) { resolve(); return }
+                    try {
+                        const query = (selection && selection.distBased)
+                            ? m.createDistanceBasedSelection(m.resolveSelectionQuery(selection.base), selection.distance, selection.wholeRes)
+                            : m.resolveSelectionQuery(selection)
+                        await m.createComponentFromSelection(m.getMolstarStage(), m.getCurrentStructureRef(), query, repname)
+                    } catch (e) {
+                        console.warn(e.message)
+                    }
+                    resolve()
+                })
+            }, globals.timeOutHistory))
+        })
     }
 
     const setOpacityRepresentation = (stage, repname, opacity) => {
-        if(useMolstarBackend.value) {
-            getMolstarModules().then(m => {
-                const ref = m.getMolstarRef(repname)
-                if(ref) m.setRepresentationOpacity(m.getMolstarStage(), ref, opacity / 100)
-            })
-            return
-        }
-        getRef(repname)?.setParameters( { opacity: (opacity / 100) } )
+        getMolstarModules().then(m => {
+            const ref = m.getMolstarRef(repname)
+            if(ref) m.setRepresentationOpacity(m.getMolstarStage(), ref, opacity / 100)
+        })
     }
 
     // New feature (user-requested): "Show interactions" toggle
@@ -967,17 +876,15 @@ export default function useRepresentations() {
     // reasoning). NGL has no equivalent concept to fall back to, so this is
     // simply a no-op under that backend rather than a silent partial feature.
     const setInteractionsRepresentation = (stage, repname, visible) => {
-        if(useMolstarBackend.value) {
-            getMolstarModules().then(async (m) => {
-                const ref = m.getMolstarRef(repname)
-                if(!ref) return
-                try {
-                    await m.setInteractionsVisible(m.getMolstarStage(), ref, visible)
-                } catch (e) {
-                    console.warn(e.message)
-                }
-            })
-        }
+        getMolstarModules().then(async (m) => {
+            const ref = m.getMolstarRef(repname)
+            if(!ref) return
+            try {
+                await m.setInteractionsVisible(m.getMolstarStage(), ref, visible)
+            } catch (e) {
+                console.warn(e.message)
+            }
+        })
     }
 
     // Phase 7c-iii-a: found by the user's own manual testing that a flat /10 (NGL's
@@ -1000,48 +907,37 @@ export default function useRepresentations() {
     // and scales proportionally away from there -- correct for both themes at once,
     // without this seam needing to know which theme a given style resolves to.
     const setRadiusRepresentation = (stage, repname, radius, styleId) => {
-        if(useMolstarBackend.value) {
-            getMolstarModules().then(m => {
-                const ref = m.getMolstarRef(repname)
-                if(!ref) return
-                const styleDef = globals.style.find(item => item.id === styleId)?.radius?.def
-                m.setRepresentationRadius(m.getMolstarStage(), ref, styleDef ? radius / styleDef : radius / 10)
-            })
-            return
-        }
-        getRef(repname)?.setParameters( { radius: (radius / 10) } )
+        getMolstarModules().then(m => {
+            const ref = m.getMolstarRef(repname)
+            if(!ref) return
+            const styleDef = globals.style.find(item => item.id === styleId)?.radius?.def
+            m.setRepresentationRadius(m.getMolstarStage(), ref, styleDef ? radius / styleDef : radius / 10)
+        })
     }
 
     const setColorRepresentation = (stage, repname, colorScheme, color) => {
-        if(useMolstarBackend.value) {
-            getMolstarModules().then(m => {
-                const ref = m.getMolstarRef(repname)
-                if(!ref) return
-                // colorScheme is a biomovies scheme id ('sstruc', etc), not yet a
-                // Molstar theme name -- resolveColorSchemeName (7c-ii-d) does that
-                // translation; 'uniform' bypasses it the same way it does everywhere
-                // else this polymorphic-color convention appears (resolveColorTheme,
-                // drawRepresentation.js). DynamicRepresentation.vue's own color
-                // dropdown already filters out scheme ids with no confirmed mapping
-                // (just 'random' now) while this backend is active, but this still
-                // guards against stale persisted state selecting one anyway (e.g. a
-                // representation saved under NGL, then the flag flipped mid-session)
-                // -- warns instead of leaving an unhandled promise rejection.
-                let molstarColor
-                try {
-                    molstarColor = colorScheme === 'uniform' ? color : m.resolveColorSchemeName(colorScheme)
-                } catch (e) {
-                    console.warn(e.message)
-                    return
-                }
-                m.setRepresentationColor(m.getMolstarStage(), ref, molstarColor)
-            })
-            return
-        }
-        const item = getRef(repname)
-        if(!item) return
-        if(colorScheme === 'uniform') item.setColor( color )
-        else item.setColor( colorScheme )
+        getMolstarModules().then(m => {
+            const ref = m.getMolstarRef(repname)
+            if(!ref) return
+            // colorScheme is a biomovies scheme id ('sstruc', etc), not yet a
+            // Molstar theme name -- resolveColorSchemeName (7c-ii-d) does that
+            // translation; 'uniform' bypasses it the same way it does everywhere
+            // else this polymorphic-color convention appears (resolveColorTheme,
+            // drawRepresentation.js). DynamicRepresentation.vue's own color
+            // dropdown already filters out scheme ids with no confirmed mapping
+            // (just 'random' now) while this backend is active, but this still
+            // guards against stale persisted state selecting one anyway (e.g. a
+            // representation saved under NGL, then the flag flipped mid-session)
+            // -- warns instead of leaving an unhandled promise rejection.
+            let molstarColor
+            try {
+                molstarColor = colorScheme === 'uniform' ? color : m.resolveColorSchemeName(colorScheme)
+            } catch (e) {
+                console.warn(e.message)
+                return
+            }
+            m.setRepresentationColor(m.getMolstarStage(), ref, molstarColor)
+        })
     }
 
     // Phase 7c-iii-a: unlike NGL's own remove+recreate (below), Molstar's style
@@ -1052,67 +948,33 @@ export default function useRepresentations() {
     // the freshly redrawn representation, and the timeline-recomputed visibility that
     // recreation would otherwise lose) are therefore unused on this path.
     const setMolecularRepresentation = (stage, repname, mol_repr, props, visibility = true) => {
-        if(useMolstarBackend.value) {
-            getMolstarModules().then(m => {
-                const ref = m.getMolstarRef(repname)
-                if(!ref) return
-                // DynamicRepresentation.vue's own style dropdown already filters out
-                // ids with no confirmed Molstar mapping while this backend is active
-                // (see its UNMAPPED_MOLSTAR_STYLES) -- this still guards against stale
-                // persisted state selecting one anyway, same reasoning/pattern as
-                // setColorRepresentation's own try/catch above.
-                let molstarType
-                try {
-                    molstarType = m.resolveMolstarType(mol_repr)
-                } catch (e) {
-                    console.warn(e.message)
-                    return
-                }
-                m.setRepresentationType(m.getMolstarStage(), ref, m.getCurrentStructureRef(), molstarType)
-            })
-            return
-        }
-        // get current component
-        var comp = stage.getComponentsByName(currCompName.value).list[0]
-        // remove current representation, if it already exists
-        const item = getRef(repname)
-        if(item) {
-            comp.removeRepresentation(item)
-            removeRef(repname)
-        }
-        // create new representation
-        drawNewRepresentation(comp, mol_repr, repname, props, visibility)
-
-        // dirty trick for "resetting" the timeline and avoid to load all the captions at the same time
-        /*var ct = timeline.object.getTime()
-        timeline.object.setTime(ct + 1)
-        setTimeout(() => timeline.object.setTime(ct), 1 )*/
-
-        // COMPROVAR QUE timeline.object.getTime() ÉS ENTRE ELS FRAMES DEL CLIP (parent de repname)
-        // SI NO HI ÉS, ANAR AL 1R KF
-        //timeline.object.setTime(1100)
-
-        // I QUE DESPRÉS SELECCIONI ELS DOS FRAMES A PODER SER (SELECCIONAR CLIP, HEHE) O UN (timeline.select???)
+        getMolstarModules().then(m => {
+            const ref = m.getMolstarRef(repname)
+            if(!ref) return
+            // DynamicRepresentation.vue's own style dropdown already filters out
+            // ids with no confirmed Molstar mapping while this backend is active
+            // (see its UNMAPPED_MOLSTAR_STYLES) -- this still guards against stale
+            // persisted state selecting one anyway, same reasoning/pattern as
+            // setColorRepresentation's own try/catch above.
+            let molstarType
+            try {
+                molstarType = m.resolveMolstarType(mol_repr)
+            } catch (e) {
+                console.warn(e.message)
+                return
+            }
+            m.setRepresentationType(m.getMolstarStage(), ref, m.getCurrentStructureRef(), molstarType)
+        })
     }
 
     const setVisibilityRepresentation = (stage, repname, status) => {
-        if(useMolstarBackend.value) {
-            getMolstarModules().then(m => {
-                const ref = m.getMolstarRef(repname)
-                if(ref) m.setRepresentationVisibility(m.getMolstarStage(), ref, status)
-            })
-            return
-        }
-        getRef(repname)?.setVisibility( status )
-    }
-
-    const setVisibilityClip = (stage, groupname, status) => {
-        const clipEntry = getAllRepresentations().filter(item => item.id === groupname)[0]
-        clipEntry.list.forEach(r => getRef(r.name)?.setVisibility(status))
+        getMolstarModules().then(m => {
+            const ref = m.getMolstarRef(repname)
+            if(ref) m.setRepresentationVisibility(m.getMolstarStage(), ref, status)
+        })
     }
 
     return {
-        currentRepresentation,
         currentRepresentationName,
         setCurrentRepresentation,
         createNewClip,
@@ -1122,7 +984,6 @@ export default function useRepresentations() {
         associateClipTrans,
         setRepresentationsVisibility,
         setLabelsVisibility,
-        getRepresentationByName,
         setSelectionRepresentation,
         setOpacityRepresentation,
         setInteractionsRepresentation,
@@ -1130,7 +991,6 @@ export default function useRepresentations() {
         setColorRepresentation,
         setMolecularRepresentation,
         setVisibilityRepresentation,
-        setVisibilityClip,
         removeRegisteredRepresentations,
         removeRegisteredLabels
     }

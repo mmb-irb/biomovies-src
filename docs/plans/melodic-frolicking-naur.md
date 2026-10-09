@@ -9206,3 +9206,24 @@ Step 6 committed as `7b66934`. **Step 7:** `modules/ngl/useTrajectories.js` held
 - `ngl/useStage.js`: `createTrajectory`/`createTrajectoryPlayer` (NGL `autoLoad`/`TrajectoryPlayer`), now unreferenced, removed.
 **Verified**: `npx eslint` clean; `npx electron-vite build`, `npm run electron:build:mac`, `codesign --sign - --force --deep` + `--verify --deep --strict`
 all pass. **Not yet tested by the user.**
+
+## 2026-10-09 (thirteenth entry): NGL removal, step 8 -- NGL branches of `commonRepresentations.js` and `representations/useRepresentations.js`; `ngl/drawRepresentation.js` deleted
+
+Step 7 committed as `9c062ca`. **Step 8:**
+- `representations/commonRepresentations.js`: every `if(useMolstarBackend.value)` is gone and its Molstar body is now the only body: `cloneRepresentation`,
+  `cloneListOfMeasurements`, `cloneAllMeasurements`, `cloneAllLabels`, `cloneAllTransLabels`, `deleteRepresentation`, `deleteAllRepresentations`.
+  `deleteAllLabels` is an explicit no-op (labels are in the same shared registry `deleteAllRepresentations` wipes). The imports of `ngl/drawRepresentation`,
+  `ngl/useComponents`, `ngl/useEntityRefs`, `useMeasurements`, `useLabels` and the backend flag, and every `stage.getComponentsByName(...)` use, are gone.
+  The exported function signatures still take `stage` (callers unchanged; removed with the stage-argument step).
+- `representations/useRepresentations.js`: the same collapse for `setRepresentationsVisibility`, `setLabelsVisibility`, `setSelectionRepresentation`,
+  `setOpacityRepresentation`, `setRadiusRepresentation`, `setColorRepresentation`, `setMolecularRepresentation`, `setVisibilityRepresentation`,
+  `setInteractionsRepresentation`, `removeRegisteredRepresentations/Labels` (now just `removeMolstarEntities`) and `createNewClip` (the ball+stick substitution
+  for the first representation is unconditional). Dead code removed: `getRepresentationByName` and `setVisibilityClip` (both read the NGL registry, which
+  nothing fills any more, so they always did nothing; `Controls.vue`'s "toggle visibility" still sets each item's `visible`, which is what drives the
+  per-representation Molstar update), the never-read `currentRepresentation` ref, and the `newRepr` plumbing. `setCurrentRepresentation(value, name)` is now
+  `setCurrentRepresentation(name)` (the `value` was always `null`/`undefined` under Molstar); its 12 call sites (`useRepresentations`, `useTransitions`,
+  `useTimeline`, `MolstarViewport.vue`) were updated. `currComp`/`currCompName`/`useStage` stay in this file only because `cloneLabel(currComp, ...)`
+  (`structure/useLabels.js`) still takes them; they go with the structure-module step.
+- `ngl/drawRepresentation.js` deleted (no importers left; the Molstar one lives in `molstar/drawRepresentation.js`).
+**Verified**: `npx eslint --ext .js,.vue src/modules src/components src/views` clean; `npx electron-vite build`, `npm run electron:build:mac`, `codesign --sign - --force
+--deep` + `--verify --deep --strict` all pass. **Not yet tested by the user.**

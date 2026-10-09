@@ -197,7 +197,7 @@ export default function useTransitions() {
         // set current representation
         // Not sure if this null will work. If not, get the first representation of the new clip (repr_X.1)
         // ????????????????
-        setCurrentRepresentation(null, new_trans_name)
+        setCurrentRepresentation(new_trans_name)
         // ????????????????
 
         setProperty('removeClipEnabled', true)
@@ -240,7 +240,7 @@ export default function useTransitions() {
         timeline.object.setTime(0)
 
         // set to init representation of the transition
-        setCurrentRepresentation(null, trans_props.init)
+        setCurrentRepresentation(trans_props.init)
 
         setProperty('removeClip', { status: false, name: null })
 
@@ -381,7 +381,7 @@ export default function useTransitions() {
         setKeyframe(new_kf)
 
         // set current representation
-        setCurrentRepresentation(null, new_trans_name)
+        setCurrentRepresentation(new_trans_name)
 
         setProperty('removeClipEnabled', true)
 
@@ -530,7 +530,7 @@ export default function useTransitions() {
         setKeyframe(new_kf)
 
         // set current representation
-        setCurrentRepresentation(null, new_trans_name)
+        setCurrentRepresentation(new_trans_name)
 
         setProperty('removeClipEnabled', true)
 

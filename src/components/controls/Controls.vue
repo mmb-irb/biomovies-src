@@ -78,7 +78,7 @@ export default {
     //const { ipcRenderer } = window.require("electron");
 
     const { getStage } = useStage()
-    const { currentRepresentationName, setVisibilityClip } = useRepresentations()
+    const { currentRepresentationName } = useRepresentations()
     const { timeline, getKeyframe, getKeyframeC, setLoading, getProperty, getTimeline, getSettings, setSaved } = structureSettings()
     const { /*representations,*/ addNewRepresentation, getClipRepresentations, checkTransAndInsertToRepr, getStorage, getKeyframeInfo, updateRepresentationListProp } = structureStorage()
     const { initHistory } = useStructureHistory()
@@ -233,8 +233,6 @@ export default {
       list.forEach(item => {
         item.visible = visibility
       });
-
-      setVisibilityClip(stage, currentRepresentationName.value, visibility)
 
       if(!visibility) updateShow(false)
     }
