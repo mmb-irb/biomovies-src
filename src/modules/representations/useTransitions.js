@@ -109,18 +109,12 @@ export default function useTransitions() {
         // clone all representations of the new_trans to stage
         await cloneListOfRepresentations(new_trans)
 
-        // clone all measurements of the new_trans to stage -- was 100% NGL-only
-        // inline code (no Molstar branch at all, unlike `cloneClip`'s own
-        // measurements, 7g-ii), found by the user's own manual testing of a real
-        // transition's crossfade: with no live Molstar node ever created for a
-        // transition's own measurement clones, the per-tick visibility/opacity
-        // sweeps (7g-i/7g-iii) had nothing to resolve a ref for, so they stayed
-        // invisible for the transition's entire duration -- only the surrounding
-        // clips' own boundary keyframes ever showed anything. `new_trans.others`
-        // already carries `copy_of` (`insertTransitionToRepresentations`, `structureStorage.js`),
-        // exactly what `cloneListOfMeasurements`'s own Molstar branch (7g-ii)
-        // already resolves a source ref through -- reusing that shared function
-        // instead of duplicating its NGL branch inline a second time.
+        // clone all measurements of the new_trans to stage: `new_trans.others` carries
+        // `copy_of` (`insertTransitionToRepresentations`, `structureStorage.js`), which
+        // `cloneListOfMeasurements` resolves the source ref through. Without live nodes
+        // for the transition's own measurements the per-tick visibility/opacity sweeps
+        // would have nothing to act on and they would stay invisible for the whole
+        // transition.
         await cloneListOfMeasurements(new_trans)
 
         // labels
@@ -333,9 +327,12 @@ export default function useTransitions() {
         // awaited -- see createTransition's own comment above for why)
         await cloneListOfRepresentations(new_trans)
 
-        // clone all measurements of the new_trans to stage -- was 100% NGL-only
-        // inline code (7g-iii follow-up, same gap createTransition's own equivalent
-        // had, see there for the full explanation)
+        // clone all measurements of the new_trans to stage: `new_trans.others` carries
+        // `copy_of` (`insertTransitionToRepresentations`, `structureStorage.js`), which
+        // `cloneListOfMeasurements` resolves the source ref through. Without live nodes
+        // for the transition's own measurements the per-tick visibility/opacity sweeps
+        // would have nothing to act on and they would stay invisible for the whole
+        // transition.
         await cloneListOfMeasurements(new_trans)
 
         // labels
@@ -470,9 +467,12 @@ export default function useTransitions() {
         // awaited -- see createTransition's own comment above for why)
         await cloneListOfRepresentations(new_trans)
 
-        // clone all measurements of the new_trans to stage -- was 100% NGL-only
-        // inline code (7g-iii follow-up, same gap createTransition's own equivalent
-        // had, see there for the full explanation)
+        // clone all measurements of the new_trans to stage: `new_trans.others` carries
+        // `copy_of` (`insertTransitionToRepresentations`, `structureStorage.js`), which
+        // `cloneListOfMeasurements` resolves the source ref through. Without live nodes
+        // for the transition's own measurements the per-tick visibility/opacity sweeps
+        // would have nothing to act on and they would stay invisible for the whole
+        // transition.
         await cloneListOfMeasurements(new_trans)
 
         // labels

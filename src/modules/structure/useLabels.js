@@ -24,27 +24,16 @@ export default function useLabels() {
 
     const cloneLabel = async (oldFullId, newFullId) => {
 
-        // Phase 7g-ii: this is the gap the user's own manual testing of "Clone Clip"
-        // hit (see molstar-migration plan) -- everything below is NGL-only (DOM
-        // annotation cloneNode, component.getCenterUntransformed/addAnnotation), so
-        // it crashed outright under the Molstar backend instead of silently no-oping
-        // like the transition-clone gap already logged elsewhere (LabelsList.vue's
-        // applyMolstarLabelProps). `newParentId` isn't threaded into the Molstar
-        // branch -- unlike NGL's `ann.repr`, nothing here reads it back; storage
-        // already carries the new label's parent (cloneRepresentationFromClip /
-        // useTransitions.js's own equivalent already wrote it before this runs), and
-        // the clip/transition-visibility sweep (Phase 7g-i) resolves purely by id via
-        // getMolstarRef, same as every other cloned entity.
+        // Clones a label's live Molstar node. The new label's parent isn't needed here:
+        // storage already carries it (cloneRepresentationFromClip / useTransitions.js
+        // wrote it before this runs), and the clip/transition-visibility sweep resolves
+        // purely by id via getMolstarRef, like every other cloned entity.
         //
-        // Made `async` (not a bare `.then()` + immediate `return`) for the exact same
-        // reason 7g-i's own follow-up made `cloneRepresentation` async: callers that
-        // clone a whole clip (`useRepresentations.js`'s `cloneClip`) run
-        // orientation-setting code right after, which a still-in-flight, fire-and-
-        // forget Molstar label creation could visibly disturb moments later -- the
-        // exact "zoomed" race already root-caused for representations. Existing
-        // fire-and-forget callers (`useTransitions.js`) are unaffected -- a returned-
-        // but-unawaited promise behaves exactly like the old fire-and-forget call did
-        // for them.
+        // `async` so that callers cloning a whole clip (`useRepresentations.js`'s
+        // `cloneClip`) can await it before setting the camera orientation: a
+        // still-in-flight creation could visibly disturb the view moments later (the
+        // "zoomed" race already fixed for representations). Fire-and-forget callers
+        // (`useTransitions.js`) are unaffected.
         const m = await getMolstarModules()
         const ref = m.getMolstarRef(oldFullId)
         if(!ref) {

@@ -1,15 +1,11 @@
 import { ref } from 'vue'
 import globals from '@/globals'
 import { createFFmpeg, fetchFile } from "@ffmpeg/ffmpeg"
-//import useStage from '@/modules/ngl/useStage'
 import image from "@/assets/watermark.png"
 
 export default function useRecorder() {
 
     const ipcRenderer = window.ipcRenderer
-
-    /*const { getStage } = useStage()
-    const stage = getStage()*/
 
     // convert watermark image into blob
     let watermark
@@ -644,124 +640,11 @@ export default function useRecorder() {
 
     }
 
-    /*const saveRawFrame = async (w, h, frame) => {
-
-      var canvas = document.querySelector("#stage #viewport canvas")
-      var labels = getSiblings(canvas).after
-
-      var viewport = document.querySelector("#stage #viewport");
-      var captions = getSiblings(viewport).after
-
-      var pixelRatio = window.devicePixelRatio
-
-      // canvas ratio
-      const cratio = canvas.width / canvas.height
-
-      // height ratio (the one that will change)
-      const hratio = h / canvas.height
-
-      //console.log(`desired resolution: ${w}x${h}`)
-      //console.log(`canvas size: ${canvas.width}x${canvas.height}` )
-
-      // calculate zoom factor from desired resolution and canvas height:
-      let factor
-      if(h <= canvas.height) factor = 1
-      else if(h > canvas.height && h <= canvas.height*2) factor = 2
-      else if(h > canvas.height*2 && h <= canvas.height*3) factor = 3
-      else if(h > canvas.height*3 && h <= canvas.height*4) factor = 4
-
-      //console.log(`zoom factor: ${factor}, final screenshot resolution: ${canvas.width*factor}x${canvas.height*factor}`)
-
-      // screenshot in retina does a sort of aliasing
-      //factor = pixelRatio > 1 ? factor + pixelRatio : factor
-
-      // make NGL screenshot
-      var blob = await stage.makeImage( {
-        factor: factor,
-        antialias: true,
-        trim: false,
-        transparent: true
-      } )
-
-      // create memory canvas
-      var inMemCanvas = document.createElement("canvas")
-      inMemCanvas.width = w
-      inMemCanvas.height = h
-
-      // create imageBitmap resized according to desired scale
-      var imageBitmap = await createImageBitmap(blob, 0, 0, Math.floor(canvas.width*factor/pixelRatio), Math.floor(canvas.height*factor/pixelRatio), { resizeWidth: h*cratio, resizeHeight: h })
-      
-      // create canvas context
-      var inMemCtx = inMemCanvas.getContext("2d");
-
-      // image too "squared", add blank to left - right
-      let px
-      if(imageBitmap.width < w) { 
-
-          //console.log('add blank to left - right')
-
-          // calculate padding for new X position
-          var padding = Math.floor((w - imageBitmap.width) / 2)
-          px = padding
-
-      // image too "rectangular", cut left - right
-      } else {
-
-          //console.log('cut left - right')
-          // calculate padding for new X position
-          var cut = Math.floor((imageBitmap.width - w) / 2)
-          px = -cut
-
-      }
-
-      var posx = px
-      var posy = 0
-
-      // draw bitmap
-      inMemCtx.drawImage(imageBitmap, posx, posy)
-
-      // if labels, draw them
-      if(labels.length > 0) {
-        labels.forEach((label) => {
-          drawLabel(inMemCtx, label, posx, posy, hratio);
-        });
-      }
-
-      // if captions, draw them
-      if(captions.length > 0) {
-        captions.forEach((caption) => {
-          //console.log(caption.offsetLeft, caption.offsetTop)
-          drawCaption(inMemCtx, caption, w, h, hratio);
-        });
-      }
-
-      // convert canvas to blob and send to background as a png
-      inMemCanvas.toBlob(function (blob) {
-          // set name
-          var fileName = `new-image-${frame}.png`;
-          // create FileReader
-          let reader = new FileReader();
-          reader.onload = function () {
-              if (reader.readyState == 2) {
-                // send to background
-                var buffer = Buffer.from(reader.result);
-                //ipcRenderer.send("image-save", { path: fileName, buffer: buffer });
-                ipcRenderer.send("save-image-hd", { fileName: fileName, buffer: buffer, frame: frame });
-                console.log(
-                  `Saving ${JSON.stringify({ fileName, size: blob.size })}`
-                );
-              }
-          };
-          reader.readAsArrayBuffer(blob);
-      });
-
-    }*/
-
     // produces a single solid-color frame at the export resolution, used to
     // replace HD export's unreliable first captured frame when the movie opens on
-    // a fade in (see Viewport.vue's startsWithFadeIn -- that first frame should be
+    // a fade in (see MolstarViewport.vue's startsWithFadeIn -- that first frame should be
     // fully transparent/background-only anyway, so a genuinely blank frame is both
-    // a fix and the visually correct content, rather than whatever NGL happened to
+    // a fix and the visually correct content, rather than whatever happened to
     // render before its state had fully settled).
     const createBlankFrame = (w, h, bg) => {
       return new Promise((resolve) => {

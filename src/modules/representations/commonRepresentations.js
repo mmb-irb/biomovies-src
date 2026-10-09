@@ -65,8 +65,7 @@ export default function commonRepresentations() {
     // attaching to the whole structure (would be a surprising, silent behavior change
     // from what was actually being cloned). `props.opacity` is already 0-1 (matches
     // Molstar's `alpha` directly, no rescaling needed); `props.radius` is already on
-    // NGL's own /10 scale (this function's own `props` shape, shared with NGL's path
-    // below) -- re-derives the pre-/10 raw value (`* 10`) to feed the same
+    // the legacy /10 scale (this function's own `props` shape) -- re-derives the pre-/10 raw value (`* 10`) to feed the same
     // biomovies-default-normalization setRadiusRepresentation established in 7c-iii-a
     // (can't call that function directly -- see the cycle note above -- so its one-line
     // ratio is duplicated here instead).
@@ -168,23 +167,17 @@ export default function commonRepresentations() {
 
     }
 
-    // Phase 7g-ii: was 100% NGL-only (no Molstar branch at all) -- "Clone Clip"
-    // (`useRepresentations.js`'s `cloneClip`) silently dropped every distance/angle
-    // under the Molstar backend instead of crashing (unlike the sibling label-clone
-    // gap fixed alongside this), since nothing here ever threw. Same shape as
-    // `cloneRepresentation`'s own Molstar branch: resolve the SOURCE measurement's
-    // live ref via its pre-rename id, then delegate to molstar/useMeasurements.js's
-    // own cloneDistance/cloneAngle (7g-ii, same file) for the actual Loci-
-    // reconstruction work. `oldNewMap` mirrors `cloneRepresentationFromClip`'s own
-    // `others` return value (structureStorage.js, 7g-ii) -- `o.copy_of` is checked
-    // first since `useRepresentations.js`'s transition-association path
-    // (`associateClipTrans`) already stamps that same field on its own cloned
-    // `others` entries, so this one Molstar branch covers both call sites without
-    // needing two different old-id lookups.
+    // "Clone Clip" (`useRepresentations.js`'s `cloneClip`) and transition cloning use
+    // this: resolve the SOURCE measurement's live ref via its pre-rename id, then
+    // delegate to molstar/useMeasurements.js's own cloneDistance/cloneAngle for the
+    // actual Loci-reconstruction work. `oldNewMap` mirrors `cloneRepresentationFromClip`'s
+    // own `others` return value (structureStorage.js) -- `o.copy_of` is checked first
+    // since `useRepresentations.js`'s transition-association path (`associateClipTrans`)
+    // already stamps that same field on its own cloned `others` entries, so this one
+    // function covers both call sites without needing two different old-id lookups.
     //
-    // Returns the aggregate Promise (Promise.all over a mix of Promises and plain
-    // synchronous NGL-branch return values, which Promise.all resolves immediately)
-    // for the exact same reason cloneListOfRepresentations above now does.
+    // Returns the aggregate Promise, for the same reason cloneListOfRepresentations
+    // above does.
     const cloneListOfMeasurements = (clip, oldNewMap = []) => {
 
         return Promise.all(clip.others.map(async o => {
@@ -211,22 +204,15 @@ export default function commonRepresentations() {
 
     }
 
-    // Phase 7i: unlike cloneListOfMeasurements's own Molstar branch (7g-ii),
-    // there's no LIVE source ref to clone a Loci from here -- redrawStage calls
-    // this to recreate measurements from scratch (project reopen, undo/redo),
-    // from nothing but persisted NGL atom-selector strings
-    // (msr.properties.atomPair/atomTriple, e.g. "123:A.CA/0"). Resolves each
-    // selector to a real Loci via molstar/useSelections.js's own
-    // getLociForAtomSelector (new this pass, closing the parser gap every
-    // earlier phase deferred), then creates fresh via createDistance/createAngle
-    // -- the exact same two-step NGL's own branch below already does in spirit
-    // (re-derive fresh geometry from the persisted selector, not cloning
-    // anything), just through Molstar's own API. `type` doesn't change which
-    // code path runs (confirmed by reading NGL's own branch below -- clip- and
-    // transition-owned measurements are both createDistance/createAngle calls
-    // off the same atomPair/atomTriple selectors, `type` is only ever a
-    // metadata tag on the NGL side too) -- unlike labels (cloneAllTransLabels
-    // below), which DO have a real asymmetry.
+    // Unlike cloneListOfMeasurements, there's no LIVE source ref to clone a Loci from
+    // here -- redrawStage calls this to recreate measurements from scratch (project
+    // reopen, undo/redo), from nothing but the persisted atom-selector strings
+    // (msr.properties.atomPair/atomTriple, e.g. "123:A.CA/0", a format inherited from
+    // the NGL days). Resolves each selector to a real Loci via
+    // molstar/useSelections.js's getLociForAtomSelector, then creates fresh via
+    // createDistance/createAngle. Clip- and transition-owned measurements take the
+    // same path (the owner is only a metadata tag) -- unlike labels
+    // (cloneAllTransLabels below), which DO have a real asymmetry.
     const cloneAllMeasurements = (repr_msrs) => {
 
         // Phase 7i follow-up: returns the promise (was fire-and-forget) --
@@ -294,18 +280,12 @@ export default function commonRepresentations() {
 
     }
 
-    // Phase 7i: a real asymmetry with cloneAllLabels above, not a copy-paste --
-    // createLabelInTransition (structure/useLabels.js, NGL branch below) never
-    // touches lbl.properties.selection at all; it reads the ORIGINAL label's
-    // own already-resolved 3D position directly (getRef(label.name)?.position)
-    // and copies THAT, exactly mirroring NGL's own semantics here: a
-    // transition's own label clone is positioned off the source label's
-    // already-known point, not re-derived from its selector a second time.
-    // Molstar branch mirrors that: resolves the SOURCE label's own live ref
-    // (drawn by cloneAllLabels above, which always runs first in redrawStage's
-    // own call order) and clones from it via 7g-ii's own cloneLabel -- same
-    // "clone from an already-live node" trick used everywhere else in this
-    // migration, no atom-selector parsing needed here at all.
+    // A real asymmetry with cloneAllLabels above, not a copy-paste: a transition's own
+    // label clone never touches lbl.properties.selection. It resolves the SOURCE
+    // label's own live ref (drawn by cloneAllLabels above, which always runs first in
+    // redrawStage's call order) and clones from it via cloneLabel, so it is positioned
+    // off the source label's already-known point instead of being re-derived from its
+    // selector a second time.
     const cloneAllTransLabels = (labels) => {
 
         // Phase 7i follow-up: returns the promise -- see cloneAllMeasurements's
@@ -355,20 +335,13 @@ export default function commonRepresentations() {
         })
     }
 
-    // bulk teardown for a full stage rebuild (undo/redo, project reload) -- disposes
-    // every live representation (molecular reps and distance/angle measurements alike,
-    // since NGL treats both as `Component.reprList` entries) via NGL's own
-    // `removeAllRepresentations`, then wipes the whole ref map so the redraw that
-    // follows starts from empty instead of re-registering over stale entries
-    //
-    // Phase 7i: Molstar branch wipes EVERYTHING this seam has ever registered
-    // (representations, measurements, AND labels alike -- molstar/useEntityRefs.js
-    // is one shared registry across every entity kind, unlike NGL's own separate
-    // reprList/annotations split) rather than just representations+measurements --
-    // deleteAllLabels's own Molstar branch below is a no-op as a direct result, not
-    // an oversight. Parent-aware deletion mirrors deleteRepresentation's own
-    // established reasoning immediately above (delete the wrapping selection
-    // component, not just the leaf node).
+    // bulk teardown for a full stage rebuild (undo/redo, project reload): wipes
+    // EVERYTHING the entity-ref registry has registered (representations, measurements
+    // AND labels alike -- molstar/useEntityRefs.js is one shared registry across every
+    // entity kind), so deleteAllLabels below is a no-op as a direct result, not an
+    // oversight. Parent-aware deletion mirrors deleteRepresentation's reasoning
+    // immediately above (delete the wrapping selection component, not just the leaf
+    // node).
     const deleteAllRepresentations = () => {
         // Phase 7i follow-up: returns the promise (was fire-and-forget) now
         // that real undo/redo wiring for Molstar makes this a genuinely

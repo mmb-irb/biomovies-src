@@ -109,14 +109,11 @@ export default {
             })
         }
 
-        // Phase 7g-iii follow-up: found by the user's own manual testing -- every
-        // Molstar-branch call site below used to call applyMolstarLabelProps(id)
-        // alone, never mirroring the edit onto trans.in/trans.out the way the
-        // NGL branch's own propagateToClone(trans) already does. checkTransAndModifyLbl
-        // (called before this, same as the NGL branch) already wrote the SAME
-        // property change into each clone's own storage entry -- getLabelById(transKey).props
-        // is already the post-write value -- so applyMolstarLabelProps itself needs
-        // no changes; it just needs to be called again per clone id.
+        // Applies the edit to the label and to its transition clones (trans.in/trans.out).
+        // checkTransAndModifyLbl (called before this) already wrote the SAME property
+        // change into each clone's own storage entry -- getLabelById(transKey).props is
+        // already the post-write value -- so applyMolstarLabelProps just needs to be
+        // called again per clone id.
         const applyMolstarLabelPropsWithClones = (id, trans) => {
             for(const target of [id, trans.in, trans.out].filter(Boolean)) applyMolstarLabelProps(target)
         }

@@ -66,15 +66,10 @@ export default function useMeasurementEditor(config) {
         })
     }
 
-    // Phase 7g-iii follow-up: found by the user's own manual testing -- every
-    // Molstar-branch call site below used to call applyMolstarMeasurementProps(id, ...)
-    // alone, never mirroring the edit onto trans.in/trans.out the way the NGL
-    // branch's own propagateToClone(trans, ...) already does (the "deliberately
-    // does NOT mirror into a transition clone" reasoning above no longer applies --
-    // that was true before 7g-i/7g-ii gave Molstar a real clip/transition system).
-    // checkTransAndModifyDist (called before this, same as the NGL branch) already
-    // wrote the SAME property change into each clone's own storage entry, so this
-    // just needs to re-apply the same nglProps to each clone id too.
+    // Applies the edit to the measurement and to its transition clones
+    // (trans.in/trans.out). checkTransAndModifyDist (called before this) already wrote
+    // the SAME property change into each clone's own storage entry, so this just
+    // re-applies the same props to each clone id too.
     const applyMolstarMeasurementPropsWithClones = (id, trans, nglProps) => {
         for(const target of [id, trans.in, trans.out].filter(Boolean)) applyMolstarMeasurementProps(target, nglProps)
     }

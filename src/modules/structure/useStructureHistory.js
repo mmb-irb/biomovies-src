@@ -107,16 +107,10 @@ export default function useStructureHistory() {
         // for each clip / transition
         // DRAW REPRESENTATIONS & GET MEASUREMENTS / LABELS
         //
-        // Phase 7i: awaited now (this function was already declared async, but
-        // never actually awaited its own per-clip cloneListOfRepresentations
-        // call) -- under Molstar, that call is genuinely async (creates each
-        // representation via the real plugin builders), so the auto-fit camera
-        // reset below used to fire before anything existed yet, the same
-        // "zoomed" race already found and fixed repeatedly elsewhere in this
-        // migration (createNewClip/cloneClip/createTransition/
-        // associateClipTrans). No effect on NGL's own synchronous branch --
-        // a for-of loop awaiting an already-resolved promise per iteration
-        // behaves the same as the original forEach for it.
+        // Awaited: cloneListOfRepresentations is genuinely async (it creates each
+        // representation via the real plugin builders), so the camera reset below
+        // would otherwise fire before anything existed yet -- the same "zoomed" race
+        // fixed in createNewClip/cloneClip/createTransition/associateClipTrans.
         for(const clp of project_representations) {
 
             // clone all representations for this clip
@@ -131,8 +125,7 @@ export default function useStructureHistory() {
             // cloneListOfRepresentations itself now isolates per-representation
             // failures too (commonRepresentations.js, same pass) -- this is the
             // second, outer layer of the same defense, for whatever might still
-            // throw between clips (or under NGL, where nothing in this loop is
-            // Molstar-specific but the same isolation principle still applies).
+            // throw between clips.
             try {
                 await cloneListOfRepresentations(clp)
             } catch (e) {

@@ -9266,3 +9266,16 @@ Step 9 committed as `388c681`. **Step 10** (the riskiest: it touches every funct
   the commented-out NGL `saveRawFrame` block in `videos/useRecorder.js`; the `.bk` backup files.
 **Verified**: `npx eslint --ext .js,.vue src/modules src/components src/views` clean; `npx electron-vite build`, `npm run electron:build:mac`, `codesign --sign - --force --deep` + `--verify --deep --strict`
 all pass. **Not yet tested by the user.**
+
+## 2026-10-09 (sixteenth entry): NGL removal, step 11 -- clean-up (comments and dead code); NGL removal is functionally complete
+
+Step 10 committed as `9222ce5`. **Step 11** is code hygiene only, no behaviour change (the renderer bundle is byte-identical: same hash `index-CFfjr5CS.js`):
+- Deleted the commented-out NGL `saveRawFrame` block (113 lines, `stage.makeImage`) and the commented `useStage` import/declaration from `videos/useRecorder.js`.
+- Rewrote the comments that described code that no longer exists ("NGL branch below", "was 100% NGL-only", "mirrors the NGL propagateToClone"...) in `commonRepresentations.js`,
+  `useTransitions.js`, `LabelsList.vue`, `useMeasurementEditor.js`, `structure/useLabels.js` and `useStructureHistory.js`. Remaining mentions of NGL in comments are historical rationale
+  in the `molstar/*` modules and elsewhere (and the persisted atom-selector format, e.g. `"123:A.CA/0"`, which is inherited from NGL and still what project files store) and were left on purpose.
+- Selection help (decided by the user: "for now a short tooltip will do the trick, later on we will create a new page on documentation explaining what can be done exactly"): in `DynamicRepresentation.vue`
+  the "?" next to "Selection" no longer links to NGL's selection-language page; it is a plain tooltip for both modes, and the custom one lists the supported grammar (residue `10`, range `10-20`, chain `:A`,
+  residues in a chain `10-20:A`, atom `10:A.C2`, comma-separated terms, leading `not`). The unused `.dynres-link` CSS rule was removed. **TODO (user): a documentation page explaining exactly what can be done.**
+- NOT done: the untracked/ignored `src/modules/timeline/useTimeline.js.bk` and `useTimeline.OK.js.bk` backup files (the user's own, not deleted).
+**Verified**: `npx eslint --ext .js,.vue src/modules src/components src/views` clean; `npx electron-vite build`, `npm run electron:build:mac`, `codesign --sign - --force --deep` + `--verify --deep --strict` all pass.
