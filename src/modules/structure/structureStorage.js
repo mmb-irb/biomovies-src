@@ -938,10 +938,33 @@ export default function structureStorage() {
 
     }
 
+    // The timeline model (`timelineModel.rows[].keyframes[]`, the objects the timeline
+    // component hands back on selection and that are saved with the project) keeps its OWN
+    // `orientation` per keyframe, separate from storedRepresentations'. Every orientation
+    // write used to update only the stored one (a TODO here said so), so the timeline copy
+    // went stale as soon as a keyframe was rotated, and anything that read it -- the keyframe
+    // selection the "Align ... keyframe" buttons use, the project's saved timeline, the
+    // initial camera of a reopened project -- saw the pose from BEFORE the rotation. Same
+    // class of bug as the stale `kfPair` snapshot fixed in useTransitions.js (2026-08-14).
+    // Each store gets its own copy: sharing one object between stores and keyframes would
+    // let an in-place edit of one silently change the others.
+    const copyOrientation = (orientation) => {
+        if(orientation === null || orientation === undefined) return orientation
+        return (typeof orientation.clone === 'function') ? orientation.clone() : JSON.parse(JSON.stringify(orientation))
+    }
+
+    const setTimelineKeyframeOrientation = (kf, orientation) => {
+        timelineModel.rows.forEach(row => {
+            const timelineKf = row.keyframes.find(item => item.id === kf)
+            if(timelineKf) timelineKf.orientation = copyOrientation(orientation)
+        })
+    }
+
     const setKeyframeOrientation = (kf, orientation) => {
         const { parentId: repr_id, position } = getKeyframeInfo(kf)
         storedRepresentations.filter(item => item.id === repr_id)[0]
-            .keyframes.filter(item => item.id === kf)[0].orientation = orientation
+            .keyframes.filter(item => item.id === kf)[0].orientation = copyOrientation(orientation)
+        setTimelineKeyframeOrientation(kf, orientation)
 
         // check if this KF is linked to a transition
         var trans
@@ -951,11 +974,10 @@ export default function structureStorage() {
             var trans_frame = (position === 'start') ? 2 : 1
             //console.log(`modify frame ${trans_frame} from ${trans}`)
             storedRepresentations.filter(item => item.id === trans)[0]
-                .keyframes.filter(item => item.id === `kf_${trans}_${trans_frame}`)[0].orientation = orientation
+                .keyframes.filter(item => item.id === `kf_${trans}_${trans_frame}`)[0].orientation = copyOrientation(orientation)
+            setTimelineKeyframeOrientation(`kf_${trans}_${trans_frame}`, orientation)
         }
 
-        // TODO: UPDATE timelineModel.rows!!!!!!
-        
     }
 
     const setKeyframeValue = (kf, time) => {

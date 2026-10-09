@@ -102,6 +102,7 @@ export default function useRepresentations() {
         nextEntityId,
         getLastRepresentationNames,
         setKeyframeOrientation,
+        getKeyframeOrientation,
         getKeyframeInfo,
         cleanClipStorage,
         checkRepresentationVisibility,
@@ -779,8 +780,12 @@ export default function useRepresentations() {
         // get source and destination KF
         const kf_src = multKfs[0]
         const kf_dst = multKfs[multKfs.length - 1]
-        // set KF orientation for the other kf of the clip
-        setKeyframeOrientation(kf_dst.id, kf_src.orientation)
+        // set KF orientation for the other kf of the clip. The SOURCE orientation is read from
+        // storage by id, not from the selection entry: `multKfs` carries the timeline model's
+        // copy of the orientation, which every earlier rotation left stale (only storage was
+        // updated), so aligning copied the pose from BEFORE the user's last rotation of that
+        // keyframe -- "Align first keyframe with the last one" looked like it did nothing.
+        setKeyframeOrientation(kf_dst.id, getKeyframeOrientation(kf_src.id))
 
         // dirty trick for "resetting" the timeline and show new representation when current kf is the one that must change
         var ct = timeline.object.getTime()
