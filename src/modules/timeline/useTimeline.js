@@ -4,7 +4,6 @@ import globals from '@/globals'
 import useStage from '@/modules/ngl/useStage'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureHistory from '@/modules/structure/structureHistory'
-import animationControls from '@/modules/ngl/animationControls'
 import transitionControls from '@/modules/transitions/transitionControls'
 import useComponents from '@/modules/ngl/useComponents'
 import useRepresentations from '@/modules/representations/useRepresentations'
@@ -100,7 +99,6 @@ export default function useTimeline() {
         //setTrajectorySettingsPropFit
     } = structureStorage()
     const { pushToHistory } = structureHistory()
-    const { setStageOrientation } = animationControls()
     const { setRepresentationsOpacity } = transitionControls()
     const { useMolstarBackend } = useDevBackendFlag()
     const { setComponentVisibility } = useComponents()
@@ -293,24 +291,9 @@ export default function useTimeline() {
     // ***************
     // ***************
 
-    // Phase 7f-ii: applies the SAME orientation matrix setStageOrientation just
-    // set on NGL's own (invisible-when-Molstar-is-active) stage onto Molstar's
-    // own live camera too -- a real gap found by the user's own manual testing:
-    // 7f-i only wired the save direction (drag on the Molstar viewport -> write
-    // into a keyframe), never the apply direction (keyframe/timeline position ->
-    // move Molstar's own camera), so selecting a different keyframe or scrubbing
-    // the timeline never visibly moved the Molstar camera at all -- it just sat
-    // wherever it was last dragged, decoupled from which keyframe was selected,
-    // which looked like "every keyframe shares the same orientation."
-    // Deliberately reuses NGL's own already-computed matrix (either the exact
-    // keyframe's own orientation, or getFrameOrientation's own decompose/
-    // lerp+slerp/compose-interpolated mid-transition matrix) rather than
-    // re-deriving/interpolating separately on the Molstar side -- only the
-    // final "set the camera" step differs by backend, matching this migration's
-    // own established discipline of reusing backend-agnostic math wherever
-    // it already exists instead of duplicating it. durationMs: 0, matching
-    // NGL's own animationControls.orient's own instant-set convention (no
-    // NGL-side tweening either).
+    // Applies a keyframe orientation (either the exact keyframe matrix or the
+    // interpolated mid-transition matrix from getFrameOrientation) to Molstar's
+    // live camera, instantly (durationMs 0).
     const applyOrientationToMolstar = (orientation) => {
         getMolstarModules().then((m) => {
             const plugin = m.getMolstarStage()
@@ -448,8 +431,7 @@ export default function useTimeline() {
                       setLabelsVisibility(moment.representation, true)
                       // set keyframe to orientation according to storage
                       orientation = getKeyframeOrientation(moment.frame)
-                      setStageOrientation(stage, orientation)
-                      if(useMolstarBackend.value) applyOrientationToMolstar(orientation)
+                      applyOrientationToMolstar(orientation)
                       if(moment.parentKind === 'transition') {
                         //console.log('In transition!!!!')
                         // get all transition's representations type (init or end)
@@ -505,8 +487,7 @@ export default function useTimeline() {
                       // **************
                       // set frame to orientation according to I don't know what :___(
                       orientation = getFrameOrientation(timer, moment.representation)
-                      setStageOrientation(stage, orientation)
-                      if(useMolstarBackend.value) applyOrientationToMolstar(orientation)
+                      applyOrientationToMolstar(orientation)
                       if(moment.parentKind === 'transition') {
                         //console.log('In transition!!!!')
                         // get all transition's representations type (init or end)

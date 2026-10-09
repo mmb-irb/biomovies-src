@@ -65,7 +65,6 @@ import commonUtils from '@/modules/utils/common'
 import useTimeline from '@/modules/timeline/useTimeline'
 import useStage from '@/modules/ngl/useStage'
 import useFlags from '@/modules/common/useFlags'
-import animationControls from '@/modules/ngl/animationControls'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureHistory from '@/modules/structure/structureHistory'
 import structureSettings from '@/modules/structure/structureSettings'
@@ -89,7 +88,6 @@ export default {
     const { pushToHistory } = structureHistory()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty, setSaved, getControlFrames } = structureSettings()
     const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds, moveFrames, recalculateAllMaxMin, applyOrientationToMolstar, waitForMolstarRender, setMolstarAxesVisible/*, moveFramesC*/ } = useTimeline()
-    const { setStageOrientation } = animationControls()
     const { getStage, waitForRender } = useStage()
     const { setFlagStatus } = useFlags()
     const { useMolstarBackend } = useDevBackendFlag()
@@ -320,15 +318,8 @@ export default {
       if(isProject.value == 'true') {
         var init_orientation = timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes
                                     .filter(item => item.id === firstKFSelected)[0].orientation
-        setStageOrientation(stage, init_orientation)
-        // Phase 7i follow-up: setStageOrientation above is NGL-only (sets the
-        // camera on `stage`, this file's own getStage() -- always the NGL
-        // stage singleton, never created while Molstar is active) -- found by
-        // the user's own manual testing of a reopened project: the initial
-        // camera pose never applied under Molstar at all. Same seam
-        // setFrameActions's own 'kf'/'fr' cases already use for every other
-        // keyframe orientation (Phase 7f-ii).
-        if(useMolstarBackend.value) applyOrientationToMolstar(init_orientation)
+        // initial camera pose of a reopened project, from the first keyframe
+        applyOrientationToMolstar(init_orientation)
         //timeline.object.redraw()
 
         // dirty trick for "resetting" the timeline and avoid to load all the captions at the same time

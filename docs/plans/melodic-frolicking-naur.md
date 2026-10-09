@@ -9176,3 +9176,15 @@ harness, pointed at the new path, gives identical numbers (chungui, plain transi
 interactions cases).
 **Verified**: `npx eslint` clean; harness identical; `npx electron-vite build`, `npm run electron:build:mac`, `codesign --sign - --force --deep` +
 `--verify --deep --strict` all pass. **Not yet tested by the user.**
+
+## 2026-10-09 (eleventh entry): NGL removal, step 6 -- `ngl/animationControls.js` deleted
+
+Step 5 committed as `47a371f` (user-tested). **Step 6:** `modules/ngl/animationControls.js` had one function, `setStageOrientation(stage, orientation)`
+(`stage.animationControls.orient(...)`, an NGL camera call), used in two files, in each case right next to its Molstar equivalent:
+- `timeline/useTimeline.js`: `setFrameActions` cases `'kf'` and `'fr'` called `setStageOrientation(stage, orientation)` and then
+  `if(useMolstarBackend.value) applyOrientationToMolstar(orientation)`. The NGL call is gone (it was already a no-op through the NOOP_STAGE proxy) and
+  `applyOrientationToMolstar` is now unconditional. The long Phase 7f-ii comment above it was rewritten to say what the function does.
+- `Timeline.vue`: the initial camera pose of a reopened project (`isProject`) did the same pair; now only `applyOrientationToMolstar(init_orientation)`.
+The module is deleted. No behaviour change is expected: the removed calls did nothing under Molstar.
+**Verified**: `npx eslint` clean; `npx electron-vite build`, `npm run electron:build:mac`, `codesign --sign - --force --deep` + `--verify --deep --strict`
+all pass. **Not yet tested by the user.**
