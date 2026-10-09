@@ -56,9 +56,24 @@ export default function useCamera() {
         pendingSubscription = sub
     }
 
+    // `plugin.managers.camera.focusLoci` (Center in representation, Center atom) frames the camera on
+    // a small selection and, through Camera.getFocus, sets `camera.state.radius` to that tiny size --
+    // and the radius is what Molstar derives BOTH clip planes and the fog from (camera.js updateClip:
+    // near = distance - radius, far = distance + radius, fog relative to the same radius). So after
+    // centring on e.g. one residue everything nearer or farther than a few angstroms is clipped or
+    // washed out, and stays so until something resets the radius (a camera-snapshot apply, i.e. any
+    // timeline tick -- which is why the look depended on whether you toggled something after
+    // zooming). Call this once the focus animation has finished (the transition interpolates the
+    // radius, so setting it earlier would just be animated back) to show the whole scene again.
+    const restoreFullClipping = (plugin) => {
+        const camera = plugin.canvas3d?.camera
+        if(camera) camera.setState({ radius: camera.state.radiusMax }, 0)
+    }
+
     return {
         getCameraSnapshot,
         setCameraSnapshot,
+        restoreFullClipping,
         interpolateSnapshots
     }
 

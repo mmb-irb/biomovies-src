@@ -259,8 +259,13 @@ const isHaze = (o) => STYLE_ENVELOPE_RANK[o.style] !== undefined && (o.opacity ?
 // Two representations that look exactly the same: same style, radius, colour, atoms and own
 // opacity. Used to find representations that have an identical twin on the OTHER side of a
 // transition.
+// `interactions` (the Show interactions switch) counts: a clip and its clone that differ ONLY in that
+// switch used to be an "identical transition", whose constant schedule holds the init copies at 1 and the end
+// copies at 0 -- so the overlay of the first never faded (it stayed to the last frame) and the overlay of the
+// second never appeared until its own clip started (user report).
 const sameAppearance = (a, b) => a.style === b.style && a.radius === b.radius &&
-    a.color === b.color && a.sele === b.sele && (a.opacity ?? 1) === (b.opacity ?? 1)
+    a.color === b.color && a.sele === b.sele && (a.opacity ?? 1) === (b.opacity ?? 1) &&
+    !!a.interactions === !!b.interactions
 const hasTwin = (o, reprs) => reprs.some(p => !!p.initial !== !!o.initial && sameAppearance(o, p))
 
 const getSequencedAlpha = (trans_types, opacity, reprOpacity) => {
@@ -653,7 +658,10 @@ export default function transitionControls() {
                         return {
                             id: row.id, style: row.style, side: row.side, applied: row.applied,
                             visible: ros.map(ro => ro.state.visible ? 1 : 0).join('/'),
-                            effectiveAlpha: ros.map(ro => +(ro.values.alpha.ref.value * ro.state.alphaFactor).toFixed(3)).join('/')
+                            effectiveAlpha: ros.map(ro => +(ro.values.alpha.ref.value * ro.state.alphaFactor).toFixed(3)).join('/'),
+                            // the Show-interactions overlay of this representation: shown|hidden/alphaFactor of
+                            // its ball+stick target and of its interaction lines, or "-" when it has none registered
+                            overlay: (() => { const ov = row.ref && m.getInteractionOverlay(plugin, row.ref); return ov ? `on=${ov.on} target=${ov.target} nci=${ov.nci}` : '-' })()
                         }
                     }))
                 }

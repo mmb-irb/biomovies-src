@@ -25,7 +25,7 @@ export default function useCameraActions() {
     const { getKeyframe, setSaved } = structureSettings()
     const { setKeyframeOrientation } = structureStorage()
     const { pushToHistory } = structureHistory()
-    const { getCameraSnapshot, setCameraSnapshot } = useCamera()
+    const { getCameraSnapshot, setCameraSnapshot, restoreFullClipping } = useCamera()
     const { snapshotToMatrix, spinSnapshot, translateSnapshot } = useCameraMigration()
 
     // Saves the live camera snapshot into the currently-selected keyframe, a
@@ -103,6 +103,9 @@ export default function useCameraActions() {
         if(!targetData) return
         plugin.managers.camera.focusLoci(Structure.toStructureElementLoci(targetData), { durationMs: 500 })
         setTimeout(() => {
+            // focusLoci leaves the camera radius at the size of the focused selection, which clips
+            // and fogs everything around it -- see useCamera.js's restoreFullClipping
+            restoreFullClipping(plugin)
             saveOrientation(plugin)
             pushToHistory('representations', { item_type: 'center', action: 'modify' })
         }, 600)
@@ -113,7 +116,8 @@ export default function useCameraActions() {
         centerView,
         spinCamera,
         translateCamera,
-        centerOnRepresentation
+        centerOnRepresentation,
+        restoreFullClipping
     }
 
 }

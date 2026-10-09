@@ -89,6 +89,17 @@ export const resolveColorSchemeName = (schemeId) => {
 
 // mirrors src/modules/ngl/useRepresentations.js's shape, but every function takes the
 // representation's own ref directly -- no name-string/regex lookup anywhere.
+// Module-level, NOT inside the factory below: every module that calls useRepresentations() gets its
+// own instance, and the toggle (one instance) and the timeline's visibility sweeps (others) must see
+// the same state. See syncInteractionsVisibility.
+const interactionNodes = new Map()   // owner ref -> { targetRef, nciRef }
+const interactionsOn = new Set()     // owner refs whose "Show interactions" is switched on
+// owner ref -> the last queued toggle/remove for it. setInteractionsVisible awaits real state commits,
+// and several callers fire it for the same owner at once (the switch, the selection-change refresh, a
+// clone, a transition copy): two overlapping runs both found no overlay yet and each created one, leaving
+// a duplicate that nothing tracks or hides. Runs for one owner are chained instead.
+const interactionsQueue = new Map()
+
 export default function useRepresentations() {
 
     const removeRepresentation = async (plugin, ref) => {
@@ -253,6 +264,9 @@ export default function useRepresentations() {
         if(!repr) return false
         const snapped = factor >= 1 - 1e-6 ? 1 : (factor <= 1e-6 ? 0 : factor)
         repr.setState({ alphaFactor: snapped })
+        // the "Show interactions" overlay of this representation fades with it (it used to sit at full
+        // opacity until the transition's last frame, then vanish): same factor, same snapping
+        applyOverlayAlpha(plugin, interactionNodes.get(ref), snapped)
         plugin.canvas3d?.update(repr, true)
         return true
     }
@@ -379,6 +393,23 @@ export default function useRepresentations() {
     // that directly with an explicit value needs no toggle-then-read-back dance.
     const setRepresentationVisibility = (plugin, ref, visible) => {
         plugin.state.data.updateCellState(ref, { isHidden: !visible })
+        syncInteractionsVisibility(plugin, ref, visible)
+    }
+
+    // The "Show interactions" overlay (setInteractionsVisible below) is a separate set of state
+    // nodes that no id in the entity registry points to, so the timeline's visibility sweeps and
+    // every other visibility write -- all by id -- never reached it: leave the clip, or add another
+    // clip, and the interactions stayed on screen (user report, 03.png/04.png). The overlay now
+    // follows its OWNER: whenever the owner's visibility is written, the overlay's is written too,
+    // shown only when the owner is visible AND the toggle is on. Keyed by the owner's ref; O(1) per
+    // call (this runs for every id on every timeline tick), no tree search.
+    const syncInteractionsVisibility = (plugin, ownerRef, ownerVisible) => {
+        const nodes = interactionNodes.get(ownerRef)
+        if(!nodes) return
+        const show = ownerVisible && interactionsOn.has(ownerRef)
+        for(const ref of [nodes.targetRef, nodes.nciRef]) {
+            if(ref && plugin.state.data.cells.has(ref)) plugin.state.data.updateCellState(ref, { isHidden: !show })
+        }
     }
 
     // New feature (user-requested): a per-representation "Show interactions"
@@ -459,7 +490,15 @@ export default function useRepresentations() {
     const INTERACTIONS_NCI_TAG = 'biomovies-interactions-nci'
     const INTERACTIONS_EXPAND_RADIUS = 5
 
-    const setInteractionsVisible = async (plugin, ref, visible) => {
+    const setInteractionsVisible = (plugin, ref, visible) => {
+        const previous = interactionsQueue.get(ref) || Promise.resolve()
+        const next = previous.catch(() => {}).then(() => setInteractionsVisibleNow(plugin, ref, visible))
+        interactionsQueue.set(ref, next)
+        next.catch(() => {}).then(() => { if(interactionsQueue.get(ref) === next) interactionsQueue.delete(ref) })
+        return next
+    }
+
+    const setInteractionsVisibleNow = async (plugin, ref, visible) => {
         const selectionRef = plugin.state.data.cells.get(ref)?.transform?.parent
         const structureRef = plugin.state.data.cells.get(selectionRef)?.transform?.parent
         if(!selectionRef || !structureRef) return
@@ -482,6 +521,7 @@ export default function useRepresentations() {
         // (`tryCreateComponentFromExpression`'s own `applyOrUpdateTagged`
         // handles find-and-update vs create transparently either way).
         if(!visible) {
+            interactionsOn.delete(ref)
             const surrRef = StateSelection.findTagInSubtree(plugin.state.data.tree, structureRef, surrKey)
             if(!surrRef) return
             const targetRef = StateSelection.findTagInSubtree(plugin.state.data.tree, surrRef, INTERACTIONS_TARGET_TAG)
@@ -564,8 +604,48 @@ export default function useRepresentations() {
             nciRef = nci?.ref
         }
 
-        if(targetRef) setRepresentationVisibility(plugin, targetRef, true)
-        if(nciRef) setRepresentationVisibility(plugin, nciRef, true)
+        // register the overlay under its owner, then show it unless the owner itself is hidden
+        // right now (e.g. the playhead is outside this clip): from here on the owner's visibility
+        // writes drive it too (syncInteractionsVisibility)
+        interactionNodes.set(ref, { targetRef, nciRef })
+        interactionsOn.add(ref)
+        // start at the owner's CURRENT factor (a transition copy may already be mid-fade)
+        const ownerFactor = plugin.state.data.cells.get(ref)?.obj?.data?.repr?.state?.alphaFactor
+        if(ownerFactor !== undefined) applyOverlayAlpha(plugin, interactionNodes.get(ref), ownerFactor)
+        const ownerHidden = plugin.state.data.cells.get(ref)?.state?.isHidden === true
+        if(targetRef) updateOverlayVisibility(plugin, targetRef, !ownerHidden)
+        if(nciRef) updateOverlayVisibility(plugin, nciRef, !ownerHidden)
+    }
+
+    const updateOverlayVisibility = (plugin, ref, visible) => {
+        plugin.state.data.updateCellState(ref, { isHidden: !visible })
+    }
+
+    // The overlay's two representations take the same per-representation `alphaFactor` the transition
+    // schedule writes to the owner (see setRepresentationAlphaFactor for why it is a plain synchronous
+    // field write), so interactions fade in/out with the representation they belong to. Both are
+    // x-ray / dashed-line geometry that is always in the transparent pass, so the factor just scales
+    // their alpha; 0 excludes them from that pass entirely.
+    // DevTools diagnostic only (window.__debugTransitions, transitionControls.js): what the overlay of
+    // `ref` currently looks like, or null when it has none registered.
+    const getInteractionOverlay = (plugin, ref) => {
+        const nodes = interactionNodes.get(ref)
+        if(!nodes) return null
+        const describe = (overlayRef) => {
+            const cell = overlayRef && plugin.state.data.cells.get(overlayRef)
+            return cell ? `${cell.state?.isHidden ? 'hidden' : 'shown'}/${cell.obj?.data?.repr?.state?.alphaFactor}` : 'missing'
+        }
+        return { on: interactionsOn.has(ref), target: describe(nodes.targetRef), nci: describe(nodes.nciRef) }
+    }
+
+    const applyOverlayAlpha = (plugin, nodes, factor) => {
+        if(!nodes) return
+        for(const overlayRef of [nodes.targetRef, nodes.nciRef]) {
+            const overlayRepr = overlayRef && plugin.state.data.cells.get(overlayRef)?.obj?.data?.repr
+            if(!overlayRepr) continue
+            overlayRepr.setState({ alphaFactor: factor })
+            plugin.canvas3d?.update(overlayRepr, true)
+        }
     }
 
     // Companion to setInteractionsVisible above -- the combined surroundings
@@ -575,10 +655,15 @@ export default function useRepresentations() {
     // it does for the representation's own primary selection/repr subtree.
     // Wired into commonRepresentations.js's own deleteRepresentation.
     const removeInteractionsRepresentation = async (plugin, ref) => {
+        // let any toggle still in flight for this owner finish first, or it could create the overlay
+        // right after this removed it
+        await (interactionsQueue.get(ref) || Promise.resolve()).catch(() => {})
         const selectionRef = plugin.state.data.cells.get(ref)?.transform?.parent
         const structureRef = plugin.state.data.cells.get(selectionRef)?.transform?.parent
         if(!structureRef) return
         const surrKey = `biomovies-interactions-surroundings-${ref}`
+        interactionNodes.delete(ref)
+        interactionsOn.delete(ref)
         const surrRef = StateSelection.findTagInSubtree(plugin.state.data.tree, structureRef, surrKey)
         if(!surrRef) return
         await removeRepresentation(plugin, surrRef)
@@ -590,6 +675,7 @@ export default function useRepresentations() {
         setRepresentationColor,
         setRepresentationOpacity,
         setRepresentationAlphaFactor,
+        getInteractionOverlay,
         setRepresentationRadius,
         setRepresentationType,
         setRepresentationVisibility,

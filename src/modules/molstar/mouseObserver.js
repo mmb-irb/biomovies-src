@@ -193,7 +193,7 @@ export default function mouseObserver() {
     const { calculateDistance, calculateAngle } = vector3Utils()
     const { createDistance, createAngle, createLabel, cloneDistance, cloneAngle, cloneLabel } = useMeasurements()
     const { getRef } = useEntityRefs()
-    const { saveOrientation } = useCameraActions()
+    const { saveOrientation, restoreFullClipping } = useCameraActions()
 
     const currReprName = computed(() => currentRepresentationName.value)
 
@@ -319,6 +319,8 @@ export default function mouseObserver() {
         if(!flags.selectingAtom) return
         plugin.managers.camera.focusLoci(loci, { durationMs: 500 })
         setTimeout(() => {
+            // see useCamera.js's restoreFullClipping: the focus leaves a tiny camera radius behind
+            restoreFullClipping(plugin)
             saveOrientation(plugin)
             setFlagStatus('selectingAtom', false)
             setSaved(false)

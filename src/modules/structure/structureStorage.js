@@ -2400,6 +2400,10 @@ export default function structureStorage() {
                                     // which atoms: with style/radius/color/opacity, what decides whether a
                                     // representation on one side is IDENTICAL to one on the other (and so
                                     // fades invisibly underneath it) -- see transitionControls.js
+                                    // the "Show interactions" switch is part of what a representation LOOKS like:
+                                    // two sides identical except for it are not an identical transition, or the
+                                    // overlay of one never fades and the other never appears (see transitionControls.js)
+                                    interactions: !!item.properties.showInteractions,
                                     sele: JSON.stringify([
                                         item.properties.selection?.id,
                                         item.properties.selectionText,

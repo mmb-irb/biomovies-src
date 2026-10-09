@@ -9072,3 +9072,74 @@ After this, `ngl/mouseObserver.js` is imported only by `ngl/mouseControls.js` (w
 (ranges, chains, `not`, comma-separated terms) -- user-facing text that will be wrong once NGL is gone.
 **Verified**: `npx eslint` clean on the three files; `npx electron-vite build`, `npm run electron:build:mac`, `codesign --sign - --force --deep` +
 `--verify --deep --strict` all pass. **Not yet tested by the user.**
+
+## 2026-10-09 (eighth entry): "Show interactions" -- the faded/clipped look, and the overlay not following its clip
+
+Step 3 committed as `6030ef4` (user-tested). The user then reported, with screenshots (01-04.png), two things about "Show
+interactions" and asked to fix them now (the NGL removal's step 4 waits).
+
+**1. Faded/clipped look (02.png vs 01.png).** Not caused by the interactions themselves. `plugin.managers.camera.focusLoci`
+(used by "Center in this representation" and Center atom) frames a small selection and, via `Camera.getFocus`, sets
+`camera.state.radius` to that tiny size; the focus transition interpolates the radius too (`camera/transition.js`). Molstar derives
+BOTH clip planes and fog from that radius (`camera.js updateClip`: `near = distance - radius`, `far = distance + radius` when
+`clipFar`, fog relative to the same radius), so after centring on e.g. residue 6 everything outside a thin slab is clipped/washed
+out. It stays until something resets the radius -- any camera-snapshot apply, i.e. any timeline tick -- which is why the look
+depended on the ORDER (centre first, then toggle interactions => the toggle's refresh re-applied the camera: fine; the reverse:
+nothing did: clipped). **Fix:** `useCamera.restoreFullClipping(plugin)` sets `radius = radiusMax` (whole scene), called after the 500 ms
+focus animation in `centerOnRepresentation` (useCameraActions.js) and `selectAtom` (molstar/mouseObserver.js), before the orientation
+is saved. (Not changed: Molstar's default fog and far clipping stay on; only the stale tiny radius is undone.)
+
+**2. Interactions staying visible after leaving the clip / when adding another clip (03.png, 04.png).** The overlay (surroundings
+component + ball+stick target + interaction lines) is a set of state nodes no id in the entity registry points to, so every visibility
+write (the timeline sweeps, the eye button) -- all by id -- missed it. **Fix** (`molstar/useRepresentations.js`): module-level
+`interactionNodes` (owner ref -> overlay refs) and `interactionsOn` (owners whose toggle is on); `setRepresentationVisibility` now also
+calls `syncInteractionsVisibility`, which sets the overlay visible only when the owner is visible AND the toggle is on (O(1), no tree
+search -- this runs for every id on every tick). `setInteractionsVisible` registers the overlay and shows it unless the owner is hidden at
+that moment; the off branch and `removeInteractionsRepresentation` unregister it. They are module-level on purpose: each
+`useRepresentations()` call is its own instance, and the toggle and the sweeps live in different ones.
+
+**Backlog (user, future improvement):** a tool to toggle the clipping/fog look (and possibly more camera depth settings), stored with
+the project. Not started.
+
+**Verified**: `npx eslint` clean; `npx electron-vite build`, `npm run electron:build:mac`, `codesign --sign - --force --deep` +
+`--verify --deep --strict` all pass. **Not yet tested by the user.**
+
+**Addendum (same day, user's question: can the interactions do transitions?).** Yes: the overlay's two representations are ordinary
+Molstar representations, so they take the same `alphaFactor` the transition schedule writes to their owner -- they just never received it
+(the overlay sat at full opacity through the whole transition and vanished with the owner on its last frame). `setRepresentationAlphaFactor`
+now also applies the (already snapped) factor to the owner's overlay via `applyOverlayAlpha` (O(1), through the module-level
+`interactionNodes`), and `setInteractionsVisible` starts a new overlay at its owner's CURRENT factor. The overlay follows its owner's stage
+of the schedule (it does not get its own stage). Caveat: the overlay is always transparent-pass geometry (x-ray + dashed lines), so it can
+share that pass with whatever else is mid-fade for a few residues' worth of layers -- tiny next to a haze, not tuned. **Not yet tested by the user.**
+
+**Addendum 2 (same day, user's re-test of the overlay fade).** Fade In/Out OK; with→without OK; but four more findings:
+(a) clip 1 interactions ON -> clip 2 with the SAME representation but interactions disabled: the first overlay did not fade (and the
+mirror case: the second never faded in); (b) after adding/removing clips and representations a RESIDUAL overlay appeared
+(residual.png); (c) randomly, overlays started to overlap, e.g. adding a new clip without interactions still showed them (overlap.png).
+**(a) cause:** `sameAppearance` (transitionControls.js) did not include the Show interactions switch, so two sides identical except for it were
+an "identical transition" -- the constant no-op schedule (init copies 1, end copies 0 for the whole transition) -- so the init overlay stayed at
+full alpha to the last frame (included) and the end overlay never appeared. **Fix:** `getTransitionTypes` now carries `interactions`, and
+`sameAppearance` compares it; such a pair goes through the normal handover and each overlay fades with its owner (checked with the real
+functions: ON->OFF and OFF->ON both fade; both ON / both OFF stay constant).
+**(b)/(c) cause:** `removeMolstarEntities` (used by `removeClip` and by re-associating a transition, representations/useRepresentations.js)
+removed the representations but NOT their interaction overlays, which are separate sibling nodes under the structure -- only
+`deleteRepresentation` removed them. The orphaned overlays were untracked and visible forever, piling up under every other clip.
+**Fix:** `removeMolstarEntities` now awaits `removeInteractionsRepresentation` for each id before removing it (per-id try/catch). Second
+likely contributor, closed too: `setInteractionsVisible` awaits real state commits and several callers fire it for the same owner at once
+(the switch, the selection-change refresh, a clone, a transition copy), so two overlapping runs could both find no overlay and each create one,
+leaving an untracked duplicate; runs for one owner are now chained (`interactionsQueue`, module-level), and `removeInteractionsRepresentation`
+waits for a toggle in flight. The undo/redo sweep (`removeUntrackedNodes`) still removes any remaining orphan at the start of a redraw.
+**Verified**: `npx eslint` clean on the four files; schedule checked with the real functions; `npx electron-vite build`, `npm run
+electron:build:mac`, `codesign --sign - --force --deep` + `--verify --deep --strict` all pass. **Not yet tested by the user.**
+
+**STATUS of the "Show interactions" work (user decision 2026-10-09): committed, but NOT FULLY TESTED / not closed.** Confirmed OK by the
+user: the camera clipping/fog fix (centre after enabling), the overlay following its owner's visibility (leaving the clip, adding a clip),
+Fade In/Out of interactions, a clip with interactions -> one without, two clips with the switch the same (both on / both off), the
+add/remove sequence (no residual or overlapping overlays after the removal-path fix), rapid toggling, undo/redo. **STILL ODD:** a clip with
+interactions on followed by a clone of it with the switch OFF (and the mirror case): the overlay does not fade, it disappears (appears) on the
+first frame of the second clip. NOT root-caused: the schedule is right for the saved `ints.biomovies` transition (the owner's factor fades
+1 -> 0 over frames 2-12, checked with the real functions), the shader multiplies alpha, and the code applies the owner's factor to the overlay on
+every tick -- so either the transition copy's overlay is not registered under its owner (`interactionNodes`) or something else resets its alpha.
+Instrument ready: in DevTools set `window.__debugTransitions = true` and scrub the transition; the table has an `overlay` column
+(`on=... target=shown|hidden/<alphaFactor> nci=...`, or `-` when the copy has no registered overlay). Other odd cases remain unspecified by
+the user -- collect them during the intensive testing.

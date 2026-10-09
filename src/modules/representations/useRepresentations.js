@@ -485,16 +485,27 @@ export default function useRepresentations() {
     // kept local rather than delegating to that function since its own NGL branch
     // calls a representation-specific `.dispose()`, not the annotation-specific
     // `component.removeAnnotation()` labels need below.
+    //
+    // The "Show interactions" overlay of a representation is a SEPARATE sibling node under the structure
+    // (not part of the representation's own selection subtree), so it has to be removed explicitly,
+    // BEFORE its owner (it is found through the owner's ref). Only deleteRepresentation did that: removing a
+    // clip, or re-associating a transition, left every overlay of the removed representations behind,
+    // untracked and visible in every other clip (user report, residual.png / overlap.png).
     const removeMolstarEntities = (ids) => {
-        getMolstarModules().then(m => {
+        getMolstarModules().then(async m => {
             const plugin = m.getMolstarStage()
-            ids.forEach(id => {
+            for(const id of ids) {
                 const ref = m.getMolstarRef(id)
-                if(!ref) return
-                const parentRef = plugin.state.data.cells.get(ref)?.transform?.parent
-                m.removeRepresentation(plugin, parentRef || ref)
+                if(!ref) continue
+                try {
+                    await m.removeInteractionsRepresentation(plugin, ref)
+                    const parentRef = plugin.state.data.cells.get(ref)?.transform?.parent
+                    await m.removeRepresentation(plugin, parentRef || ref)
+                } catch (e) {
+                    console.warn(`removeMolstarEntities: could not remove "${id}" (${e.message}), continuing`)
+                }
                 m.removeMolstarRef(id)
-            })
+            }
         })
     }
 
