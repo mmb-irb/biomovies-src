@@ -8401,8 +8401,9 @@ slowdown across repeated undos.
 
 **Phase:** still open-ended bug fixing under Molstar as the default backend (NGL only
 via `window.__setMolstarBackend(false)` in DevTools); NGL removal (Phase 7i cutover)
-not started. Work is on `molstar-migration`; last commit of this stretch is `2c29c5f`
-(everything up to the undo/redo fix is committed, working tree clean).
+not started. Work is on `molstar-migration`; last commit of this stretch is `d228662`
+(camera, frame-owner, ref-registry, undo/redo and the whole transition-alpha series are
+committed, working tree clean).
 
 **This file lives in the repo: `docs/plans/melodic-frolicking-naur.md`.** Append dated
 sections to the END of THIS copy (the old `~/.claude/plans/` copy is no longer used).
@@ -8434,6 +8435,17 @@ It is ~8.5k lines: grep the `##` headings rather than reading it whole.
 - Undo/redo overlapping redraws leaked untracked representations (useStructureHistory.js
   `redrawLoop`, commonRepresentations.js) -- first tests good, user wants MORE intensive
   testing before calling it closed.
+- **Transition/fade alpha, finished (2026-10-08, commits `9063827`, `bd97e1e`, `d555abd`,
+  all user-confirmed):** `transitionControls.js` runs every transition/fade as six stages
+  across both sides so only ONE group (thin / opaque-bulky / "haze" = bulky with own opacity
+  < 1) is strictly between 0 and 1 at a time (`getSequencedAlpha`; haze out first, incoming
+  haze last; stages hidden behind an identical twin on the other side shrink to 10%; a haze
+  is kept out of the envelope/coincidence checks). Tunable live:
+  `window.__setTransitionPhaseSplit(endEnvelops, initEnvelops, mutual, coincidentBlendExponent,
+  fade, translucent, hidden)`. `window.__debugTransitions = true` logs, per tick, what was
+  applied vs what the renderer holds. Known trade-off kept on purpose: a haze is absent for
+  most of a transition (cheap and predictable; the alternative, raising `dpoitIterations`
+  during transitions, costs a full transparent pass per iteration).
 
 ### Pitfalls learned the hard way (check these before assuming a new cause)
 - **`canvas3d.boundingSphere` / `boundingSphereVisible` are STALE.** Canvas3D exposes
@@ -8453,6 +8465,31 @@ It is ~8.5k lines: grep the `##` headings rather than reading it whole.
   must be cleared where the plugin is disposed (`MolstarViewport.vue` onBeforeUnmount).
 - **Undo/redo redraws are slow and async**: never start one while another runs; any new
   teardown/rebuild path must go through `redrawToCurrent`.
+- **Alpha is categorical in Molstar, and float32 on the GPU.** `checkOpaque` needs
+  `alpha === 1` exactly (JS double), so anything below goes to the capped `dpoit` transparent
+  pass; but the shader uniform is a 32-bit float, and the dpoit write shader DISCARDS any
+  fragment with `preFogAlpha == 1.0`. A factor like `0.99999999999999978` is "transparent" in
+  JS yet exactly 1.0 on the GPU, so NEITHER pass draws it (a whole representation vanishes for
+  a frame). Never write an alpha factor that is within ~1e-6 of 0/1 without being exact:
+  `setRepresentationAlphaFactor` snaps, and every alpha-factor write must go through it.
+  Symptom pattern worth remembering: a glitch that depends on the PARITY / length of a
+  transition points at a stage boundary landing exactly on a frame.
+- **The transparent pass has a layer budget.** Under `dpoit` (`dpoitIterations`, default 2)
+  only the nearest few layers per pixel are resolved; a dense translucent representation (a
+  10% spacefill is dozens of layers deep) drops everything mid-fade behind it, which then
+  "pops" in at exactly alpha 1 (opaque pass, no budget). Alpha 0 is excluded entirely
+  (`alpha !== 0` in `renderer.js`), so a group held at 0 costs nothing. Any new fade/transition
+  logic must keep at most one group strictly between 0 and 1.
+- **Never compute a frame index with a bare `Math.ceil` of a float ratio.**
+  `calculateAlphaInterpolation` was wrong ~12,000 times over ~1,600 realistic spans (a frame
+  repeated/skipped mid-transition, for fades AND camera interpolation); it now subtracts 1e-6.
+  Same family: schedule stage boundaries (e.g. `0.62/1.24`) are not exact either -- compare with
+  a tolerance or snap, never rely on `===`.
+- **Test schedules with the real functions.** `scratchpad`-style Node harness: load the source
+  between `const STYLE_ENVELOPE_RANK` and `export default function transitionControls` with
+  `new Function(...)` and call `getCoverageOpacity` / `getSequencedAlpha` directly (invariant:
+  never more than one group mid-fade; boundary frames exact; sweep N = 2..200 frames, because
+  several bugs only appear for particular frame counts).
 - Saved `.biomovies` files are NOT where the "corruption" lives in these bugs -- check
   the file first (consistency of `mappedFrames` vs `storedRepresentations`, distinct
   orientations); in this stretch every case was runtime state.
@@ -8465,12 +8502,16 @@ It is ~8.5k lines: grep the `##` headings rather than reading it whole.
 - **"Associate transition to clip" did nothing in the broken state** -- never
   investigated separately; likely downstream of the wiped frames, unverified.
 - **Choppy playback over transitions** in that state -- unverified whether it was the
-  wiped frames or the undo leak.
+  wiped frames, the undo leak, or the (now fixed) repeated/skipped frame indices; retest
+  playback on the old problem files before closing it.
 - **No sweep for untracked live nodes.** If an extra representation shows up again after
   undo, the next step is a safety net that deletes every state-tree node under the
   structure that no registered id points to.
 - Undo/redo (and the whole stretch) wants longer, rougher manual testing: hold/mash
   Cmd+Z / Cmd+Shift+Z on `distances.blink`, `distances.blink2`, `membrane`.
+- Possible polish, only if a real project asks for it: a haze of high opacity (>= ~40%)
+  visibly dips during a transition (see the eighth/ninth entries); `translucent` and `fade`
+  weights are the cheap knobs.
 - `history`/`storedRepresentations` aliasing: `fitToTimeline` carries an old comment that
   "storedRepresentations AND timelineModel ARE LINKED BEFORE DOING SOME UNDO";
   `setStructureStorage` assigns the parsed snapshot objects directly. Not shown to cause
@@ -8737,3 +8778,128 @@ transparent pass using depth-peeling budget (Molstar skips only alpha === 0 exac
 electron:build:mac`, `codesign --sign - --force --deep` + `--verify --deep --strict` all pass.
 **Not yet re-tested by the user** -- 16- and 18-frame versions of blink-structure should now keep
 the ball+stick on the middle frame. `window.__debugTransitions` stays available.
+
+## 2026-10-09: safety net -- sweep untracked live nodes at the start of every full redraw
+
+**Why.** The undo/redo overlap bug (2026-10-08, fourth entry) showed that a leaked live node (one
+created after the id -> ref registry was cleared) is invisible to everything that works through
+the registry: visibility sweeps never hide it, per-tick fades never touch it, and
+`deleteAllRepresentations` only walks registered refs, so it stays on screen and slows every frame
+until the project is closed. The cause is fixed (serialised redraws), but a leak is silent and
+cumulative, so the user asked for a net under it.
+
+**Where the app's nodes live in Molstar's state tree (read from the source).** (1) Everything
+hanging off the structure node: selection components with their representations, and the "Show
+interactions" sibling nodes. (2) Distances, angles and labels are NOT under the structure: the
+measurement manager puts them under a "Measurements" group at the ROOT of the tree, tagged
+`MeasurementGroupTag` (`measurement.js` `getGroup`, which re-finds the group by tag and
+re-creates it if missing).
+
+**Fix.** `molstar/useRepresentations.js`: new `removeUntrackedNodes(plugin, structureRef)` deletes
+every child of the structure node and every child of the Measurements group (not the structure,
+the model above it, or the group itself) in ONE state commit and returns the count.
+`representations/commonRepresentations.js`: `deleteAllRepresentations`' Molstar branch calls it
+after the per-ref deletes and before `clearMolstarRefs()` -- at that moment every tracked node is
+gone, so whatever remains is an orphan by definition, and the redraw that follows recreates the
+real ones. `deleteAllRepresentations` is only reached from undo/redo (`loadAndDraw`), which is
+serialised, so the sweep cannot race a redraw in progress. If anything is swept it logs
+`deleteAllRepresentations: swept N untracked node(s) left over from an earlier redraw`, so a leak
+is now visible in the console instead of silent; a failure of the sweep itself is caught and
+logged, and never blocks the redraw.
+
+**Deliberately not done:** no sweep during normal editing (there tracked and untracked cannot be
+told apart without the registry's ancestors), and no dry-run/diagnostic helper -- the warning
+above is the diagnostic. Not covered: nodes under the root that are neither under the structure
+nor in the Measurements group (the app creates none).
+
+**Verified**: `npx eslint` clean on both files; `npx electron-vite build`, `npm run
+electron:build:mac`, `codesign --sign - --force --deep` + `--verify --deep --strict` all pass.
+**Not yet tested by the user** -- normal undo/redo should behave exactly as before and print
+nothing; the warning only appears if a leak ever happens (e.g. mash Cmd+Z on `distances.blink2`).
+Also decided today with the user: bugs listed as open stay on hold (to be reproduced or dropped
+as testing goes on), the old "not re-tested" notes stay as they are, and removing NGL waits
+until the end of this phase, just before merging the branch to master.
+
+## 2026-10-09 (second entry): hazes in transitions -- identical clips, the coincident-colour blend, and an optional "keep haze" mode
+
+**Reported by the user, three cases (`f1/f2.png` first two frames, `l1/l2.png` last two):**
+1. Two identical clips (ball+stick sstruc + 10% spacefill): in the transition the haze appears
+   and disappears. "As both hazes are identical there should be no transition between them."
+2. Clip 1 ball+stick sstruc + haze, clip 2 ball+stick hydrophobicity (same radius) + the same
+   haze: the haze stays (fine) but the ball+stick -> ball+stick transition is bad: in the
+   frames, the first ball+stick is almost gone on the 2nd frame and the new one is fragmentary
+   until the last frame. Keeping a haze on only ONE clip gives the same problem.
+3. Changing the radius of one ball+stick: the ball+stick transition works again but the hazes
+   transition again.
+
+**Causes.**
+1. `getSequencedAlpha` treated each haze as a group to fade out first / in last even when the
+   whole transition was a no-op.
+2. Coincident geometry of a different colour (same style and radius) goes through
+   `getCoverageOpacity`'s coincident BLEND branch, which hands one alpha pair to every
+   representation on a side and returned `null` from `getSequencedAlpha` -- so the haze was in
+   the capped transparent pass at the same time as the two blending ball+sticks (both below 1),
+   and dropped them (the same dropped-behind-haze mechanism as every earlier entry, at the
+   transition's edges where the haze is still at its full alpha).
+3. By design (eighth entry): a haze never shares the transparent pass with fading geometry.
+
+**Fixes** (`ngl/transitionControls.js`):
+- (1) Identical transition: if EVERY representation on both sides has an identical twin on the
+  other (`sameAppearance`: style, radius, colour, atoms, own opacity), the schedule is constant --
+  init copies exactly 1, end copies exactly 0 (not both 1: two coincident translucent copies
+  would double the haze). Nothing changes on screen.
+- (2) Blend + haze: for a side that has anything solid, its haze now goes out first / comes in
+  last, alone, and the colour blend runs in between with no haze present (new `initBT`, `blend`,
+  `endBT` stages; the blend shape `1-t` / `1-(1-t)^p` is evaluated over the middle window).
+  Works with a haze on both clips or on one. A side made only of haze still blends as before.
+- (3) NOT changed by default, but there is now a switch: `phaseSplit.keepHaze`
+  (`window.__setTransitionKeepHaze(true)`): a haze with an identical twin on the other side is
+  held constant (init copy 1 / end copy 0) for the whole transition. Left OFF because with a haze
+  on screen while another group is mid-fade the capped `dpoit` pass drops the fading geometry
+  behind it (this was the bug). It only makes sense together with a larger `dpoitIterations`
+  (`window.__setMolstarTransparency('dpoit', 8)`), and whether that is enough is UNTESTED: a
+  10% spacefill over a whole protein can be dozens of layers deep, and dual depth peeling needs
+  roughly half that many iterations. Molstar has no dithered/stipple transparency mode (grepped)
+  that would avoid the transparent pass.
+
+**Checked with the real functions (harness):** case 1 constant over all frames; cases 2/2b: haze out
+in frames 0-2, blend over 2-18, haze in 18-20; case 3 unchanged; keepHaze=true holds the haze
+copies at exactly 1/0 in cases 2 and 3; chungui, plain ball+stick -> cartoon (still `null`) and
+haze-only red -> blue unchanged.
+
+**Open question for the user (decides whether keepHaze becomes the default):** on a real frame of
+case 2 or 3 -- `window.__setTransitionKeepHaze(true)` and `window.__setMolstarTransparency('dpoit',
+8)` -- does the fading ball+stick stay visible behind the constant haze, and is playback still
+acceptable? If yes: make it the default and raise the iterations only while such a transition is
+current (restore afterwards). If no: the dip stays.
+
+**Verified**: `npx eslint` clean; harness as above; `npx electron-vite build`, `npm run
+electron:build:mac`, `codesign --sign - --force --deep` + `--verify --deep --strict` all pass.
+**Not yet re-tested by the user.** (The untracked-node sweep from earlier today is also still
+uncommitted and untested.)
+
+## 2026-10-09 (third entry): Fade In / Fade Out -- the haze only appeared on the last frame
+
+**Decision first:** the user accepts the haze dip in transitions as the default ("if this is the only
+way, I agree"); `keepHaze` stays an optional, off-by-default switch.
+
+**Symptom (user-reported):** a clip with a haze, given a Fade In / Fade Out: the haze just appears on
+the last frame of the fade in (the first frame of the clip) -- no gradual fade.
+
+**Cause.** The haze stages of `getSequencedAlpha` (`initBT` / `endBT`) use `phaseSplit.translucent`
+(0.12) as their weight, against about 1.0 for the rest of the schedule. That is the right size for
+a short bracket around a two-sided crossfade, but on a one-sided fade the haze is a visible part of
+what fades, and 0.12/1.12 is ~10% of it: one frame of a 10-frame fade.
+
+**Fix** (`ngl/transitionControls.js`): new `phaseSplit.fadeHaze` (0.67, tunable as the 8th argument of
+`window.__setTransitionPhaseSplit`), used instead of `translucent` when only one side has
+representations. At 0.67 the haze gets ~40% of the fade, the share bulky geometry had before the
+haze-first/haze-last stages existed. Order unchanged (Fade In: thin, [opaque bulky], then haze; Fade
+Out: haze first, then bulky, then thin), so the haze is still alone in the transparent pass.
+Checked with the real functions: 10-frame Fade In of ball+stick + 10% haze: ball+stick over frames
+0-6, haze over 6-10; Fade Out mirrors it; with a 100% spacefill too (20 frames): ball+stick 0-8,
+spacefill 8-12, haze 12-20. A fade of ONLY a haze stays plain linear. Two-sided transitions,
+identical-clip, blend and chungui schedules re-checked unchanged.
+
+**Verified**: `npx eslint` clean; harness; `npx electron-vite build`, `npm run electron:build:mac`,
+`codesign --sign - --force --deep` + `--verify --deep --strict` all pass. **Not yet re-tested by the user.**
