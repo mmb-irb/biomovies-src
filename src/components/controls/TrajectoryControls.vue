@@ -74,7 +74,6 @@ import { ref, reactive, onUpdated, onMounted, onUnmounted, watch, computed, toRe
 import useStage from '@/modules/ngl/useStage'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
-//import useTrajectories from '@/modules/ngl/useTrajectories'
 import useTimeline from '@/modules/timeline/useTimeline'
 import structureHistory from '@/modules/structure/structureHistory'
 import commonUtils from '@/modules/utils/common'

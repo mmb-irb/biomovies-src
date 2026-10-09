@@ -9,7 +9,6 @@ import useComponents from '@/modules/ngl/useComponents'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import structureSettings from '@/modules/structure/structureSettings'
 import useCaptions from '@/modules/captions/useCaptions'
-import useTrajectories from '@/modules/ngl/useTrajectories'
 // Phase 7f-ii: backend-resolution seam for camera-orientation playback, the same
 // dev-only flag pattern established throughout Phase 7c/7e. Lazily loaded, not
 // statically imported, for the same reason commonRepresentations.js's own
@@ -105,27 +104,16 @@ export default function useTimeline() {
     const { setRepresentationsVisibility, setLabelsVisibility, getRepresentationByName, setCurrentRepresentation } = useRepresentations()
     const { getKeyframe, timelineModel, /*settings,*/ getControlFrames, setControlFrames, setSaved, timeline, setKeyframe, setKeyframeC, setClip, setCaption, setCurrentClip, setCurrentCaption, unsetClip, unsetCaption, deselectAllKeyFrames, deselectAllKeyFramesC, setProperty, getProperty } = structureSettings()
     const { setCaptionsVisibility } = useCaptions()
-    const { playTrajectory, pauseTrajectory, setCurrentFrame } = useTrajectories()
 
-    // Phase 7h: mode 2 (NGL's own free-running, `!fitFrames` playback) is
-    // deliberately not given a Molstar equivalent (see molstar-migration plan,
-    // Phase 7h scoping -- already half-vestigial under NGL itself). Guards the
-    // three real call sites below rather than letting them call NGL's own
-    // player.object.play()/pause() directly -- player.object is always null
-    // under Molstar (no NGL trajectory player is ever created there), which
-    // would throw. Warns once instead of silently no-oping, matching this
-    // migration's own established discipline of surfacing gaps clearly rather
-    // than failing silently.
+    // Free-running (not fitted to the timeline) trajectory playback has no
+    // Molstar equivalent (see molstar-migration plan, Phase 7h scoping). Warns
+    // once instead of silently doing nothing.
     let warnedAboutUnfittedTrajectory = false
     const playOrPauseTrajectory = (play) => {
-        if(useMolstarBackend.value) {
-            if(!warnedAboutUnfittedTrajectory) {
-                warnedAboutUnfittedTrajectory = true
-                console.warn('Trajectory auto-play without "Fit clip in timeline" is not supported yet under the Molstar backend (see molstar-migration plan, Phase 7h).')
-            }
-            return
+        if(!warnedAboutUnfittedTrajectory) {
+            warnedAboutUnfittedTrajectory = true
+            console.warn('Trajectory auto-play without "Fit clip in timeline" is not supported yet under the Molstar backend (see molstar-migration plan, Phase 7h).')
         }
-        play ? playTrajectory() : pauseTrajectory()
     }
 
     const toast = useToast()
@@ -133,7 +121,6 @@ export default function useTimeline() {
     const clicking = ref(false)
     const selectingGroupWithMouse = ref(false)
     const fitFrames = computed(() => getProperty('fitFrames'))
-    const currTraj = computed(() => stage.compList[0].trajList[0])
 
 
     //const timelineStep = computed(() => settings.timelineStep)
@@ -274,15 +261,11 @@ export default function useTimeline() {
         // Molstar's modelIndex is 0-indexed (molstar/useTrajectories.js's own
         // setFrame, confirmed by reading ModelFromTrajectory's own default
         // `{modelIndex: 0}`), hence the `- 1`.
-        if(useMolstarBackend.value) {
-            getMolstarModules().then(m => {
-                const modelRef = m.getCurrentModelRef()
-                if(!modelRef) return
-                m.setFrame(m.getMolstarStage(), modelRef, currTrjFr - 1)
-            })
-        } else {
-            setCurrentFrame(currTraj.value, currTrjFr)
-        }
+        getMolstarModules().then(m => {
+            const modelRef = m.getCurrentModelRef()
+            if(!modelRef) return
+            m.setFrame(m.getMolstarStage(), modelRef, currTrjFr - 1)
+        })
 
         // USEFUL FOR BOUNCE ?????
         //console.log(clp_settings.range[1]*clp_settings.iterations - Math.round(currTrjFr/timeout_fit))

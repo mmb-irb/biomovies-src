@@ -9188,3 +9188,21 @@ Step 5 committed as `47a371f` (user-tested). **Step 6:** `modules/ngl/animationC
 The module is deleted. No behaviour change is expected: the removed calls did nothing under Molstar.
 **Verified**: `npx eslint` clean; `npx electron-vite build`, `npm run electron:build:mac`, `codesign --sign - --force --deep` + `--verify --deep --strict`
 all pass. **Not yet tested by the user.**
+
+## 2026-10-09 (twelfth entry): NGL removal, step 7 -- `ngl/useTrajectories.js` and the dead NGL `loadFileToStage` deleted
+
+Step 6 committed as `7b66934`. **Step 7:** `modules/ngl/useTrajectories.js` held the NGL `TrajectoryPlayer` wrapper (`setTrajectoryPlayer`, `playTrajectory`,
+`pauseTrajectory`, `setCurrentFrame`, `resetTrajectories`...). Under Molstar its `player.object` is always `null`, so every call would have thrown. Its users:
+- `ngl/useComponents.js`: the only place that ever set the player, inside the NGL `loadFileToStage`. That function is DEAD code (`MolstarViewport.vue` calls
+  `molstar/useComponents.js`'s own `loadFileToStage`; nothing else called the NGL one), so it was deleted (361 lines: project-representation drawing,
+  measurement/label drawing, trajectory player creation). `ngl/useComponents.js` is now only `currentComponent`, `currentComponentName` and
+  `setComponentVisibility` (still imported by 6 files; goes in the stage step). This also drops its imports of `drawRepresentation`, `useLabels`,
+  `useMeasurements`, `useEntityRefs`, `useTrajectories`.
+- `timeline/useTimeline.js`: `playOrPauseTrajectory` (free-running playback, not supported under Molstar) now only warns once; the `useMolstarBackend`
+  branch in the fitted-trajectory tick (`setFrame` through Molstar) is unconditional; the dead `currTraj` computed (`stage.compList[0].trajList[0]`) is gone.
+- `Timeline.vue`: the "Fit trajectory" switch setter called `pauseTrajectory()` when turned on, which would throw on a null player under Molstar; removed
+  (nothing to pause, free-running playback does not exist). **Behaviour change: none expected, except that this latent TypeError is gone.**
+- `Home.vue`: `resetTrajectories()` removed (it only nulled the NGL player). The commented import in `TrajectoryControls.vue` removed.
+- `ngl/useStage.js`: `createTrajectory`/`createTrajectoryPlayer` (NGL `autoLoad`/`TrajectoryPlayer`), now unreferenced, removed.
+**Verified**: `npx eslint` clean; `npx electron-vite build`, `npm run electron:build:mac`, `codesign --sign - --force --deep` + `--verify --deep --strict`
+all pass. **Not yet tested by the user.**

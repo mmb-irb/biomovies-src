@@ -102,44 +102,6 @@ export default function useStage() {
         return selection 
     }
 
-    const createTrajectory =  async (component, blob, extension) => {
-        let trajectory
-        return await new Promise((resolve, reject) => {
-            NGL.autoLoad( blob, { ext: extension })
-                .then( function( frames ){
-                    trajectory = component.addTrajectory( frames ).trajectory;
-                    resolve(trajectory)
-                })
-                .catch(reject)
-        })
-
-        /*var framesPromise = NGL.autoLoad( blob, { ext: extension })
-        .then( function( frames ){
-            trajectory = component.addTrajectory( frames ).trajectory;
-
-            return traj
-
-            //console.log(trajectory.frameCount)
-            //var totalFrames = traj.frames.length;
-            //console.log(traj, frames)
-            //traj.player.play();
-        })*/
-
-        //return traj
-    }
-
-    const createTrajectoryPlayer = function (traj, settings) {
-        return new NGL.TrajectoryPlayer( traj, {
-            step: settings.step,
-            timeout: settings.timeout,
-            start: settings.range[0],
-            end: settings.range[1],
-            interpolateType: settings.interpolation,
-            mode: settings.loop ? "loop": "once",
-            direction: settings.bounce ? "bounce": "forward"
-        } ) 
-    }
-
     /*const createSuperposition = function (str1, str2, sele1, sele2) {
         const c1 = stage.getComponentsByName(str1).list[0]
         const c2 = stage.getComponentsByName(str2).list[0]
@@ -194,8 +156,6 @@ export default function useStage() {
         getStage,
         createSelection,
         distanceBasedSelection,
-        createTrajectory,
-        createTrajectoryPlayer,
         waitForRender
 
 

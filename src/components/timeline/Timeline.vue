@@ -74,7 +74,6 @@ import useCaptions from '@/modules/captions/useCaptions'
 import ButtonNew from '@/components/timeline/ButtonNew'
 //import useComponents from '@/modules/ngl/useComponents'
 import useRecorder from '@/modules/videos/useRecorder'
-import useTrajectories from '@/modules/ngl/useTrajectories'
 import useDevBackendFlag from '@/modules/molstar/devBackendFlag'
 export default {
   components: { ButtonNew },
@@ -96,7 +95,6 @@ export default {
     const { removeCaption } = useCaptions()
     //const { setComponentVisibility } = useComponents()
     const { saveRawFrame } = useRecorder()
-    const { pauseTrajectory } = useTrajectories()
 
     const tooltips = reactive({
       remove: 'Click twice to remove selected clip or transition',
@@ -584,8 +582,6 @@ export default {
       get: () => fitFrames.value,
       set: val => {
         setProperty('fitFrames', val)
-
-        if(val) pauseTrajectory()
       }
     })
 
