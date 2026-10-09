@@ -9000,3 +9000,54 @@ object.
 open `align.biomovies`, rotate the LAST keyframe's view, select two or more keyframes, "Align first
 keyframe with the last one" -> the first keyframe must take the rotated pose (go to it to see it); then
 the other button; then save, reopen and repeat.
+
+## 2026-10-09 (sixth entry): NGL removal, series start -- tag, audit, step 2 (NGL viewport)
+
+**Plan agreed with the user:** remove NGL on this branch BEFORE merging to master, in small commits, with
+the user testing after each step (the app is manual-tested only). Rollback: tag `molstar-with-ngl` =
+`6d249a4`, the last commit with both backends (`git checkout molstar-with-ngl`). `master` is 0 commits
+ahead of the branch (81 behind it), so the eventual merge has no conflicts.
+
+**Step 0/1 -- tag and read-only audit.** Findings: the `ngl` package is imported directly by only TWO files
+(`modules/ngl/useStage.js`, `modules/ngl/mouseControls.js`); `modules/ngl/` has 9 files, many imported by
+shared code; 92 `useMolstarBackend` branches in 20 files; 37 unguarded NGL `stage.*` calls outside
+`modules/ngl/` that work today only because `getStage()` returns an infinitely chainable no-op proxy under
+Molstar -- removing the proxy turns every missed one into a crash, so they are replaced by hand, last.
+Not NGL-only, must be kept/moved: `transitionControls.js` (the transition schedule, all Molstar-relevant),
+`useComponents.currentComponentName`/`setComponentVisibility`, `useStage.getStage` (a "stage" argument in
+15 files). Functions of each ngl module used outside the folder: animationControls `setStageOrientation`;
+drawRepresentation `drawNewRepresentation`; mouseControls `enableControls`/`disableControls` (+ click-pick,
+Viewport only); mouseObserver `saveOrientation` (+ Viewport-only click handlers); transitionControls
+`setRepresentationsOpacity`; useComponents `currentComponent(Name)`/`loadFileToStage`/`setComponentVisibility`;
+useEntityRefs `getRef`/`registerRef`/`removeRef`/`clearRefs`; useStage `createStage`/`getStage`/
+`distanceBasedSelection`/`waitForRender`; useTrajectories player functions.
+Intended order: A) delete what provably never runs under Molstar (NGL viewport, then the NGL halves of the
+branches file by file, then the modules that became unreferenced), keeping `transitionControls` (moved) and
+the shared state; B) replace the unguarded `stage.*` calls and remove the no-op proxy, the backend flag, then the
+`ngl` dependency (package.json) last.
+
+**Step 2 -- the NGL viewport.** `views/Main.vue` always mounts `MolstarViewport` (still an async component);
+`components/representation/Viewport.vue` deleted (only Main.vue referenced it); `window.__setMolstarBackend`
+removed; `molstar/devBackendFlag.js` is now a constant `true` kept only so the remaining branches compile.
+Effect on behaviour: none expected -- the NGL viewport was never mounted. Bundle 9,164 -> 9,154 kB (NGL itself
+is still pulled in by the modules not yet removed).
+
+**Verified**: `npx eslint` clean; `npx electron-vite build`, `npm run electron:build:mac`, `codesign --sign -
+--force --deep` + `--verify --deep --strict` all pass. **Not yet tested by the user.**
+
+**Step 2 follow-up (found by the user's test, stage.png):** the Molstar canvas filled only the top part of the stage area.
+`MolstarViewport.vue` relied on the unscoped `<style>` block of the deleted `Viewport.vue` for the `#stage` /
+`#viewport` sizing rules (its own comment said so). Those rules (`#stage { position: relative; width/height: 100% }`,
+`#viewport { width/height: 100% }`, `#viewport div canvas { background: transparent !important }`) now live in
+`MolstarViewport.vue`'s own unscoped `<style>`. **Lesson for the next steps:** deleting a component can also delete
+global CSS other components depend on -- check each deleted `.vue` file's `<style>` before removing it.
+
+**Step 2 follow-up 2 (found by the user's test: divider2.png, fullscreen.png):** resizing worked horizontally (window,
+stage/controls divider) but NOT vertically (stage/timeline divider, fullscreen): the timeline pane could collapse and the
+canvas kept its old height. Cause: Molstar resizes its canvas from a `ResizeObserver` on the canvas's PARENT element
+(`mol-util/input/input-observer.js` -> `plugin.handleResize`, debounced), which in `MolstarViewport.vue` is the extra wrapper
+`<div>` around the canvas. It had no height of its own, so its height came from the canvas content and never changed when the
+stage got taller or shorter; its width, a block's, always follows the container -- hence "horizontal works, vertical doesn't".
+`Main.vue`'s own `stage.value.handleResize()` calls (split `onDrag`, window `onresize`) go to the NGL no-op stage and do nothing
+under Molstar; they are removed in the later `stage.*` step. Fix: the wrapper is `width: 100%; height: 100%`.
+NOT established whether vertical resizing already failed before step 2 (the old CSS was identical); the wrapper had no height then either.

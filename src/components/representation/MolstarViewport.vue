@@ -5,10 +5,10 @@
   on whichever viewport is mounted -- Background.vue/Handler.vue/StatusBar.vue/
   Tools.vue/LetterboxingMattes.vue and commonRepresentations.js/useCaptions.js/
   useStructureHistory.js all do direct document.querySelector("#stage"/"#viewport"/
-  "#viewport div canvas") calls. Real Viewport.vue's own unscoped <style> block
-  (#stage/#viewport's width/height/position rules) is already part of the same
-  bundle regardless of which viewport is active, so no separate CSS is needed here
-  -- only matching the element structure/ids. Found the hard way: the first draft's
+  "#viewport div canvas") calls. The #stage/#viewport width/height/position rules
+  used to come from the unscoped <style> block of the NGL Viewport.vue; that file is
+  gone, so the same rules now live in this component's own (deliberately UNSCOPED)
+  <style> block at the bottom. Found the hard way: the first draft's
   plain, unlabeled wrapper div made Background.vue's unguarded
   document.querySelector("#viewport") return null and throw during setup(), which
   cascaded into corrupting the rest of Tools.vue's own mount (Handler.vue's
@@ -17,7 +17,13 @@
   <div id="stage">
     <LetterboxingMattes v-if="loadLetterBoxing" />
     <div id="viewport" ref="containerEl">
-      <div>
+      <!-- Full-size wrapper, on purpose: Molstar resizes its canvas from a ResizeObserver on the
+           canvas's PARENT element (mol-util/input/input-observer.js). With no height of its own
+           this div took its height from the canvas, so a change in the stage's height never
+           changed the wrapper's size, the observer never fired and the canvas kept its old
+           height (dragging the stage/timeline divider, fullscreen) while horizontal resizes
+           worked, since a block's width always follows its container. -->
+      <div style="width: 100%; height: 100%;">
         <canvas ref="canvasEl" style="width: 100%; height: 100%; display: block;"></canvas>
       </div>
     </div>
@@ -506,3 +512,23 @@ export default {
   }
 }
 </script>
+
+<!-- Deliberately NOT scoped: other components address these elements by id from outside. These are
+     the rules that used to live in the (now removed) NGL Viewport.vue; without them the canvas
+     only fills the top part of the stage area. -->
+<style>
+
+#stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+#viewport {
+  width: 100%;
+  height: 100%;
+}
+#viewport div canvas {
+  background: transparent !important;
+}
+
+</style>

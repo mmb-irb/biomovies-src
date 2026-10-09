@@ -1,25 +1,11 @@
 import { ref } from 'vue'
 
-// Dev-only, reactive flag letting Main.vue swap between MolstarViewport.vue
-// (now the default -- see the molstar-migration plan's own "Phase 7i cutover,
-// testing-phase interim step" entry) and the real NGL-backed Viewport.vue at
-// runtime, without a full reload. Kept purely as a fallback/escape hatch
-// during the testing phase (the project is unreleased, so there's no
-// compatibility concern forcing this to stay long-term) -- Phase 7i's own
-// eventual end state is Molstar-only, with `ngl/*`/`Viewport.vue`/this flag
-// itself all removed. Never read from any production code path -- only
-// Main.vue's viewport selection consults it.
-//
-// Toggle from DevTools: window.__setMolstarBackend(false) to fall back to
-// NGL / (true) back to Molstar. A ref (not a plain module boolean) so
-// Main.vue's <component :is> re-renders reactively when it's flipped, the
-// same way every other flags.* value in this app already drives its own
-// v-if/v-bind reactively.
+// Molstar is the only viewport backend now: Main.vue always mounts MolstarViewport.vue and the
+// NGL-backed Viewport.vue (and the DevTools `window.__setMolstarBackend` switch) are gone. This
+// flag is therefore a CONSTANT `true`, kept only so the many `useMolstarBackend.value ? molstar :
+// ngl` branches elsewhere still compile while they are removed file by file (NGL removal, step by
+// step -- see the molstar-migration plan). It, and every one of those branches, goes in a later step.
 const useMolstarBackend = ref(true)
-
-if(typeof window !== 'undefined') {
-    window.__setMolstarBackend = (value) => { useMolstarBackend.value = !!value }
-}
 
 export default function useDevBackendFlag() {
     return { useMolstarBackend }
