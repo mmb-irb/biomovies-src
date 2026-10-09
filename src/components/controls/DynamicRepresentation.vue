@@ -92,7 +92,7 @@
         <div class="col-12" v-if="hasRadius">
             <Slider v-model="radius" class="opacity-slider" :min="min_radius" :max="max_radius" :step="1" />
         </div>
-        <div class="grid block-trj mt-1" v-if="useMolstarBackend">
+        <div class="grid block-trj mt-1">
             <div class="col-12">
                 <label class="label-repr">Show interactions&nbsp;<i class="fa-regular fa-circle-question" v-tooltip.bottom="tinteractions"></i></label>
             </div>
@@ -107,8 +107,6 @@
 <script>
 import { reactive, computed, watch, onUpdated, onMounted, toRefs } from 'vue'
 import globals from '@/globals'
-import mouseObserver from '@/modules/ngl/mouseObserver'
-import useComponents from '@/modules/ngl/useComponents'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
 import useRepresentations from '@/modules/representations/useRepresentations'
@@ -116,7 +114,6 @@ import useStage from '@/modules/ngl/useStage'
 import commonUtils from '@/modules/utils/common'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
 import structureHistory from '@/modules/structure/structureHistory'
-import useDevBackendFlag from '@/modules/molstar/devBackendFlag'
 
 // Phase 7c-i-a's own established backend-resolution seam, mirrored from
 // Center.vue's own lazy loader: this component is always mounted regardless
@@ -146,8 +143,6 @@ export default {
     props: ["item", "parentName"],
     setup(props) {
 
-        const { saveOrientation } = mouseObserver()
-        const { currentComponentName/*, currentComponent*/ } = useComponents()
         const { 
             /*representations, */
             removeRepresentationFromList, 
@@ -175,11 +170,10 @@ export default {
             setVisibilityRepresentation,
             //deleteRepresentation
         } = useRepresentations()
-        const { getStage, distanceBasedSelection } = useStage()
+        const { getStage } = useStage()
         const { hex2rgba } = commonUtils()
         const { cloneRepresentation, deleteRepresentation } = commonRepresentations()
         const { pushToHistory } = structureHistory()
-        const { useMolstarBackend } = useDevBackendFlag()
 
         const stage = getStage()
 
@@ -206,7 +200,6 @@ export default {
         //let canRemove = computed(() => representations.filter(item => item.id === props.parentName)[0].list.length > 1)
         const canRemove = computed(() => getClipRepresentations(props.parentName).length > 1)
         const currReprName = computed(() => currentRepresentationName.value)
-        const currCompName = computed(() => currentComponentName.value)
         let timeOutDR
 
         // change block style according to current clip color
@@ -305,43 +298,14 @@ export default {
         }
 
         const centerInRepresentation = () => {
-            // Real bug found by the user's own manual testing: this always
-            // called straight into `ngl/useStage.js`'s own `getStage()`
-            // (this component's own `stage`, resolved at the top of setup()),
-            // which under the Molstar backend always resolves to the
-            // infinitely-chainable NGL no-op stage -- silently doing nothing
-            // instead of centering, no error, no visible sign anything was
-            // wrong. See useCameraActions.js's own centerOnRepresentation for
-            // the actual Molstar implementation.
-            if(useMolstarBackend.value) {
-                getMolstarModules().then((m) => {
-                    const plugin = m.getMolstarStage()
-                    const ref = m.getMolstarRef(settings.value.id)
-                    if(!ref) return
-                    m.centerOnRepresentation(plugin, ref)
-                })
-                return
-            }
-
-            let sele
-            if(modelSelection.value.id !== 'custom') sele = modelSelection.value.id
-            else {
-                if(modelCustomSelection.value !== '') {
-                    if(distBased.value) sele = getDistBasedSel()
-                    else sele = modelCustomSelection.value
-                } else {
-                    sele = '*'
-                }
-            }
-
-            var comp = stage.getComponentsByName(currCompName.value).list[0]
-            comp.autoView(sele, 500)
-
-            setTimeout(() => saveOrientation(stage.viewerControls.getOrientation()), 600)
-
-            // set saved to false & update history
-            setSaved(false)
-            pushToHistory('representations', { item_type: 'center', action: 'modify' })
+            // See useCameraActions.js's centerOnRepresentation for the implementation
+            // (it does its own saveOrientation/setSaved/pushToHistory).
+            getMolstarModules().then((m) => {
+                const plugin = m.getMolstarStage()
+                const ref = m.getMolstarRef(settings.value.id)
+                if(!ref) return
+                m.centerOnRepresentation(plugin, ref)
+            })
         }
 
         const removeRepresentation = () => {
@@ -421,9 +385,7 @@ export default {
         // visible even though it silently no-ops under the Molstar backend today
         // (setSelectionRepresentation's try/catch already covers that gracefully).
         const MAPPED_MOLSTAR_SELECTIONS = ['*', 'custom', 'backbone', 'sidechain', 'sidechainAttached', 'protein', 'nucleic', 'water', 'ion', 'ligand', 'sugar', 'polymer', 'helix', 'sheet', 'ring']
-        const listSelection = computed(() => useMolstarBackend.value
-            ? globals.selection.filter(item => MAPPED_MOLSTAR_SELECTIONS.includes(item.id))
-            : globals.selection)
+        const listSelection = computed(() => globals.selection.filter(item => MAPPED_MOLSTAR_SELECTIONS.includes(item.id)))
         // custom selection string
         /*const selection = computed({
             get: () => {
@@ -496,13 +458,7 @@ export default {
         // setSelectionRepresentation resolves `base` (the same range+chain custom
         // text either backend already accepts) and builds the real query itself.
         const getDistBasedSel = () => {
-            if(useMolstarBackend.value) {
-                return { distBased: true, base: modelCustomSelection.value, distance: distance.value, wholeRes: modelResidues.value }
-            }
-            var comp = stage.getComponentsByName(currCompName.value).list[0]
-            const dAtomSet = distanceBasedSelection(comp, modelCustomSelection.value, distance.value, modelResidues.value)
-            const dsele = dAtomSet.toSeleString()
-            return dsele
+            return { distBased: true, base: modelCustomSelection.value, distance: distance.value, wholeRes: modelResidues.value }
         }
 
         const modelCustomSelection = computed({
@@ -693,9 +649,7 @@ export default {
         // that selecting any of these throws (resolveMolstarType has no mapping for
         // them, see Phase 2's own findings).
         const UNMAPPED_MOLSTAR_STYLES = ['hyperball', 'licorice', 'ribbon', 'rope', 'trace', 'tube', 'base']
-        const listStyle = computed(() => useMolstarBackend.value
-            ? globals.style.filter(item => !UNMAPPED_MOLSTAR_STYLES.includes(item.id))
-            : globals.style)
+        const listStyle = computed(() => globals.style.filter(item => !UNMAPPED_MOLSTAR_STYLES.includes(item.id)))
 
         // DOING NOTHING
         /*const selectStyle = (e) => {
@@ -726,9 +680,7 @@ export default {
         // letting the user pick something that would just throw when applied. NGL
         // keeps the full list unaffected (this only reacts to the same dev-only flag
         // Main.vue's own viewport swap already reads).
-        const listColor = computed(() => useMolstarBackend.value
-            ? globals.colorScheme.filter(item => item.id !== 'random')
-            : globals.colorScheme)
+        const listColor = computed(() => globals.colorScheme.filter(item => item.id !== 'random'))
         const colorUniform = computed(() => settings.value.properties.colorScheme.id === 'uniform')
         const color = computed({
             get: () => settings.value.properties.color,
@@ -865,7 +817,7 @@ export default {
             modelStyle, listStyle, //selectStyle,
             modelColor, listColor, selectColor, colorUniform, color,
             opacity,
-            showInteractions, useMolstarBackend,
+            showInteractions,
             hasRadius, radius, min_radius, max_radius
         }
 

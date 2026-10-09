@@ -61,16 +61,13 @@
 <script>
 import { computed, ref, watch } from 'vue'
 import useFlags from '@/modules/common/useFlags'
-import useStage from '@/modules/ngl/useStage'
 import structureSettings from '@/modules/structure/structureSettings'
-import mouseObserver from '@/modules/ngl/mouseObserver'
 import structureHistory from '@/modules/structure/structureHistory'
 import globals from '@/globals'
 import axisImg from '@/assets/axis/axis.png'
 import axisXImg from '@/assets/axis/axis_x.png'
 import axisYImg from '@/assets/axis/axis_y.png'
 import axisZImg from '@/assets/axis/axis_z.png'
-import useDevBackendFlag from '@/modules/molstar/devBackendFlag'
 
 let molstarModulesPromise = null
 const getMolstarModules = () => {
@@ -97,12 +94,7 @@ export default {
 
         const { flags } = useFlags()
         const { getProperty, getKeyframe, setSaved } = structureSettings()
-        const { getStage } = useStage()
-        const { saveOrientation } = mouseObserver()
         const { pushToHistory } = structureHistory()
-        const { useMolstarBackend } = useDevBackendFlag()
-
-        const stage = getStage()
 
         const xaxis = ref(0)
         const yaxis = ref(0)
@@ -152,12 +144,7 @@ export default {
             }
 
             const angleRad = diff*(Math.PI / 180)
-            if(useMolstarBackend.value) {
-                getMolstarModules().then((m) => m.spinCamera(m.getMolstarStage(), axis, angleRad))
-            } else {
-                stage.viewerControls.spin(axis, angleRad)
-                saveOrientation(stage.viewerControls.getOrientation())
-            }
+            getMolstarModules().then((m) => m.spinCamera(m.getMolstarStage(), axis, angleRad))
 
             old_vals_r[id] = e.value
 
@@ -186,12 +173,7 @@ export default {
                           break;
             }
 
-            if(useMolstarBackend.value) {
-                getMolstarModules().then((m) => m.translateCamera(m.getMolstarStage(), position))
-            } else {
-                stage.viewerControls.translate(position)
-                saveOrientation(stage.viewerControls.getOrientation())
-            }
+            getMolstarModules().then((m) => m.translateCamera(m.getMolstarStage(), position))
 
             old_vals_t[id] = e.value
 

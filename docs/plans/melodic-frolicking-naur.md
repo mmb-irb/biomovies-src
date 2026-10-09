@@ -9051,3 +9051,24 @@ stage got taller or shorter; its width, a block's, always follows the container 
 `Main.vue`'s own `stage.value.handleResize()` calls (split `onDrag`, window `onresize`) go to the NGL no-op stage and do nothing
 under Molstar; they are removed in the later `stage.*` step. Fix: the wrapper is `width: 100%; height: 100%`.
 NOT established whether vertical resizing already failed before step 2 (the old CSS was identical); the wrapper had no height then either.
+
+## 2026-10-09 (seventh entry): NGL removal, step 3 -- the NGL branches of KFActions, Center and DynamicRepresentation
+
+Step 2 committed as `937298e` (user-tested: stage fills its area, vertical and horizontal resizing, fullscreen, movie mode).
+**Step 3** collapses every `useMolstarBackend` branch, and drops the NGL-only calls behind them, in the three components that
+still used the NGL `mouseObserver`:
+- `KFActions.vue`: rotate/translate go only to `spinCamera`/`translateCamera` (molstar/useCameraActions); the
+  `stage.viewerControls.spin/translate` + `saveOrientation` halves, the `useStage`/`mouseObserver`/flag imports and `stage` are gone.
+- `tools/Center.vue`: `handleClick` is just `centerView`; `stage.autoView`, the 600 ms `saveOrientation`, `setSaved`/`pushToHistory`
+  (`centerView` does its own) and the related imports are gone.
+- `controls/DynamicRepresentation.vue`: the Show-interactions block is always rendered (was `v-if="useMolstarBackend"`);
+  `centerInRepresentation` is only the Molstar centring; `getDistBasedSel` only returns the Molstar descriptor (no NGL
+  `distanceBasedSelection`); `listSelection`/`listStyle`/`listColor` always apply the Molstar-mappable filters; `saveOrientation`,
+  `currCompName`, the NGL `useComponents`/`mouseObserver` imports and `useMolstarBackend` are gone. `stage` (from `getStage()`) stays
+  for now: it is still passed as an argument into the shared functions, which ignore it under Molstar -- removed in the later `stage.*` step.
+After this, `ngl/mouseObserver.js` is imported only by `ngl/mouseControls.js` (which is the next step).
+**Left alone, to decide separately:** the Selection help link and tooltip in `DynamicRepresentation.vue` still point to NGL's selection-language docs
+(`nglviewer.org/.../selection-language.html`) and say "NGL viewer selection language help", although the custom selection grammar is now our own
+(ranges, chains, `not`, comma-separated terms) -- user-facing text that will be wrong once NGL is gone.
+**Verified**: `npx eslint` clean on the three files; `npx electron-vite build`, `npm run electron:build:mac`, `codesign --sign - --force --deep` +
+`--verify --deep --strict` all pass. **Not yet tested by the user.**
