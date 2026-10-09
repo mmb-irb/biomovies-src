@@ -8401,9 +8401,10 @@ slowdown across repeated undos.
 
 **Phase:** still open-ended bug fixing under Molstar as the default backend (NGL only
 via `window.__setMolstarBackend(false)` in DevTools); NGL removal (Phase 7i cutover)
-not started. Work is on `molstar-migration`; last commit of this stretch is `d228662`
-(camera, frame-owner, ref-registry, undo/redo and the whole transition-alpha series are
-committed, working tree clean).
+not started. Work is on `molstar-migration`; last code commit of this stretch is `4ea1382`
+(camera, frame-owner, ref-registry, undo/redo, the whole transition-alpha series, the untracked-node
+sweep, haze handling, live transition copies and the keyframe-orientation sync are all committed;
+this note is the only thing after it).
 
 **This file lives in the repo: `docs/plans/melodic-frolicking-naur.md`.** Append dated
 sections to the END of THIS copy (the old `~/.claude/plans/` copy is no longer used).
@@ -8446,6 +8447,17 @@ It is ~8.5k lines: grep the `##` headings rather than reading it whole.
   applied vs what the renderer holds. Known trade-off kept on purpose: a haze is absent for
   most of a transition (cheap and predictable; the alternative, raising `dpoitIterations`
   during transitions, costs a full transparent pass per iteration).
+- **2026-10-09, all committed:** untracked-node sweep at the start of every full redraw
+  (`removeUntrackedNodes`, warns when it removes anything -- a leak is now visible in the
+  console); haze handling (identical clips are a no-op, the coincident-colour blend runs between
+  haze-out and haze-in, a Fade In/Out gives its haze a real share via `fadeHaze`; optional
+  `window.__setTransitionKeepHaze(true)`, off by default, only useful with a larger
+  `dpoitIterations` -- UNTESTED); adding/cloning a representation next to a transition or fade now
+  draws the live transition copy through `cloneRepresentation` (it used an NGL-only helper that did
+  nothing under Molstar, so "Associate transition to clip" was needed); "Align first/last keyframe"
+  fixed by keeping keyframe orientation in sync between `storedRepresentations` and the timeline
+  model (`setKeyframeOrientation` is the single writer; the cause was found by reading, never
+  reproduced -- the user reports it works).
 
 ### Pitfalls learned the hard way (check these before assuming a new cause)
 - **`canvas3d.boundingSphere` / `boundingSphereVisible` are STALE.** Canvas3D exposes
@@ -8495,6 +8507,15 @@ It is ~8.5k lines: grep the `##` headings rather than reading it whole.
   orientations); in this stretch every case was runtime state.
 
 ### Open items to carry forward
+
+**Standing rule (user, 2026-10-09):** bugs listed here, and every fix above that is still marked
+"not yet re-tested", stay ON HOLD -- the user's intensive testing of the whole phase will show
+whether each one is really gone, reproduced, or can be dropped. Fixed-pending-testing as of today:
+undo/redo overlap + the untracked-node sweep, the frame-index rounding and the float32 alpha snap, the
+haze/transition schedule, the live transition copy for added representations, and the Align
+keyframe buttons (user's quick check: works). **Removing NGL (Phase 7i) waits until the end of this
+phase and must happen BEFORE merging `molstar-migration` to `master`.**
+
 - **Missing `id_19`** (clip 3 of `distances.blink2`) sometimes absent from stage AND the
   clip's list after close/reopen: NOT explained (the list is read straight from storage,
   the file on disk is healthy). Possibly the stale-ref registry, possibly not. Needs a
