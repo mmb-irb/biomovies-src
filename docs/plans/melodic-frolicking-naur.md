@@ -8939,3 +8939,43 @@ Measurements/labels already had their own Molstar version of this (`molstar/mous
 add a representation (and clone one) to a clip next to a transition, and next to a fade, then scrub
 the transition/fade without pressing "Associate transition to clip" -- the new representation should
 fade like the others, and edits to it should follow.
+
+## 2026-10-09 (fifth entry): "Align first keyframe with the last one" not working on reopened projects -- stale timeline-model orientation
+
+**Symptom (user-reported, `align.biomovies`):** with several keyframes selected, "Align first keyframe
+of the selection with the last one" does nothing useful on a project that was saved and reopened (it
+works on a new project); "Align last keyframe with the first one" seems to work everywhere. Hard to
+reproduce.
+
+**Checked first:** the saved file is consistent -- every keyframe's orientation is identical in
+`timeline.rows[].keyframes[]` and in `storedRepresentations[].keyframes[]` -- so this is not stale data
+on disk.
+
+**Cause (found by reading, NOT reproduced -- the app was not driven).** Keyframe orientation lives in
+TWO places: `storedRepresentations` (authoritative) and the timeline model
+(`timelineModel.rows[].keyframes[]`, the objects the timeline component returns on selection, and what
+`generateStructure` saves as `timeline`). `structureStorage.setKeyframeOrientation` -- the single writer
+for every rotation edit (NGL mouse observer, Molstar camera actions, the align buttons) -- updated only
+the stored one; a TODO inside it said "UPDATE timelineModel.rows". So the timeline copy went stale as
+soon as a keyframe was rotated. `reorientFrames` (representations/useRepresentations.js) built its source
+from the selection entries (`useTimeline.onSelected` maps `item.orientation` straight off the timeline
+model), i.e. from the STALE copy: it copied the pose from BEFORE the user's last rotation of the source
+keyframe. Which button looks broken depends on which keyframe was rotated last, which fits "last works,
+first doesn't" and why it is hard to reproduce. Same class of bug as the stale `kfPair` snapshot fixed in
+`useTransitions.js` on 2026-08-14 ("authoritative source: getKeyframeOrientation"). The reason it
+differs between a new project and a reopened one is NOT established.
+
+**Fix.** (1) `reorientFrames` now reads the source with `getKeyframeOrientation(kf_src.id)` (storage, by
+id). (2) `setKeyframeOrientation` also writes the timeline model's keyframe (new
+`setTimelineKeyframeOrientation`) and the linked transition keyframe's timeline copy, implementing the
+TODO, so the two copies can no longer diverge -- this also makes the saved `timeline` consistent and the
+initial camera of a reopened project (read from the timeline model in Timeline.vue's `onMounted`) match the
+stored pose. Each store gets its own copy (`copyOrientation`: `clone()` for a Matrix4, a JSON copy for a
+plain `{elements}`; null/undefined pass through), so source and destination keyframes no longer share one
+object.
+
+**Verified**: `npx eslint` clean on both files; `npx electron-vite build`, `npm run electron:build:mac`,
+`codesign --sign - --force --deep` + `--verify --deep --strict` all pass. **Not yet tested by the user**:
+open `align.biomovies`, rotate the LAST keyframe's view, select two or more keyframes, "Align first
+keyframe with the last one" -> the first keyframe must take the rotated pose (go to it to see it); then
+the other button; then save, reopen and repeat.
