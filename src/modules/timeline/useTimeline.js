@@ -8,7 +8,6 @@ import animationControls from '@/modules/ngl/animationControls'
 import transitionControls from '@/modules/ngl/transitionControls'
 import useComponents from '@/modules/ngl/useComponents'
 import useRepresentations from '@/modules/representations/useRepresentations'
-import mouseControls from '@/modules/ngl/mouseControls'
 import structureSettings from '@/modules/structure/structureSettings'
 import useCaptions from '@/modules/captions/useCaptions'
 import useTrajectories from '@/modules/ngl/useTrajectories'
@@ -107,7 +106,6 @@ export default function useTimeline() {
     const { setComponentVisibility } = useComponents()
     const { setRepresentationsVisibility, setLabelsVisibility, getRepresentationByName, setCurrentRepresentation } = useRepresentations()
     const { getKeyframe, timelineModel, /*settings,*/ getControlFrames, setControlFrames, setSaved, timeline, setKeyframe, setKeyframeC, setClip, setCaption, setCurrentClip, setCurrentCaption, unsetClip, unsetCaption, deselectAllKeyFrames, deselectAllKeyFramesC, setProperty, getProperty } = structureSettings()
-    const { enableControls, disableControls } = mouseControls()
     const { setCaptionsVisibility } = useCaptions()
     const { playTrajectory, pauseTrajectory, setCurrentFrame } = useTrajectories()
 
@@ -395,13 +393,10 @@ export default function useTimeline() {
         })
     }
 
-    // Phase 7f: mirrors mouseControls.js's own enableControls/disableControls
-    // call sites below -- a real gap found by the user's own manual testing
-    // (the Molstar viewport stayed interactive even with no keyframe selected,
-    // unlike NGL's own real, already-established convention). See
-    // molstar/useStage.js's own setInteractionEnabled for why this gates the
-    // canvas's own pointer-events rather than a per-gesture Molstar API (none
-    // exists).
+    // The viewport is only interactive while a clip keyframe is selected (it stayed interactive with no
+    // keyframe selected before this existed -- a real gap found by manual testing). See
+    // molstar/useStage.js's own setInteractionEnabled for why this gates the canvas's own
+    // pointer-events rather than a per-gesture Molstar API (none exists).
     const setMolstarInteractionEnabled = (enabled) => {
         getMolstarModules().then((m) => {
             const plugin = m.getMolstarStage()
@@ -593,8 +588,7 @@ export default function useTimeline() {
 
     // on time change (wether via player or ticker)
     const onTimeChanged = (event, timeline, stage, moment, momentC, timer, currRepr) => {
-        disableControls(stage)
-        if(useMolstarBackend.value) setMolstarInteractionEnabled(false)
+        setMolstarInteractionEnabled(false)
         setKeyframe(null)
         setKeyframeC(null)
         timeline.object.deselectAll()
@@ -778,8 +772,7 @@ export default function useTimeline() {
                     // ******************************
                     // enable controls only when selected KF belongs to a clip
                     if(getKeyframeInfo(obj.selected[0].id)?.parentKind === 'clip') {
-                        enableControls(stage)
-                        if(useMolstarBackend.value) setMolstarInteractionEnabled(true)
+                        setMolstarInteractionEnabled(true)
                     }
                     // AIXÒ DEIXA DE FUNCIONAR EN ALGUN MOMENT!!!!!!!
                     setKeyframe(moment.value.frame)

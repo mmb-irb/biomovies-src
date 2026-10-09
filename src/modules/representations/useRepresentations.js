@@ -5,7 +5,6 @@ import useComponents from '@/modules/ngl/useComponents'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureHistory from '@/modules/structure/structureHistory'
 import structureSettings from '@/modules/structure/structureSettings'
-import mouseControls from '@/modules/ngl/mouseControls'
 import drawRepresentation from '@/modules/ngl/drawRepresentation'
 import useLabels from '@/modules/structure/useLabels'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
@@ -117,7 +116,6 @@ export default function useRepresentations() {
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { settings, timeline, setKeyframe, getProperty, setProperty, setCurrentClip, setSaved, getTimelineRow, pushKeyframesToRow, setKeyframeBound } = structureSettings()
-    const { enableControls } = mouseControls()
     const { drawNewRepresentation } = drawRepresentation()
     const { cloneLabel } = useLabels()
     const { cloneListOfRepresentations, cloneRepresentation, cloneListOfMeasurements } = commonRepresentations()
@@ -298,9 +296,6 @@ export default function useRepresentations() {
         // set keyframe to first frame of the new clip
         setKeyframe(new_kf)
 
-        // enable mouse controls
-        enableControls(stage)
-
         // set current representation
         setCurrentRepresentation(newRepr, new_repr_name)
 
@@ -428,9 +423,6 @@ export default function useRepresentations() {
         timeline.object.setTime(new_time)
         // set keyframe to first frame of the new clip
         setKeyframe(new_kf)
-
-        // enable mouse controls
-        enableControls(stage)
 
         // set current representation
         // Not sure if this null will work. If not, get the first representation of the new clip (repr_X.1)

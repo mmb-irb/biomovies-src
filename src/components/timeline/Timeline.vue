@@ -65,7 +65,6 @@ import commonUtils from '@/modules/utils/common'
 import useTimeline from '@/modules/timeline/useTimeline'
 import useStage from '@/modules/ngl/useStage'
 import useFlags from '@/modules/common/useFlags'
-//import mouseControls from '@/modules/ngl/mouseControls'
 import animationControls from '@/modules/ngl/animationControls'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureHistory from '@/modules/structure/structureHistory'
@@ -90,7 +89,6 @@ export default {
     const { pushToHistory } = structureHistory()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty, setSaved, getControlFrames } = structureSettings()
     const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds, moveFrames, recalculateAllMaxMin, applyOrientationToMolstar, waitForMolstarRender, setMolstarAxesVisible/*, moveFramesC*/ } = useTimeline()
-    //const { enableControls, disableControls } = mouseControls()
     const { setStageOrientation } = animationControls()
     const { getStage, waitForRender } = useStage()
     const { setFlagStatus } = useFlags()

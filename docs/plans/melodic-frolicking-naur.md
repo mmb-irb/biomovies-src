@@ -9143,3 +9143,22 @@ every tick -- so either the transition copy's overlay is not registered under it
 Instrument ready: in DevTools set `window.__debugTransitions = true` and scrub the transition; the table has an `overlay` column
 (`on=... target=shown|hidden/<alphaFactor> nci=...`, or `-` when the copy has no registered overlay). Other odd cases remain unspecified by
 the user -- collect them during the intensive testing.
+
+## 2026-10-09 (ninth entry): NGL removal, step 4 -- `ngl/mouseControls.js` and `ngl/mouseObserver.js`
+
+Step 3 and the interactions fixes are committed (`6030ef4`, `0f9c3dd`; interactions marked NOT FULLY TESTED, see the previous entry).
+**Step 4** deletes `modules/ngl/mouseControls.js` and `modules/ngl/mouseObserver.js` and their call sites. After step 3
+`mouseObserver.js` had no importers at all (its only reference, in `mouseControls.js`, was commented out). `mouseControls.js`
+(`enableControls`/`disableControls`/`disableClickPick`, the only users of `MouseActions` from the `ngl` package) was used in:
+- `timeline/useTimeline.js`: `onTimeChanged` called `disableControls(stage)` and `onSelected` called `enableControls(stage)` right next to the
+  Molstar `setMolstarInteractionEnabled(false/true)`; the NGL calls (no-ops under Molstar) and the `useMolstarBackend` checks around the Molstar
+  ones are gone, the Molstar calls stay unconditional.
+- `representations/useRepresentations.js`: `createNewClip` and `cloneClip` each called ONLY `enableControls(stage)` after selecting the new
+  clip's keyframe -- a no-op under Molstar. Removed with NO Molstar replacement (no behaviour change). **Possible pre-existing parity gap, to be
+  checked by the user:** under NGL a new clip's stage was mouse-interactive right away; under Molstar the canvas gate
+  (`setInteractionEnabled`) is only opened by `onSelected` (a click on a clip keyframe), so after creating or cloning a clip the stage may not
+  respond to the mouse until its keyframe is clicked. If so, the fix is one call to `setMolstarInteractionEnabled(true)` there.
+- `Timeline.vue`: two commented-out references removed.
+Effect: one of the two direct `ngl` package imports is gone (`MouseActions`); the other is `import * as NGL` in `ngl/useStage.js`.
+**Verified**: `npx eslint` clean; `npx electron-vite build`, `npm run electron:build:mac`, `codesign --sign - --force --deep` + `--verify --deep
+--strict` all pass. **Not yet tested by the user.**
