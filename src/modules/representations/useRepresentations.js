@@ -1,6 +1,5 @@
 import { ref, computed } from 'vue'
 import { useToast } from 'primevue/usetoast'
-import useStage from '@/modules/ngl/useStage'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureHistory from '@/modules/structure/structureHistory'
 import structureSettings from '@/modules/structure/structureSettings'
@@ -65,7 +64,6 @@ let currentRepresentationName = ref(null)
 export default function useRepresentations() {
 
     const toast = useToast()
-    const { getStage } = useStage()
     const { 
         //representationNames, 
         setClipBounds,
@@ -95,7 +93,6 @@ export default function useRepresentations() {
     const { settings, timeline, setKeyframe, getProperty, setProperty, setCurrentClip, setSaved, getTimelineRow, pushKeyframesToRow, setKeyframeBound } = structureSettings()
     const { cloneLabel } = useLabels()
     const { cloneListOfRepresentations, cloneRepresentation, cloneListOfMeasurements } = commonRepresentations()
-    const stage = getStage()
     //const timelineStep = computed(() => settings.timelineStep)
     const currClip = computed(() => settings.currentClip)
     const kfPair = computed(() => settings.kfPair)
@@ -206,7 +203,7 @@ export default function useRepresentations() {
         // representation creation was still in flight (fire-and-forget); this
         // now completes first, so nothing created moments later can visibly
         // disturb the camera position after it's already been set correctly.
-        await cloneRepresentation(stage, first_repr_id, style, props)
+        await cloneRepresentation(first_repr_id, style, props)
         // get keyframes from selected clip
         const prevKeyframes = getRowKeyframes(prev_repr_name)
         //console.log(prevKeyframes)
@@ -317,10 +314,10 @@ export default function useRepresentations() {
         // code below (`timeline.object.setTime`) needs every Molstar-side creation
         // this function triggers to have already finished, or whatever appears
         // moments later can still visibly disturb the camera after it's been set.
-        await cloneListOfRepresentations(new_clip, stage)
+        await cloneListOfRepresentations(new_clip)
 
         // clone all measurements of the old_clip to stage
-        await cloneListOfMeasurements(new_clip, stage, 'clip', othersOldNew)
+        await cloneListOfMeasurements(new_clip, othersOldNew)
 
         // labels
         // check if there are labels for the original clip
@@ -642,7 +639,7 @@ export default function useRepresentations() {
             }
 
             var new_trans_name = clip_trans_relation.filter(item => item.clp === o.id)[0].trns
-            return cloneRepresentation(stage, new_trans_name, o.properties.style.id, newProps)
+            return cloneRepresentation(new_trans_name, o.properties.style.id, newProps)
         }))
 
         // DRAW NEW MEASUREMENTS
@@ -657,7 +654,7 @@ export default function useRepresentations() {
         // a pre-existing, unrelated bug found while awaiting this call, fixed
         // alongside it rather than left in place.
         var new_trans_params = result_storage.nt
-        await cloneListOfMeasurements(new_trans_params, stage, 'trans')
+        await cloneListOfMeasurements(new_trans_params)
 
         // DRAW NEW LABELS
         await Promise.all(new_trans_params.labels.map(o => (
@@ -817,7 +814,7 @@ export default function useRepresentations() {
     // purely additive -- "returned but unawaited behaves like the old
     // fire-and-forget" is already an established pattern elsewhere in this
     // migration.
-    const setSelectionRepresentation = (stage, repname, selection) => {
+    const setSelectionRepresentation = (repname, selection) => {
         clearTimeout(selectionUpdateTimers.get(repname))
         return new Promise((resolve) => {
             selectionUpdateTimers.set(repname, setTimeout(() => {
@@ -838,7 +835,7 @@ export default function useRepresentations() {
         })
     }
 
-    const setOpacityRepresentation = (stage, repname, opacity) => {
+    const setOpacityRepresentation = (repname, opacity) => {
         getMolstarModules().then(m => {
             const ref = m.getMolstarRef(repname)
             if(ref) m.setRepresentationOpacity(m.getMolstarStage(), ref, opacity / 100)
@@ -852,7 +849,7 @@ export default function useRepresentations() {
     // molstar/useRepresentations.js's own setInteractionsVisible for the full
     // reasoning). NGL has no equivalent concept to fall back to, so this is
     // simply a no-op under that backend rather than a silent partial feature.
-    const setInteractionsRepresentation = (stage, repname, visible) => {
+    const setInteractionsRepresentation = (repname, visible) => {
         getMolstarModules().then(async (m) => {
             const ref = m.getMolstarRef(repname)
             if(!ref) return
@@ -883,7 +880,7 @@ export default function useRepresentations() {
     // ball+stick/spacefill, matching what "spacefill" is actually supposed to mean),
     // and scales proportionally away from there -- correct for both themes at once,
     // without this seam needing to know which theme a given style resolves to.
-    const setRadiusRepresentation = (stage, repname, radius, styleId) => {
+    const setRadiusRepresentation = (repname, radius, styleId) => {
         getMolstarModules().then(m => {
             const ref = m.getMolstarRef(repname)
             if(!ref) return
@@ -892,7 +889,7 @@ export default function useRepresentations() {
         })
     }
 
-    const setColorRepresentation = (stage, repname, colorScheme, color) => {
+    const setColorRepresentation = (repname, colorScheme, color) => {
         getMolstarModules().then(m => {
             const ref = m.getMolstarRef(repname)
             if(!ref) return
@@ -924,7 +921,7 @@ export default function useRepresentations() {
     // never actually removed. `props`/`visibility` (NGL-specific: a full prop set for
     // the freshly redrawn representation, and the timeline-recomputed visibility that
     // recreation would otherwise lose) are therefore unused on this path.
-    const setMolecularRepresentation = (stage, repname, mol_repr, props, visibility = true) => {
+    const setMolecularRepresentation = (repname, mol_repr, props, visibility = true) => {
         getMolstarModules().then(m => {
             const ref = m.getMolstarRef(repname)
             if(!ref) return
@@ -944,7 +941,7 @@ export default function useRepresentations() {
         })
     }
 
-    const setVisibilityRepresentation = (stage, repname, status) => {
+    const setVisibilityRepresentation = (repname, status) => {
         getMolstarModules().then(m => {
             const ref = m.getMolstarRef(repname)
             if(ref) m.setRepresentationVisibility(m.getMolstarStage(), ref, status)

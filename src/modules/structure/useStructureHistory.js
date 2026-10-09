@@ -38,7 +38,6 @@ const getMolstarModules = () => {
 // just mark "redraw again when done", and the loop draws whatever the index is then.
 let redrawLoop = null
 let redrawAgain = false
-let redrawStageArg = null
 
 export default function useStructureHistory() {
 
@@ -96,7 +95,7 @@ export default function useStructureHistory() {
 
     }
 
-    const redrawStage = async (stage) => {
+    const redrawStage = async () => {
 
         const project_representations = getAllRepresentations()
 
@@ -135,7 +134,7 @@ export default function useStructureHistory() {
             // throw between clips (or under NGL, where nothing in this loop is
             // Molstar-specific but the same isolation principle still applies).
             try {
-                await cloneListOfRepresentations(clp, stage)
+                await cloneListOfRepresentations(clp)
             } catch (e) {
                 console.error(`redrawStage: failed to redraw clip/transition "${clp.id}" (skipping, others still processed): ${e.message}`)
             }
@@ -172,17 +171,17 @@ export default function useStructureHistory() {
         // fire-and-forget timing.
         //
         // first create representation measurements
-        await cloneAllMeasurements(repr_msrs, stage, 'clip')
+        await cloneAllMeasurements(repr_msrs)
 
         // then create transition measurements
-        await cloneAllMeasurements(trans_msrs, stage, 'trans')
+        await cloneAllMeasurements(trans_msrs)
 
         // DRAW LABELS
         // first create representation labels
-        await cloneAllLabels(repr_labels, stage)
+        await cloneAllLabels(repr_labels)
 
         // then create transition labels (we need info from representation labels)
-        await cloneAllTransLabels(trans_labels, stage)
+        await cloneAllTransLabels(trans_labels)
 
         // fit the camera to the whole structure
         const m = await getMolstarModules()
@@ -198,7 +197,7 @@ export default function useStructureHistory() {
     // redrawn representations before the old ones actually finished being torn
     // down, the same "zoomed"-race class of bug already fixed repeatedly
     // elsewhere in this migration for creation, just in reverse order here.
-    const loadAndDraw = async (str, stage) => {
+    const loadAndDraw = async (str) => {
 
         closeModal('labels')
 
@@ -222,13 +221,13 @@ export default function useStructureHistory() {
         //console.log(str)
 
         // delete all representations
-        await deleteAllRepresentations(stage)
+        await deleteAllRepresentations()
 
         // delete all labels
-        deleteAllLabels(stage)
+        deleteAllLabels()
 
         // redraw everything
-        await redrawStage(stage)
+        await redrawStage()
 
         // DRAW CAPTIONS
         removeAllCaptions()
@@ -259,8 +258,7 @@ export default function useStructureHistory() {
 
     }
 
-    const redrawToCurrent = (stage) => {
-        redrawStageArg = stage
+    const redrawToCurrent = () => {
         redrawAgain = true
         if(redrawLoop) return redrawLoop
 
@@ -273,7 +271,7 @@ export default function useStructureHistory() {
                     const item = getCurrent()
                     const str = JSON.parse(history.structure.filter(entry => entry.id === item.id)[0].obj)
                     try {
-                        await loadAndDraw(str, redrawStageArg)
+                        await loadAndDraw(str)
                     } catch (e) {
                         console.error(`undo/redo: failed to redraw history item "${item.id}": ${e.message}`)
                     }
@@ -286,7 +284,7 @@ export default function useStructureHistory() {
         return redrawLoop
     }
 
-    const undo = async (stage) => {
+    const undo = async () => {
 
         const index = getIndex()
 
@@ -299,13 +297,13 @@ export default function useStructureHistory() {
 
         getPrevious()
 
-        await redrawToCurrent(stage)
+        await redrawToCurrent()
 
         setSaved(false)
 
     }
 
-    const redo = async (stage) => {
+    const redo = async () => {
 
         const index = getIndex()
 
@@ -316,7 +314,7 @@ export default function useStructureHistory() {
 
         getNext()
 
-        await redrawToCurrent(stage)
+        await redrawToCurrent()
 
         setSaved(false)
 

@@ -1,11 +1,9 @@
 import { reactive, ref, computed } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import globals from '@/globals'
-import useStage from '@/modules/ngl/useStage'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureHistory from '@/modules/structure/structureHistory'
 import transitionControls from '@/modules/transitions/transitionControls'
-import useComponents from '@/modules/ngl/useComponents'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import structureSettings from '@/modules/structure/structureSettings'
 import useCaptions from '@/modules/captions/useCaptions'
@@ -61,7 +59,6 @@ const playerStatus = reactive({
 
 export default function useTimeline() {
 
-    const { getStage } = useStage()
     const { 
         //mappedKeyframes,
         getMapKeyFrames,
@@ -98,7 +95,6 @@ export default function useTimeline() {
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { setRepresentationsOpacity } = transitionControls()
-    const { setComponentVisibility } = useComponents()
     const { setRepresentationsVisibility, setLabelsVisibility, setCurrentRepresentation } = useRepresentations()
     const { getKeyframe, timelineModel, /*settings,*/ getControlFrames, setControlFrames, setSaved, timeline, setKeyframe, setKeyframeC, setClip, setCaption, setCurrentClip, setCurrentCaption, unsetClip, unsetCaption, deselectAllKeyFrames, deselectAllKeyFramesC, setProperty, getProperty } = structureSettings()
     const { setCaptionsVisibility } = useCaptions()
@@ -115,7 +111,6 @@ export default function useTimeline() {
     }
 
     const toast = useToast()
-    const stage = getStage()
     const clicking = ref(false)
     const selectingGroupWithMouse = ref(false)
     const fitFrames = computed(() => getProperty('fitFrames'))
@@ -369,25 +364,13 @@ export default function useTimeline() {
         })
     }
 
-    // Phase 7i follow-up: found by the user's own manual testing -- the 'bk'
-    // (blank timeline region, no clip/transition active) case below only ever
-    // called `setComponentVisibility(false, stage)`, an NGL-only call
-    // (ngl/useComponents.js) operating on `stage` (this composable's own
-    // top-level `getStage()`, always the NGL stage singleton regardless of
-    // which backend is active, since Viewport.vue -- the only thing that ever
-    // calls NGL's own createStage() -- never mounts while Molstar is active).
-    // Under Molstar this silently did nothing: NGL has a single Component-level
-    // visibility switch layered on top of every representation's own
-    // visibility, which is what "hide everything" meant there; Molstar has no
-    // such master switch, only each representation's own. Hides every
-    // currently-registered ref (representations, measurements, AND labels
-    // alike -- molstar/useEntityRefs.js is one shared registry across every
-    // entity kind) directly instead. Safe regardless of ordering with the
-    // 'kf'/'fr' cases' own setRepresentationsVisibility/setLabelsVisibility
-    // sweeps (7g-i) -- both are already ABSOLUTE sweeps over every known id
+    // The 'bk' case (blank timeline region, no clip/transition active) hides every
+    // registered ref (representations, measurements and labels alike, one shared
+    // registry) -- Molstar has no master visibility switch, only each
+    // representation's own. Safe regardless of ordering with the 'kf'/'fr' cases'
+    // setRepresentationsVisibility/setLabelsVisibility sweeps: both are absolute
     // (own -> visible, everyone else -> hidden), not toggles, so moving from a
-    // blank region back into a clip/transition re-derives full visibility from
-    // scratch regardless of what this left hidden.
+    // blank region back into a clip/transition re-derives full visibility from scratch.
     const setAllMolstarRepresentationsVisible = (status) => {
         getMolstarModules().then((m) => {
             const plugin = m.getMolstarStage()
@@ -397,16 +380,14 @@ export default function useTimeline() {
         })
     }
 
-    const setFrameActions = (moment, stage, timer, currRepr) => {
+    const setFrameActions = (moment, timer, currRepr) => {
         let orientation
         // control frames
         const ctrlFr = getControlFrames()
         setControlFrames(moment.representation, 'currentTimelineClip')
         //console.log(moment)
         switch(moment.type) {
-          case 'kf':  // set current component to visible
-                      setComponentVisibility(true, stage)
-                      // makes clip associated to this KF visible and invisible the rest
+          case 'kf':  // makes clip associated to this KF visible and invisible the rest
                       setRepresentationsVisibility(moment.representation, true)
                       // makes labels associated to this KF visible and invisible the rest
                       setLabelsVisibility(moment.representation, true)
@@ -425,7 +406,7 @@ export default function useTimeline() {
                         // check if at the init part or at the end part of the transition
                         var sector_kf = type === 'start' ? 'init' : 'end'
                         // set opacity for all representations of the transition
-                        setRepresentationsOpacity(stage, moment.representation, trans_types_kf, opacity_kf, sector_kf)
+                        setRepresentationsOpacity(moment.representation, trans_types_kf, opacity_kf, sector_kf)
                       }
                       if(getProperty('isTraj')) {
                         if(moment.parentKind === 'transition') {
@@ -458,9 +439,7 @@ export default function useTimeline() {
                         }
                       }
                       break;
-          case 'fr':  // set current component to visible
-                      setComponentVisibility(true, stage)
-                      // makes clip associated to this KF visible and invisible the rest
+          case 'fr':  // makes clip associated to this KF visible and invisible the rest
                       // **************
                       // **************
                       setRepresentationsVisibility(moment.representation, true)
@@ -478,7 +457,7 @@ export default function useTimeline() {
                         // check if at the init part or at the end part of the transition
                         var sector_f = checkTransitionSector(timer, moment.representation)
                         // set opacity for all representations of the transition
-                        setRepresentationsOpacity(stage, moment.representation, trans_types_f, opacity_f, sector_f)
+                        setRepresentationsOpacity(moment.representation, trans_types_f, opacity_f, sector_f)
                       }
                       if(getProperty('isTraj')) {
                         if(moment.parentKind === 'transition') {
@@ -506,8 +485,7 @@ export default function useTimeline() {
                         }
                       }
                       break;
-          case 'bk':  // set current component to invisible
-                      setComponentVisibility(false, stage)
+          case 'bk':  // hides everything
                       setAllMolstarRepresentationsVisible(false)
                       if(getProperty('isTraj') && !fitFrames.value) {
                         playOrPauseTrajectory(false)
@@ -549,7 +527,7 @@ export default function useTimeline() {
     // ********************
 
     // on time change (wether via player or ticker)
-    const onTimeChanged = (event, timeline, stage, moment, momentC, timer, currRepr) => {
+    const onTimeChanged = (event, timeline, moment, momentC, timer, currRepr) => {
         setMolstarInteractionEnabled(false)
         setKeyframe(null)
         setKeyframeC(null)
@@ -558,7 +536,7 @@ export default function useTimeline() {
         timer.value = event.val
         // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
         //setFrameActions(moment.value, stage, timer.value, currRepr.value)
-        setFrameActions(checkTimer(timeline.object.getTime()), stage, timer.value, currRepr.value)
+        setFrameActions(checkTimer(timeline.object.getTime()), timer.value, currRepr.value)
         
         if(timer.value >= getLastKeyframe()) {
             playerStatus.playing = false
@@ -575,7 +553,7 @@ export default function useTimeline() {
     let captionSelected = false
 
     // click on a frame of the timeline
-    const onSelected = (obj, timeline, stage, moment, timer) => {
+    const onSelected = (obj, timeline, moment, timer) => {
 
         const multKFs = obj.selected
                             .map((item) => ({ 
@@ -827,7 +805,7 @@ export default function useTimeline() {
 
     }
 
-    const onMouseDown = (obj, timeline, stage, moment, timer) => {
+    const onMouseDown = (obj, timeline, moment, timer) => {
 
         //console.log(obj)
 
@@ -917,7 +895,7 @@ export default function useTimeline() {
 
     // drag either group or keyframe
     let timeOutDrag, timeOutTrick
-    const onDrag = (obj, stage, momentDEPRECATED, momentCDEPRECATED, timer, currKF, currRepr) => {
+    const onDrag = (obj, momentDEPRECATED, momentCDEPRECATED, timer, currKF, currRepr) => {
 
         if(obj.target && obj.target.row && obj.target.row.id !== globals.timeline.captions) {
 
@@ -940,7 +918,7 @@ export default function useTimeline() {
                 // recalculate max / min after moving keyframe
                 recalculateMaxMinKF(currKF.value, obj.elements[0].val)
                 // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
-                setFrameActions(checkTimer(timeline.object.getTime()), stage, timer.value, currRepr.value)
+                setFrameActions(checkTimer(timeline.object.getTime()), timer.value, currRepr.value)
                 //setFrameActions(moment.value, stage, timer.value, currRepr.value)
             } else {
                 //console.log(`dragging clip ${obj.target.group.group}`)
@@ -951,7 +929,7 @@ export default function useTimeline() {
                 recalculateMaxMinKF(obj.target.keyframes[0].id, obj.target.keyframes[0].val)
                 recalculateMaxMinKF(obj.target.keyframes[1].id, obj.target.keyframes[1].val)
                 // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
-                setFrameActions(checkTimer(timeline.object.getTime()), stage, timer.value, currRepr.value)
+                setFrameActions(checkTimer(timeline.object.getTime()), timer.value, currRepr.value)
                 //setFrameActions(moment.value, stage, timer.value, currRepr.value)
             }
 
@@ -1028,7 +1006,7 @@ export default function useTimeline() {
         }
     }
 
-    const moveFrames = (dir, stage, type) => {
+    const moveFrames = (dir, type) => {
 
         const prop = type === 'kfs' ? 'multipleKFsPush' : 'multipleKFsPushC'
         //const mpKFs = type === 'kfs' ? mappedKeyframes : mappedKeyframesC
@@ -1082,7 +1060,7 @@ export default function useTimeline() {
                 recalculateMaxMinKF(kf_id, time_val)
                 // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
                 var moment = checkTimer(timeline.object.getTime())
-                setFrameActions(moment, stage, timeline.object.getTime(), null)
+                setFrameActions(moment, timeline.object.getTime(), null)
             } else {
                 // update mpKFs & mappedFrames
                 setKeyframeValueC(kf_id, time_val)

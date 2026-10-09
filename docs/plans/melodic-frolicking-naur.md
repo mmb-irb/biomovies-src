@@ -9246,3 +9246,23 @@ Step 8 committed as `e639220`. **Step 9** collapses every remaining backend bran
 `src/modules/ngl/` now holds only `useStage.js` (NGL import + NOOP stage) and `useComponents.js` (`currentComponentName`, `setComponentVisibility`).
 **Verified**: `npx eslint --ext .js,.vue src/modules src/components src/views` clean; `npx electron-vite build`, `npm run electron:build:mac`, `codesign --sign - --force --deep` + `--verify --deep --strict`
 all pass. **Not yet tested by the user.**
+
+## 2026-10-09 (fifteenth entry): NGL removal, step 10 -- the `stage` argument, the NOOP stage, `src/modules/ngl/` and the `ngl` package are gone
+
+Step 9 committed as `388c681`. **Step 10** (the riskiest: it touches every function signature that carried a `stage`):
+- The `stage` argument is removed from every shared function (it was the NGL stage, or the NOOP stand-in, and nothing read it any more; Molstar modules get the plugin from `molstar/useStage`):
+  `commonRepresentations` (`cloneRepresentation(repname, style, props)`, `cloneListOfRepresentations(clip)`, `cloneListOfMeasurements(clip, oldNewMap)`, `cloneAllMeasurements(msrs)`,
+  `cloneAllLabels(labels)`, `cloneAllTransLabels(labels)`, `deleteRepresentation(repname)`, `deleteAllRepresentations()`), `representations/useRepresentations` (the seven `set*Representation`),
+  `transitions/transitionControls` (`setRepresentationsOpacity(trans_id, ...)`), `timeline/useTimeline` (`setFrameActions(moment, timer, currRepr)`, `onTimeChanged`, `onSelected`, `onMouseDown`,
+  `onDrag`, `moveFrames(dir, type)`), `structure/useStructureHistory` (`redrawStage()`, `undo()`, `redo()`; the `redrawStageArg` module variable is gone). Call sites in `Controls.vue`,
+  `DynamicRepresentation.vue`, `Timeline.vue`, `TrajectoryControls.vue`, `useTransitions.js`, `useRepresentations.js` and `MolstarViewport.vue` updated. The unused `typed`/`type` parameters
+  of `cloneListOfMeasurements`/`cloneAllMeasurements` went with it (they only fed the NGL branch).
+- `setComponentVisibility(state, stage)` calls (3, in `setFrameActions`) removed: NGL component visibility, a no-op under Molstar. `Main.vue`'s 7 `stage.value.handleResize()` calls removed (Molstar's own
+  ResizeObserver on the canvas parent does the resizing).
+- Deleted `src/modules/ngl/useStage.js` (the `import * as NGL from 'ngl'`, `createStage`, the `NOOP_STAGE` proxy, `distanceBasedSelection`, `waitForRender`) and `src/modules/ngl/useComponents.js`; the folder no
+  longer exists. `npm uninstall ngl` removed the dependency from `package.json` and `package-lock.json` (`three` stays: `matrix`/`vector3`/`useCameraMigration` use it). The renderer bundle shrank from
+  9.1 MB to 6.6 MB.
+- Left on purpose: the Selection help link/tooltip in `DynamicRepresentation.vue` still points to NGL's selection-language page (user-facing text, to be decided); a few historical code comments still mention NGL;
+  the commented-out NGL `saveRawFrame` block in `videos/useRecorder.js`; the `.bk` backup files.
+**Verified**: `npx eslint --ext .js,.vue src/modules src/components src/views` clean; `npx electron-vite build`, `npm run electron:build:mac`, `codesign --sign - --force --deep` + `--verify --deep --strict`
+all pass. **Not yet tested by the user.**

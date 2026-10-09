@@ -53,9 +53,7 @@
 
 <script>
 import { computed, reactive, toRefs /*, onMounted*/ } from 'vue'
-import useStage from '@/modules/ngl/useStage'
 import useRepresentations from '@/modules/representations/useRepresentations'
-import useComponents from '@/modules/ngl/useComponents'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import useStructureHistory from '@/modules/structure/useStructureHistory'
@@ -76,12 +74,10 @@ export default {
 
     //const { ipcRenderer } = window.require("electron");
 
-    const { getStage } = useStage()
     const { currentRepresentationName } = useRepresentations()
     const { timeline, getKeyframe, getKeyframeC, setLoading, getProperty, getTimeline, getSettings, setSaved } = structureSettings()
     const { /*representations,*/ addNewRepresentation, getClipRepresentations, checkTransAndInsertToRepr, getStorage, getKeyframeInfo, updateRepresentationListProp } = structureStorage()
     const { initHistory } = useStructureHistory()
-    const { currentComponentName } = useComponents()
     const { cloneRepresentation } = commonRepresentations()
     const { generateStructure } = commonUtils()
     const { pushToHistory } = structureHistory()
@@ -113,7 +109,6 @@ export default {
 
     //const isProject = ref(props.isProject)
 
-    const stage = getStage()
     const representationsList = computed(() => {
       //try {
         //return representations.filter(item => item.id === currentRepresentationName.value)[0].list
@@ -126,7 +121,6 @@ export default {
     const isKeyFrame = computed(() => getKeyframe() !== null)
     const isKeyFrameCaption = computed(() => getKeyframeC() !== null)
     const isTransition = computed(() => getKeyframe() !== null && getKeyframe() !== undefined && getKeyframeInfo(getKeyframe())?.parentKind === 'transition')
-    const currCompName = computed(() => currentComponentName.value)
     const currCaption = computed(() => getProperty('currentCaption'))
     const tip_kf_img = computed(() => getProperty('theme') === 'dark' ? tipKfDarkImg : tipKfLightImg)
 
@@ -186,7 +180,7 @@ export default {
       props.radius = ballStickStyle.radius.def / 10
       updateRepresentationListProp(currentRepresentationName.value, o.name, 'style', ballStickStyle)
       updateRepresentationListProp(currentRepresentationName.value, o.name, 'radius', ballStickStyle.radius.def)
-      const draws = [cloneRepresentation(stage, o.name, style, props)]
+      const draws = [cloneRepresentation(o.name, style, props)]
       // check if associated transition (a clip next to a transition or a fade): the data
       // side adds the copy of the new representation to it, and the live copy has to be
       // drawn too -- through the same backend-aware cloneRepresentation as the clip's own
@@ -198,7 +192,7 @@ export default {
       const trans = checkTransAndInsertToRepr(currentRepresentationName.value, o.name, o.props)
       //console.log(trans)
       for(const side of [trans.in, trans.out]) {
-        if(side) draws.push(cloneRepresentation(stage, side.representation, style, { ...props, visible: false }))
+        if(side) draws.push(cloneRepresentation(side.representation, style, { ...props, visible: false }))
       }
       await Promise.all(draws)
 

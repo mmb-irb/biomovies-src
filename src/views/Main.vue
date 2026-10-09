@@ -41,7 +41,6 @@ import { ref, computed, onMounted, defineAsyncComponent } from 'vue'
 import Split from 'split.js'
 import structureSettings from '@/modules/structure/structureSettings'
 import useFlags from '@/modules/common/useFlags'
-import useStage from '@/modules/ngl/useStage'
 import useStatusBar from '@/modules/statusbar/useStatusBar'
 import StatusBar from '@/components/status/StatusBar'
 import Controls from '@/components/controls/Controls'
@@ -66,7 +65,6 @@ export default {
 
     const { loading, setProperty, getProperty, /* timeline, getKeyframe, getKeyframeC, setKeyframe, setKeyframeC, setLoading, setStructureSettings*/ } = structureSettings()
     const { flags, setFlagStatus } = useFlags()
-    const { getStage } = useStage()
     const { changeTheme } = useStatusBar()
 
     const MAX_TIMELINE_HEIGHT = 160
@@ -95,10 +93,7 @@ export default {
     })*/
     
     let instance_h, instance_v
-    let stage = computed(() => stageLoaded.value ? getStage() : null)
     onMounted(() => {
-      //stage = computed(() => { if(stageLoaded.value) return getStage() })
-      //console.log(stage.value)
       // let currKF, currKFC
       //console.log(window.innerHeight)
       instance_h = Split(['#split-top', '#split-tml'], {
@@ -147,7 +142,6 @@ export default {
             has_letterboxing.value = false
           },
           onDrag: (e) => {
-            stage.value.handleResize()
           }
       })
       instance_v = Split(['#split-stg', '#split-ctrl'], {
@@ -175,7 +169,6 @@ export default {
             has_letterboxing.value = false
           },
           onDrag: (e) => {
-            stage.value.handleResize()
             var ctrls_w = document.querySelector("#controls").clientWidth
             if(ctrls_w < 180) {
               document.querySelectorAll(".block-repr").forEach(item => item.style.visibility = 'hidden')
@@ -224,17 +217,14 @@ export default {
     ipcRenderer.on("view-stage", () => {
       instance_h.setSizes([100, 0])
       instance_v.setSizes([100, 0])
-      stage.value.handleResize()
     });
 
     ipcRenderer.on("view-timeline", () => {
       instance_h.setSizes([82, 18])
-      stage.value.handleResize()   
     });
 
     ipcRenderer.on("view-representations", () => {
       instance_v.setSizes([80, 20])
-      stage.value.handleResize()   
     });
 
     // set tools 
@@ -269,8 +259,6 @@ export default {
       setProperty('statusBar', status)
       document.querySelector("#status-bar").style.display = status ? 'flex' : 'none'
       document.querySelector("#main-container").style.height =  status ? 'calc(100vh - 20px)' : '100%'
-      const stg = getStage()
-      stg.handleResize()
     });
 
     ipcRenderer.on("change-theme", () => {

@@ -1,7 +1,6 @@
 import { ref, computed } from 'vue'
 import globals from '@/globals'
 import { useToast } from 'primevue/usetoast'
-import useStage from '@/modules/ngl/useStage'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureHistory from '@/modules/structure/structureHistory'
 import structureSettings from '@/modules/structure/structureSettings'
@@ -13,7 +12,6 @@ export default function useTransitions() {
 
     const toast = useToast()
 
-    const { getStage } = useStage()
     const {
         getRowKeyframes,
         storeNewTransition,
@@ -43,7 +41,6 @@ export default function useTransitions() {
     // see the three call sites below for why.
     const { cloneListOfRepresentations, cloneListOfMeasurements } = commonRepresentations()
 
-    const stage = getStage()
     const timelineStep = computed(() => settings.timelineStep)
     const kfPair = computed(() => settings.kfPair)
 
@@ -110,7 +107,7 @@ export default function useTransitions() {
         // camera after it's been set.
         //
         // clone all representations of the new_trans to stage
-        await cloneListOfRepresentations(new_trans, stage)
+        await cloneListOfRepresentations(new_trans)
 
         // clone all measurements of the new_trans to stage -- was 100% NGL-only
         // inline code (no Molstar branch at all, unlike `cloneClip`'s own
@@ -124,7 +121,7 @@ export default function useTransitions() {
         // exactly what `cloneListOfMeasurements`'s own Molstar branch (7g-ii)
         // already resolves a source ref through -- reusing that shared function
         // instead of duplicating its NGL branch inline a second time.
-        await cloneListOfMeasurements(new_trans, stage, 'trans')
+        await cloneListOfMeasurements(new_trans)
 
         // labels
         // check if there are labels for the two clips
@@ -334,12 +331,12 @@ export default function useTransitions() {
 
         // clone all representations of the new_trans to stage (7g-iii follow-up:
         // awaited -- see createTransition's own comment above for why)
-        await cloneListOfRepresentations(new_trans, stage)
+        await cloneListOfRepresentations(new_trans)
 
         // clone all measurements of the new_trans to stage -- was 100% NGL-only
         // inline code (7g-iii follow-up, same gap createTransition's own equivalent
         // had, see there for the full explanation)
-        await cloneListOfMeasurements(new_trans, stage, 'trans')
+        await cloneListOfMeasurements(new_trans)
 
         // labels
         // check if there are labels for the clip
@@ -471,12 +468,12 @@ export default function useTransitions() {
 
         // clone all representations of the new_trans to stage (7g-iii follow-up:
         // awaited -- see createTransition's own comment above for why)
-        await cloneListOfRepresentations(new_trans, stage)
+        await cloneListOfRepresentations(new_trans)
 
         // clone all measurements of the new_trans to stage -- was 100% NGL-only
         // inline code (7g-iii follow-up, same gap createTransition's own equivalent
         // had, see there for the full explanation)
-        await cloneListOfMeasurements(new_trans, stage, 'trans')
+        await cloneListOfMeasurements(new_trans)
 
         // labels
         // check if there are labels for the clip

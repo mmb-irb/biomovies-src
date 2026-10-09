@@ -71,7 +71,6 @@
 
 <script>
 import { ref, reactive, onUpdated, onMounted, onUnmounted, watch, computed, toRefs } from 'vue'
-import useStage from '@/modules/ngl/useStage'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
 import useTimeline from '@/modules/timeline/useTimeline'
@@ -84,7 +83,6 @@ export default {
 
         const ipcRenderer = window.ipcRenderer
 
-        const { getStage } = useStage()
         const {
             checkTimer,
             getClipGroupStyle,
@@ -95,11 +93,8 @@ export default {
         } = structureStorage()
         const { timeline, getProperty, setSaved, setControlFrames } = structureSettings()
         const { hex2rgba } = commonUtils()
-        //const { /*player, playTrajectory, pauseTrajectory, updatePlayerSetting, setCurrentFrame, getFrameCount*/ getCurrentFrame } = useTrajectories()
         const { fitToTimeline, frameFit, setFrameActions } = useTimeline()
         const { pushToHistory } = structureHistory()
-
-        const stage = getStage()
 
         const trajSettings = computed(() => getTrajectoryClip(props.parentName))
         //console.log(trajSettings.value)
@@ -236,7 +231,7 @@ export default {
                 show.value  = val
 
                 //frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
-                setFrameActions(checkTimer(timeline.object.getTime()), stage, timeline.object.getTime())
+                setFrameActions(checkTimer(timeline.object.getTime()), timeline.object.getTime())
 
                 // set saved to false & update history
                 setSaved(false)
@@ -265,7 +260,7 @@ export default {
             if(modelFitClip.value) fitFramesTimeline()
 
             //frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
-            setFrameActions(checkTimer(timeline.object.getTime()), stage, timeline.object.getTime())
+            setFrameActions(checkTimer(timeline.object.getTime()), timeline.object.getTime())
 
             // set saved to false & update history
             clearTimeout(timeOutTC)
@@ -309,7 +304,7 @@ export default {
             if(modelFitClip.value) fitFramesTimeline()
 
             //frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
-            setFrameActions(checkTimer(timeline.object.getTime()), stage, timeline.object.getTime())
+            setFrameActions(checkTimer(timeline.object.getTime()), timeline.object.getTime())
 
             // set saved to false & update history
             setSaved(false)
@@ -329,7 +324,7 @@ export default {
             if(modelFitClip.value) fitFramesTimeline()
 
             //frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
-            setFrameActions(checkTimer(timeline.object.getTime()), stage, timeline.object.getTime())
+            setFrameActions(checkTimer(timeline.object.getTime()), timeline.object.getTime())
             
             // set saved to false & update history
             setSaved(false)
@@ -351,7 +346,7 @@ export default {
             pushToHistory('trajectories', { item_type: 'bounce', action: 'modify' })
 
             //frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
-            setFrameActions(checkTimer(timeline.object.getTime()), stage, timeline.object.getTime())
+            setFrameActions(checkTimer(timeline.object.getTime()), timeline.object.getTime())
         }
         const modelBounceFramesFit = computed({
             get: () => trajSettings.value.settingsFit.bounce,
@@ -368,7 +363,7 @@ export default {
                 if(val) {
                     fitFramesTimeline()
                     //frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
-                    setFrameActions(checkTimer(timeline.object.getTime()), stage, timeline.object.getTime())
+                    setFrameActions(checkTimer(timeline.object.getTime()), timeline.object.getTime())
                 }
 
                 // set saved to false & update history

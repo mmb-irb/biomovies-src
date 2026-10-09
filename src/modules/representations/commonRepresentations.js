@@ -86,7 +86,7 @@ export default function commonRepresentations() {
     // createNewRepresentation, cloneListOfRepresentations below) are
     // unaffected -- a returned-but-unawaited promise behaves exactly like the
     // old fire-and-forget call did for them.
-    const cloneRepresentation = async (stage, repname, style, props) => {
+    const cloneRepresentation = async (repname, style, props) => {
         const m = await getMolstarModules()
         try {
             const molstarType = m.resolveMolstarType(style)
@@ -129,7 +129,7 @@ export default function commonRepresentations() {
     // `useRepresentations.js`) can await it -- same "returned-but-unawaited behaves
     // like the old fire-and-forget" guarantee, so the 3 existing unawaited callers
     // (`useTransitions.js`) are unaffected.
-    const cloneListOfRepresentations = (clip, stage) => {
+    const cloneListOfRepresentations = (clip) => {
 
         // Phase 7i follow-up: each item wrapped in its own try/catch -- found by
         // the user's own manual testing of a reopened project with transitions/
@@ -159,7 +159,7 @@ export default function commonRepresentations() {
                     color: (o.properties.colorScheme.id === 'uniform') ? o.properties.color : o.properties.colorScheme.id,
                     showInteractions: o.properties.showInteractions,
                 }
-                return cloneRepresentation(stage, o.name, o.properties.style.id, newProps)
+                return cloneRepresentation(o.name, o.properties.style.id, newProps)
             } catch (e) {
                 console.error(`cloneListOfRepresentations: failed to clone representation "${o.name}" (skipping, other representations still processed): ${e.message}`)
                 return null
@@ -185,7 +185,7 @@ export default function commonRepresentations() {
     // Returns the aggregate Promise (Promise.all over a mix of Promises and plain
     // synchronous NGL-branch return values, which Promise.all resolves immediately)
     // for the exact same reason cloneListOfRepresentations above now does.
-    const cloneListOfMeasurements = (clip, stage, typed, oldNewMap = []) => {
+    const cloneListOfMeasurements = (clip, oldNewMap = []) => {
 
         return Promise.all(clip.others.map(async o => {
             const oldId = o.copy_of ?? oldNewMap.find(item => item.new === o.id)?.old
@@ -227,7 +227,7 @@ export default function commonRepresentations() {
     // off the same atomPair/atomTriple selectors, `type` is only ever a
     // metadata tag on the NGL side too) -- unlike labels (cloneAllTransLabels
     // below), which DO have a real asymmetry.
-    const cloneAllMeasurements = (repr_msrs, stage, type) => {
+    const cloneAllMeasurements = (repr_msrs) => {
 
         // Phase 7i follow-up: returns the promise (was fire-and-forget) --
         // found by the user's own manual testing of undo/redo cycled in
@@ -274,7 +274,7 @@ export default function commonRepresentations() {
     // Phase 7i: same parser, same reason as cloneAllMeasurements above --
     // lbl.properties.selection is a persisted NGL atom-selector string, now
     // resolved via getLociForAtomSelector instead of warning and skipping.
-    const cloneAllLabels = (labels, stage) => {
+    const cloneAllLabels = (labels) => {
 
         // Phase 7i follow-up: returns the promise -- see cloneAllMeasurements's
         // own comment above for why (same undo/redo race).
@@ -306,7 +306,7 @@ export default function commonRepresentations() {
     // own call order) and clones from it via 7g-ii's own cloneLabel -- same
     // "clone from an already-live node" trick used everywhere else in this
     // migration, no atom-selector parsing needed here at all.
-    const cloneAllTransLabels = (labels, stage) => {
+    const cloneAllTransLabels = (labels) => {
 
         // Phase 7i follow-up: returns the promise -- see cloneAllMeasurements's
         // own comment above for why (same undo/redo race).
@@ -337,7 +337,7 @@ export default function commonRepresentations() {
     // removes both in one call and leaves no orphaned, empty selection-component node
     // behind. Falls back to deleting the representation ref directly if the parent
     // can't be resolved (shouldn't happen for anything created through this seam).
-    const deleteRepresentation = (stage, repname) => {
+    const deleteRepresentation = (repname) => {
         getMolstarModules().then(async (m) => {
             const plugin = m.getMolstarStage()
             const ref = m.getMolstarRef(repname)
@@ -369,7 +369,7 @@ export default function commonRepresentations() {
     // an oversight. Parent-aware deletion mirrors deleteRepresentation's own
     // established reasoning immediately above (delete the wrapping selection
     // component, not just the leaf node).
-    const deleteAllRepresentations = (stage) => {
+    const deleteAllRepresentations = () => {
         // Phase 7i follow-up: returns the promise (was fire-and-forget) now
         // that real undo/redo wiring for Molstar makes this a genuinely
         // exercised path -- redrawStage right after this needs every delete

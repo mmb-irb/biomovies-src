@@ -110,7 +110,6 @@ import globals from '@/globals'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
 import useRepresentations from '@/modules/representations/useRepresentations'
-import useStage from '@/modules/ngl/useStage'
 import commonUtils from '@/modules/utils/common'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
 import structureHistory from '@/modules/structure/structureHistory'
@@ -170,12 +169,10 @@ export default {
             setVisibilityRepresentation,
             //deleteRepresentation
         } = useRepresentations()
-        const { getStage } = useStage()
         const { hex2rgba } = commonUtils()
         const { cloneRepresentation, deleteRepresentation } = commonRepresentations()
         const { pushToHistory } = structureHistory()
 
-        const stage = getStage()
 
         const tooltips = reactive({
             visibility: ['Hide', 'Show'],
@@ -237,11 +234,11 @@ export default {
             get: () => settings.value.visible,
             set: val => {
                 updateRepresentationList(props.parentName, settings.value.id, 'visible', val)
-                setVisibilityRepresentation(stage, settings.value.id, val)
+                setVisibilityRepresentation(settings.value.id, val)
                 // check if associated transition
                 const trans = checkTransAndModifyRepr(props.parentName, settings.value.id, 'visible', val)
-                if(trans.in) setVisibilityRepresentation(stage, trans.in, val)
-                if(trans.out) setVisibilityRepresentation(stage, trans.out, val)
+                if(trans.in) setVisibilityRepresentation(trans.in, val)
+                if(trans.out) setVisibilityRepresentation(trans.out, val)
 
                 // set saved to false & update history
                 setSaved(false)
@@ -275,7 +272,7 @@ export default {
                 color: (o.props.colorScheme.id === 'uniform') ? o.props.color : o.props.colorScheme.id,
                 showInteractions: o.props.showInteractions,
             }
-            const draws = [cloneRepresentation(stage, o.name, o.props.style.id, newProps)]
+            const draws = [cloneRepresentation(o.name, o.props.style.id, newProps)]
 
             // check if associated transition: the data side adds the copy to it, and the
             // live copy has to be drawn too, through the same backend-aware
@@ -286,7 +283,7 @@ export default {
             // is inside the transition.
             const trans = checkTransAndInsertToRepr(currReprName.value, o.name, o.props)
             for(const side of [trans.in, trans.out]) {
-                if(side) draws.push(cloneRepresentation(stage, side.representation, o.props.style.id, { ...newProps, visible: false }))
+                if(side) draws.push(cloneRepresentation(side.representation, o.props.style.id, { ...newProps, visible: false }))
             }
             await Promise.all(draws)
 
@@ -311,13 +308,13 @@ export default {
         const removeRepresentation = () => {
             console.log(`removing ${settings.value.id}`)
             removeRepresentationFromList(props.parentName, settings.value.id)
-            deleteRepresentation(stage, settings.value.id)
+            deleteRepresentation(settings.value.id)
 
             // check if associated transition (DIFFERENT FUNCTION!!!)
             const trans = checkTransAndDelFromRepr(currReprName.value, settings.value.id)
             // remove from NGL component
-            if(trans.in) deleteRepresentation(stage, trans.in)
-            if(trans.out) deleteRepresentation(stage, trans.out)
+            if(trans.in) deleteRepresentation(trans.in)
+            if(trans.out) deleteRepresentation(trans.out)
 
             // set saved to false & update history
             setSaved(false)
@@ -363,8 +360,8 @@ export default {
                 updateRepresentationListProp(props.parentName, settings.value.id, 'selection', val)
                 // check if associated transition
                 const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'selection', val)
-                if(trans.in) setSelectionRepresentation(stage, trans.in, val.id)
-                if(trans.out) setSelectionRepresentation(stage, trans.out, val.id)
+                if(trans.in) setSelectionRepresentation(trans.in, val.id)
+                if(trans.out) setSelectionRepresentation(trans.out, val.id)
 
                 if(val.id !== 'custom') {
                     // set saved to false & update history
@@ -399,8 +396,8 @@ export default {
                 updateRepresentationListProp(props.parentName, settings.value.id, 'selectionText', val)
                 // check if associated transition
                 const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'selectionText', val)
-                if(trans.in) setSelectionRepresentation(stage, trans.in, val)
-                if(trans.out) setSelectionRepresentation(stage, trans.out, val)
+                if(trans.in) setSelectionRepresentation(trans.in, val)
+                if(trans.out) setSelectionRepresentation(trans.out, val)
             }
         })*/
         const selection = computed(() => {
@@ -417,15 +414,15 @@ export default {
                 if(modelCustomSelection.value !== '') {
                     if(distBased.value) {
                         const sele = getDistBasedSel()
-                        setSelectionRepresentation(stage, settings.value.id, sele).then(refreshInteractionsIfShown)
-                    } else setSelectionRepresentation(stage, settings.value.id, modelCustomSelection.value).then(refreshInteractionsIfShown)
+                        setSelectionRepresentation(settings.value.id, sele).then(refreshInteractionsIfShown)
+                    } else setSelectionRepresentation(settings.value.id, modelCustomSelection.value).then(refreshInteractionsIfShown)
                 }
                 //customSelection.value = true
             } else {
                 lastSel = e.value.id
 
                 // update representation selection
-                setSelectionRepresentation(stage, settings.value.id, modelSelection.value.id).then(refreshInteractionsIfShown)
+                setSelectionRepresentation(settings.value.id, modelSelection.value.id).then(refreshInteractionsIfShown)
 
             }
         }
@@ -438,12 +435,12 @@ export default {
 
             //console.log(modelSelection.value, modelSelection.value.id)
 
-            setSelectionRepresentation(stage, settings.value.id, modelSelection.value.id).then(refreshInteractionsIfShown)
+            setSelectionRepresentation(settings.value.id, modelSelection.value.id).then(refreshInteractionsIfShown)
             updateRepresentationListProp(props.parentName, settings.value.id, 'selection', modelSelection.value)
             // check if associated transition
             const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'selection', modelSelection.value)
-            if(trans.in) setSelectionRepresentation(stage, trans.in, modelSelection.value.id)
-            if(trans.out) setSelectionRepresentation(stage, trans.out, modelSelection.value.id)
+            if(trans.in) setSelectionRepresentation(trans.in, modelSelection.value.id)
+            if(trans.out) setSelectionRepresentation(trans.out, modelSelection.value.id)
 
         }
 
@@ -473,21 +470,21 @@ export default {
                     const sele = getDistBasedSel()
 
                     updateRepresentationListProp(props.parentName, settings.value.id, 'distSelection', sele)
-                    setSelectionRepresentation(stage, settings.value.id, sele).then(refreshInteractionsIfShown)
+                    setSelectionRepresentation(settings.value.id, sele).then(refreshInteractionsIfShown)
 
                     // check if associated transition
                     trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'distSelection', sele)
-                    if(trans.in) setSelectionRepresentation(stage, trans.in, sele)
-                    if(trans.out) setSelectionRepresentation(stage, trans.out, sele)
+                    if(trans.in) setSelectionRepresentation(trans.in, sele)
+                    if(trans.out) setSelectionRepresentation(trans.out, sele)
 
                 } else {
 
-                    setSelectionRepresentation(stage, settings.value.id, val).then(refreshInteractionsIfShown)
+                    setSelectionRepresentation(settings.value.id, val).then(refreshInteractionsIfShown)
 
                     // check if associated transition
                     trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'selectionText', val)
-                    if(trans.in) setSelectionRepresentation(stage, trans.in, val)
-                    if(trans.out) setSelectionRepresentation(stage, trans.out, val)
+                    if(trans.in) setSelectionRepresentation(trans.in, val)
+                    if(trans.out) setSelectionRepresentation(trans.out, val)
                 }
 
                 // set saved to false & update history
@@ -508,26 +505,26 @@ export default {
                 const sele = getDistBasedSel()
 
                 updateRepresentationListProp(props.parentName, settings.value.id, 'distSelection', sele)
-                setSelectionRepresentation(stage, settings.value.id, sele).then(refreshInteractionsIfShown)
+                setSelectionRepresentation(settings.value.id, sele).then(refreshInteractionsIfShown)
 
                 // check if associated transition
                 checkTransAndModifyReprProp(props.parentName, settings.value.id, 'distBased', distBased.value)
                 checkTransAndModifyReprProp(props.parentName, settings.value.id, 'distSelection', sele)
                 const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'selectionText', modelCustomSelection.value)
-                if(trans.in) setSelectionRepresentation(stage, trans.in, sele)
-                if(trans.out) setSelectionRepresentation(stage, trans.out, sele)
+                if(trans.in) setSelectionRepresentation(trans.in, sele)
+                if(trans.out) setSelectionRepresentation(trans.out, sele)
             }
 
             if(modelCustomSelection.value !== '' && !distBased.value) {
                 updateRepresentationListProp(props.parentName, settings.value.id, 'selectionText', modelCustomSelection.value)
-                setSelectionRepresentation(stage, settings.value.id, modelCustomSelection.value).then(refreshInteractionsIfShown)
+                setSelectionRepresentation(settings.value.id, modelCustomSelection.value).then(refreshInteractionsIfShown)
 
                 // check if associated transition
                 checkTransAndModifyReprProp(props.parentName, settings.value.id, 'distBased', distBased.value)
                 checkTransAndModifyReprProp(props.parentName, settings.value.id, 'distSelection', '')
                 const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'selectionText', modelCustomSelection.value)
-                if(trans.in) setSelectionRepresentation(stage, trans.in, modelCustomSelection.value)
-                if(trans.out) setSelectionRepresentation(stage, trans.out, modelCustomSelection.value)
+                if(trans.in) setSelectionRepresentation(trans.in, modelCustomSelection.value)
+                if(trans.out) setSelectionRepresentation(trans.out, modelCustomSelection.value)
             }
 
             // set saved to false & update history
@@ -546,13 +543,13 @@ export default {
                     const sele = getDistBasedSel()
                     
                     updateRepresentationListProp(props.parentName, settings.value.id, 'distSelection', sele)
-                    setSelectionRepresentation(stage, settings.value.id, sele).then(refreshInteractionsIfShown)
+                    setSelectionRepresentation(settings.value.id, sele).then(refreshInteractionsIfShown)
 
                     // check if associated transition
                     checkTransAndModifyReprProp(props.parentName, settings.value.id, 'distance', val)
                     const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'distSelection', sele)
-                    if(trans.in) setSelectionRepresentation(stage, trans.in, sele)
-                    if(trans.out) setSelectionRepresentation(stage, trans.out, sele)
+                    if(trans.in) setSelectionRepresentation(trans.in, sele)
+                    if(trans.out) setSelectionRepresentation(trans.out, sele)
                 }
 
                 // set saved to false & update history
@@ -574,13 +571,13 @@ export default {
                 if(modelCustomSelection.value !== '') {
                     const sele = getDistBasedSel()
                     updateRepresentationListProp(props.parentName, settings.value.id, 'distSelection', sele)
-                    setSelectionRepresentation(stage, settings.value.id, sele).then(refreshInteractionsIfShown)
+                    setSelectionRepresentation(settings.value.id, sele).then(refreshInteractionsIfShown)
 
                     // check if associated transition
                     checkTransAndModifyReprProp(props.parentName, settings.value.id, 'wholeRes', val)
                     const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'distSelection', sele)
-                    if(trans.in) setSelectionRepresentation(stage, trans.in, sele)
-                    if(trans.out) setSelectionRepresentation(stage, trans.out, sele)
+                    if(trans.in) setSelectionRepresentation(trans.in, sele)
+                    if(trans.out) setSelectionRepresentation(trans.out, sele)
 
                     // set saved to false & update history
                     setSaved(false)
@@ -618,18 +615,18 @@ export default {
                 const newReprVisibility = checkIfTimerInClip(getProperty('currentKeyframe'), timeline.object.getTime())
                 //console.log(newReprVisibility)
 
-                setMolecularRepresentation(stage, settings.value.id, val.id, propsCurrRepr, newReprVisibility)
+                setMolecularRepresentation(settings.value.id, val.id, propsCurrRepr, newReprVisibility)
                 // update radius with default for new molecular representation
                 updateRepresentationListProp(props.parentName, settings.value.id, 'radius', newR)
 
                 // check if associated transition
                 const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'style', val)
                 if(trans.in) {
-                    setMolecularRepresentation(stage, trans.in, val.id, propsCurrRepr, newReprVisibility)
+                    setMolecularRepresentation(trans.in, val.id, propsCurrRepr, newReprVisibility)
                     updateRepresentationListProp(props.parentName, settings.value.id, 'radius', newR)
                 }
                 if(trans.out) {
-                    setMolecularRepresentation(stage, trans.out, val.id, propsCurrRepr, newReprVisibility)
+                    setMolecularRepresentation(trans.out, val.id, propsCurrRepr, newReprVisibility)
                     updateRepresentationListProp(props.parentName, settings.value.id, 'radius', newR)
                 }
 
@@ -663,11 +660,11 @@ export default {
             get: () => settings.value.properties.colorScheme,
             set: val => {
                 updateRepresentationListProp(props.parentName, settings.value.id, 'colorScheme', val)
-                setColorRepresentation(stage, settings.value.id, val.id, color.value)
+                setColorRepresentation(settings.value.id, val.id, color.value)
                 // check if associated transition
                 const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'colorScheme', val)
-                if(trans.in) setColorRepresentation(stage, trans.in, val.id, color.value)
-                if(trans.out) setColorRepresentation(stage, trans.out, val.id, color.value)
+                if(trans.in) setColorRepresentation(trans.in, val.id, color.value)
+                if(trans.out) setColorRepresentation(trans.out, val.id, color.value)
 
                 // set saved to false & update history
                 setSaved(false)
@@ -689,11 +686,11 @@ export default {
                 let col = val
                 if (!col.startsWith('#') && col.length < 7) col = '#' + val
                 updateRepresentationListProp(props.parentName, settings.value.id, 'color', col)
-                setColorRepresentation(stage, settings.value.id, 'uniform', col)
+                setColorRepresentation(settings.value.id, 'uniform', col)
                 // check if associated transition
                 const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'color', col)
-                if(trans.in) setColorRepresentation(stage, trans.in, 'uniform', col)
-                if(trans.out) setColorRepresentation(stage, trans.out, 'uniform', col)
+                if(trans.in) setColorRepresentation(trans.in, 'uniform', col)
+                if(trans.out) setColorRepresentation(trans.out, 'uniform', col)
 
                 // set saved to false & update history
                 clearTimeout(timeOutDR)
@@ -720,12 +717,12 @@ export default {
             get: () => Math.round(settings.value.properties.opacity * 100),
             set: val => {
                 updateRepresentationListProp(props.parentName, settings.value.id, 'opacity', val / 100)
-                setOpacityRepresentation(stage, settings.value.id, val)
+                setOpacityRepresentation(settings.value.id, val)
 
                 // check if associated transition
                 const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'opacity', val / 100)
-                if(trans.in) setOpacityRepresentation(stage, trans.in, val)
-                if(trans.out) setOpacityRepresentation(stage, trans.out, val)
+                if(trans.in) setOpacityRepresentation(trans.in, val)
+                if(trans.out) setOpacityRepresentation(trans.out, val)
 
                 // set saved to false & update history
                 clearTimeout(timeOutDR)
@@ -744,12 +741,12 @@ export default {
             get: () => settings.value.properties.showInteractions,
             set: val => {
                 updateRepresentationListProp(props.parentName, settings.value.id, 'showInteractions', val)
-                setInteractionsRepresentation(stage, settings.value.id, val)
+                setInteractionsRepresentation(settings.value.id, val)
 
                 // check if associated transition
                 const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'showInteractions', val)
-                if(trans.in) setInteractionsRepresentation(stage, trans.in, val)
-                if(trans.out) setInteractionsRepresentation(stage, trans.out, val)
+                if(trans.in) setInteractionsRepresentation(trans.in, val)
+                if(trans.out) setInteractionsRepresentation(trans.out, val)
 
                 // set saved to false & update history
                 setSaved(false)
@@ -769,7 +766,7 @@ export default {
         // selection, so the refresh always sees the NEW selection, never a
         // stale one from before the update committed.
         const refreshInteractionsIfShown = () => {
-            if(showInteractions.value) setInteractionsRepresentation(stage, settings.value.id, true)
+            if(showInteractions.value) setInteractionsRepresentation(settings.value.id, true)
         }
 
         /* RADIUS */
@@ -787,12 +784,12 @@ export default {
             get: () => hasRadius.value ? settings.value.properties.radius : null,
             set: val => {
                 updateRepresentationListProp(props.parentName, settings.value.id, 'radius', val)
-                setRadiusRepresentation(stage, settings.value.id, val, settings.value.properties.style.id)
+                setRadiusRepresentation(settings.value.id, val, settings.value.properties.style.id)
 
                 // check if associated transition
                 const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'radius', val)
-                if(trans.in) setRadiusRepresentation(stage, trans.in, val, settings.value.properties.style.id)
-                if(trans.out) setRadiusRepresentation(stage, trans.out, val, settings.value.properties.style.id)
+                if(trans.in) setRadiusRepresentation(trans.in, val, settings.value.properties.style.id)
+                if(trans.out) setRadiusRepresentation(trans.out, val, settings.value.properties.style.id)
 
                 // set saved to false & update history
                 clearTimeout(timeOutDR)

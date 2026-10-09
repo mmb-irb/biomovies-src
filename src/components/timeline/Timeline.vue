@@ -63,7 +63,6 @@ import globals from '@/globals'
 //import { Timeline } from 'animation-timeline-js'
 import commonUtils from '@/modules/utils/common'
 import useTimeline from '@/modules/timeline/useTimeline'
-import useStage from '@/modules/ngl/useStage'
 import useFlags from '@/modules/common/useFlags'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureHistory from '@/modules/structure/structureHistory'
@@ -72,7 +71,6 @@ import useRepresentations from '@/modules/representations/useRepresentations'
 import useTransitions from '@/modules/representations/useTransitions'
 import useCaptions from '@/modules/captions/useCaptions'
 import ButtonNew from '@/components/timeline/ButtonNew'
-//import useComponents from '@/modules/ngl/useComponents'
 import useRecorder from '@/modules/videos/useRecorder'
 export default {
   components: { ButtonNew },
@@ -86,7 +84,6 @@ export default {
     const { pushToHistory } = structureHistory()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty, setSaved, getControlFrames } = structureSettings()
     const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds, moveFrames, recalculateAllMaxMin, applyOrientationToMolstar, waitForMolstarRender, setMolstarAxesVisible/*, moveFramesC*/ } = useTimeline()
-    const { getStage } = useStage()
     const { setFlagStatus } = useFlags()
     const { currentRepresentationName, removeClip, reorientFrames, associateClipTrans /*reorientClip, getRepresentationByName, setCurrentRepresentation*/ } = useRepresentations()
     const { removeTransition } = useTransitions()
@@ -111,7 +108,6 @@ export default {
       tfit: ["Enable to adjust the trajectory frames to the timeline. Click for more information.", "Disable to mismatch the trajectory frames and the timeline. Click for more information."]
     })
 
-    const stage = getStage()
 
     const currRepr = computed(() => currentRepresentationName.value)
     const currKF = computed(() => getKeyframe())
@@ -302,7 +298,7 @@ export default {
 
       // TIMELINE EVENTS
       // on time change (wether via player or ticker)
-      timeline.object.onTimeChanged((event) => onTimeChanged(event, timeline, stage, moment, momentC, timer, currRepr));
+      timeline.object.onTimeChanged((event) => onTimeChanged(event, timeline, moment, momentC, timer, currRepr));
 
       // custom when opening existing project????
       timeline.object.setTime(0)
@@ -324,11 +320,11 @@ export default {
       }
 
       // click on a frame of the timeline
-      timeline.object.onSelected((obj) => onSelected(obj, timeline, stage, moment, timer))
+      timeline.object.onSelected((obj) => onSelected(obj, timeline, moment, timer))
 
-      timeline.object.onMouseDown((obj) => onMouseDown(obj, timeline, stage, moment, timer))
+      timeline.object.onMouseDown((obj) => onMouseDown(obj, timeline, moment, timer))
 
-      timeline.object.onDrag((obj) => onDrag(obj, stage, moment, momentC, timer, currKF, currRepr))
+      timeline.object.onDrag((obj) => onDrag(obj, moment, momentC, timer, currKF, currRepr))
 
       // NOT WORKING (ALWAYS SELECTION BY DEFAULT)
       timeline.object.setInteractionMode(null);
@@ -565,8 +561,8 @@ export default {
 
     let timeOutDrag
     const pushFrames = (direction) => {
-      if(multKfsPush.value.length >= 2) moveFrames(direction, stage, 'kfs')
-      if(multKfsPushC.value.length >= 2) moveFrames(direction, stage, 'captions')
+      if(multKfsPush.value.length >= 2) moveFrames(direction, 'kfs')
+      if(multKfsPushC.value.length >= 2) moveFrames(direction, 'captions')
 
       // set saved to false & update history
       clearTimeout(timeOutDrag)

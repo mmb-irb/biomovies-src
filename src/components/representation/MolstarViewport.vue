@@ -341,7 +341,7 @@ export default {
       // Awaited: setCurrentRepresentation right below needs a real
       // getFirstClip() id to exist as an actual drawn representation once
       // Controls.vue reads it, not a race against this still being in flight.
-      if(props.isProject === 'true') await redrawStage(stage)
+      if(props.isProject === 'true') await redrawStage()
 
       // Phase 7c-i-a -- the two calls real Viewport.vue's own onMounted makes that
       // Main.vue's sibling components actually depend on to do anything useful:
@@ -397,8 +397,8 @@ export default {
       // entirely, the same "harmless to pass, only the NGL branch reads it"
       // convention already established throughout this migration (redrawStage/
       // cloneListOfRepresentations/deleteAllRepresentations).
-      ipcRenderer.on("undo", () => undo(stage))
-      ipcRenderer.on("redo", () => redo(stage))
+      ipcRenderer.on("undo", () => undo())
+      ipcRenderer.on("redo", () => redo())
 
       // Video/GIF export wiring (see the molstar-migration plan) -- ported
       // verbatim from real Viewport.vue's own equivalent listeners. None of

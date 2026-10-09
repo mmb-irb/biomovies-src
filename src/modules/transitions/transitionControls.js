@@ -565,7 +565,7 @@ export default function transitionControls() {
     // runs every timeline tick during a transition -- trans_types/labels.value already
     // give the exact ids involved, so this looks each one up directly instead of
     // regex-sweeping every live representation/annotation on the stage
-    const setRepresentationsOpacity = function(stage, trans_id, trans_types, opacity, sector) {
+    const setRepresentationsOpacity = function(trans_id, trans_types, opacity, sector) {
 
         // Representations get the coverage-preserving schedule (getCoverageOpacity
         // above); measurements and labels deliberately keep the plain linear
