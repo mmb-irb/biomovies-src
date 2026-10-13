@@ -1,0 +1,132 @@
+# biomovies — enhancement roadmap (post Molstar migration)
+
+## Context
+The Molstar migration is merged into `master` and the main bugs are fixed. The user listed 9 wished enhancements and asked for
+an order (easiest → hardest, grouping the ones that touch the same code), plus feasibility notes. Workflow per enhancement:
+branch from `master` → implement → user tests → fix → merge → next. Each one keeps the usual cycle (eslint → electron-vite build
+→ electron:build:mac → codesign → dated entry in `docs/plans/melodic-frolicking-naur.md` → commit on "commit").
+
+## Step 0 — keep the roadmap in the repo
+This file (`docs/plans/enhancements-roadmap.md`, next to the migration log) is the roadmap, committed on `master` (2026-10-13). Each enhancement then gets its own dated log section in that file (status, decisions, what was tested), the same way
+`melodic-frolicking-naur.md` tracked the migration; the roadmap table is updated as items are done or reordered.
+
+## Recommended order
+
+| # | Enhancement | Size | Why here |
+|---|---|---|---|
+| 1 | Custom keyframe glyphs (transitions/fades) | S | Isolated (timeline drawing only), warm-up |
+| 2 | Retrocompatibility of project versions | S–M | Every later change alters the JSON; the migration pipeline must exist first |
+| 3 | Start screen in the stage (Blender-like modal, no Home) | M | Rewrites the start flow that 4 plugs into |
+| 4 | New project from PDBe (download by PDB id) | S | A button of the new start modal + menu; first network feature |
+| 5 | Load a trajectory into an open project | M | Trajectory plumbing reused by 6 |
+| 6 | Trajectory from MDposit | S–M | = 5 + a download step (same network helper as 4) |
+| 7 | Updates | M | Independent; can be moved anywhere; needs a packaging decision |
+| 8 | Several structures in one project | XL | Data-model refactor (JSON v1.0) on top of 2's migrations and 5's trajectory per structure |
+| 9 | MCP / LLM authoring | L | Needs a stable data model (after 8) to target |
+
+---
+
+## 1. Custom keyframe glyphs — feasible
+- Today: clips use the library default rhomb; transitions `rect` (h30/w10); fades `circle` + `rect`; set per keyframe in
+  `src/modules/structure/structureStorage.js` (`storeNewTransition` ~:465, `storeNewFade` ~:530, `storeNewRepresentation`),
+  stored in the project JSON.
+- `animation-timeline-js` only knows `none|rhomb|circle|rect` and has no image hook, but `_renderKeyframes` is a per-instance
+  property: wrap it on `timeline.object` (set in `structureSettings.js`) and, for keyframes with a custom marker
+  (e.g. `style.glyph: 'transition-in' | 'fade-in' | ...`), draw a pre-loaded SVG (`Image` from data URL, `ctx.drawImage`) or an
+  emoji (`ctx.fillText`) inside `keyframeViewModel.size`; keep `shape: 'rect'|'circle'` so hit-testing/rectangle selection still work.
+- Glyphs derived at draw time from `getKeyframeInfo` (kind + position), not stored → old projects get them for free.
+- Preload images before the first `redraw()`. Decide with the user: SVG set (I can draft) vs emoji.
+
+## 2. Retrocompatibility — feasible
+- `main-process/common.js` `checkVersion` rejects any major.minor difference. Change to: same MAJOR → accepted (older minor →
+  run migrations; newer minor → open with a warning), different MAJOR → refuse (or migrate if a migration exists).
+- Wire `src/modules/molstar/useProjectMigration.js` (pure, shape-gated, idempotent; currently unused) into the open paths
+  (`background.js` open-project / import-template / direct open, `menu.js`) — run in the renderer on the parsed JSON before
+  `setStructureSettings`/`setStructureStorage` (Home.vue `file-open`), with a registry `[{ appliesTo, migrate }]`.
+- Fix `main-process/updates.js` version comparison (string sort is wrong for 0.10 vs 0.9) with a semver compare.
+- Needs old sample files (0.3/0.4/0.5) to test; list what changed between minors to write the migrations.
+
+## 3. Start screen inside the stage — feasible
+- Replace the Home route with Main opened empty: `Main.vue` gets a "no structure" state (empty stage/timeline, Tools/Controls/
+  Timeline disabled — already gated on `flags.stageLoaded`), plus a modal (PrimeVue Dialog) with Home's content: New project,
+  New with trajectory, Open project, Import template, (4) From PDBe, recent files, version/update banner.
+- Reuse Home.vue's `file-open` / `file-path` / `get-saved-status` / template handlers (move them to a composable) so the main
+  process IPC stays unchanged; `MolstarViewport` mounts once a structure arrives (route param change or reactive store instead
+  of route params — this also prepares 5, where `isTraj` must become reactive).
+- Window: no more small Home window (`windows-module.resizeWindow` type 2) — open full size; Close Project returns to the empty
+  state instead of `$router.push('Home')` (`MolstarViewport.vue` project-close handler, `background.js` is-saved-project).
+- Menus: `menu_init` vs `template_in` collapse to one with items enabled/disabled by `projectStarted`.
+- Recent files: today only the OS list (`app.addRecentDocument`, macOS menu). Add an app-stored list (electron `app.getPath('userData')`
+  JSON) to show in the modal.
+
+## 4. New project from PDBe — feasible
+- Modal field "PDB id" → main process downloads `https://www.ebi.ac.uk/pdbe/entry-files/download/{id}.cif` with `net.fetch`
+  into a temp folder (same pattern as `fs-module` `app.getPath('temp')`), then follows the `new-project` path
+  (`openSingleFile` equivalent: `file-open(path)`, `file-path(name)`, `projectStarted`).
+- Validate id (`^[0-9][A-Za-z0-9]{3}$`), check connectivity (`net.isOnline()` / failed fetch → clear error), progress/blocking UI.
+- Use lowercase `{id}.cif` (check large entries; fall back to `_updated.cif` if needed). Temp file removed by `removeTmpFolder`.
+
+## 5. Load a trajectory into an open project — feasible, medium
+- Main: new trajectory-only dialog (`openTrajectoryFiles` requires 2 files) → set `shared.isTraj/trajPath` → notify renderer.
+- Renderer: `isTraj` must be reactive (today a frozen route param read by `Main.vue`, `Controls.vue` `TrajectoryControls`,
+  `Timeline.vue`, `LoaderProject`) → use `getProperty('isTraj')`.
+- Molstar: new `attachTrajectory` in `molstar/useComponents.js`: build `TrajectoryFromModelAndCoordinates` on the existing model
+  data (reuse `loadTrajectoryToStage`'s code), recreate the structure, update `currentStructureRef/currentModelRef`, then
+  `redrawStage()`; `setControlFrames(frameCount)` and backfill `trajectory.settingsFit` for EVERY clip (today only the first).
+- Atom count must match the structure (refuse with a clear error otherwise). Undo of the attachment: not undoable (warn).
+- Saving: `save-project` only rewrites `project.json` in an existing zip → force a full rebuild when a trajectory was added.
+- Also allow `trr`/`nctraj` (Molstar already supports them; dialog filter doesn't).
+
+## 6. Trajectory from MDposit — feasible, with one caveat
+- Dialog: accession, format (xtc/netcdf/dcd), optional frames (`1-5,11-15`) and selection → main downloads
+  `…/api/rest/v1/projects/{acc}/trajectory?format=&frames=&selection=` (URL-encoded) to temp, then reuses 5.
+- Caveat: a trajectory with an atom **selection** only matches a structure with the same atoms. So with a selection the
+  structure must come from MDposit too (`/projects/{acc}/structure?selection=…`, same server) → offer "new project from MDposit"
+  (structure + trajectory, both with the same selection); attaching to an existing structure only without selection.
+- Confirm base URL (dev `mdposit-dev.mddbr.eu` vs production) and the structure endpoint/format.
+
+## 7. Updates — partially feasible on macOS
+- `electron-updater` works unsigned on Windows (NSIS) and Linux (AppImage). On macOS, Squirrel.Mac requires a signed (and
+  notarized) app → impossible without an Apple Developer ID ($99/yr).
+- Recommended now: in-app updater without signing — check GitHub releases (public API, no token; remove the token from
+  `.env` usage and revoke it, it should never ship), show the modal "new version X", download the right asset (dmg/exe/deb)
+  to Downloads with progress, open it (`shell.openPath`) and quit; user drags to Applications. Add `publish` config to
+  electron-builder so releases carry the assets.
+- Later, if an Apple Developer ID is obtained: switch macOS to `electron-updater` auto-update.
+
+## 8. Several structures per project — feasible but the largest change
+- Single-structure assumptions everywhere: `settings.currentFile` doubles as the timeline row id (~43 refs), `globals.timeline`
+  two fixed rows, module-level singletons in `structureStorage.js`, `currentStructureRef/currentModelRef` in
+  `molstar/useComponents.js`, one structure/trajectory in `shared-vars` and in the saved zip.
+- Design: project JSON v1.0 with `structures: [{ id, file, trajectory?, rows… }]`; every clip/transition/caption-free entity gets
+  `structureId`; timeline rows = N structure rows + Descriptions; Molstar: one model/structure per entry (Map by id); the
+  per-tick visibility/opacity sweeps work per structure; saving zips N structure (+trajectory) files; migration 0.x → 1.0 (from 2)
+  wraps the old single structure.
+- Open questions to settle before starting: are cameras/keyframes global (one camera, structures in the same scene — likely)
+  while clips are per structure? Superposition/alignment between structures? I'd split it in phases (data model + migration,
+  then rendering, then UI to add/remove structures).
+
+## 9. MCP / LLM authoring — feasible, recommended as a generator
+- MCP servers are small processes speaking JSON-RPC over stdio (or HTTP); the LLM client (Claude Desktop, Claude Code) calls their
+  tools. No REST API needed.
+- Recommended: a **standalone MCP server (Node, in this repo) that builds `.biomovies` files**, independent of the running app:
+  tools like `create_project(pdb_id|path)`, `add_clip(representations, duration)`, `add_transition`, `add_fade_in/out`,
+  `rotate(axis, degrees)`, `focus_residue(n)`, `zoom_to_structure`, `save(path)`. It reuses the data-model code
+  (`structureStorage`, id scheme, keyframe orientation matrices) and computes camera targets from atom coordinates parsed
+  from the structure (residue centre, structure bounding sphere — same framing logic as templates).
+  Output: a normal project the user opens and edits.
+- Alternative later: an MCP bridge to the live app (main process ↔ renderer request/reply over IPC) for "watch it being built";
+  harder because state lives in the renderer and needs a stable command API.
+- Do it last: it must target the final JSON format (after 8).
+
+## Separate finding (security)
+`/Users/gbayarri/projects/biomovies/electron/.env` contains a GitHub token used by `main-process/updates.js`; it should be
+revoked and the releases check made unauthenticated (part of 7, or a quick standalone fix first).
+
+## Verification (per enhancement)
+Manual testing by the user in `npm run electron:serve` and the packaged `.app` (no Playwright); lint/build/package/codesign
+cycle; for 2 and 8, open old sample projects of each version; for 4/6, test offline/invalid ids; for 7, a test release on GitHub.
+
+## Log
+
+(dated sections per enhancement are appended below)
