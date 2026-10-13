@@ -58,7 +58,7 @@
 </template>
 
 <script>
-import { ref, computed, onMounted, reactive, toRefs } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, reactive, toRefs } from 'vue'
 import globals from '@/globals'
 //import { Timeline } from 'animation-timeline-js'
 import commonUtils from '@/modules/utils/common'
@@ -571,6 +571,23 @@ export default {
           pushToHistory('timeline', { item_type: 'group', action: 'drag' })
       }, globals.timeOutHistory)
     }
+
+    // "Move to Left/Right" (Cmd+Shift+Left/Right on macOS). As menu accelerators these did
+    // nothing on macOS (suspected cause: the web contents treat Cmd+arrow as a text-editing
+    // command before the menu sees it; the Align items already avoid it with an extra Alt), so
+    // on macOS the menu items are display-only (`registerAccelerator: false`,
+    // main-process/menu.js) and the keys are handled here. Windows/Linux (Ctrl) keep using the
+    // menu accelerator.
+    const onMoveKeys = (e) => {
+      if(!e.metaKey || !e.shiftKey || e.altKey || e.ctrlKey) return
+      if(e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+      const tag = e.target?.tagName
+      if(tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) return
+      e.preventDefault()
+      pushFrames(e.key === 'ArrowLeft' ? -1 : 1)
+    }
+    document.addEventListener('keydown', onMoveKeys)
+    onBeforeUnmount(() => document.removeEventListener('keydown', onMoveKeys))
 
     const modelFitFrames = computed({
       get: () => fitFrames.value,

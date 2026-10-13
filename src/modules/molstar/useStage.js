@@ -2,6 +2,8 @@ import { reactive } from 'vue'
 import { PluginContext } from 'molstar/lib/mol-plugin/context'
 import { DefaultPluginSpec } from 'molstar/lib/mol-plugin/spec'
 import { PluginBehaviors } from 'molstar/lib/mol-plugin/behavior'
+import { DefaultTrackballBindings } from 'molstar/lib/mol-canvas3d/controls/trackball'
+import { Binding } from 'molstar/lib/mol-util/binding'
 import useCameraAnimation from '@/modules/molstar/useCameraAnimation'
 
 let stage = reactive({})
@@ -31,9 +33,27 @@ let occlusionOnParams = null
 const disableNativeFocusLoci = (spec) => {
     spec.behaviors = spec.behaviors.filter((b) =>
         b.transformer !== PluginBehaviors.Camera.FocusLoci &&
-        b.transformer !== PluginBehaviors.Representation.FocusLoci
+        b.transformer !== PluginBehaviors.Representation.FocusLoci &&
+        // Molstar's own keyboard shortcuts: Camera.CameraControls = I (spin), O (rock),
+        // T (reset view), G (illumination), Shift+Space (fly mode); State.SnapshotControls =
+        // Ctrl+arrows (next/previous/first/last state snapshot). This app has its own
+        // menu accelerators, and none of these make sense in it.
+        b.transformer !== PluginBehaviors.Camera.CameraControls &&
+        b.transformer !== PluginBehaviors.State.SnapshotControls
     )
     return spec
+}
+
+// The trackball's own keyboard bindings (W/A/S/D/R/F move, Q/E roll, Shift+arrows pitch/yaw, Shift boost,
+// Ctrl+Space pointer lock), which Molstar matches regardless of extra modifiers: Ctrl+W zoomed the
+// structure, and Shift+Left/Right (this app's "previous/next frame") rotated it. The mouse bindings
+// are left as they are. Applied through `canvas3d.setAttribs` because bindings are attribs, not props.
+const disableTrackballKeys = (plugin) => {
+    const bindings = { ...DefaultTrackballBindings }
+    for(const name of Object.keys(bindings)) {
+        if(name.startsWith('key') || name === 'boostMove' || name === 'enablePointerLock') bindings[name] = Binding.Empty
+    }
+    plugin.canvas3d.setAttribs({ trackball: { bindings } })
 }
 
 // Stage interactions -- mirrors src/modules/ngl/useStage.js's shape
@@ -45,6 +65,8 @@ export default function useStage() {
         await plugin.init()
         const ok = await plugin.initViewerAsync(canvas, container)
         if(!ok) throw new Error('Molstar failed to initialize viewer')
+
+        disableTrackballKeys(plugin)
 
         // Molstar defaults to 'wboit' (Weighted, Blended order-independent
         // transparency) on every non-iOS platform (mol-plugin/features.js's

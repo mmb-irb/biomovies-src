@@ -46,7 +46,7 @@
 // docs/molstar-migration-scoping.md and the molstar-migration plan for context.
 // Takes the same props as the real Viewport.vue so later phases can keep extending
 // this as a true drop-in candidate, even though only `path` is used so far.
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, inject } from 'vue'
 import globals from '@/globals'
 import useFlags from '@/modules/common/useFlags'
 // setCurrentRepresentation only ever touches currentRepresentation(Name) refs +
@@ -131,6 +131,7 @@ export default {
     const { captureKeyframedFrames } = useRecorder()
     const { setFrame, getFrameCount } = useTrajectories()
     const { getStream, initFFmpeg, generateHDVideo } = useVideoRecorder()
+    const $router = inject('$router')
     let stage = null
     let structureRef = null
     let selectionCount = 0
@@ -399,6 +400,29 @@ export default {
       // cloneListOfRepresentations/deleteAllRepresentations).
       ipcRenderer.on("undo", () => undo())
       ipcRenderer.on("redo", () => redo())
+
+      // Close Project (menu / Cmd+W): the main process has already resized the window and
+      // sent this. Drop every channel listener registered while a project is open (so they
+      // are not called several times after the next one opens), then go back to Home with
+      // `closing`, which makes Home reset the settings, storage and history. This handler
+      // lived in the removed NGL Viewport.vue; without it the window shrank to the home
+      // size but kept showing the open project.
+      ipcRenderer.on("project-close", () => {
+        for(const channel of [
+          "project-close", "file-open", "get-saved-status", "get-project-data", "get-template-data",
+          "undo", "redo", "shortcut", "full-screen", "file-path", "reset-timeline", "stop-play-timeline",
+          "start-record-low", "stop-record-low", "stop-record-low-timeline", "start-play-timeline",
+          "start-record-hd", "stop-record-hd", "record-hd", "start-hd-video-generation", "hd-raw-images",
+          "query-timeline-lenght", "progress-video", "progress-rendering", "traj-range", "background-log",
+          "notify-updates", "change-theme", "modify-menu-theme", "status-bar", "view-stage",
+          "view-timeline", "view-representations", "view-tools"
+        ]) ipcRenderer.removeAllListeners(channel)
+
+        mediaRecorder = null
+
+        setLoading(true)
+        $router.push({ name: 'Home', params: { closing: true } })
+      })
 
       // Video/GIF export wiring (see the molstar-migration plan) -- ported
       // verbatim from real Viewport.vue's own equivalent listeners. None of

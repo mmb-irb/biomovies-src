@@ -9349,3 +9349,27 @@ Run it in `npm run electron:serve` AND in the packaged `.app` (some bugs only sh
 - There is no backend flag and no NOOP stage any more: an unguarded call on a missing object now throws instead of silently doing nothing, so a console error after this phase is a real signal.
 - Stage resizing relies ONLY on Molstar's ResizeObserver on the canvas's parent (`#viewport`'s wrapper must be 100% x 100%): do not put sizing back on the canvas.
 - When removing code with a script, slice by exact markers and re-read the diff (one slip while removing a commented block took live code with it; caught by the diff stat and restored from git before commit).
+
+## 2026-10-13: keyboard shortcuts -- Close Project regression, Molstar's own shortcuts disabled, Cmd+Shift+Left/Right
+
+Context: `molstar-migration` was fast-forward merged into `master` (`c106f6c`, local only, not pushed) after the NGL removal; this work is on `master`.
+
+**1. Cmd+W (Close Project) shrank the window but kept showing the open project -- REGRESSION from NGL-removal step 2.** The main process (`background.js`, `is-saved-project`)
+resizes the window and sends `project-close`; the only renderer handler for it lived in the NGL `Viewport.vue`, which step 2 deleted (the comment in `MolstarViewport.vue`'s
+`onBeforeUnmount` even says so), so nothing navigated back to Home. Fix: `MolstarViewport.vue` registers `project-close` again (same behaviour as the old handler): removes every channel
+listener registered while a project is open, `setLoading(true)` and `$router.push({ name: 'Home', params: { closing: true } })` (Home then resets settings/storage/history; Molstar's entity refs are
+cleared by `onBeforeUnmount`). The old handler's `window.removeEventListener('mouseup'/'resize', ...)` belonged to NGL's viewport and has no Molstar counterpart.
+
+**2. All Molstar keyboard shortcuts disabled** (`molstar/useStage.js`). Read from `node_modules/molstar`: (a) `PluginBehaviors.Camera.CameraControls` = I (spin), O (rock), T (reset view), G (illumination),
+Shift+Space (fly mode) and `PluginBehaviors.State.SnapshotControls` = Ctrl+arrows (state snapshots): both removed from the plugin spec (same filter that already removes the native focus behaviors);
+(b) the trackball's own keys (W/A/S/D/R/F move, Q/E roll, Shift+arrows pitch/yaw, Shift boost, Ctrl+Space pointer lock) are set to `Binding.Empty` through `plugin.canvas3d.setAttribs({ trackball: { bindings } })`
+(bindings are attribs, not props). Why Ctrl+W zoomed and Shift+Left/Right rotated the structure: `Key('KeyW')` has no modifier restriction, so Molstar matches W with ANY modifiers; Shift+arrows is literally its
+yaw/pitch binding, so it fired alongside this app's "previous/next frame" menu accelerator. Mouse bindings untouched.
+
+**3. Cmd+Shift+Left/Right ("Move to Left/Right") did nothing.** Not reproduced; what the code shows: the menu item sends `shortcut` `move-left`/`move-right`, handled by `Timeline.vue`'s `pushFrames`, the same function the
+toolbar buttons call, so the data path is fine. Suspected cause (UNCONFIRMED): on macOS, Cmd+arrow is a text-editing command that the web contents take before the menu accelerator (the Align items use an extra Alt for
+what looks like the same reason, and Shift+arrows, without Cmd, work). Fix: on macOS the two menu items are display-only (`registerAccelerator: !settings.isMac`, `main-process/menu.js`) and `Timeline.vue` handles the keys itself
+(document `keydown`: meta+shift+ArrowLeft/Right, ignoring inputs, `preventDefault`, then `pushFrames(-1/1)`), removed on unmount. Windows/Linux (Ctrl) keep the menu accelerator. NOTE `pushFrames` still needs two or more
+selected keyframes (a clip selected counts); with fewer it does nothing, by design (same as the buttons, which are disabled then).
+**Verified**: `npx eslint --ext .js,.vue src/components src/modules src/views main-process/menu.js` clean; `npx electron-vite build`, `npm run electron:build:mac`, `codesign --sign - --force --deep` +
+`--verify --deep --strict` all pass. **Not yet tested by the user.**

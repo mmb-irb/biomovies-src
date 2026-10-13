@@ -317,6 +317,8 @@ const template = [
                     {
                         label: 'Move to Left',
                         accelerator: 'CommandOrControl+Shift+Left',
+                        // display-only on macOS, where Cmd+Shift+arrow did nothing as an accelerator: the key is handled in Timeline.vue
+                        registerAccelerator: !settings.isMac,
                         click: ()  => {
                             const win = shared.mainWindow
                             win.webContents.send('shortcut', 'move-left')
@@ -325,6 +327,8 @@ const template = [
                     {
                         label: 'Move to Right',
                         accelerator: 'CommandOrControl+Shift+Right',
+                        // display-only on macOS, where Cmd+Shift+arrow did nothing as an accelerator: the key is handled in Timeline.vue
+                        registerAccelerator: !settings.isMac,
                         click: ()  => {
                             const win = shared.mainWindow
                             win.webContents.send('shortcut', 'move-right')
