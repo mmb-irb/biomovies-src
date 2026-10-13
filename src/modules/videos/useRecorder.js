@@ -3,6 +3,13 @@ import globals from '@/globals'
 import { createFFmpeg, fetchFile } from "@ffmpeg/ffmpeg"
 import image from "@/assets/watermark.png"
 
+// Shared between the places that drive a low-res/GIF recording (MolstarViewport.vue starts the recorder,
+// Timeline.vue moves the playhead). When a movie opens on a fade in, the recorder is started on a detailed
+// frame and the playhead is then rewound to the (blank) first frame; `start`/`jumped` are performance.now()
+// stamps of those two moments, so handleStop can cut the detailed lead-in off the output (see
+// background.js 'start-record-low' and Timeline.vue 'prepare-play-timeline' for why).
+export const recordingMarks = { preroll: false, start: 0, jumped: 0 }
+
 export default function useRecorder() {
 
     const ipcRenderer = window.ipcRenderer
@@ -136,6 +143,16 @@ export default function useRecorder() {
 
         const blob = new Blob(recordedChunks, { });
 
+        // seconds to cut from the start of the output: the detailed lead-in recorded before the playhead was
+        // rewound to the first frame, plus 200 ms for the capture/encode latency of that rewind
+        const trim = (recordingMarks.preroll && recordingMarks.jumped > recordingMarks.start)
+          ? (recordingMarks.jumped - recordingMarks.start) / 1000 + 0.2
+          : 0
+        const trimArgs = trim > 0 ? ['-ss', trim.toFixed(2)] : []
+        recordingMarks.preroll = false
+        recordingMarks.start = 0
+        recordingMarks.jumped = 0
+
         // write recorded chunck from screen to memory in mp4 format
         ffmpeg.FS('writeFile', 'blob.mp4', await fetchFile(blob));
 
@@ -168,6 +185,7 @@ export default function useRecorder() {
               [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10`, 
               '-c:v', 'libx264', 
               '-r', `${framerate.value}`, 
+              ...trimArgs,
               'output.mp4');
           } else {
             await ffmpeg.run(
@@ -180,6 +198,7 @@ export default function useRecorder() {
               [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10`, 
               '-c:v', 'libx264', 
               '-r', `${framerate.value}`, 
+              ...trimArgs,
               'output.mp4');
             }
           // read output from memory
@@ -213,6 +232,7 @@ export default function useRecorder() {
               [logo1][video1]scale2ref=oh*mdar:ih*0.2[logo2][video2];
               [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10`, 
               '-r', `${framerate.value}`, 
+              ...trimArgs,
               'output.gif');
           } else {
             await ffmpeg.run(
@@ -224,6 +244,7 @@ export default function useRecorder() {
               [logo1][video1]scale2ref=oh*mdar:ih*0.2[logo2][video2];
               [video2][logo2]overlay=(main_w-overlay_w)-10:(main_h-overlay_h)-10`, 
               '-r', `${framerate.value}`, 
+              ...trimArgs,
               'output.gif');
           }
           // read output from memory

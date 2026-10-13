@@ -9459,3 +9459,50 @@ sitting next to an unselected keyframe. Clip 1's end therefore moved onto the tr
 **A project that was already corrupted by the old buttons is not repaired by this** (the timeline model, storage and the mapping disagree in the saved/undo state): reopen the file from before, or undo back past the bad moves.
 **Not yet tested by the user.** Repeat: select two clips without the transition between them and push right/left with the buttons and shortcuts (they must stop before touching the transition; the far side can drift away),
 then drag the same selection with the mouse.
+
+## 2026-10-13 (seventh entry): preview (low-res) recording -- wrong first and last frames on a project with fade in / fade out
+
+**Report (user, `chungui-transition.biomovies` + `video.mp4`):** in a recorded preview of a project with a fade in at the start and a fade out at the end, the first and last frames are wrong.
+**Looking at the video (the session cannot view video, but ffmpeg from the `biomovies` conda env's `imageio-ffmpeg` extracts frames to PNG, which it can):** 99 frames, 3.96 s, 1920x1080. Timeline of the project: fade in 0-400, clip 440-1440, transition
+1480-2240, clip 2280-3360, fade out 3400-3800 (ms). Frame 0 shows the FULL scene of the last clip (a leftover of whatever was on screen before the playback began), and frame 1 already starts the fade in from an empty stage; the last frames
+are a half-faded ghost (the thin representations still ~30% opaque) that never reaches the blank the fade out should end on.
+**Cause (read from the code):** `background.js` `start-record-low` sent `start-record-low` (the viewport awaits `getUserMedia` for the desktop capture and then `MediaRecorder.start()`) and, immediately after, `start-play-timeline`
+(reset to time 0 and tick), with nothing ordering them: when the capture began the stage was not yet at the first frame (so the first captured frame was the old state), and the capture/encoding pipeline is not deterministic in how it
+delivers the last frames. Schedule-wise the final keyframe of a fade out is fully transparent (checked: `setFrameActions` 'kf' case -> `{ init: 0, end: 1 }`), and the existing safeguards (clamp to the last keyframe, hold the final frame 200 ms before
+stopping) were evidently not enough here.
+**Fix:** the start is now a handshake, each step waiting for the renderer (with timeouts so a failing step cannot hang the recording): (1) `prepare-play-timeline` -> `Timeline.vue` goes to time 0, waits for Molstar to draw it and 300 ms to
+settle, then sends `timeline-ready`; (2) `start-record-low` -> the viewport starts the `MediaRecorder` and sends `recorder-started`; (3) only then `start-play-timeline`. So the first captured frame is the first frame of the movie (blank for a fade in).
+Also the hold of the final frame before stopping the recorder goes from `max(5 steps, 200 ms)` to `max(10 steps, 500 ms)`. The same path is used by the GIF export (same `start-record-low`).
+**Not yet tested by the user.** If the last frames still show a ghost after this, the extra hold is not the issue and the next step is to compare the timeline's last tick with the captured frames (e.g. `window.__debugTransitions = true`).
+Note for the next time: frames of a video can be extracted with `.../miniconda3/envs/biomovies/lib/python3.11/site-packages/imageio_ffmpeg/binaries/ffmpeg-macos-x86_64-v7.1 -i video.mp4 -vf "select='lt(n,12)',scale=400:-1,tile=4x3" -frames:v 1 first.png`.
+
+## 2026-10-13 (eighth entry): preview recording quality dropped after the first/last-frame fix (v4.mp4 vs video.mp4)
+
+**Report (user):** with the previous fix the first/last frames are right but the video is "significantly worse". Compared `video.mp4` (old flow) with `v4.mp4` (new flow), both 1920x1080/25 fps h264 (extracted with the conda `biomovies` env's
+`imageio-ffmpeg`, then measured with numpy/PIL).
+**What the frames show:** same size, but `v4` is soft everywhere: Laplacian variance 1500-1800 (video) vs 30-80 (v4); a downscale/upscale test says v4 carries almost no detail above ~50% of the frame size (PSNR of a 0.5x round trip 48 dB vs 37 dB).
+Decisive detail: the static DevTools text region on the right of the capture has a per-frame sharpness of 14400 in every frame of `video.mp4` and 286 in EVERY frame of `v4.mp4` (pixel-identical frame to frame): the blur is already in the FIRST frame and
+never improves, because a static region costs nothing in the following P-frames. The container output is the same either way (the app only copies the MediaRecorder stream and re-encodes it with libx264, `crf` default), so the quality is set by the
+capture/encode of the first (key) frame.
+**Cause (inference, consistent with all of it, not proven):** the old flow started recording on a detailed frame (the full scene left on screen) by accident; the new flow starts on the blank first frame of a fade in, and the encoder's first key frame
+of a near-empty picture is coarse and then frozen for everything static in the capture. Projects that do NOT open on a fade in start on a detailed frame in both flows and are unaffected.
+**Fix (only for movies that open on a fade in; `startsWithFadeIn`, moved from `MolstarViewport.vue` to `useTimeline.js` and shared):** `prepare-play-timeline` goes to the end keyframe of the fade in (first fully visible moment, detailed) instead of 0 and
+settles; the recorder starts there; after 500 ms (so the encoder takes the detailed key frame) `rewind-play-timeline` goes back to time 0, waits for Molstar to draw it and stamps `recordingMarks.jumped`, then holds 450 ms before playing; `recordingMarks.start` is stamped
+when `MediaRecorder.start()` is called. `handleStop` (`videos/useRecorder.js`) cuts `(jumped - start) + 0.2 s` off the START of the output with `-ss` (low-res and GIF, all four ffmpeg commands), so the lead-in does not appear and ~0.25 s of the blank first frame
+remain before the fade in begins. Other projects keep the previous flow (prepare at 0, record, play). The 500 ms final hold is kept.
+**Not yet tested by the user -- and the cut is a timing estimate:** check (a) the quality of a fade-in project is back to `video.mp4`'s, (b) the first frame is blank (if a detailed frame survives, the 0.2 s margin is too small for the capture latency; if the fade in starts
+late, it is too large), (c) other projects/GIF unchanged. If the quality is still soft, the blur is not about the first frame and the next suspect is the capture itself (resolution of the captured window), to be checked with the same per-frame measurements.
+
+## 2026-10-13 (ninth entry): preview recording quality -- the still lead-in is needed for EVERY recording, not only fade-in movies
+
+**Data (user, same project unless noted; measured with the conda `biomovies` env's `imageio-ffmpeg` + numpy: sharpness (Laplacian variance) of the static DevTools text region and of the stage):**
+`video.mp4` (old flow) text 14400 / stage 358; `v4.mp4` (flow of the 7th entry, fade-in movie, no still lead-in) 286 / 38; `v5.mp4` (8th entry: pre-roll on the end of the fade in, 500 ms still, rewind, trim) 4385 / 348 -- sharp, first 8 frames blank,
+last frames blank; `v20.mp4`/`v21.mp4` (same project WITHOUT the fades, so no pre-roll) 284-295 / 41 -- blurry again; `v22.mp4` (same as v20/v21 with DevTools closed, so far less on screen) stage 391 -- sharp.
+**What this says:** it is not about the first frame being blank (v20/v21 start on a detailed frame and are blurry). The pattern is: when the playback starts right after the recorder, the static parts of the capture (all text, and the structure while it does not move) keep
+the very coarse sharpness of the encoder's first frame for the whole video (v4/v20/v21: the text region is pixel-identical and equally blurred from frame 0 to the end); when the picture stays still for a while after the recorder starts (v5: ~0.6 s still, then trimmed)
+the static detail gets refined and the video is sharp (the old flow was also sharp, probably because the recorder started while the screen was still changing/settling); with much less on screen (v22) the encoder copes without the still lead-in. A mechanism
+(rate control refining a still picture over its first frames) is the best explanation I have; it is consistent with all six videos but not proven.
+**Fix:** the still lead-in of the 8th entry is now applied to every recording, not only to movies that open on a fade in: `prepare-play-timeline` (Timeline.vue) always goes to the first detailed frame (time 0, or the end of the fade in when the movie opens on one),
+the recorder starts there, 500 ms later `rewind-play-timeline` goes to the real first frame (time 0; a no-op visually when it was already there) and holds 450 ms, then the playback starts; the lead-in is always cut off the output (`-ss (jumped - start) + 0.2 s`, low-res and GIF).
+Costs: opening the recorder takes ~1.3 s longer before playback begins; the output keeps ~0.25 s of the still first frame before the motion.
+**Not yet tested by the user.** Check the quality of a project WITHOUT fades with DevTools open (v20/v21 conditions) and one with fades (v5 conditions: must stay as good, first/last frames blank), plus a GIF.

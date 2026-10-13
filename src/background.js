@@ -585,6 +585,15 @@ app.on('ready', async (event) => {
 
   })
 
+  // resolves when the renderer sends `channel` (once), or after `timeout` ms so a failing step cannot
+  // leave the recording hanging
+  // (and resolves with the data it sent, if any)
+  const waitForRenderer = (channel, timeout) => new Promise((resolve) => {
+    const onMessage = (event, data) => { clearTimeout(timer); resolve(data) }
+    const timer = setTimeout(() => { ipcMain.removeListener(channel, onMessage); resolve() }, timeout)
+    ipcMain.once(channel, onMessage)
+  })
+
   // start recording low-res video
   ipcMain.on('start-record-low', async(event, obj) => {
 
@@ -601,9 +610,26 @@ app.on('ready', async (event) => {
       return
     }
 
-    // start recording on viewport
+    // The first and last frames of a preview came out wrong (the first one showed whatever the stage had
+    // on screen before, the last one a half-faded ghost), because recording and playing were started
+    // by two messages sent back to back, with nothing guaranteeing what was on screen when the capture
+    // began. Now in order, each step waiting for the renderer:
+    // 1. Timeline.vue goes to the first frame and lets it render
+    win.webContents.send('prepare-play-timeline');
+    const prepared = await waitForRenderer('timeline-ready', 3000)
+    // 2. start recording on viewport
     win.webContents.send('start-record-low', id, resolution, framerate, type);
-    // start playing on Timeline.vue
+    await waitForRenderer('recorder-started', 10000)
+    // 2b. the timeline was prepared on the first detailed frame (time 0, or the end of the fade in when the movie
+    // opens on one): a recording only comes out sharp if the encoder gets a still lead-in, so let it have that
+    // frame for a while, then go to the real first frame; the lead-in is cut off the output when the recording
+    // is processed (see Timeline.vue 'prepare-play-timeline')
+    if(prepared && prepared.preroll) {
+      await new Promise(resolve => setTimeout(resolve, 500))
+      win.webContents.send('rewind-play-timeline')
+      await waitForRenderer('timeline-rewound', 3000)
+    }
+    // 3. start playing on Timeline.vue
     win.webContents.send('start-play-timeline');
 
   })

@@ -71,7 +71,7 @@ import useRepresentations from '@/modules/representations/useRepresentations'
 import useTransitions from '@/modules/representations/useTransitions'
 import useCaptions from '@/modules/captions/useCaptions'
 import ButtonNew from '@/components/timeline/ButtonNew'
-import useRecorder from '@/modules/videos/useRecorder'
+import useRecorder, { recordingMarks } from '@/modules/videos/useRecorder'
 export default {
   components: { ButtonNew },
   props: ["isProject", "isTraj"],
@@ -83,7 +83,7 @@ export default {
     const { /*storedRepresentations,*/ getAllKeyframes, getRowKeyframes, getLastKeyframe, /*mapFrames,*/ checkTimer, checkTimerC, getTrajectoryStatus, getTrajectorySettingsPropFit } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty, setSaved, getControlFrames } = structureSettings()
-    const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, finishMultiDrag, createRows, moveTimelineIntoTheBounds, moveFrames, recalculateAllMaxMin, applyOrientationToMolstar, waitForMolstarRender, setMolstarAxesVisible, updateRemoveFromSelection/*, moveFramesC*/ } = useTimeline()
+    const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ startsWithFadeIn, onTimeChanged, onSelected, onMouseDown, onDrag, finishMultiDrag, createRows, moveTimelineIntoTheBounds, moveFrames, recalculateAllMaxMin, applyOrientationToMolstar, waitForMolstarRender, setMolstarAxesVisible, updateRemoveFromSelection/*, moveFramesC*/ } = useTimeline()
     const { setFlagStatus } = useFlags()
     const { currentRepresentationName, removeClip, reorientFrames, associateClipTrans /*reorientClip, getRepresentationByName, setCurrentRepresentation*/ } = useRepresentations()
     const { removeTransition } = useTransitions()
@@ -630,6 +630,46 @@ export default {
 
     }
 
+    // Before a preview/GIF recording starts: go to the first frame, let it render and settle, and tell the
+    // main process, which only then starts the recorder (background.js, 'start-record-low'). Otherwise the
+    // first frame captured is whatever was on screen before the playback began.
+    //
+    // Recording quality (measured on v4/v5/v20-v22.mp4 against the old video.mp4): the static parts of the
+    // capture (all text, the structure while nothing moves) keep whatever sharpness the encoder had in its
+    // first frames. The very first frame it produces is coarse, and it only gets sharp if the picture then stays
+    // still for a while; when the playback starts right after the recorder (as it did, and as it does when the
+    // window has less to draw) the whole video stays blurry. So the recorder always gets a still lead-in: it starts
+    // on the first detailed frame, 500 ms later the playhead is put at the real first frame ('rewind-play-timeline',
+    // 450 ms still again) and only then does the playback start; the lead-in is cut off the output
+    // (videos/useRecorder.js, recordingMarks). The first detailed frame is time 0, or, when the movie opens on a
+    // fade in (a blank first frame, also a coarse key frame), the end of the fade in.
+    ipcRenderer.on("prepare-play-timeline", async () => {
+      recordingMarks.preroll = true
+      recordingMarks.start = 0
+      recordingMarks.jumped = 0
+      timer.value = 0
+      if(startsWithFadeIn()) {
+        const fadeInKfs = getRowKeyframes(checkTimer(0).representation)
+        forceSetTime(fadeInKfs[1].val)
+      } else {
+        forceSetTime(0)
+      }
+      await waitForMolstarRender()
+      await new Promise(resolve => setTimeout(resolve, 300))
+      ipcRenderer.send('timeline-ready', { preroll: true })
+    })
+
+    // second half of the pre-roll: back to the first (blank) frame, and let it sit on screen for a while so the
+    // recording has it before the playback starts
+    ipcRenderer.on("rewind-play-timeline", async () => {
+      timer.value = 0
+      forceSetTime(0)
+      await waitForMolstarRender()
+      recordingMarks.jumped = performance.now()
+      await new Promise(resolve => setTimeout(resolve, 450))
+      ipcRenderer.send('timeline-rewound')
+    })
+
     let interval_auto
     ipcRenderer.on("start-play-timeline", async () => {
       // go to begginning of timeline -- reset timer too (the interval below
@@ -667,7 +707,7 @@ export default {
             setTimeout(() => {
               console.log("stop recording video autom timeline!!");
               ipcRenderer.send("stop-record-low-timeline");
-            }, Math.max(snapStep.value * 5, 200))
+            }, Math.max(snapStep.value * 10, 500))
 
           }
 

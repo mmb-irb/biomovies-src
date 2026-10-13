@@ -98,7 +98,7 @@ import useTrajectories from '@/modules/molstar/useTrajectories'
 // Viewport.vue's own equivalent block is just ported here as-is, aliased
 // since 'useRecorder' above is already taken by the unrelated Phase 5
 // camera-animation debug harness.
-import useVideoRecorder from '@/modules/videos/useRecorder'
+import useVideoRecorder, { recordingMarks } from '@/modules/videos/useRecorder'
 
 export default {
   name: 'MolstarViewport',
@@ -118,7 +118,7 @@ export default {
     const { getFirstClip, getAllCaptions, getLastKeyframe, checkTimer, getTransitionTypes } = structureStorage()
     const { redrawStage, undo, redo } = useStructureHistory()
     const { drawCaptions } = useCaptions()
-    const { setMolstarAxesVisible } = useTimeline()
+    const { setMolstarAxesVisible, startsWithFadeIn } = useTimeline()
     const { createStage } = useStage()
     const { clearRefs: clearMolstarRefs } = useMolstarEntityRefs()
     const { loadFileToStage, loadTrajectoryToStage } = useComponents()
@@ -146,22 +146,6 @@ export default {
     let oldStageWidth, oldTopHeight
     const platform = ref(null)
 
-    // mirrors real Viewport.vue's own startsWithFadeIn -- true if the
-    // timeline's very first moment (t=0) is a transition whose "real" clip
-    // side computes to fully transparent, i.e. the movie opens on a fade in.
-    // HD export's first captured frame is unreliable then, so it gets
-    // replaced with a genuinely blank frame instead (generateHDVideo's own
-    // blankStart param).
-    const startsWithFadeIn = () => {
-        const moment = checkTimer(0)
-        if(moment.type !== 'kf' || moment.parentKind !== 'transition') return false
-        const type = moment.position
-        const opacity_kf = type === 'start' ? { init: 1, end: 0 } : { init: 0, end: 1 }
-        const clipEntry = getTransitionTypes(moment.representation).find(o => o.kind === 'repr')
-        if(!clipEntry) return false
-        const clipType = clipEntry.initial ? 'init' : 'end'
-        return (clipEntry.opacity * opacity_kf[clipType]) === 0
-    }
     // Phase 7c-ii-b -- remembers which selection component `key` (see add() below)
     // a given representation ref was created against, so changeSelection() knows
     // which component to re-key rather than needing a new one per call.
@@ -411,7 +395,7 @@ export default {
         for(const channel of [
           "project-close", "file-open", "get-saved-status", "get-project-data", "get-template-data",
           "undo", "redo", "shortcut", "full-screen", "file-path", "reset-timeline", "stop-play-timeline",
-          "start-record-low", "stop-record-low", "stop-record-low-timeline", "start-play-timeline",
+          "start-record-low", "stop-record-low", "stop-record-low-timeline", "start-play-timeline", "prepare-play-timeline", "rewind-play-timeline",
           "start-record-hd", "stop-record-hd", "record-hd", "start-hd-video-generation", "hd-raw-images",
           "query-timeline-lenght", "progress-video", "progress-rendering", "traj-range", "background-log",
           "notify-updates", "change-theme", "modify-menu-theme", "status-bar", "view-stage",
@@ -476,6 +460,9 @@ export default {
       ipcRenderer.on("start-record-low", async (id, resolution, framerate, type) => {
         mediaRecorder = await getStream(id, resolution, framerate, type, platform.value)
         mediaRecorder.start()
+        recordingMarks.start = performance.now()
+        // tells the main process it can start the timeline (see background.js, 'start-record-low')
+        ipcRenderer.send('recorder-started')
       })
 
       // when stopping low res video recording

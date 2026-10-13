@@ -381,6 +381,20 @@ export default function useTimeline() {
         })
     }
 
+    // true if the timeline's very first moment (t=0) is a transition whose clip side computes to fully
+    // transparent, i.e. the movie opens on a fade in (HD export replaces its unreliable first frame by a
+    // blank one, and low-res recording starts on a detailed frame to keep the encoder's quality)
+    const startsWithFadeIn = () => {
+        const moment = checkTimer(0)
+        if(moment.type !== 'kf' || moment.parentKind !== 'transition') return false
+        const type = moment.position
+        const opacity_kf = type === 'start' ? { init: 1, end: 0 } : { init: 0, end: 1 }
+        const clipEntry = getTransitionTypes(moment.representation).find(o => o.kind === 'repr')
+        if(!clipEntry) return false
+        const clipType = clipEntry.initial ? 'init' : 'end'
+        return (clipEntry.opacity * opacity_kf[clipType]) === 0
+    }
+
     const setFrameActions = (moment, timer, currRepr) => {
         let orientation
         // control frames
@@ -1355,6 +1369,7 @@ export default function useTimeline() {
         /*checkTimer,
         checkTimerC,*/
         setFrameActions,
+        startsWithFadeIn,
         onTimeChanged,
         onSelected,
         updateRemoveFromSelection,
