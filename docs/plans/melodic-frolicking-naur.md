@@ -9385,3 +9385,16 @@ trick (1 ms between the two `setTime` calls) and then the next frame Molstar act
 once the correct visibility has been rendered. Consecutive undo presses stay hidden throughout (the loop is one run). A softer alternative (freezing the last frame with `canvas3d.pause(true)`) was rejected: pausing also stops
 the commit/camera-reset tick the camera logic relies on. Project open (`redrawStage` from `MolstarViewport.vue`) is untouched: the loader covers it.
 **Trade-off:** during a long undo the stage shows only the background instead of an empty-then-filling scene. **Not yet tested by the user.**
+
+## 2026-10-13 (third entry): "remove" button stays disabled when a clip is selected again after moving a keyframe
+
+**Symptom (user):** select a clip/transition with Ctrl+click -> the trash button is enabled; move one of its keyframes -> it disables (expected); Ctrl+click the clip again -> still disabled, until an empty part
+of the timeline is clicked and the clip is selected again.
+**What the code shows (not reproduced):** the button is `!remClip.status || !remEnabled` (`Timeline.vue`); `removeClip.status` is only ever set to true inside `onSelected` (`useTimeline.js`), i.e. only when the
+timeline library emits its Selected event. Mouse-down on a keyframe makes `onSelected` run with one keyframe and set the status to false (that is the expected disable). On the next Ctrl+click on the clip,
+`onMouseDown` calls `timeline.object.select(keyframes)`, which (animation-timeline-js `_selectInternal`) only emits Selected when a node's `selected` flag actually changes, and the app itself clears those flags
+(`deselectAllKeyFrames`) on keyframe mouse-down, so the library's idea of what is selected and the app's can disagree. I could not prove which exact flag state makes the event not arrive (or arrive without
+effect), so the fix does not depend on it.
+**Fix:** in `onMouseDown`, right after the Ctrl+click on a clip/transition group selects its two keyframes, the remove state is set directly with the same rule `onSelected` uses (both keyframes belong to the same
+clip/transition and more than one clip exists); the Ctrl+click on a caption group does the same for captions. `onSelected` is unchanged.
+**Not yet tested by the user.** If it still stays disabled, the next step is a console log of `onSelected` calls and the `removeClip` property around the second Ctrl+click.

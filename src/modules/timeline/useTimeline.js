@@ -835,6 +835,16 @@ export default function useTimeline() {
                 setClip(obj.target.keyframes[0].clip, obj.target.keyframes[0].id)
                 setCurrentRepresentation(obj.target.keyframes[0].clip)
 
+                // Enable "remove" right here instead of relying only on the library's Selected event
+                // (onSelected): after moving a keyframe the button stayed disabled when the same clip was
+                // selected again, until an empty part of the timeline was clicked. Same rule as onSelected:
+                // both keyframes of the same clip/transition, and more than one clip exists.
+                const kfInfo0 = getKeyframeInfo(obj.target.keyframes[0].id)
+                const kfInfo1 = obj.target.keyframes[1] ? getKeyframeInfo(obj.target.keyframes[1].id) : null
+                if(kfInfo0 && kfInfo1 && kfInfo0.parentId === kfInfo1.parentId && getNumberOfClips() > 1) {
+                    setProperty('removeClip', { status: true, name: kfInfo0.parentId, kind: kfInfo0.parentKind })
+                }
+
                 //setKeyframeC(null)
 
                 //console.log([obj.target.keyframes[0].id, obj.target.keyframes[1].id])
@@ -873,6 +883,8 @@ export default function useTimeline() {
                 timeline.object.select(obj.target.keyframes)
                 //console.log(obj.target.keyframes)
                 setCaption(obj.target.keyframes[0].caption, obj.target.keyframes[0].id)
+                // same as for clips above: do not depend on the library's Selected event to enable "remove"
+                if(obj.target.keyframes.length === 2) setProperty('removeClip', { status: true, name: obj.target.keyframes[0].caption, kind: 'caption' })
             } else if(obj.target && obj.target.type === 'keyframe') {
                 captionSelected = false
                 unsetCaption()
