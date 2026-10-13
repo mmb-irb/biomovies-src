@@ -89,6 +89,8 @@ import useSelections from '@/modules/molstar/useSelections'
 import useMeasurements from '@/modules/molstar/useMeasurements'
 import mouseObserver from '@/modules/molstar/mouseObserver'
 import useCamera from '@/modules/molstar/useCamera'
+import useCameraMigration from '@/modules/molstar/useCameraMigration'
+import matrixUtils from '@/modules/utils/matrix'
 import useRecorder from '@/modules/molstar/useRecorder'
 import useTrajectories from '@/modules/molstar/useTrajectories'
 // low-res video/GIF (desktop-capture MediaRecorder + ffmpeg) and HD export's
@@ -114,8 +116,8 @@ export default {
     // template (`<KFActions v-if="stageLoaded" />`).
     const stageLoaded = computed(() => flags.stageLoaded)
     const { setCurrentRepresentation } = useSharedRepresentations()
-    const { setLoading, getProperty } = structureSettings()
-    const { getFirstClip, getAllCaptions, getLastKeyframe, checkTimer, getTransitionTypes } = structureStorage()
+    const { setLoading, getProperty, setProperty } = structureSettings()
+    const { getFirstClip, getAllCaptions, getLastKeyframe, checkTimer, getTransitionTypes, getAllKeyframes, setKeyframeOrientation } = structureStorage()
     const { redrawStage, undo, redo } = useStructureHistory()
     const { drawCaptions } = useCaptions()
     const { setMolstarAxesVisible, startsWithFadeIn } = useTimeline()
@@ -128,6 +130,8 @@ export default {
     const { removeMeasurement } = useMeasurements()
     const { bindClickPicking, bindOrientationSaving, bindHoverLegend } = mouseObserver()
     const { getCameraSnapshot } = useCamera()
+    const { snapshotToMatrix } = useCameraMigration()
+    const { decomposeMatrix4, composeMatrix4 } = matrixUtils()
     const { captureKeyframedFrames } = useRecorder()
     const { setFrame, getFrameCount } = useTrajectories()
     const { getStream, initFFmpeg, generateHDVideo } = useVideoRecorder()
@@ -145,6 +149,66 @@ export default {
     let mediaRecorder = null
     let oldStageWidth, oldTopHeight
     const platform = ref(null)
+
+    // A template carries the keyframe orientations of the structure it was made with: matrices whose translation
+    // is the camera target (minus the centre of that structure) and whose scale is the camera distance. Applied
+    // to another structure they point at empty space. They are refitted here, keeping what they say about HOW the
+    // structure is framed and replacing WHERE and HOW FAR:
+    // - `settings.initOrientation` is the framing a new project of the template's structure started from (the
+    //   default framing of its first ball+stick representation, see useComponents.js createBootstrapRepresentation);
+    // - the same framing is measured for THIS structure, on a temporary whole-structure ball+stick drawn only for that
+    //   (measuring on the template's own representations would not do: a spacefill or a surface make the bounding
+    //   sphere, and with it the default distance, bigger, so not even the original structure would map to itself);
+    // - every keyframe keeps its rotation, its scale is multiplied by the ratio of the two default distances (a
+    //   close-up stays as close, relative to the structure) and its translation is the new target plus the keyframe's
+    //   own offset from the old one (a pan) scaled by the same ratio. With the original structure the ratio is 1 and
+    //   the offset 0, so nothing changes.
+    // Ported from the NGL loadFileToStage, which replaced every translation and ADDED the difference of the scales:
+    // a close-up (scale 8 against a default of 68) went negative as soon as the new default was smaller.
+    const fitTemplateOrientations = async () => {
+      const initOrientation = getProperty('initOrientation')
+      if(!initOrientation) {
+        console.warn('Template: it carries no initial orientation, keeping its keyframe orientations')
+        return
+      }
+
+      let fitted = null
+      const tempRef = await drawNewRepresentation(stage, structureRef, 'ball+stick', { color: resolveColorSchemeName('sstruc') })
+      try {
+        stage.managers.camera.reset()
+        fitted = await new Promise((resolve) => {
+          const timer = setTimeout(() => { sub?.unsubscribe(); resolve(null) }, 3000)
+          let skippedStale = false
+          const sub = stage.canvas3d.didDraw.subscribe(() => {
+            if(!skippedStale) { skippedStale = true; return }
+            clearTimeout(timer)
+            sub.unsubscribe()
+            resolve(snapshotToMatrix(getCameraSnapshot(stage)))
+          })
+        })
+      } finally {
+        await removeRepresentation(stage, tempRef)
+      }
+
+      const newFraming = fitted && decomposeMatrix4(fitted)
+      const oldFraming = decomposeMatrix4(initOrientation)
+      const ratio = newFraming ? newFraming.scale.z / oldFraming.scale.z : NaN
+      if(!Number.isFinite(ratio) || ratio <= 0) {
+        console.warn('Template: could not measure the default framing of the new structure, keeping the template orientations')
+        return
+      }
+
+      getAllKeyframes(true).forEach((kf) => {
+        const decomposed = decomposeMatrix4(kf.orientation)
+        const translation = newFraming.translation.clone()
+          .add(decomposed.translation.clone().sub(oldFraming.translation).multiplyScalar(ratio))
+        const scale = decomposed.scale.clone().multiplyScalar(ratio)
+        setKeyframeOrientation(kf.id, composeMatrix4(translation, decomposed.rotation, scale))
+      })
+
+      // the framing this structure starts from, like in a new project
+      setProperty('initOrientation', fitted)
+    }
 
     // Phase 7c-ii-b -- remembers which selection component `key` (see add() below)
     // a given representation ref was created against, so changeSelection() knows
@@ -326,7 +390,11 @@ export default {
       // Awaited: setCurrentRepresentation right below needs a real
       // getFirstClip() id to exist as an actual drawn representation once
       // Controls.vue reads it, not a race against this still being in flight.
-      if(props.isProject === 'true') await redrawStage()
+      if(props.isProject === 'true') {
+        // before drawing the template's own representations: see fitTemplateOrientations
+        if(String(props.isTemplate) === 'true') await fitTemplateOrientations()
+        await redrawStage()
+      }
 
       // Phase 7c-i-a -- the two calls real Viewport.vue's own onMounted makes that
       // Main.vue's sibling components actually depend on to do anything useful:
