@@ -83,7 +83,7 @@ export default {
     const { /*storedRepresentations,*/ getAllKeyframes, getRowKeyframes, getLastKeyframe, /*mapFrames,*/ checkTimer, checkTimerC, getTrajectoryStatus, getTrajectorySettingsPropFit } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty, setSaved, getControlFrames } = structureSettings()
-    const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds, moveFrames, recalculateAllMaxMin, applyOrientationToMolstar, waitForMolstarRender, setMolstarAxesVisible, updateRemoveFromSelection/*, moveFramesC*/ } = useTimeline()
+    const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, finishMultiDrag, createRows, moveTimelineIntoTheBounds, moveFrames, recalculateAllMaxMin, applyOrientationToMolstar, waitForMolstarRender, setMolstarAxesVisible, updateRemoveFromSelection/*, moveFramesC*/ } = useTimeline()
     const { setFlagStatus } = useFlags()
     const { currentRepresentationName, removeClip, reorientFrames, associateClipTrans /*reorientClip, getRepresentationByName, setCurrentRepresentation*/ } = useRepresentations()
     const { removeTransition } = useTransitions()
@@ -325,6 +325,7 @@ export default {
       timeline.object.onMouseDown((obj) => onMouseDown(obj, timeline, moment, timer))
 
       timeline.object.onDrag((obj) => onDrag(obj, moment, momentC, timer, currKF, currRepr))
+      timeline.object.onDragFinished(() => finishMultiDrag())
 
       // NOT WORKING (ALWAYS SELECTION BY DEFAULT)
       timeline.object.setInteractionMode(null);

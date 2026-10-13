@@ -1010,123 +1010,50 @@ export default function structureStorage() {
         mapFramesC([ { [kfs_pair[0].val]: kfs_pair[0].id }, { [kfs_pair[1].val]: kfs_pair[1].id }], repr_id)
     }
 
-    const recalculateMaxMinKF = (kf, time) => {
-        //console.log(kf, time)
+    // Recomputes the drag limits (`min`/`max` on the timeline model's keyframes, which the timeline component
+    // enforces while dragging) around one keyframe: the keyframe's own limit towards its neighbour and the
+    // neighbour's limit towards it. The position is looked up by keyframe id (not by `time`) so a mapping that
+    // is momentarily out of step with the model cannot make it fail, and a neighbour that does not exist is
+    // skipped instead of throwing (it used to: "Cannot set properties of undefined (setting 'max')").
+    const recalculateMaxMinKFGeneric = (kf, rowId, mapped) => {
 
-        // get max mappeKeyframes value
-        var arrayTimes = Object.keys(mappedKeyframes)
-        arrayTimes = arrayTimes.map((item) => parseInt(item))
+        const arrayTimes = Object.keys(mapped).map((item) => parseInt(item)).sort((a, b) => a - b)
 
         // get keyframe position (start = init KF, end = end KF)
-        var position = getKeyframeInfo(kf)?.position
+        const position = getKeyframeInfo(kf)?.position
 
-        var curr_idx, prev_time, next_time
-        curr_idx = arrayTimes.findIndex(element => element === time)
-        prev_time = arrayTimes[curr_idx - 1]
-        next_time = arrayTimes[curr_idx + 1]
+        const curr_idx = arrayTimes.findIndex(element => mapped[element] === kf)
+        if(curr_idx === -1) return
+        const time = arrayTimes[curr_idx]
+        const prev_time = arrayTimes[curr_idx - 1]
+        const next_time = arrayTimes[curr_idx + 1]
 
-        //console.log(kf, position, time, prev_time, next_time)
-        //console.log(kf, mappedKeyframes)
+        const rowKfs = timelineModel.rows.find(item => item.id === rowId)?.keyframes || []
+        const setBound = (id, prop, value) => {
+            const target = rowKfs.find(item => item.id === id)
+            if(target) target[prop] = value
+        }
 
         // if position === 'start', it's an init KF, if 'end', it's an end KF
         if(position === 'start') {
-            // check if there is previous frame or it's the first one
-            var min_kf = Math.min(...arrayTimes)
-            //console.log('min:', min_kf)
             // set max for current keyframe
-            timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
-                    .keyframes.filter(item => item.id === kf)[0].max = next_time - globals.timeline.step * 2
-
-            if(time <= min_kf) { 
-                //it's first KF of the timeline, do nothing
-                //console.log("first KF")
-            } else {
-                //console.log("modify previous max value!!!")
-                // set new max value for previous keyframe
-                timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
-                    .keyframes.filter(item => item.id === mappedKeyframes[prev_time])[0].max = time - timelineStep.value
-            }
-
+            setBound(kf, 'max', next_time - globals.timeline.step * 2)
+            // set new max value for previous keyframe (if it is not the first one of the timeline)
+            if(prev_time !== undefined) setBound(mapped[prev_time], 'max', time - timelineStep.value)
         } else if (position === 'end') {
-            // check if there is next frame or it's the last one
-            var max_kf = Math.max(...arrayTimes)
-            //console.log('max:', max_kf)
             // set min for current keyframe
-            timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
-                    .keyframes.filter(item => item.id === kf)[0].min = prev_time + globals.timeline.step * 2
-
-            if(time >= max_kf) {
-                //it's last KF of the timeline, do nothing
-                //console.log("last KF")
-            } else {
-                //console.log("modify next min value!!!")
-                // set new min value for next keyframe
-                timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
-                    .keyframes.filter(item => item.id === mappedKeyframes[next_time])[0].min = time + timelineStep.value
-            }
-
+            setBound(kf, 'min', prev_time + globals.timeline.step * 2)
+            // set new min value for next keyframe (if it is not the last one of the timeline)
+            if(next_time !== undefined) setBound(mapped[next_time], 'min', time + timelineStep.value)
         } else {
             console.error('Unknown KF type!')
         }
 
     }
 
-    const recalculateMaxMinKFC = (kf, time) => {
-        //console.log(kf, time)
+    const recalculateMaxMinKF = (kf) => recalculateMaxMinKFGeneric(kf, getProperty('currentFile'), mappedKeyframes)
 
-        // get max mappeKeyframes value
-        var arrayTimes = Object.keys(mappedKeyframesC)
-        arrayTimes = arrayTimes.map((item) => parseInt(item))
-
-        // get keyframe position (start = init KF, end = end KF)
-        var position = getKeyframeInfo(kf)?.position
-
-        var curr_idx, prev_time, next_time
-        curr_idx = arrayTimes.findIndex(element => element === time)
-        prev_time = arrayTimes[curr_idx - 1]
-        next_time = arrayTimes[curr_idx + 1]
-        // if position === 'start', it's an init KF, if 'end', it's an end KF
-        if(position === 'start') {
-            // check if there is previous frame or it's the first one
-            var min_kf = Math.min(...arrayTimes)
-            //console.log('min:', min_kf)
-            // set max for current keyframe
-            timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0]
-                    .keyframes.filter(item => item.id === kf)[0].max = next_time - globals.timeline.step * 2
-
-            if(time <= min_kf) { 
-                //it's first KF of the timeline, do nothing
-                //console.log("first KF")
-            } else {
-                //console.log("modify previous max value!!!")
-                // set new max value for previous keyframe
-                timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0]
-                    .keyframes.filter(item => item.id === mappedKeyframesC[prev_time])[0].max = time - timelineStep.value
-            }
-
-        } else if (position === 'end') {
-            // check if there is next frame or it's the last one
-            var max_kf = Math.max(...arrayTimes)
-            //console.log('max:', max_kf)
-            // set min for current keyframe
-            timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0]
-                    .keyframes.filter(item => item.id === kf)[0].min = prev_time + globals.timeline.step * 2
-
-            if(time >= max_kf) { 
-                //it's last KF of the timeline, do nothing
-                //console.log("last KF")
-            } else {
-                //console.log("modify next min value!!!")
-                // set new max value for previous keyframe
-                timelineModel.rows.filter(item => item.id === globals.timeline.captions)[0]
-                    .keyframes.filter(item => item.id === mappedKeyframesC[next_time])[0].min = time + timelineStep.value
-            }
-
-        } else {
-            console.error('Unknown KF type!')
-        }
-
-    }
+    const recalculateMaxMinKFC = (kf) => recalculateMaxMinKFGeneric(kf, globals.timeline.captions, mappedKeyframesC)
 
     // calculate percentage of the interpolation according to current timer
     const calculateAlphaInterpolation = (timer, kfs) => {

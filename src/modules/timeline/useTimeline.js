@@ -835,7 +835,129 @@ export default function useTimeline() {
 
     }
 
+    // ---------------------------------------------------------------------------------------
+    // MULTIPLE SELECTION AND MULTIPLE DRAG
+    //
+    // Shift+click on a keyframe or on a clip/transition bar adds it to the selection (or removes it if
+    // it is already fully selected); the rectangle selection already existed. Pressing the mouse on an
+    // item that is part of a multiple selection and dragging moves the whole selection.
+    //
+    // How it works with animation-timeline-js: `_moveElements` already moves every dragged element by
+    // ONE offset, clamped by each keyframe's own min/max. Those bounds (recalculateMaxMinKF) are the
+    // neighbouring keyframes' positions, which for a selection that moves together would block it
+    // (a clip's end could never go past the old start of the next clip when both move). So when a
+    // multiple drag starts the bounds facing another SELECTED keyframe are lifted (only the outer limits,
+    // against keyframes that stay, remain) and everything is recalculated when it finishes.
+    // `animation-timeline-js` offers no mouse-up event, hence the window listener as a fallback when
+    // the press turned out to be a plain click and no drag (so no DragFinished) happened.
+    const multiDrag = { active: false, last: new Map() }
+
+    const liftBoundsOfSelection = (ids) => {
+        const selectedIds = new Set(ids)
+        for(const type of ['kfs', 'captions']) {
+            const mapped = type === 'kfs' ? getMapKeyFrames() : getMapKeyFramesC()
+            const times = Object.keys(mapped).map(t => parseInt(t)).sort((a, b) => a - b)
+            const rowId = type === 'kfs' ? getProperty('currentFile') : globals.timeline.captions
+            const rowKfs = timelineModel.rows.find(row => row.id === rowId)?.keyframes || []
+            times.forEach((time, i) => {
+                const id = mapped[time]
+                if(!selectedIds.has(id)) return
+                const kf = rowKfs.find(item => item.id === id)
+                if(!kf) return
+                // same distances recalculateMaxMinKF uses: 2 steps inside a clip, 1 step between items
+                const gap = (otherId) => getKeyframeInfo(otherId)?.parentId === getKeyframeInfo(id)?.parentId
+                    ? globals.timeline.step * 2
+                    : getProperty('timelineStep')
+                if(i > 0) {
+                    const prevId = mapped[times[i - 1]]
+                    kf.min = selectedIds.has(prevId) ? 0 : times[i - 1] + gap(prevId)
+                } else if(typeof kf.min !== 'number') {
+                    kf.min = 0
+                }
+                if(i < times.length - 1) {
+                    const nextId = mapped[times[i + 1]]
+                    kf.max = selectedIds.has(nextId) ? Number.MAX_SAFE_INTEGER : times[i + 1] - gap(nextId)
+                } else {
+                    // last keyframe of the timeline: nothing to its right can stop it
+                    kf.max = Number.MAX_SAFE_INTEGER
+                }
+            })
+        }
+    }
+
+    const finishMultiDrag = () => {
+        if(!multiDrag.active) return
+        multiDrag.active = false
+        multiDrag.last.clear()
+        // restore every keyframe's own bounds from the new positions
+        try {
+            recalculateAllMaxMin()
+        } catch (e) {
+            console.error(`finishMultiDrag: could not recalculate the keyframe limits (${e.message})`)
+        }
+        // the selection snapshots kept in the settings carry the positions from when they were taken
+        for(const prop of ['multipleKFs', 'multipleKFsPush', 'multipleKFsPushC']) {
+            const items = getProperty(prop)
+            if(!items || !items.length) continue
+            for(const item of items) {
+                const kf = timelineModel.rows.flatMap(row => row.keyframes).find(k => k.id === item.id)
+                if(kf) item.val = kf.val
+            }
+        }
+        timeline.object.redraw()
+    }
+
+    const beginMultiDrag = (selectedKfs) => {
+        multiDrag.active = true
+        multiDrag.last = new Map(selectedKfs.map(kf => [kf.id, kf.val]))
+        liftBoundsOfSelection(selectedKfs.map(kf => kf.id))
+        const onUp = () => {
+            window.removeEventListener('mouseup', onUp)
+            setTimeout(finishMultiDrag, 0)
+        }
+        window.addEventListener('mouseup', onUp)
+    }
+
+    // returns true when the press has been handled here (the caller must stop)
+    const handleMultiSelectionMouseDown = (obj, timeline) => {
+        const target = obj.target
+        if(!target || (target.type !== 'keyframe' && target.type !== 'group')) return false
+        const targetKfs = target.type === 'keyframe' ? [target.keyframe] : (target.keyframes || [])
+        if(!targetKfs.length || !targetKfs[0]) return false
+        const args = obj.args
+
+        // Shift+click: add to / remove from the selection, and do not start a drag
+        if(args.shiftKey && !args.ctrlKey) {
+            clicking.value = true
+            selectingGroupWithMouse.value = false
+            obj.preventDefault()
+            timeline.object.select(targetKfs, targetKfs.every(kf => kf.selected) ? 'revert' : 'append')
+            return true
+        }
+
+        // plain press on an item that belongs to a multiple selection: drag the whole selection
+        if(!args.shiftKey && !args.ctrlKey && targetKfs.every(kf => kf.selected)) {
+            const selected = timeline.object.getSelectedKeyframes()
+            const isOwnPair = selected.length === 2 &&
+                getKeyframeInfo(selected[0].id)?.parentId === getKeyframeInfo(selected[1].id)?.parentId
+            const multiple = selected.length > targetKfs.length && !(target.type === 'keyframe' && isOwnPair)
+            if(multiple && (selected.length > 2 || target.type === 'keyframe')) {
+                clicking.value = true
+                selectingGroupWithMouse.value = false
+                beginMultiDrag(selected)
+                // the library builds a group drag from the keyframes of the pressed group: give it all of them
+                if(target.type === 'group') target.keyframes = [...selected]
+                return true
+            }
+        }
+
+        return false
+    }
+
     const onMouseDown = (obj, timeline, moment, timer) => {
+
+        finishMultiDrag()
+        if(handleMultiSelectionMouseDown(obj, timeline)) return
 
         //console.log(obj)
 
@@ -938,6 +1060,38 @@ export default function useTimeline() {
     // drag either group or keyframe
     let timeOutDrag, timeOutTrick
     const onDrag = (obj, momentDEPRECATED, momentCDEPRECATED, timer, currKF, currRepr) => {
+
+        // several selected keyframes moving together (see handleMultiSelectionMouseDown)
+        if(multiDrag.active) {
+            clearTimeout(timeOutDrag)
+            timeOutDrag = setTimeout(() => {
+                setSaved(false)
+                pushToHistory('timeline', { item_type: 'group', action: 'drag' })
+            }, globals.timeOutHistory)
+
+            const moved = obj.elements.filter(element => element.keyframe).map(element => element.keyframe)
+            if(!moved.length) return
+            // update the stored positions from the far end towards the direction of the move, so a
+            // keyframe never lands on the (old) position of one that has not moved yet
+            const first = moved[0]
+            const direction = first.val - (multiDrag.last.get(first.id) ?? first.val) >= 0 ? 1 : -1
+            moved.sort((a, b) => direction > 0 ? b.val - a.val : a.val - b.val)
+            let anyCaption = false
+            for(const kf of moved) {
+                if(getKeyframeInfo(kf.id)?.parentKind === 'caption') {
+                    anyCaption = true
+                    setKeyframeValueC(kf.id, kf.val)
+                } else {
+                    setKeyframeValue(kf.id, kf.val)
+                }
+                multiDrag.last.set(kf.id, kf.val)
+            }
+            if(moved.some(kf => getKeyframeInfo(kf.id)?.parentKind !== 'caption')) {
+                setFrameActions(checkTimer(timeline.object.getTime()), timer.value, currRepr.value)
+            }
+            if(anyCaption) setFrameActionsC(checkTimerC(timeline.object.getTime()), timer.value)
+            return
+        }
 
         if(obj.target && obj.target.row && obj.target.row.id !== globals.timeline.captions) {
 
@@ -1048,73 +1202,83 @@ export default function useTimeline() {
         }
     }
 
+    // Moves the selected keyframes one step to the left (-1) or right (1) ("move selected keyframes" buttons
+    // and shortcuts). The selection does not have to be contiguous: with two clips selected and the
+    // transition between them left out, the keyframes next to the transition must stop before reaching it
+    // (and the ones moving away from it open a gap, which is allowed). So EVERY selected keyframe is checked
+    // against its neighbour in the direction of the move, unless that neighbour moves too; the move is
+    // refused (nothing changes) if any of them cannot. Checking only the first/last selected keyframe, as
+    // this used to do, let an interior one land on top of an unselected keyframe: the mapping then pushed
+    // that keyframe to another time without updating its stored value, and everything went out of step.
     const moveFrames = (dir, type) => {
 
         const prop = type === 'kfs' ? 'multipleKFsPush' : 'multipleKFsPushC'
-        //const mpKFs = type === 'kfs' ? mappedKeyframes : mappedKeyframesC
         const mpKFs = type === 'kfs' ? getMapKeyFrames() : getMapKeyFramesC()
 
-        // get keyframes to move
+        // keyframes to move
         const multKfs = getProperty(prop)
-        // sort them by time
-        multKfs.sort((a,b) => a.val - b.val)
+        const moving = new Set(multKfs.map(item => item.id))
+        const step = getProperty('timelineStep')
 
-        // get times of mpKFs as an array 
-        var arrayTimes = Object.keys(mpKFs)
-        arrayTimes = arrayTimes.map((item) => parseInt(item))
+        const times = Object.keys(mpKFs).map((item) => parseInt(item)).sort((a, b) => a - b)
 
-        // CONTROL IF I CAN GO LEFT
-        // get updated time of first frame (multKfs[0].id)
-        var tf = parseInt(Object.keys(mpKFs).find(key => mpKFs[key] === multKfs[0].id))
-        // check if multKfs[0].id is the first of mpKFs
-        if(tf === arrayTimes[0]) {
-            // if it's the first, put 0 as a stop when direction is left
-            if(tf === 0 && dir === -1) return false
-        } else { 
-            // if not, check with multKfs[0].id minimum
-            var min = getKFMin(multKfs[0].id, type)
-            if(tf === min && dir === -1) return false
+        // CONTROL IF EVERY SELECTED KEYFRAME CAN MOVE
+        for(let i = 0; i < times.length; i++) {
+            const id = mpKFs[times[i]]
+            if(!moving.has(id)) continue
+            const newTime = times[i] + step * dir
+            // first frame of the timeline
+            if(newTime < 0) return false
+            const neighbourTime = times[i + dir]
+            if(neighbourTime === undefined) continue
+            const neighbourId = mpKFs[neighbourTime]
+            if(moving.has(neighbourId)) continue
+            // same minimum distances recalculateMaxMinKF uses: 2 steps inside an item, 1 between items
+            const gap = getKeyframeInfo(neighbourId)?.parentId === getKeyframeInfo(id)?.parentId
+                ? globals.timeline.step * 2
+                : step
+            if(dir > 0 ? newTime > neighbourTime - gap : newTime < neighbourTime + gap) return false
         }
 
-        // CONTROL IF I CAN GO RIGHT
-        // get updated time of last frame (multKfs[multKfs.length - 1].id)
-        var tl = parseInt(Object.keys(mpKFs).find(key => mpKFs[key] === multKfs[multKfs.length - 1].id))
-        // check if multKfs[multKfs.length - 1].id is the last of mpKFs
-        if(tl === arrayTimes[arrayTimes.length - 1]) {
-            // if it's the last, to the infinite and beyond!
-        } else { 
-            // if not, check with multKfs[multKfs.length - 1].id maximum
-            var max = getKFMax(multKfs[multKfs.length - 1].id, type)
-            if(tl === max && dir === 1) return false
-        }
+        // move them from the far end towards the direction of the move, so a keyframe never lands on the
+        // (old) position of one that has not moved yet (editMapKeyframes overwrites on collision)
+        const ordered = [...multKfs].sort((a, b) => dir > 0 ? b.val - a.val : a.val - b.val)
 
-        // foreach selected keyframe
-        Object.keys(multKfs).forEach(key => {
+        ordered.forEach((item) => {
             // get kf id
-            var kf_id = multKfs[key].id
+            var kf_id = item.id
             // get new kf time value
             var time_val = setKFTime(kf_id, dir, type)
 
             if(type === 'kfs') {
                 // update mpKFs & mappedFrames
                 setKeyframeValue(kf_id, time_val)
-                // recalculate max / min after moving keyframe
-                recalculateMaxMinKF(kf_id, time_val)
-                // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
-                var moment = checkTimer(timeline.object.getTime())
-                setFrameActions(moment, timeline.object.getTime(), null)
             } else {
                 // update mpKFs & mappedFrames
                 setKeyframeValueC(kf_id, time_val)
-                // recalculate max / min after moving keyframe
-                recalculateMaxMinKFC(kf_id, time_val)
-                // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
-                var momentC = checkTimerC(timeline.object.getTime())
-                setFrameActionsC(momentC, timeline.object.getTime())
             }
+        })
 
-            timeline.object.redraw()
-        });
+        // recalculate the limits of everything around the keyframes just moved
+        multKfs.forEach((item) => {
+            if(type === 'kfs') recalculateMaxMinKF(item.id)
+            else recalculateMaxMinKFC(item.id)
+        })
+
+        // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
+        if(type === 'kfs') {
+            setFrameActions(checkTimer(timeline.object.getTime()), timeline.object.getTime(), null)
+        } else {
+            setFrameActionsC(checkTimerC(timeline.object.getTime()), timeline.object.getTime())
+        }
+
+        // the selection snapshots carry the positions from when they were taken
+        multKfs.forEach((item) => {
+            const kf = timelineModel.rows.flatMap(row => row.keyframes).find(k => k.id === item.id)
+            if(kf) item.val = kf.val
+        })
+
+        timeline.object.redraw()
 
     }
 
@@ -1196,6 +1360,7 @@ export default function useTimeline() {
         updateRemoveFromSelection,
         onMouseDown,
         onDrag,
+        finishMultiDrag,
         createRows,
         moveTimelineIntoTheBounds,
         moveFrames,

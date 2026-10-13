@@ -9415,3 +9415,47 @@ and the transition between them). If any item has only one of its keyframes sele
 - Single-item removal is untouched (same code path, history entry as before).
 **Not yet tested by the user.** Cases to try: 2 clips + the transition between (enabled, removes all three, one undo restores them); 2 clips with one keyframe of one of them unselected (disabled); all keyframes via
 rectangle and via "Select all keyframes" (disabled); a clip + a caption selected together; only transitions; remove then Cmd+Z / Cmd+Shift+Z.
+
+## 2026-10-13 (fifth entry): new feature -- multiple selection with Shift+click and dragging a multiple selection with the mouse
+
+**Request (user):** be able to select more than one keyframe / clip / transition, and, with several selected, drag them on the timeline with the mouse like a single one (the "move selected keyframes left/right"
+buttons exist only because that was not possible).
+**What the library already does (read from `animation-timeline-js`):** the rectangle selection selects many; `_moveElements` moves every dragged element by ONE offset, clamped by each keyframe's own `min`/`max`
+(so a joint drag is natively supported); `select(nodes, 'normal'|'append'|'revert')`; `Selected` is emitted only when a keyframe's `selected` flag changes; `DragFinished` fires on mouse-up after a real drag; there is no mouse-up event.
+**Why it was impossible in the app:** (1) `onMouseDown` on a keyframe called `deselectAllKeyFrames()` first, so pressing on one selected keyframe cleared the rest; a press on a clip bar only drags that clip (the library builds a group
+drag from the pressed group's own keyframes); (2) the bounds the app keeps (`recalculateMaxMinKF`: each keyframe's `min`/`max` are its neighbours' positions) would block a joint move anyway (a clip's end could never pass the OLD
+start of the next clip when both move); (3) `onDrag` only handled `obj.elements[0]` / one clip's two keyframes.
+**Implementation (`useTimeline.js`, `Timeline.vue`):**
+- **Shift+click** on a keyframe or on a clip/transition/caption bar adds it to the selection, or removes it if it is already fully selected (`select(kfs, 'append'|'revert')`, then `preventDefault()` so the library does neither its
+  own selection nor a drag). Ctrl+click (select just this clip) and the rectangle selection are unchanged.
+- **Press (no modifier) on an item that belongs to a multiple selection** and drag: `handleMultiSelectionMouseDown` starts a "multiple drag" when more than the pressed item is selected (a clip selected on its own, whose own
+  keyframe is pressed, keeps the old behaviour: resizing it by moving one keyframe). For a press on a bar, the group's `keyframes` handed to the library is replaced by the whole selection.
+  `liftBoundsOfSelection` rewrites `min`/`max` of the selected keyframes so a bound that faces another SELECTED keyframe is lifted (0 / `MAX_SAFE_INTEGER`) and the ones facing keyframes that stay are recomputed with the same
+  distances `recalculateMaxMinKF` uses (2 steps inside an item, 1 step between items).
+- **`onDrag` multiple path:** every moved keyframe is written to storage (`setKeyframeValue` / `setKeyframeValueC`, captions by `getKeyframeInfo(...).parentKind`), ordered from the far end towards the direction of the move so one never
+  lands on the old position of another (`editMapKeyframes` overwrites on collision); frame actions and the (debounced) history entry as in the single drag.
+- **End of the drag:** `finishMultiDrag` (from `onDragFinished`, or a window `mouseup` + `setTimeout(0)` when the press was only a click and no drag happened; also at the start of every mouse-down) restores every keyframe's own bounds with
+  `recalculateAllMaxMin()` and refreshes the position snapshots in `multipleKFs*`. Idempotent.
+- The "move selected keyframes left/right" buttons/shortcuts are untouched.
+**Not yet tested by the user.** Cases: Shift+click two clips (and a transition) then drag one of them (all move; stop when the first/last hits a clip that stays or time 0); Shift+click toggles off; rectangle-select then drag;
+drag a selection that includes only some keyframes of a clip (that clip is resized); single clip drag / single keyframe drag / Ctrl+click select-and-remove unchanged; captions; Cmd+Z after a multiple drag; remove after a multiple selection.
+
+## 2026-10-13 (sixth entry): moving a non-contiguous selection with the buttons corrupted the timeline; multiple drag broke afterwards
+
+**Report (user, `weird.png`, `weird2.png`, console error):** two clips selected with the transition between them LEFT OUT; "move selected keyframes to the right" made clip 1's end overlap the transition (and, moving
+further, clip 2 drifted away leaving a gap); at the first frame "left" correctly did nothing but after moving everything right, "left" failed too (`weird2.png`). Afterwards dragging was limited to where the buttons had left things,
+the keyframes jumped back on mouse-up, and `finishMultiDrag` threw `Cannot set properties of undefined (setting 'max')` in `recalculateMaxMinKF` (also seen after a few Cmd+Z).
+**Root cause (read from the code):** this was a PRE-EXISTING bug of `moveFrames` (the buttons/shortcuts), not of the new drag: it only checked the FIRST selected keyframe's `min` and the LAST one's `max`, never an interior one
+sitting next to an unselected keyframe. Clip 1's end therefore moved onto the transition's start; `editMapKeyframes` has a collision hack (a keyframe landing on an occupied time pushes the occupant to `t + diff` in
+`mappedKeyframes` only, without touching its stored value), so the mapping went out of step with storage and the timeline model; every later recalculation of the limits then looked neighbours up in a map that no longer matched
+(`mappedKeyframes[prev_time]` undefined -> the TypeError), and the stale limits made drags stop short and snap back. The multiple drag only exposed it.
+**Fix:**
+- `moveFrames` now checks EVERY selected keyframe against its neighbour in the direction of the move unless that neighbour moves too (same minimum distances `recalculateMaxMinKF` uses: 2 steps inside an item, 1 between
+  items; and time 0), refuses the whole move if any cannot, moves them from the far end towards the direction of the move (so the collision hack is never triggered), then recalculates the limits around all of them.
+  Moving clips away from an unselected transition (opening a gap) is still allowed, as before.
+- `recalculateMaxMinKF` / `recalculateMaxMinKFC` (`structureStorage.js`, now one generic implementation): the keyframe is located by id in the map instead of by `time`, neighbours that do not exist are skipped, and a
+  missing model keyframe is ignored, so a momentarily inconsistent mapping can no longer throw.
+- `finishMultiDrag` catches and logs a failure of `recalculateAllMaxMin` (so the drag state always resets); `liftBoundsOfSelection` also lifts the `max` of the last keyframe of the timeline (no neighbour can stop it).
+**A project that was already corrupted by the old buttons is not repaired by this** (the timeline model, storage and the mapping disagree in the saved/undo state): reopen the file from before, or undo back past the bad moves.
+**Not yet tested by the user.** Repeat: select two clips without the transition between them and push right/left with the buttons and shortcuts (they must stop before touching the transition; the far side can drift away),
+then drag the same selection with the mouse.
