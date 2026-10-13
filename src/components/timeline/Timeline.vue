@@ -83,7 +83,7 @@ export default {
     const { /*storedRepresentations,*/ getAllKeyframes, getRowKeyframes, getLastKeyframe, /*mapFrames,*/ checkTimer, checkTimerC, getTrajectoryStatus, getTrajectorySettingsPropFit } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty, setSaved, getControlFrames } = structureSettings()
-    const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds, moveFrames, recalculateAllMaxMin, applyOrientationToMolstar, waitForMolstarRender, setMolstarAxesVisible/*, moveFramesC*/ } = useTimeline()
+    const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, createRows, moveTimelineIntoTheBounds, moveFrames, recalculateAllMaxMin, applyOrientationToMolstar, waitForMolstarRender, setMolstarAxesVisible, updateRemoveFromSelection/*, moveFramesC*/ } = useTimeline()
     const { setFlagStatus } = useFlags()
     const { currentRepresentationName, removeClip, reorientFrames, associateClipTrans /*reorientClip, getRepresentationByName, setCurrentRepresentation*/ } = useRepresentations()
     const { removeTransition } = useTransitions()
@@ -355,6 +355,22 @@ export default {
     // remove representation (here??)
     const deleteClip = () => {
       //console.log(`removing representation ${remClip.value.name}`)
+      // several whole items selected: transitions first (so removing their clips afterwards does not
+      // leave them orphaned and warn about it), then clips, then captions, as ONE history entry
+      if(remClip.value.items && remClip.value.items.length > 1) {
+        const items = remClip.value.items
+        for(const item of items.filter(i => i.kind === 'transition')) removeTransition(item.name, { skipHistory: true })
+        for(const item of items.filter(i => i.kind === 'clip')) removeClip(item.name, { skipHistory: true })
+        for(const item of items.filter(i => i.kind === 'caption')) removeCaption(item.name, { skipHistory: true })
+        setProperty('multipleKFs', [])
+        setProperty('multipleKFsPush', [])
+        setProperty('multipleKFsPushC', [])
+        setProperty('removeClip', { status: false, name: null })
+        timeline.object.redraw()
+        setSaved(false)
+        pushToHistory('timeline', { item_type: 'selection', action: 'remove', item_name: items.map(i => i.name).join(',') })
+        return
+      }
       if(remClip.value.kind === 'clip') removeClip(remClip.value.name)
       else if (remClip.value.kind === 'transition') removeTransition(remClip.value.name)
       else if (remClip.value.kind === 'caption') removeCaption(remClip.value.name)
@@ -603,6 +619,8 @@ export default {
       setProperty('selectedKeyframe', null)
       setProperty('currentKeyframe', null)
       timeline.object.selectAllKeyframes()
+      // every clip is selected, so "remove" must end up disabled (the timeline always keeps one clip)
+      updateRemoveFromSelection(timeline.object.getSelectedKeyframes().map(item => item.id))
     } 
 
     const linkTransition = () => {

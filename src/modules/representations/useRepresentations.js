@@ -453,7 +453,8 @@ export default function useRepresentations() {
 
     const removeRegisteredLabels = (ids) => removeMolstarEntities(ids)
 
-    const removeClip = (clip) => {
+    // `skipHistory`: the caller removes several items at once and pushes a single history entry itself
+    const removeClip = (clip, { skipHistory = false } = {}) => {
         console.log(`removing clip ${clip}`)
 
         // check if it's the only clip (it can happend when there is only a clip AND a transition)
@@ -532,8 +533,10 @@ export default function useRepresentations() {
         setCurrentClip(null)
 
         // set saved to false & update history
-        setSaved(false)
-        pushToHistory('timeline', { item_type: 'clip', action: 'remove', item_name: clip })
+        if(!skipHistory) {
+            setSaved(false)
+            pushToHistory('timeline', { item_type: 'clip', action: 'remove', item_name: clip })
+        }
     }
 
     const associateClipTrans = async (kf1, kf2) => {

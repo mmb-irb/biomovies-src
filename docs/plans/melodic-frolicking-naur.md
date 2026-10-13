@@ -9398,3 +9398,20 @@ effect), so the fix does not depend on it.
 **Fix:** in `onMouseDown`, right after the Ctrl+click on a clip/transition group selects its two keyframes, the remove state is set directly with the same rule `onSelected` uses (both keyframes belong to the same
 clip/transition and more than one clip exists); the Ctrl+click on a caption group does the same for captions. `onSelected` is unchanged.
 **Not yet tested by the user.** If it still stays disabled, the next step is a console log of `onSelected` calls and the `removeClip` property around the second Ctrl+click.
+
+## 2026-10-13 (fourth entry): new feature -- remove several whole clips / transitions / captions at once
+
+**Request (user):** with more than two keyframes selected (rectangle selection in the timeline), if the selection is made of WHOLE clips/transitions (both keyframes of each), "remove" removes all of them (e.g. two clips
+and the transition between them). If any item has only one of its keyframes selected, the button stays disabled. "Select all keyframes" must leave it disabled (the timeline always keeps at least one clip).
+**Implementation:**
+- `useTimeline.js` `updateRemoveFromSelection(ids)`: groups the selected keyframe ids by owner (`getKeyframeInfo`); enabled only if every owner has both keyframes selected AND the number of selected clips is lower than
+  `getNumberOfOnlyClips()` (transitions and captions do not count). It sets `removeClip` to `{ status, name, kind, items: [{ name, kind }, ...] }` (name/kind = the first item, so single-item consumers keep working).
+  Called from `onSelected` when more than 2 keyframes are selected (inside the existing `clicking` gate, after the 2-keyframe logic, so it overrides the status those branches set), and from `selectAllKfs`
+  (Timeline.vue) after `selectAllKeyframes()` -- that call emits the library's Selected event, but with `clicking` false, so `onSelected` ignores it and a previously-true status would have stayed.
+  Selections of 1 or 2 keyframes are untouched.
+- `Timeline.vue` `deleteClip`: with `items.length > 1` it removes transitions first (so removing their clips afterwards does not leave orphan transitions and warn about them), then clips, then captions, calling the existing
+  `removeTransition`/`removeClip`/`removeCaption` unchanged except for a new optional `{ skipHistory }` parameter, and pushes ONE history entry (`item_type: 'selection'`, `action: 'remove'`) so a single Cmd+Z restores everything.
+  It also clears `multipleKFs` / `multipleKFsPush` / `multipleKFsPushC` (they would otherwise point at removed keyframes) and redraws the timeline.
+- Single-item removal is untouched (same code path, history entry as before).
+**Not yet tested by the user.** Cases to try: 2 clips + the transition between (enabled, removes all three, one undo restores them); 2 clips with one keyframe of one of them unselected (disabled); all keyframes via
+rectangle and via "Select all keyframes" (disabled); a clip + a caption selected together; only transitions; remove then Cmd+Z / Cmd+Shift+Z.

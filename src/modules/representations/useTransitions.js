@@ -195,7 +195,8 @@ export default function useTransitions() {
 
     }
 
-    const removeTransition = (trans) => {
+    // `skipHistory`: the caller removes several items at once and pushes a single history entry itself
+    const removeTransition = (trans, { skipHistory = false } = {}) => {
         console.log(`removing transition ${trans}`)
 
         const trans_props = getTransitionProperties(trans)
@@ -234,8 +235,10 @@ export default function useTransitions() {
         setCurrentClip(null)
 
         // set saved to false & update history
-        setSaved(false)
-        pushToHistory('timeline', { item_type: 'transition', action: 'remove', item_name: trans })
+        if(!skipHistory) {
+            setSaved(false)
+            pushToHistory('timeline', { item_type: 'transition', action: 'remove', item_name: trans })
+        }
 
     }
 

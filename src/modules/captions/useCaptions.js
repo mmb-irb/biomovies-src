@@ -176,7 +176,8 @@ export default function useCaptions() {
 
     }
 
-    const removeCaption = (caption) => {
+    // `skipHistory`: the caller removes several items at once and pushes a single history entry itself
+    const removeCaption = (caption, { skipHistory = false } = {}) => {
 
         console.log(`removing caption ${caption}`)
 
@@ -201,8 +202,10 @@ export default function useCaptions() {
         setCurrentCaption(null)
 
         // set saved to false & update history
-        setSaved(false)
-        pushToHistory('timeline', { item_type: 'caption', action: 'remove', item_name: caption })
+        if(!skipHistory) {
+            setSaved(false)
+            pushToHistory('timeline', { item_type: 'caption', action: 'remove', item_name: caption })
+        }
         
     }
 

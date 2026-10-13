@@ -76,6 +76,7 @@ export default function useTimeline() {
         checkIfSuitableForTransition,
         getTransitionTypes,
         getNumberOfClips,
+        getNumberOfOnlyClips,
         setKFTime,
         setKFTimeTrj,
         checkTimer,
@@ -553,6 +554,31 @@ export default function useTimeline() {
     let captionSelected = false
 
     // click on a frame of the timeline
+    // Enables the "remove" button for a multiple selection of keyframes (ids) only when EVERY selected
+    // keyframe belongs to a clip, transition or caption whose two keyframes are both selected (a whole
+    // item), and at least one clip would remain (the timeline always needs one). `removeClip.items` lists
+    // what Timeline.vue's deleteClip has to remove. Also used by the "Select all keyframes" button, which
+    // selects every clip and so always ends up disabled.
+    const updateRemoveFromSelection = (ids) => {
+        const parents = new Map()
+        let known = true
+        for(const id of ids) {
+            const info = getKeyframeInfo(id)
+            if(!info) { known = false; break }
+            const entry = parents.get(info.parentId) || { kind: info.parentKind, count: 0 }
+            entry.count++
+            parents.set(info.parentId, entry)
+        }
+        const whole = known && parents.size > 0 && [...parents.values()].every(item => item.count === 2)
+        const selectedClips = [...parents.values()].filter(item => item.kind === 'clip').length
+        if(!whole || selectedClips >= getNumberOfOnlyClips()) {
+            setProperty('removeClip', { status: false, name: null })
+            return
+        }
+        const items = [...parents].map(([name, item]) => ({ name, kind: item.kind }))
+        setProperty('removeClip', { status: true, name: items[0].name, kind: items[0].kind, items })
+    }
+
     const onSelected = (obj, timeline, moment, timer) => {
 
         const multKFs = obj.selected
@@ -800,6 +826,10 @@ export default function useTimeline() {
                 }
 
             }
+
+            // more than two keyframes selected (rectangle selection): "remove" is enabled only when
+            // they are whole clips/transitions/captions
+            if(obj.selected.length > 2) updateRemoveFromSelection(obj.selected.map(item => item.id))
 
         } 
 
@@ -1163,6 +1193,7 @@ export default function useTimeline() {
         setFrameActions,
         onTimeChanged,
         onSelected,
+        updateRemoveFromSelection,
         onMouseDown,
         onDrag,
         createRows,
