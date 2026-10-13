@@ -9373,3 +9373,15 @@ what looks like the same reason, and Shift+arrows, without Cmd, work). Fix: on m
 selected keyframes (a clip selected counts); with fewer it does nothing, by design (same as the buttons, which are disabled then).
 **Verified**: `npx eslint --ext .js,.vue src/components src/modules src/views main-process/menu.js` clean; `npx electron-vite build`, `npm run electron:build:mac`, `codesign --sign - --force --deep` +
 `--verify --deep --strict` all pass. **Not yet tested by the user.**
+
+## 2026-10-13 (second entry): undo/redo flashes every clip's representations for a fraction of a second
+
+**Symptom (user):** Cmd+Z on a project with several representations shows, for a few milliseconds, what looks like all the representations at once. Purely visual.
+**Cause (read from the code, not reproduced):** `loadAndDraw` (`useStructureHistory.js`) deletes everything and recreates every clip's/transition's representations, measurements and labels one by one, each created
+VISIBLE (`props.visible` from storage); the only thing that hides the ones outside the current moment is the timeline's visibility sweep, which runs from the `setTime(ct + 1)` / `setTime(ct)` "dirty trick" at the very
+end. Molstar renders every frame in between, so the user sees an empty stage that fills up with all clips piled on top of each other until the sweep lands.
+**Fix:** `redrawToCurrent` hides the canvas (`#viewport div canvas`, `visibility: hidden`: only the stage background shows) for the whole undo/redo loop and shows it again in `finally`; `loadAndDraw` now awaits the dirty
+trick (1 ms between the two `setTime` calls) and then the next frame Molstar actually draws (`waitForNextDraw`, same stale-frame skip and 500 ms give-up as `waitForMolstarRender`), so the canvas only reappears
+once the correct visibility has been rendered. Consecutive undo presses stay hidden throughout (the loop is one run). A softer alternative (freezing the last frame with `canvas3d.pause(true)`) was rejected: pausing also stops
+the commit/camera-reset tick the camera logic relies on. Project open (`redrawStage` from `MolstarViewport.vue`) is untouched: the loader covers it.
+**Trade-off:** during a long undo the stage shows only the background instead of an empty-then-filling scene. **Not yet tested by the user.**

@@ -16,6 +16,33 @@ const getMolstarModules = () => {
     return molstarModulesPromise
 }
 
+// A full redraw tears every representation down and rebuilds them one by one, and each one is
+// created visible: only the timeline's visibility sweep (the setTime "dirty trick" at the end of
+// loadAndDraw) hides the ones that do not belong to the current clip. Without hiding the canvas,
+// the user sees an empty stage and then every clip's representations piled up at once for a
+// fraction of a second. The canvas is hidden for the whole undo/redo (only the stage background
+// shows) and shown again once the sweep has been rendered.
+const setStageHidden = (hidden) => {
+    const canvas = document.querySelector('#viewport div canvas')
+    if(canvas) canvas.style.visibility = hidden ? 'hidden' : ''
+}
+
+// resolves after the next frame Molstar actually draws (the first one reported may be a stale
+// one drawn before the change, so it is skipped); gives up after 500 ms (nothing changed)
+const waitForNextDraw = (plugin) => {
+    if(!plugin?.canvas3d) return Promise.resolve()
+    return new Promise((resolve) => {
+        let skippedStale = false
+        const timer = setTimeout(() => { sub.unsubscribe(); resolve() }, 500)
+        const sub = plugin.canvas3d.didDraw.subscribe(() => {
+            if(!skippedStale) { skippedStale = true; return }
+            clearTimeout(timer)
+            sub.unsubscribe()
+            resolve()
+        })
+    })
+}
+
 // Undo/redo coalescing -- module-level, because every caller builds its own
 // useStructureHistory() instance and there must be exactly ONE redraw in flight.
 //
@@ -244,10 +271,14 @@ export default function useStructureHistory() {
         // redraw timeline just in case
         timeline.object.redraw()
 
-        // dirty trick for updating frame actions
+        // dirty trick for updating frame actions (this is what applies the visibility of the
+        // current moment to everything just recreated); then wait until it has been drawn
         var ct = timeline.object.getTime()
         timeline.object.setTime(ct + 1)
-        setTimeout(() => timeline.object.setTime(ct), 1 )
+        await new Promise(resolve => setTimeout(resolve, 1))
+        timeline.object.setTime(ct)
+        const m = await getMolstarModules()
+        await waitForNextDraw(m.getMolstarStage())
 
     }
 
@@ -258,6 +289,7 @@ export default function useStructureHistory() {
         // started on a microtask so `finally` can never run before this assignment
         // (which would leave redrawLoop stuck on an already-finished promise)
         redrawLoop = Promise.resolve().then(async () => {
+            setStageHidden(true)
             try {
                 while(redrawAgain) {
                     redrawAgain = false
@@ -270,6 +302,7 @@ export default function useStructureHistory() {
                     }
                 }
             } finally {
+                setStageHidden(false)
                 redrawLoop = null
             }
         })
