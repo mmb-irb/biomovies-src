@@ -130,3 +130,25 @@ cycle; for 2 and 8, open old sample projects of each version; for 4/6, test offl
 ## Log
 
 (dated sections per enhancement are appended below)
+
+### 2026-10-13 -- 1. Custom keyframe glyphs (branch `feature/keyframe-glyphs`)
+**Decision (user):** SVG glyphs.
+**Implementation:** new `src/modules/timeline/keyframeGlyphs.js` `installKeyframeGlyphs(timelineObject, resolveGlyph)`, installed in `Timeline.vue` right after `timeline.object.initialize(...)`.
+It wraps the library's per-instance `_renderKeyframes`: the keyframes that get a glyph have `style.shape` set to an unknown value during the original call (the library draws nothing for them and still
+restores its canvas state), then put back, and the glyphs are drawn at the same place, in the box the library computed for the real shape (rect: its box; circle: centre +/- radius). Hit-testing and the
+rectangle selection keep the real rect/circle geometry. Glyphs are SVG path data in a 10x30 box drawn with `Path2D` in the keyframe's own colour (selected colour when selected), clipped below the header.
+`resolveKeyframeGlyph` (Timeline.vue) derives the glyph from what the keyframe is, so old projects get them too: `transition-start` (bar + tip pointing into the transition) / `transition-end` (mirrored) for
+the two ends of a transition and the clip side of a fade; `fade-in` (wedge growing from a point) on the outer keyframe of a fade in (`init === null`, first keyframe); `fade-out` (wedge shrinking to a point) on the
+outer keyframe of a fade out (`end === null`, last keyframe). Clips and captions are unchanged.
+**Status:** lint/build/package/codesign pass. Not yet tested by the user; the glyph shapes are a first draft to adjust.
+**Second iteration (user feedback `new.png` vs `old.png`: glyphs overlapped the clip rhombs; fade ends should sit at the fade's border; transition glyphs without x-scale and without the bar):** every glyph is now
+anchored on its keyframe's time position (rect: box centre; circle: its centre) and drawn on ONE side of it, inside its own item -- `transition-start` a 6 px tip pointing right, `transition-end` the mirror,
+no bar -- or, for the outer end of a fade, a 8 px wedge at the fade's border pointing outwards (fade in: point to the left; fade out: point to the right). No horizontal scaling: paths are in pixels; only the height
+follows the keyframe's box (30 px for rects, 16 px for the circle-shaped fade ends). Clip rhombs untouched.
+**Third iteration (user: transition glyphs too narrow; want borders like the rhombs):** transition tips are now 8 px wide (same as the fade ends) and 28 px tall; every glyph gets a 1 px dark border (`strokeColor`, black like the
+library's default rhomb border), with the path scaled instead of the context so the border keeps its width.
+**Fourth iteration (user mock-up `timeline-ok.png`, `kf-border.png`):** the border is no longer black: like the library's rhombs it is a slightly heavier tone of the clip colour -- the glyph's own colour mixed 50/50 with the row background
+(`rowsStyle.fillColor`, so it follows the theme). Fade ends are now ramps evoking the fade, full row height (30 px) like the transition tips: fade in = vertical edge at the keyframe and a slope down to the left (rising from nothing),
+fade out = the mirror (falling to nothing).
+**Fifth iteration (user `now.png` / `limit.png`: glyphs stood a couple of pixels above and below the clip bars):** the glyph's height and vertical centre now come from its group's bar (`viewModel.groupViewModel.size`, the clip/transition bar
+the library draws), minus 1 px for the outer half of the border, instead of the keyframe's own 30 px box.

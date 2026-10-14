@@ -72,6 +72,7 @@ import useTransitions from '@/modules/representations/useTransitions'
 import useCaptions from '@/modules/captions/useCaptions'
 import ButtonNew from '@/components/timeline/ButtonNew'
 import useRecorder, { recordingMarks } from '@/modules/videos/useRecorder'
+import installKeyframeGlyphs from '@/modules/timeline/keyframeGlyphs'
 export default {
   components: { ButtonNew },
   props: ["isProject", "isTraj"],
@@ -80,7 +81,7 @@ export default {
     const ipcRenderer = window.ipcRenderer
 
     const { convertMsToMinutesSecondsMs } = commonUtils()
-    const { /*storedRepresentations,*/ getAllKeyframes, getRowKeyframes, getLastKeyframe, /*mapFrames,*/ checkTimer, checkTimerC, getTrajectoryStatus, getTrajectorySettingsPropFit } = structureStorage()
+    const { /*storedRepresentations,*/ getAllKeyframes, getRowKeyframes, getLastKeyframe, getKeyframeInfo, getAllRepresentations, /*mapFrames,*/ checkTimer, checkTimerC, getTrajectoryStatus, getTrajectorySettingsPropFit } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty, setSaved, getControlFrames } = structureSettings()
     const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ startsWithFadeIn, onTimeChanged, onSelected, onMouseDown, onDrag, finishMultiDrag, createRows, moveTimelineIntoTheBounds, moveFrames, recalculateAllMaxMin, applyOrientationToMolstar, waitForMolstarRender, setMolstarAxesVisible, updateRemoveFromSelection/*, moveFramesC*/ } = useTimeline()
@@ -209,6 +210,18 @@ export default {
     // checkTimer classify it as blank ('bk'), which hides the whole component via
     // setComponentVisibility(false) right before this function restores it,
     // and that transient hide/show was clobbering the opacity we're about to set.
+    // which glyph a keyframe gets: the outer keyframe of a fade in / fade out (the side with no clip), or the
+    // two ends of a transition (also the clip side of a fade); null for clips and captions
+    const resolveKeyframeGlyph = (keyframe) => {
+      const info = getKeyframeInfo(keyframe.id)
+      if(!info || info.parentKind !== 'transition') return null
+      const entry = getAllRepresentations().find(item => item.id === info.parentId)
+      if(!entry) return null
+      if(entry.init === null && info.position === 'start') return 'fade-in'
+      if(entry.end === null && info.position === 'end') return 'fade-out'
+      return info.position === 'start' ? 'transition-start' : 'transition-end'
+    }
+
     const forceSetTime = (time) => {
         if(timeline.object.getTime() === time) {
             const dummy = time > 0 ? time - globals.timeline.step : time + globals.timeline.step
@@ -288,6 +301,8 @@ export default {
 
       // init timeline with options and models
       timeline.object.initialize(customOptions)
+      // transitions and fades get their own glyphs (modules/timeline/keyframeGlyphs.js)
+      installKeyframeGlyphs(timeline.object, resolveKeyframeGlyph)
       //console.log(cmodel.value)
       timeline.object.setModel(cmodel.value);
 
