@@ -9,7 +9,7 @@
                 <ProgressSpinner strokeWidth="5" animationDuration=".8s" class="loader-spinner" />
                 <div>
                     <div class="loader-title">{{ message || 'Loading project…' }}</div>
-                    <div v-if="isTraj == 'true' && !message" class="loader-note">Loading trajectory: depending on its size, this can take a while.</div>
+                    <div v-if="isTraj == 'true' && !hideNote" class="loader-note">Loading trajectory: depending on its size, this can take a while.</div>
                 </div>
             </div>
         </div>
@@ -22,7 +22,7 @@ import StartBanner from '@/components/common/StartBanner'
 
 export default {
   components: { EditorBackdrop, StartBanner },
-  props: ["isTraj", "message"]
+  props: ["isTraj", "message", "hideNote"]
 }
 </script>
 

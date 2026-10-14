@@ -910,6 +910,18 @@ app.on('ready', async (event) => {
         // update project.json
         zip.updateFile("project.json", Buffer.from(JSON.stringify(jsonData), "utf8"));
 
+        // a trajectory removed from the project (Project > Remove Trajectory) is not kept in the archive
+        if(!shared.isTraj) {
+          zip.getEntries()
+            .filter(entry => settings.trajectory_extensions.includes(path.extname(entry.entryName).substring(1).toLowerCase()))
+            .forEach(entry => zip.deleteFile(entry.entryName))
+        }
+
+        // a trajectory loaded after the project was created (Project > Load Trajectory) is not in the archive yet
+        if(shared.isTraj && trj_path && !zip.getEntries().some(entry => path.basename(entry.entryName) === path.basename(trj_path))) {
+          zip.addLocalFile(trj_path)
+        }
+
       // project not created or save as, save to new file (save .json and .pdb)
       } else {
 
@@ -1231,6 +1243,38 @@ app.on('ready', async (event) => {
   })
 
   // open warning dialog with custom message
+  // answer of MolstarViewport.vue to 'attach-trajectory' (Project > Load Trajectory, menu.js)
+  ipcMain.on('trajectory-attached', (event, result) => {
+    if(result && result.ok) return
+    shared.isTraj = false
+    shared.trajPath = null
+    if(result && result.error) dialog.showErrorBox('Load trajectory', `The trajectory could not be loaded. ${result.error}`)
+  })
+
+  // answer of MolstarViewport.vue to 'detach-trajectory' (Project > Remove Trajectory, menu.js)
+  ipcMain.on('trajectory-detached', (event, result) => {
+    if(result && result.ok) {
+      shared.isTraj = false
+      shared.trajPath = null
+    } else if(result && result.error) {
+      dialog.showErrorBox('Remove trajectory', `The trajectory could not be removed. ${result.error}`)
+    }
+  })
+
+  // a warning the user can accept or not (e.g. a trajectory that does not seem to match its structure); resolves true
+  // to go on
+  ipcMain.handle('confirm-warning', async (event, message) => {
+    const { response } = await dialog.showMessageBox(shared.mainWindow, {
+      type: 'warning',
+      title: 'Warning',
+      buttons: ['Continue anyway', 'Cancel'],
+      defaultId: 1,
+      cancelId: 1,
+      message
+    })
+    return response === 0
+  })
+
   ipcMain.on('open-warning-dialog', async(event, obj) => {
     dialog.showMessageBox({
       title: 'Warning',

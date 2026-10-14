@@ -96,6 +96,53 @@ const template = [
                 type: 'separator'
             },
             {
+                label: 'Load Trajectory…',
+                accelerator: 'CommandOrControl+Shift+L',
+                click() {
+                    // a trajectory for the structure of the open project (src/components/representation/MolstarViewport.vue
+                    // 'attach-trajectory' attaches it and answers with 'trajectory-attached', see background.js)
+                    if(!shared.projectStarted) return
+                    if(shared.isTraj) {
+                        dialog.showMessageBox({
+                            title: 'Warning',
+                            buttons: ['Ok'],
+                            type: 'warning',
+                            message: 'This project already has a trajectory.',
+                        });
+                        return
+                    }
+                    const paths = dialog.showOpenDialogSync({
+                        title: 'Load trajectory',
+                        message: 'Please choose a trajectory of the structure of this project',
+                        filters: [{ name: 'trajectory', extensions: settings.trajectory_extensions }]
+                    })
+                    if(!paths || !paths.length) return
+                    shared.isTraj = true
+                    shared.trajPath = paths[0]
+                    shared.mainWindow.webContents.send('attach-trajectory', paths[0])
+                }
+            },
+            {
+                label: 'Remove Trajectory…',
+                async click() {
+                    // MolstarViewport.vue 'detach-trajectory' removes it and answers with 'trajectory-detached' (background.js)
+                    if(!shared.projectStarted) return
+                    if(!shared.isTraj) {
+                        dialog.showMessageBox({ title: 'Warning', buttons: ['Ok'], type: 'warning', message: 'This project has no trajectory.' });
+                        return
+                    }
+                    const { response } = await dialog.showMessageBox(shared.mainWindow, {
+                        type: 'warning',
+                        title: 'Remove trajectory',
+                        buttons: ['Remove', 'Cancel'],
+                        defaultId: 1,
+                        cancelId: 1,
+                        message: 'Remove the trajectory from this project? The structure stays; the trajectory settings of every clip are lost, and this cannot be undone.'
+                    })
+                    if(response === 0) shared.mainWindow.webContents.send('detach-trajectory')
+                }
+            },
+            {
                 label: 'Export Project As Template',
                 accelerator: 'CommandOrControl+Shift+E',
                 click() {

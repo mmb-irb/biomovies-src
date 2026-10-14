@@ -150,6 +150,10 @@ trajectory added to an existing project) · 7 updates → minor · 8 several str
   harder because state lives in the renderer and needs a stable command API.
 - Do it last: it must target the final JSON format (after 8).
 
+## TODO (open checks)
+- **Trajectory check, warning case untested** (item 5, 2026-10-14): no topology/trajectory pair with the SAME atom count but a different system (or atom order) was at hand to test the geometric warning of `checkCoordinatesMatch`
+  ("Continue anyway / Cancel"). Test both buttons when one is available (e.g. a trajectory of another system with the same atom count, or a structure whose atoms were reordered).
+
 ## Separate finding (security)
 `/Users/gbayarri/projects/biomovies/electron/.env` contains a GitHub token used by `main-process/updates.js`; it should be
 revoked and the releases check made unauthenticated (part of 7, or a quick standalone fix first).
@@ -243,3 +247,22 @@ background.js), which recreates the start screen and waits for it before the fil
 **Round 3:** the background log showed "Releases API rate limit exceeded for 84.88.74.213" -- the GitHub release check (`main-process/updates.js`), not the PDBe: unauthenticated GitHub API calls are limited to 60/hour per IP (shared by the whole
 institute network) and `checkReleases` asked at start-up, at every project close (start screen back) and on window recreation. Now the latest release is fetched once per app session and reused; a failed check (offline, rate limit)
 is retried at most every 30 minutes, and logged in one line ("Releases check skipped: ..."). The rest of the update work stays in item 7.
+
+### 2026-10-14 -- 5. Load a trajectory into an open project (branch `feature/attach-trajectory`)
+PDBe (4) merged into `master` (`b12f321`, plus the release-check fix `185ff59`).
+**Topology/trajectory check (user question: can we warn when they do not match?):** `checkCoordinatesMatch(model, coordinates)` in `molstar/useComponents.js`, used by BOTH ways of loading a trajectory:
+(1) atom count -- every frame must have exactly the structure's number of atoms, otherwise it cannot be used: error, nothing loaded; (2) geometry of the first frame -- pairs of consecutive atoms of the same residue are almost all within 4 A
+in a real structure; if that fraction falls below 80% of the structure's own in the trajectory (same count, different system or atom order) -> warning with "Continue anyway / Cancel" (`confirm-warning`, a main-process dialog).
+New project with trajectory / reopening one: error or Cancel -> message and back to the start screen. Cheap (one pass over the atoms), no false alarm expected for a minimised vs. production geometry, and unit-agnostic (nm vs A only shrinks distances).
+**Load Trajectory (Project menu, Cmd/Ctrl+Shift+L, only without a trajectory):** main sets `shared.isTraj/trajPath` and sends `attach-trajectory`; `MolstarViewport.vue` reads it (`traj-content`), `attachTrajectory` parses it, runs the check, then
+(`beforeSwap`) deletes every representation (`deleteAllRepresentations`), deletes the old structure, builds `TrajectoryFromModelAndCoordinates` on the existing model and a new structure, and the viewport redraws everything (`redrawStage`),
+gives every clip/transition/fade the full frame range (`setAllTrajectoryRanges`), sets `isTraj`, restarts the history (an undo across the attachment would bring back a project without trajectory), marks the project unsaved, and re-applies the
+current moment. Answer to the main process `trajectory-attached` (error -> dialog and `shared` reset). `Main.vue` now reads `isTraj` from the store, so the trajectory controls and the "Fit trajectory" switch appear without reopening;
+the loader says "Loading trajectory…". Saving: a trajectory that is not in the existing archive yet is added (a plain Save used to rewrite only `project.json`); `Home.vue` keeps the new path for that (`attach-trajectory`).
+**Implied bump:** minor (the project file can now gain a trajectory after creation; same format). **Not yet tested by the user.**
+**Round 2 -- Remove Trajectory (user request):** Project > "Remove Trajectory…" (only with a trajectory; confirmation "cannot be undone"): `detachTrajectory` (`molstar/useComponents.js`) finds the trajectory node under the structure
+(structure -> model -> `TrajectoryFromModelAndCoordinates`, whose `modelRef` is the plain model it was built on, kept alive in both ways of loading a trajectory), deletes the trajectory, its coordinates and their data node, and builds a
+structure on the plain model again; the viewport redraws everything, `resetAllTrajectorySettings` puts every clip/transition/fade back to the no-trajectory defaults, `isTraj`/`fitFrames` off, history restarted, unsaved. Main resets
+`shared.isTraj/trajPath` (`trajectory-detached`); saving into the existing archive deletes the trajectory file from it; `Home.vue` forgets the path. The untested geometric warning is listed under TODO.
+**Round 3:** after Remove then Load Trajectory, "Trajectory auto-play without Fit clip in timeline is not supported" and the clip's "play trajectory" switch did nothing: Remove had switched `fitFrames` ("Fit trajectory") off, and the trajectory panel of a clip
+(`TrajectoryControls.vue`, `v-if="show && fitFrames"`) and the per-tick playback only work with it on. Remove no longer touches it, and Load Trajectory switches it on (the only trajectory playback the Molstar viewer supports).

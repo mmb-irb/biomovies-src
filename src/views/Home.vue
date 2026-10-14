@@ -3,7 +3,7 @@
        used to be the Home page. Nothing in the editor can be used until a structure is loaded (the real editor,
        Main.vue, only mounts then). -->
   <div class="home">
-    <LoaderProject v-if="loadingProject" :isTraj="loadingTraj" :message="closingProject ? 'Closing project…' : null" />
+    <LoaderProject v-if="loadingProject" :isTraj="loadingTraj" :message="closingProject ? 'Closing project…' : null" :hideNote="closingProject" />
     <template v-else>
       <EditorBackdrop />
 
@@ -259,6 +259,15 @@ export default {
 
       $router.push({ name: 'Main', params: { /*file: file,*/ path: path_structure, isProject: isProject, isTraj: isTraj, isTemplate: template } }) 
     });
+
+    // Project > Load Trajectory: the trajectory saved with the project from now on
+    ipcRenderer.on("attach-trajectory", (path_trajectory) => {
+      trj_path.value = path_trajectory
+    })
+    // Project > Remove Trajectory
+    ipcRenderer.on("detach-trajectory", () => {
+      trj_path.value = null
+    })
 
     // get name of open file and put it into title
     ipcRenderer.on("file-path", (msg) => {

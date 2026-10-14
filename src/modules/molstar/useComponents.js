@@ -57,6 +57,42 @@ let currentModelRef = null
 export const getCurrentModelRef = () => currentModelRef
 
 // Stage interactions -- mirrors src/modules/ngl/useComponents.js's shape
+// Does a trajectory belong to a structure? Two checks, cheap enough for any size:
+// 1. Atom count: every frame must have exactly as many atoms as the structure. Otherwise the coordinates cannot be
+//    used at all -> `error`.
+// 2. Geometry of the first frame: pairs of CONSECUTIVE atoms of the same residue are almost always within a few
+//    Angstrom of each other (bonded, or two bonds apart). If the topology and the trajectory have the same number of
+//    atoms but describe different systems (or a different atom order), that fraction collapses in the trajectory
+//    while it stays high in the structure -> `warning` (the user decides whether to go on).
+const NEAR = 4  // Angstrom
+export const checkCoordinatesMatch = (model, coordinates) => {
+    const frames = coordinates?.frames || []
+    const atomCount = model.atomicHierarchy.atoms._rowCount
+    if(!frames.length) return { error: 'The trajectory file has no frames.' }
+    const frame = frames[0]
+    if(frame.elementCount !== atomCount) {
+        return { error: `The trajectory has ${frame.elementCount} atoms per frame, but the structure has ${atomCount}: they do not belong together.` }
+    }
+
+    const residueOf = model.atomicHierarchy.residueAtomSegments.index
+    const { x: rx, y: ry, z: rz } = model.atomicConformation
+    const order = frame.xyzOrdering && !frame.xyzOrdering.isIdentity && frame.xyzOrdering.index
+    const at = (i) => order ? order[i] : i
+    let pairs = 0, nearInStructure = 0, nearInFrame = 0
+    for(let i = 0; i < atomCount - 1; i++) {
+        if(residueOf[i] !== residueOf[i + 1]) continue
+        pairs++
+        if(Math.hypot(rx[i] - rx[i + 1], ry[i] - ry[i + 1], rz[i] - rz[i + 1]) < NEAR) nearInStructure++
+        const a = at(i), b = at(i + 1)
+        if(Math.hypot(frame.x[a] - frame.x[b], frame.y[a] - frame.y[b], frame.z[a] - frame.z[b]) < NEAR) nearInFrame++
+    }
+    if(pairs > 10 && nearInStructure > 0 && nearInFrame / nearInStructure < 0.8) {
+        const pct = (n) => Math.round(100 * n / pairs)
+        return { warning: `The trajectory does not seem to match the structure: neighbouring atoms of the same residue are close together in ${pct(nearInStructure)}% of the cases in the structure, but only in ${pct(nearInFrame)}% in the first frame of the trajectory. The atoms may be in a different order, or the files may belong to different systems.` }
+    }
+    return {}
+}
+
 export default function useComponents() {
 
     const { drawNewRepresentation } = drawRepresentation()
@@ -297,7 +333,9 @@ export default function useComponents() {
     // in the middle of playback. Mirrors loadFileToStage's own isProject branch
     // exactly -- createModel/createStructure only, no representation -- leaving
     // real replay to the caller's own redrawStage call (MolstarViewport.vue).
-    const loadTrajectoryToStage = async (plugin, structureContent, structureExt, coordinatesContent, coordinatesExt, isProject) => {
+    // `confirmWarning(message)`: see checkCoordinatesMatch; when it resolves false the load stops with an error whose
+    // `cancelled` is true. A trajectory that cannot belong to the structure (atom count) throws.
+    const loadTrajectoryToStage = async (plugin, structureContent, structureExt, coordinatesContent, coordinatesExt, isProject, { confirmWarning } = {}) => {
         const structureFormat = FORMAT_BY_EXTENSION[structureExt] || 'pdb'
         const structureData = await plugin.builders.data.rawData({ data: structureContent, label: structureExt })
         const structureTrajectory = await plugin.builders.structure.parseTrajectory(structureData, structureFormat)
@@ -308,6 +346,13 @@ export default function useComponents() {
         const coordinatesData = await plugin.builders.data.rawData({ data: coordinatesContent, label: coordinatesExt })
         const coordinatesProvider = plugin.dataFormats.get(coordinatesFormat)
         const coords = await coordinatesProvider.parse(plugin, coordinatesData)
+        const check = checkCoordinatesMatch(plugin.state.data.cells.get(model.ref)?.obj?.data, plugin.state.data.cells.get(coords.ref)?.obj?.data)
+        if(check.error) throw new Error(check.error)
+        if(check.warning && confirmWarning && !(await confirmWarning(check.warning))) {
+            const cancelled = new Error('Loading cancelled')
+            cancelled.cancelled = true
+            throw cancelled
+        }
 
         // .commit() called directly on .apply()'s return (not the root builder)
         // yields "a selector to this node" per builder.js's own comment -- matches
@@ -358,9 +403,81 @@ export default function useComponents() {
         return { trajectoryRef: trajectory.ref, structureRef, modelRef }
     }
 
+    // Loads a trajectory onto the structure of an OPEN project (Project > Load Trajectory): the coordinates are combined
+    // with the model already loaded (the same TrajectoryFromModelAndCoordinates step loadTrajectoryToStage uses) and a new
+    // structure is built from the result. Everything drawn on the old structure is left to the caller to redraw
+    // (MolstarViewport.vue 'attach-trajectory': deleteAllRepresentations before, redrawStage after); this only swaps the
+    // structure. Throws, without touching anything, if the coordinates do not match the structure's atoms.
+    // `confirmWarning(message)` decides whether to go on when the check only warns (resolve true to continue);
+    // `beforeSwap()` runs once the trajectory is accepted, before the old structure is removed.
+    const attachTrajectory = async (plugin, coordinatesContent, coordinatesExt, { confirmWarning, beforeSwap } = {}) => {
+        const oldStructureRef = currentStructureRef
+        const modelRef = oldStructureRef && plugin.state.data.cells.get(oldStructureRef)?.transform?.parent
+        const model = modelRef && plugin.state.data.cells.get(modelRef)?.obj?.data
+        if(!model) throw new Error('No structure loaded to attach the trajectory to')
+
+        const coordinatesFormat = COORDINATES_FORMAT_BY_EXTENSION[coordinatesExt]
+        if(!coordinatesFormat) throw new Error(`"${coordinatesExt}" is not a supported trajectory format`)
+        const coordinatesData = await plugin.builders.data.rawData({ data: coordinatesContent, label: coordinatesExt })
+        const coords = await plugin.dataFormats.get(coordinatesFormat).parse(plugin, coordinatesData)
+        const check = checkCoordinatesMatch(model, plugin.state.data.cells.get(coords.ref)?.obj?.data)
+        const discard = () => plugin.build().delete(coordinatesData.ref).commit()
+        if(check.error) {
+            await discard()
+            throw new Error(check.error)
+        }
+        if(check.warning && !(confirmWarning && await confirmWarning(check.warning))) {
+            await discard()
+            return null
+        }
+        if(beforeSwap) await beforeSwap()
+
+        // the old structure (and every representation still on it) goes; the model stays, the trajectory depends on it
+        await plugin.build().delete(oldStructureRef).commit()
+        const trajectory = await plugin.build().toRoot().apply(TrajectoryFromModelAndCoordinates, {
+            modelRef,
+            coordinatesRef: coords.ref
+        }, { dependsOn: [modelRef, coords.ref] }).commit()
+        const newModel = await plugin.builders.structure.createModel(trajectory)
+        const structure = await plugin.builders.structure.createStructure(newModel.ref)
+
+        currentStructureRef = structure.ref
+        currentModelRef = newModel.ref
+
+        const frameCount = getFrameCount(plugin, trajectory.ref)
+        setControlFrames(frameCount, 'frameCount')
+        return { trajectoryRef: trajectory.ref, structureRef: structure.ref, modelRef: newModel.ref, frameCount }
+    }
+
+    // The opposite (Project > Remove Trajectory): the structure goes back to the plain model the trajectory was built on
+    // (TrajectoryFromModelAndCoordinates' `modelRef`, kept alive as its dependency in both ways of loading a
+    // trajectory), and the trajectory, its coordinates and the structure built on them are deleted. `beforeSwap()`
+    // runs first (the caller removes its representations there); the caller redraws them afterwards.
+    const detachTrajectory = async (plugin, { beforeSwap } = {}) => {
+        const cells = plugin.state.data.cells
+        const trajectoryModelRef = cells.get(currentStructureRef)?.transform?.parent
+        const trajectoryRef = trajectoryModelRef && cells.get(trajectoryModelRef)?.transform?.parent
+        const params = trajectoryRef && cells.get(trajectoryRef)?.transform?.params
+        if(!params?.modelRef || !params?.coordinatesRef) throw new Error('The structure has no trajectory to remove')
+        const coordinatesDataRef = cells.get(params.coordinatesRef)?.transform?.parent
+
+        if(beforeSwap) await beforeSwap()
+        const update = plugin.build().delete(trajectoryRef).delete(params.coordinatesRef)
+        if(coordinatesDataRef && coordinatesDataRef !== plugin.state.data.root.ref) update.delete(coordinatesDataRef)
+        await update.commit()
+
+        const structure = await plugin.builders.structure.createStructure(params.modelRef)
+        currentStructureRef = structure.ref
+        currentModelRef = params.modelRef
+        setControlFrames(0, 'frameCount')
+        return { structureRef: structure.ref, modelRef: params.modelRef }
+    }
+
     return {
         loadFileToStage,
-        loadTrajectoryToStage
+        loadTrajectoryToStage,
+        attachTrajectory,
+        detachTrajectory
     }
 
 }

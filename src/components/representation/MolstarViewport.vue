@@ -60,6 +60,9 @@ import useSharedRepresentations from '@/modules/representations/useRepresentatio
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import useStructureHistory from '@/modules/structure/useStructureHistory'
+import structureHistory from '@/modules/structure/structureHistory'
+import commonRepresentations from '@/modules/representations/commonRepresentations'
+import commonUtils from '@/modules/utils/common'
 // Phase 7i follow-up: pure DOM manipulation (document.querySelector/.style),
 // never NGL-coupled at all -- same backend-agnostic category as
 // useSharedRepresentations/structureStorage above. Real Viewport.vue's own
@@ -116,14 +119,19 @@ export default {
     // template (`<KFActions v-if="stageLoaded" />`).
     const stageLoaded = computed(() => flags.stageLoaded)
     const { setCurrentRepresentation } = useSharedRepresentations()
-    const { setLoading, getProperty, setProperty } = structureSettings()
-    const { getFirstClip, getAllCaptions, getLastKeyframe, checkTimer, getTransitionTypes, getAllKeyframes, setKeyframeOrientation } = structureStorage()
-    const { redrawStage, undo, redo } = useStructureHistory()
+    const { setLoading, getProperty, setProperty, timeline, getTimeline, getSettings, setSaved } = structureSettings()
+    const { getFirstClip, getAllCaptions, getLastKeyframe, checkTimer, getTransitionTypes, getAllKeyframes, setKeyframeOrientation, getStorage, setAllTrajectoryRanges, resetAllTrajectorySettings } = structureStorage()
+    const { redrawStage, undo, redo, initHistory } = useStructureHistory()
+    const { resetStructureHistory } = structureHistory()
+    const { deleteAllRepresentations } = commonRepresentations()
+    const { generateStructure } = commonUtils()
+    // a yes/no warning shown by the main process ('confirm-warning'), resolves true to go on
+    const confirmWarning = (message) => window.ipcRenderer.invoke('confirm-warning', message)
     const { drawCaptions } = useCaptions()
     const { setMolstarAxesVisible, startsWithFadeIn } = useTimeline()
     const { createStage } = useStage()
     const { clearRefs: clearMolstarRefs } = useMolstarEntityRefs()
-    const { loadFileToStage, loadTrajectoryToStage } = useComponents()
+    const { loadFileToStage, loadTrajectoryToStage, attachTrajectory, detachTrajectory } = useComponents()
     const { drawNewRepresentation, cloneRepresentation } = drawRepresentation()
     const { removeRepresentation, setRepresentationColor, setRepresentationOpacity, setRepresentationRadius, setRepresentationType, toggleRepresentationVisibility } = useRepresentations()
     const { getKeywordSelection, createAtomGroupSelection, createComponentFromSelection } = useSelections()
@@ -369,7 +377,17 @@ export default {
         // encoding, background.js's own openTrajectoryContent) -- no Blob
         // wrapping needed, matching the dev-route branch above.
         const trj = await ipcRenderer.invoke('traj-content')
-        const result = await loadTrajectoryToStage(stage, content, ext, trj.content, trj.extension, props.isProject)
+        let result
+        try {
+          result = await loadTrajectoryToStage(stage, content, ext, trj.content, trj.extension, props.isProject, { confirmWarning })
+        } catch (e) {
+          // the trajectory cannot belong to the structure (checkCoordinatesMatch), or the user chose not to go on:
+          // close the project and go back to the start screen
+          if(!e.cancelled) ipcRenderer.send('open-warning-dialog', { msg: `The project could not be opened. ${e.message}` })
+          ipcRenderer.send('is-saved-project', { saved: true })
+          $router.push({ name: 'Home', params: { closing: true } })
+          return
+        }
         trajectoryRef = result.trajectoryRef
         structureRef = result.structureRef
         modelRef = result.modelRef
@@ -453,6 +471,90 @@ export default {
       ipcRenderer.on("undo", () => undo())
       ipcRenderer.on("redo", () => redo())
 
+      // Project > Load Trajectory: the main process has set the trajectory path (shared.trajPath) after the file
+      // dialog. Attach it to the loaded structure (molstar/useComponents.js attachTrajectory, which checks it belongs
+      // to it), then redraw every clip on the new structure, give every clip the trajectory's frame range, and start
+      // the history again (an undo across this point would bring back a project without the trajectory while the
+      // stage keeps it). The answer goes back to the main process ('trajectory-attached').
+      // Project > Remove Trajectory: back to the plain structure (molstar/useComponents.js detachTrajectory), every clip
+      // redrawn on it, the trajectory settings of every clip reset, history started again (same reason as above).
+      ipcRenderer.on("detach-trajectory", async () => {
+        setLoading(true)
+        let swapped = false
+        try {
+          const result = await detachTrajectory(stage, {
+            beforeSwap: async () => {
+              swapped = true
+              await deleteAllRepresentations()
+            }
+          })
+          structureRef = result.structureRef
+          modelRef = result.modelRef
+          trajectoryRef = null
+          resetAllTrajectorySettings()
+          setProperty('isTraj', false)
+          await redrawStage()
+          resetStructureHistory()
+          initHistory(generateStructure(getStorage(), getTimeline(), getSettings()))
+          setSaved(false)
+          ipcRenderer.send('trajectory-detached', { ok: true })
+          const ct = timeline.object.getTime()
+          timeline.object.setTime(ct + 1)
+          setTimeout(() => timeline.object.setTime(ct), 1)
+        } catch (e) {
+          console.error(`detach-trajectory: ${e.message}`)
+          if(swapped) await redrawStage()
+          ipcRenderer.send('trajectory-detached', { error: e.message })
+        } finally {
+          setLoading(false)
+        }
+      })
+
+      ipcRenderer.on("attach-trajectory", async () => {
+        setFlagStatus('loadingTrajectory', true)
+        setLoading(true)
+        let swapped = false
+        try {
+          const trj = await ipcRenderer.invoke('traj-content')
+          const result = await attachTrajectory(stage, trj.content, trj.extension, {
+            confirmWarning,
+            beforeSwap: async () => {
+              swapped = true
+              await deleteAllRepresentations()
+            }
+          })
+          if(!result) {
+            ipcRenderer.send('trajectory-attached', { cancelled: true })
+            return
+          }
+          structureRef = result.structureRef
+          modelRef = result.modelRef
+          trajectoryRef = result.trajectoryRef
+          setAllTrajectoryRanges(result.frameCount)
+          setProperty('isTraj', true)
+          // "Fit trajectory" is the only trajectory playback the Molstar viewer supports (without it, play only warns and
+          // the clip's trajectory panel stays closed) -- a project that had it switched off must not keep it so
+          setProperty('fitFrames', true)
+          await redrawStage()
+          resetStructureHistory()
+          initHistory(generateStructure(getStorage(), getTimeline(), getSettings()))
+          setSaved(false)
+          ipcRenderer.send('trajectory-attached', { ok: true })
+          // apply the current moment again (visibility, opacity, camera, trajectory frame)
+          const ct = timeline.object.getTime()
+          timeline.object.setTime(ct + 1)
+          setTimeout(() => timeline.object.setTime(ct), 1)
+        } catch (e) {
+          console.error(`attach-trajectory: ${e.message}`)
+          // something failed after the old representations were removed: draw them again on whatever structure is there
+          if(swapped) await redrawStage()
+          ipcRenderer.send('trajectory-attached', { error: e.message })
+        } finally {
+          setLoading(false)
+          setFlagStatus('loadingTrajectory', false)
+        }
+      })
+
       // Close Project (menu / Cmd+W): the main process has already resized the window and
       // sent this. Drop every channel listener registered while a project is open (so they
       // are not called several times after the next one opens), then go back to Home with
@@ -467,7 +569,7 @@ export default {
           "start-record-hd", "stop-record-hd", "record-hd", "start-hd-video-generation", "hd-raw-images",
           "query-timeline-lenght", "progress-video", "progress-rendering", "traj-range", "background-log",
           "notify-updates", "change-theme", "modify-menu-theme", "status-bar", "view-stage",
-          "view-timeline", "view-representations", "view-tools", "show-pdb-form"
+          "view-timeline", "view-representations", "view-tools", "show-pdb-form", "attach-trajectory", "detach-trajectory"
         ]) ipcRenderer.removeAllListeners(channel)
 
         mediaRecorder = null

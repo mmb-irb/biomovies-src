@@ -1,5 +1,5 @@
 <template>
-  <LoaderProject v-if="loadingProject" :isTraj="is_traj" />
+  <LoaderProject v-if="loadingProject" :isTraj="is_traj" :message="flags.loadingTrajectory ? 'Loading trajectory…' : null" />
   <div id="main-container">
 
     <ModalMeasurements v-if="stageLoaded" />
@@ -71,7 +71,8 @@ export default {
 
     const pdb_path = ref(props.path);
     const is_project = ref(props.isProject);
-    const is_traj = ref(props.isTraj);
+    // from the store, not the route: a trajectory can be loaded into an open project (Project > Load Trajectory)
+    const is_traj = computed(() => getProperty('isTraj') ? 'true' : 'false')
     const is_temp = ref(props.isTemplate);
     const first_resize = ref(false)
     const has_letterboxing = ref(false)
@@ -270,7 +271,7 @@ export default {
       loadingProject,
       pdb_path,
       is_project, is_traj, is_temp,
-      stageLoaded, timelineLoaded
+      stageLoaded, timelineLoaded, flags
     }
 
   },

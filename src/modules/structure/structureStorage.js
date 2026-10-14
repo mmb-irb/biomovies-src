@@ -2663,6 +2663,43 @@ export default function structureStorage() {
         //console.log(representations.value)
     }
 
+    // a trajectory was just loaded into an open project (Project > Load Trajectory): every clip, transition and fade
+    // gets its frame range (all of it) and frame count, as a new project with a trajectory would
+    const setAllTrajectoryRanges = (fc) => {
+        const apply = (block) => {
+            if(!block) return
+            if(block.settings) {
+                block.settings.range = [1, fc]
+                block.settings.frameCount = fc
+            }
+            if(block.settingsFit) {
+                block.settingsFit.range = [1, fc]
+                block.settingsFit.frameCount = fc
+            }
+        }
+        representations.value.forEach(rpr => {
+            apply(rpr.trajectory)
+            apply(rpr.init_traj)
+            apply(rpr.end_traj)
+        })
+    }
+
+    // the trajectory was removed from the project (Project > Remove Trajectory): every clip, transition and fade goes
+    // back to the trajectory settings of a project without one
+    const resetAllTrajectorySettings = () => {
+        const reset = (block) => {
+            if(!block) return
+            block.status = false
+            block.settings = JSON.parse(JSON.stringify(globals.representations.trajSettings))
+            block.settingsFit = JSON.parse(JSON.stringify(globals.representations.trajSettingsFit))
+        }
+        representations.value.forEach(rpr => {
+            reset(rpr.trajectory)
+            reset(rpr.init_traj)
+            reset(rpr.end_traj)
+        })
+    }
+
     // resets trajectory settings for new clip but preserving range & frameCount
     const adjustTrajectorySettings = (prev_cl, new_cl) => {
         const prev_traj_settings = JSON.parse(JSON.stringify(representations.value.filter(item => item.id === prev_cl)[0].trajectory))
@@ -2944,6 +2981,8 @@ export default function structureStorage() {
         setTrajectorySettingsPropFit,
         getTrajectorySettingsPropFit,
         setAllFrameCount,
+        setAllTrajectoryRanges,
+        resetAllTrajectorySettings,
         adjustTrajectorySettings,
         getAllKeyframes,
         getAllKeyframesC,
