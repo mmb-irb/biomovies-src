@@ -115,6 +115,7 @@ import LoaderProject from '@/components/common/LoaderProject'
 import useFlags from '@/modules/common/useFlags'
 import useModals from '@/modules/common/useModals'
 import commonUtils from '@/modules/utils/common'
+import projectMigrations from '@/modules/structure/projectMigrations'
 
 export default {
   components: { LoaderProject },
@@ -123,6 +124,7 @@ export default {
 
     const { setProperty, getProperty, loading, setLoading, getTimeline, getSettings, setStructureSettings, setSaved, resetStructureSettings } = structureSettings()
     const { getStorage, setStructureStorage, resetStructureStorage } = structureStorage()
+    const { runMigrations } = projectMigrations()
     const { resetStructureHistory } = structureHistory()
     const { generateStructure, getDateTime } = commonUtils()
     const { setFlagStatus } = useFlags()
@@ -198,6 +200,8 @@ export default {
       let isProject = false
 
       if(json) {
+        // files from older 0.x versions are brought up to date first (shape-gated, no-op when not needed)
+        json = runMigrations(json)
         console.warn("RECEIVING JSOOOOON")
         // do magic here with strutureStorage and structureSettings...
         console.log(json)

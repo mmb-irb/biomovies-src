@@ -10,6 +10,37 @@ branch from `master` → implement → user tests → fix → merge → next. Ea
 This file (`docs/plans/enhancements-roadmap.md`, next to the migration log) is the roadmap, committed on `master` (2026-10-13). Each enhancement then gets its own dated log section in that file (status, decisions, what was tested), the same way
 `melodic-frolicking-naur.md` tracked the migration; the roadmap table is updated as items are done or reordered.
 
+## Versioning policy (decided 2026-10-14, applies from now on)
+
+**Baseline:** `0.6.0` (the Molstar app) is the first version of the current project file format. Files from older versions
+(0.2–0.5, NGL era) are refused with a clear message (`MIN_SUPPORTED_VERSION` in `main-process/common.js`); not worth
+fixing them (they open with nothing on stage).
+
+**Which number to bump** (`MAJOR.MINOR.PATCH` in `package.json`, chosen at RELEASE time from the biggest change merged since
+the previous release, not on every merge; each release gets an entry in `CHANGELOG.md`):
+- **PATCH** (0.6.1, 0.6.2…): bug fixes and small UI/internal changes, **no change to the project file**. Files go both ways
+  between any two patches.
+- **MINOR** (0.7.0, 0.8.0…): new features. The file format may change only **additively** (new optional fields with a
+  default, or reshaping covered by a migration in `src/modules/structure/projectMigrations.js`). A newer app opens every
+  older file of the same major (≥ 0.6.0); an older app opens a newer file of the same major with a warning (unknown things
+  ignored). So all of 0.6.x, 0.7.x, … stay compatible.
+- **MAJOR** (1.0.0): a breaking change of the file format that an older app cannot read (the planned candidate:
+  several structures per project, enhancement 8). The new major still opens the previous major's files through a
+  one-way migration (0.x → 1.0, e.g. wrapping the single structure); the old major refuses the new major's files
+  (`checkVersion`: newer major → error asking to update). `MIN_SUPPORTED_VERSION` only moves up if an old format is
+  ever dropped on purpose.
+
+**Rules of thumb while developing:**
+- Any change to what `generateStructure` writes (or to how a stored field is interpreted) ⇒ at least MINOR, with a default
+  or a migration (shape-gated, idempotent, tested on a file of the previous version).
+- Removing/renaming a stored field ⇒ migration; if old apps would misread the file ⇒ MAJOR.
+- Pure rendering/UI/bug-fix work ⇒ PATCH.
+- Each roadmap item states the bump it implies in its log entry.
+
+**Planned bumps for the roadmap items:** 1 glyphs → minor-level feature but no file change (ships in 0.7.0 with the
+other features) · 2 this policy → patch · 3 start screen → minor · 4 PDBe → minor · 5/6 trajectories → minor (file:
+trajectory added to an existing project) · 7 updates → minor · 8 several structures → **1.0.0** · 9 MCP → minor of 1.x.
+
 ## Recommended order
 
 | # | Enhancement | Size | Why here |
@@ -152,3 +183,20 @@ library's default rhomb border), with the path scaled instead of the context so 
 fade out = the mirror (falling to nothing).
 **Fifth iteration (user `now.png` / `limit.png`: glyphs stood a couple of pixels above and below the clip bars):** the glyph's height and vertical centre now come from its group's bar (`viewModel.groupViewModel.size`, the clip/transition bar
 the library draws), minus 1 px for the outer half of the border, instead of the keyframe's own 30 px box.
+
+### 2026-10-14 -- 2. Retrocompatibility (branch `feature/version-compat`)
+Glyphs (1) merged into `master` as `1fac0ed`.
+**Survey:** sample files available: 0.2/0.5 (`tests/files/test.biomovies`, inner version 0.5.0), 0.4.0 (`tests/files/test.tbiomovies`, `tests/files/template.json`), 0.5.0 (`~/Downloads/t.tbiomovies`), 0.5.1 (`tests/files/project.json`), many 0.6.0.
+A key-shape diff of their `project.json` against the 0.6.0 files shows only additive changes (captions/measurements/labels absent because those files have none; `showInteractions`, `ambientOcclusion`, `entityCounter`, `kind`,
+`copy_of_parent` new and already defaulted or backfilled by the code) and one removed key (`representations[].count`, ignored). Ids of older files are `repr_N`/`trans_N` (disjoint from the new `id_N`, handled by `computeInitialEntityCounter`).
+Keyframe orientations are NGL-format matrices in every version (the app still stores and interpolates them that way).
+**Implementation:**
+- `main-process/common.js` `checkVersion`: same MAJOR as the app -> accepted (older: migrated in the renderer; newer minor/patch: opens with a warning dialog); different major or no version -> refused. New `compareVersions` (numeric per part).
+- `main-process/updates.js`: release tags sorted/compared with `compareVersions` (as strings, v0.10 sorted before v0.9).
+- `src/modules/molstar/useProjectMigration.js` moved to `src/modules/structure/projectMigrations.js` and finally wired: `Home.vue` 'file-open' runs `runMigrations(json)` before `setStructureSettings` / `setStructureStorage` (projects, templates,
+  direct opens). The obsolete NGL-matrix -> Molstar-snapshot camera migration was removed (it would have broken files: orientations stay matrices); the identity-fields backfill (`kind`, `copy_of_parent`) stays.
+- Checked offline with node on the 0.4/0.5/0.6 samples: no errors, idempotent, 0.6 untouched, 0.4 template backfilled.
+**Not yet tested by the user.**
+**Revised (user, 2026-10-14):** old files (0.2–0.5) open with nothing on stage; not worth fixing. Instead: `0.6.0` is the baseline, older files are refused with a clear message (`MIN_SUPPORTED_VERSION`), and a versioning
+policy (top of this file, "Versioning policy") defines what a patch/minor/major means for the file format from now on. `checkVersion`: >= 0.6.0 and same or older major -> opens (older -> migrations; newer minor/patch -> warning);
+older than 0.6.0, newer major, or no version -> refused. Implied bump of this item: patch.
