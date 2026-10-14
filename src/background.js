@@ -60,32 +60,55 @@ const createWindow = async () => {
 
 }
 
-const openDirectProject = async(filePath) => {
+// opens all the frontend links with target="_blank" in a browser, and asks before closing a window with a project;
+// registered once per window
+const setMainWindowHandlers = (wndw) => {
+      if(wndw.__biomoviesHandlers) return
+      wndw.__biomoviesHandlers = true
 
-      /*let wndw = shared.mainWindow
-      if(!wndw) wndw = await createWindow()*/
-
-      let sleep = ms => new Promise(r => setTimeout(r, ms) )
-      if(!settings.isMac) await sleep(500)
-
-      let wndw = shared.mainWindow;
-
-      // opens all the frontend links with target="_blank" in a browser
       wndw.webContents.setWindowOpenHandler(({ url }) => {
         onNewWindow(url)
         return { action: 'deny' }
       });
 
-      // window on close actions
-      wndw.on('close', async (e) => { 
+      wndw.on('close', async (e) => {
 
         if(!shared.projectStarted && !shared.projectCreated) {
           return false;
         }
 
-        console.log("window.close 1 (open file)")
+        console.log("window.close (main window)")
         await onWindowClose(e, wndw)
       })
+}
+
+// the main window, created again (start screen) if it was closed while the app stayed alive (macOS): opening a
+// project from the dock / "Open Recent" menu with no window threw "Object has been destroyed"
+const ensureMainWindow = async () => {
+      let wndw = shared.mainWindow
+      if(wndw && !wndw.isDestroyed()) return wndw
+
+      // the start screen must be listening before 'file-open' is sent: Home.vue says so when it is mounted (a fixed
+      // wait was not enough with the dev server, which loads the page much more slowly)
+      const ready = new Promise((resolve) => {
+        const timer = setTimeout(() => { ipcMain.removeListener('start-screen-ready', onReady); resolve() }, 15000)
+        const onReady = () => { clearTimeout(timer); resolve() }
+        ipcMain.once('start-screen-ready', onReady)
+      })
+      wndw = await createWindow()
+      setMainWindowHandlers(wndw)
+      checkReleases(wndw)
+      await ready
+      return wndw
+}
+
+const openDirectProject = async(filePath) => {
+
+      let sleep = ms => new Promise(r => setTimeout(r, ms) )
+      if(!settings.isMac) await sleep(500)
+
+      const wndw = await ensureMainWindow()
+      setMainWindowHandlers(wndw)
 
       openProjectFile(wndw, filePath)
 }
@@ -230,22 +253,7 @@ app.on('activate', async () => {
 
     checkReleases(win)
 
-    // opens all the frontend links with target="_blank" in a browser
-    win.webContents.setWindowOpenHandler(({ url }) => {
-      onNewWindow(url)
-      return { action: 'deny' }
-    });
-
-    // window on close actions when closing after opening from dock icon (app open but no window)
-    win.on('close', async (e) => { 
-
-      if(!shared.projectStarted && !shared.projectCreated) {
-        return false;
-      }
-
-      console.log("window.close 2 (on activate)")
-      await onWindowClose(e, win)
-    })
+    setMainWindowHandlers(win)
   }
 })
 
@@ -1232,22 +1240,7 @@ app.on('ready', async (event) => {
   })
   
 
-  // opens all the frontend links with target="_blank" in a browser
-  win.webContents.setWindowOpenHandler(function({ url }) {
-    onNewWindow(url)
-    return { action: 'deny' }
-  });
-
-  win.on('close', async (e) => { 
-
-    if(!shared.projectStarted && !shared.projectCreated) {
-      return false;
-    }
-
-    console.log("window.close 3 (generic close)")
-    await onWindowClose(e, win)
-
-  })
+  setMainWindowHandlers(win)
 
 })
 

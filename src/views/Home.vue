@@ -118,6 +118,8 @@ export default {
       var isMac = platform.isMac
       ctrl_cmd.value = isMac ? '⌘' : 'Ctrl+'
       recent.value = await ipcRenderer.invoke('get-recent') || []
+      // the main process may be waiting for this to send a project to open (background.js ensureMainWindow)
+      ipcRenderer.send('start-screen-ready')
       import_trick.value = !isMac ? 'Alt+' : '⇧'
 
       document.title = `${pckg.name}`
