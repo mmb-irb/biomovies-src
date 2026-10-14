@@ -200,3 +200,26 @@ Keyframe orientations are NGL-format matrices in every version (the app still st
 **Revised (user, 2026-10-14):** old files (0.2–0.5) open with nothing on stage; not worth fixing. Instead: `0.6.0` is the baseline, older files are refused with a clear message (`MIN_SUPPORTED_VERSION`), and a versioning
 policy (top of this file, "Versioning policy") defines what a patch/minor/major means for the file format from now on. `checkVersion`: >= 0.6.0 and same or older major -> opens (older -> migrations; newer minor/patch -> warning);
 older than 0.6.0, newer major, or no version -> refused. Implied bump of this item: patch.
+
+### 2026-10-14 -- 3. Start screen inside the stage (branch `feature/start-screen`)
+Versioning (2) merged into `master` as `879e958`.
+**Approach (lowest risk):** the Home route stays (it owns the IPC handlers for opening/saving and the reset on close), but it no longer looks like a separate page: `Home.vue` now draws a still picture of the editor (empty light stage with the
+tools strip, dark controls panel, timeline toolbar/ruler/two rows) dimmed behind a Blender-like dialog. The real editor (`Main.vue`) still mounts only once a structure is loaded, so nothing can be done before.
+- **Dialog:** banner (logo, name, version name, version); "New" (new project, new project with trajectory, import template, with their shortcuts), "Open" (open project), "Recent projects", "Help" (documentation, get started,
+  create a video, tutorials, gallery), update notice, copyright.
+- **Recent projects (new):** `main-process/recent.js` keeps the last 8 projects in `userData/recent.json` (the OS list cannot be read back and is macOS-only); added on open project, direct open/double click of a `.biomovies`, and on every
+  successful save; missing files are dropped when listed. IPC: `get-recent` (handle) and `open-recent`, which goes through the same path as a double-clicked project (`openProjectFile`, extracted from `openDirectProject` in
+  `background.js` so the window handlers are not registered again).
+- **Window:** opens at full size (`openMainWindow`) and keeps it when a project is closed (`resizeWindow` type 2 only switches the menu now).
+**Implied bump:** minor (UI feature, no project-file change). **Not yet tested by the user.**
+**Round 2 (user feedback):**
+- **`sars.biomovies` "Malformed project file" after a save -- a pre-existing bug:** the archive was made by Finder (it carries `__MACOSX/._project.json`, macOS metadata). Opening matched the project file with `files.find(item => item.includes('json'))`;
+  saving through adm-zip rewrote the archive with its entries sorted, `__MACOSX/._project.json` came first and was taken as the project (not JSON -> error). Data intact (`unzip -t` OK). Fix (`fs-module.js`): `projectEntries`
+  ignores `__MACOSX/` and `._*` entries, `findEntry` matches the exact file name (project.json, structure, trajectory) before falling back to "contains"; saving into an existing archive also deletes those metadata entries (`background.js`).
+- **Logo:** `logo_white.png` is 40% transparent by itself; the banner now uses the opaque app icon `logo.png`.
+- **Closing (Cmd+W) while playing -- pre-existing:** the playback interval outlived `Timeline.vue` and kept calling `setTime` on the shared `timeline.object` (console loop "Component should be initialized first" / "Context is not initialized"), then dragged the next
+  project's cursor along (empty stage until reset). `Timeline.vue` `onBeforeUnmount` now clears every interval (play, auto-play, step, push frames) and the shared `playerStatus.playing`.
+- **No blank page while a project loads:** `LoaderProject.vue` now shows the same editor picture (`EditorBackdrop.vue`, split out of Home) with a dialog (`StartBanner.vue` banner + spinner + "Loading project…", the trajectory note when there is one,
+  "Closing project…" on close) instead of a white page with a spinner at the top left, both in Home (right after a file is chosen) and in Main (until the stage is ready), so the switch from Home to Main is hidden.
+**Round 3:** banner logo = `logo_white_100.png` (opaque white logo provided by the user). macOS menu: closing the window (red button) with a project open left the app alive with the PROJECT menu (the window's close handler resets `shared` but never the menu),
+which was still there when the dock icon opened a new window on the start screen; `window-all-closed` now sets `menu_init` (pre-existing bug, made visible by the start screen).

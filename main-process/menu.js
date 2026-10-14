@@ -2,6 +2,7 @@ const { /*ipcMain,*/ Menu, shell, dialog, app } = require('electron');
 const { openSingleFile, openTrajectoryFiles, openProject, saveProject, saveProjectAs, exportTemplate, openTemplate, saveContent, removeTmpFolder } = require('./fs-module');
 const { /*openMainWindow,*/ resizeWindow, openLowResVideo, openGIFVideo, openHDVideo } = require('./windows-module');
 const { checkVersion  } = require('./common');
+const { addRecent } = require('./recent');
 const shared = require('./shared-vars');
 const settings = require('../main-process/settings');
 //const { loadRoute } = require('../main-process/routing')
@@ -743,7 +744,7 @@ const template2 = [
                                 shared.projectStarted = true
                                 shared.projectCreated = true
 
-                                app.addRecentDocument(status.path)
+                                addRecent(status.path)
 
                                 resizeWindow(win, 1)
 

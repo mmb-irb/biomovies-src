@@ -621,6 +621,19 @@ export default {
     document.addEventListener('keydown', onMoveKeys)
     onBeforeUnmount(() => document.removeEventListener('keydown', onMoveKeys))
 
+    // Closing the project (Cmd+W) while the timeline plays: the playback interval outlived this component and kept
+    // calling setTime on the shared `timeline.object` -- first the cleared one ("Component should be initialized
+    // first" / "Context is not initialized" in a loop), then the NEXT project's, whose cursor it dragged along (empty
+    // stage until the timeline was reset). Stop every interval and the shared playing state when the timeline goes.
+    onBeforeUnmount(() => {
+      clearInterval(interval)
+      clearInterval(interval_auto)
+      clearInterval(intervalStepTimeline)
+      clearInterval(intervalPushFrames)
+      playing.value = false
+      playerStatus.playing = false
+    })
+
     const modelFitFrames = computed({
       get: () => fitFrames.value,
       set: val => {

@@ -18,6 +18,7 @@ const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, /*deco
 const { openMainWindow, resizeWindow, onWindowClose, onNewWindow } = require('../main-process/windows-module')
 const { loadRoute } = require('../main-process/routing')
 const { checkVersion, getResourceDirectory } = require('../main-process/common');
+const { addRecent, getRecent } = require('../main-process/recent');
 const { logToRenderer } = require('../main-process/logger');
 const { checkReleases } = require('../main-process/updates');
 const { name, version, contributors, copyright, versionName, website } = require('../package.json')
@@ -86,10 +87,17 @@ const openDirectProject = async(filePath) => {
         await onWindowClose(e, wndw)
       })
 
+      openProjectFile(wndw, filePath)
+}
+
+// opens a .biomovies project (or a structure file) from a path: double click / drag on the icon, the OS "Open
+// recent" menu, and the start screen's recent projects (Home.vue). Returns false if it could not be opened.
+const openProjectFile = (wndw, filePath) => {
       const status = openRecentFile(wndw, filePath);
       if(status.error) {
         console.log(`Error: ${status.msg}`)
         dialog.showErrorBox('Error',`Error: ${status.msg}` )
+        return false
 
       } else {
 
@@ -113,9 +121,11 @@ const openDirectProject = async(filePath) => {
         wndw.webContents.send('file-path', path.basename(status.path))
 
         shared.projectStarted = true
+        if(fileExt === name) addRecent(filePath)
 
         resizeWindow(wndw, 1)
 
+        return true
       }
 }
 
@@ -201,6 +211,10 @@ app.on('open-file', async (event, filePath) => {
 app.on('window-all-closed', () => {
   // On macOS it is common for applications and their menu bar
   // to stay active until the user quits explicitly with Cmd + Q
+
+  // the app stays alive on macOS with no window: back to the start-screen menu, otherwise the project menu of the
+  // window just closed stays (and is still there when the dock icon opens a new window on the start screen)
+  Menu.setApplicationMenu(menu_init)
 
   // DISABLE BECAUSE OF RECENTS BUG IN DOCK MENU (??)
   if (process.platform !== 'darwin') {
@@ -392,6 +406,13 @@ app.on('ready', async (event) => {
     resizeWindow(win, 1)
   })
 
+  // start screen (Home.vue): recent projects, and opening one of them
+  ipcMain.handle('get-recent', () => getRecent())
+  ipcMain.on('open-recent', (event, filePath) => {
+    if(shared.projectStarted) return
+    openProjectFile(shared.mainWindow, filePath)
+  })
+
   // open existing project
   ipcMain.on('open-project', (event/*, message*/) => {
     
@@ -422,7 +443,7 @@ app.on('ready', async (event) => {
         shared.projectStarted = true
         shared.projectCreated = true
 
-        app.addRecentDocument(status.path)
+        addRecent(status.path)
 
         resizeWindow(win, 1)
       
@@ -856,6 +877,10 @@ app.on('ready', async (event) => {
       if(shared.projectCreated && type === 'save') {
 
         zip = new AdmZip(prj_path);
+        // drop the macOS metadata of a Finder-made archive (see fs-module.js projectEntries)
+        zip.getEntries()
+          .filter(entry => entry.entryName.startsWith('__MACOSX/') || path.basename(entry.entryName).startsWith('._'))
+          .forEach(entry => zip.deleteFile(entry.entryName))
 
         // update project.json
         zip.updateFile("project.json", Buffer.from(JSON.stringify(jsonData), "utf8"));
@@ -894,6 +919,7 @@ app.on('ready', async (event) => {
 
     shared.currPath = prj_path
     shared.projectCreated = true
+    addRecent(prj_path)
 
     return true
 

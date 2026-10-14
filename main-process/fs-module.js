@@ -7,6 +7,17 @@ const shared = require('./shared-vars');
 const { logToRenderer } = require('./logger')
 const { getResourceDirectory } = require('./common')
 
+// Entries of a project/template zip, without the macOS metadata a Finder-made archive carries
+// (`__MACOSX/._project.json` and other `._*` AppleDouble files). Matching by "includes" on the raw list picked
+// `__MACOSX/._project.json` as the project file as soon as an archive rewrite put it first (adm-zip sorts entries
+// when it saves), and the project then failed to open with "Malformed project file".
+const projectEntries = (zip) => zip.getEntries()
+    .map(item => item.entryName)
+    .filter(name => !name.startsWith('__MACOSX/') && !path.basename(name).startsWith('._'))
+
+// the entry whose file name is exactly `name` (any folder), or the first one that contains it (older archives)
+const findEntry = (files, name) => files.find(item => path.basename(item) === name) || files.find(item => item.includes(name))
+
 const decompressProject = (pth) => {
 
     console.log(`opening ${pth} project`)
@@ -42,11 +53,10 @@ const decompressProject = (pth) => {
     }
 
     // get files inside .biomovies file
-    const zipEntries = zip.getEntries();
-    const files = zipEntries.map(item => item.entryName);
+    const files = projectEntries(zip);
 
     // search json file
-    const has_json = files.find(item => item.includes('json'));
+    const has_json = (findEntry(files, 'project.json') || files.find(item => item.endsWith('.json')));
     if(has_json === undefined) {
         return {
             error: true,
@@ -69,7 +79,7 @@ const decompressProject = (pth) => {
     }
 
     // check if structure file has the same name than in json
-    const has_structure = files.find(item => item.includes(json_obj.structure));
+    const has_structure = findEntry(files, json_obj.structure);
     if(has_structure === undefined) {
         return {
             error: true,
@@ -84,7 +94,7 @@ const decompressProject = (pth) => {
     let trajectory_file = null
     if(json_obj.trajectory) {
         // check if structure file has the same name than in json
-        const has_trajectory = files.find(item => item.includes(json_obj.trajectory));
+        const has_trajectory = findEntry(files, json_obj.trajectory);
         if(has_trajectory === undefined) {
             return {
                 error: true,
@@ -149,11 +159,10 @@ const decompressTemplate = (pth) => {
     }
 
     // get files inside .biomovies file
-    const zipEntries = zip.getEntries();
-    const files = zipEntries.map(item => item.entryName);
+    const files = projectEntries(zip);
 
     // search json file
-    const has_json = files.find(item => item.includes('json'));
+    const has_json = (findEntry(files, 'project.json') || files.find(item => item.endsWith('.json')));
     if(has_json === undefined) {
         return {
             error: true,

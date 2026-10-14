@@ -6,10 +6,15 @@ const { loadRoute } = require('./routing')
 const { checkReleases } = require('./updates');
 const path = require('path')
 
+// The window opens at full size: the start screen (Home.vue) already looks like the editor, with an empty stage and
+// timeline behind the start dialog, and keeps that size when a project is closed (resizeWindow type 2).
 module.exports.openMainWindow = () => {
+    const primaryDisplay = screen.getPrimaryDisplay()
     const win = new BrowserWindow({
-        width: settings.main_window.width,
-        height: settings.main_window.height,
+        x: settings.main_window.x,
+        y: settings.main_window.y,
+        width: primaryDisplay.size.width,
+        height: primaryDisplay.size.height,
         minWidth: settings.main_window.width,
         minHeight: settings.main_window.height,
         //icon: __dirname + "assets/icon.png",
@@ -42,16 +47,8 @@ module.exports.resizeWindow = (win, type) => {
 
         Menu.setApplicationMenu(menu)
 
-    // reduce window size
+    // back to the start screen: the window keeps its size (the start screen is full size too), only the menu changes
     } else {
-        const primaryDisplay = screen.getPrimaryDisplay()
-        const win_x = primaryDisplay.workAreaSize.width / 2 - settings.main_window.width / 2
-        const win_y = primaryDisplay.workAreaSize.height / 2 - settings.main_window.height / 2
-        // this timeout avoids overlap between home and main screens
-        setTimeout(() => {
-            win.setBounds({ x: Math.round(win_x), y: Math.round(win_y), width: settings.main_window.width, height: settings.main_window.height }, true)
-        }, 100)
-
         Menu.setApplicationMenu(menu_init)
 
         checkReleases(win);

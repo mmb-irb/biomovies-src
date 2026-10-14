@@ -1,107 +1,60 @@
 <template>
+  <!-- Start screen: a still picture of the editor (empty stage, controls and timeline) behind a dialog with what
+       used to be the Home page. Nothing in the editor can be used until a structure is loaded (the real editor,
+       Main.vue, only mounts then). -->
   <div class="home">
-    <LoaderProject v-if="loadingProject" />
-    <div v-else class="relative p-4 border-round font-bold" style="margin: .5vh .5vw; height: 99vh; width: 99vw;">
-        <div class="absolute top-0 left-0 font-bold border-round" style="width: 49.25vw; height: 49.25vh">
-            <div class="flex align-items-stretch flex-wrap card-container blue-container" style="min-height: 100%">
-              <div class="flex align-items-center font-bold text-white border-round " style="width: 100vw;">
-                <Button id="btn-new-project" class="p-button-lg superbutton createp text-3xl" @click="createProject(1)">
-                  <!--<img alt="logo" src="@/assets/home/new-project.png" />--> <span style="text-align:left;">Create new project</span>
-                </Button>
-              </div>
-              <div class="flex align-items-center font-bold text-white border-rouns" style="width: 100vw;margin-top:.3rem;">
-                <Button id="btn-new-trajectory" class="p-button-lg superbutton creatept text-3xl" @click="createProject(2)">
-                  <!--<img alt="logo" src="@/assets/home/new-project-traj.png" />--> <span style="text-align:left;">Create new project with trajectory</span>
-                </Button>
-              </div>
+    <LoaderProject v-if="loadingProject" :isTraj="loadingTraj" :message="closingProject ? 'Closing project…' : null" />
+    <template v-else>
+      <EditorBackdrop />
+
+      <div class="ss-dialog">
+        <StartBanner />
+
+        <div class="ss-columns">
+          <div class="ss-col">
+            <div class="ss-title">New</div>
+            <a id="btn-new-project" class="ss-item" @click="createProject(1)">
+              <i class="fa-solid fa-file-circle-plus"></i><span>New project</span>
+              <span class="ss-keys">⇧{{ ctrl_cmd }}N</span>
+            </a>
+            <a id="btn-new-trajectory" class="ss-item" @click="createProject(2)">
+              <i class="fa-solid fa-film"></i><span>New project with trajectory</span>
+              <span class="ss-keys">⇧{{ ctrl_cmd }}T</span>
+            </a>
+            <a id="btn-import-template" class="ss-item" @click="importTemplate">
+              <i class="fa-solid fa-file-import"></i><span>Import template</span>
+              <span class="ss-keys">{{ import_trick }}{{ ctrl_cmd }}I</span>
+            </a>
+
+            <div class="ss-title">Open</div>
+            <a id="btn-open-project" class="ss-item" @click="openProject">
+              <i class="fa-solid fa-folder-open"></i><span>Open project…</span>
+              <span class="ss-keys">⇧{{ ctrl_cmd }}O</span>
+            </a>
+          </div>
+
+          <div class="ss-col">
+            <div class="ss-title">Recent projects</div>
+            <a v-for="item in recent" :key="item.path" class="ss-item" :title="item.path" @click="openRecent(item.path)">
+              <i class="fa-regular fa-file"></i><span class="ss-ellipsis">{{ item.name }}</span>
+            </a>
+            <div v-if="!recent.length" class="ss-empty">No recent projects yet</div>
+
+            <div class="ss-title">Help</div>
+            <a class="ss-item" :href="docs_url" target="_blank"><i class="fa-solid fa-book"></i><span>Documentation</span></a>
+            <a class="ss-item" :href="`${docs_url}en/latest/get-started.html`" target="_blank"><i class="fa-solid fa-play"></i><span>Get started</span></a>
+            <a class="ss-item" :href="`${docs_url}en/latest/create-videos.html`" target="_blank"><i class="fa-solid fa-video"></i><span>Create a video</span></a>
+            <a class="ss-item" :href="`${web_url}#tutorials`" target="_blank"><i class="fa-solid fa-graduation-cap"></i><span>Tutorials</span></a>
+            <a class="ss-item" :href="`${web_url}#gallery`" target="_blank"><i class="fa-solid fa-images"></i><span>Gallery</span></a>
           </div>
         </div>
-        <div class="absolute top-0 right-0 green-block p-4 text-black-alpha-40 font-bold border-round" style="width: 49.25vw; height: 49.25vh; text-align:left">
-          <div class="grid">
-            <div class="col text-black-alpha-40 text-xl">Common shortcuts</div>
-          </div>
-          <div class="grid">
-              <div class="col" style="text-align:right">Create new project</div>
-              <div class="col" style="text-align:left"><span class="keyboard">⇧</span> <span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">N</span></div>
-          </div>
-          <div class="grid">
-              <div class="col" style="text-align:right">Create new project with trajectory</div>
-              <div class="col" style="text-align:left"><span class="keyboard">⇧</span> <span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">T</span></div>
-          </div>
-          <div class="grid">
-              <div class="col" style="text-align:right">Open project</div>
-              <div class="col" style="text-align:left"><span class="keyboard">⇧</span> <span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">O</span></div>
-          </div>
-          <div class="grid">
-              <div class="col" style="text-align:right">Import template</div>
-              <div class="col" style="text-align:left"><span class="keyboard">{{ import_trick }}</span> <span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">I</span></div>
-          </div>
-          <div class="grid">
-              <div class="col" style="text-align:right">Create New Preview</div>
-              <div class="col" style="text-align:left"><span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">P</span></div>
-          </div>
-          <div class="grid">
-              <div class="col" style="text-align:right">Create New Movie</div>
-              <div class="col" style="text-align:left"><span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">M</span></div>
-          </div>
-          <div class="grid">
-              <div class="col" style="text-align:right">Create New GIF</div>
-              <div class="col" style="text-align:left"><span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">G</span></div>
-          </div>
-          <div class="grid">
-              <div class="col" style="text-align:right">Documentation</div>
-              <div class="col" style="text-align:left"><span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">D</span></div>
-          </div>
-          <div class="grid">
-              <div class="col" style="text-align:right">Quit</div>
-              <div class="col" style="text-align:left"><span class="keyboard">{{ ctrl_cmd }}</span> <span class="keyboard">Q</span></div>
-          </div>
+
+        <div v-if="new_version" class="ss-update">
+          New version <strong>{{ new_version }}</strong> available. <a :href="release_url" target="_blank">Update</a>
         </div>
-        <div class="absolute bottom-0 left-0 green-block p-4 font-bold border-round" style="width: 49.25vw; height: 49.25vh; text-align:left">
-          <div class="grid">
-            <div class="col text-black-alpha-40 text-xl">Help</div>
-          </div>
-          <div class="grid">
-            <div class="col" ><a class="home-link" :href="docs_url" target="_blank">General documentation</a></div>
-          </div>
-          <div class="grid">
-            <div class="col" ><a class="home-link" :href="`${docs_url}en/latest/get-started.html`" target="_blank">Get started with {{ pckg.name }}</a></div>
-          </div>
-          <div class="grid">
-            <div class="col" ><a class="home-link" :href="`${docs_url}en/latest/create-videos.html`" target="_blank">Create a video with {{ pckg.name }}</a></div>
-          </div>
-          <div class="grid">
-            <div class="col" ><a class="home-link" :href="`${docs_url}en/latest/utilities.html#faqs`" target="_blank">FAQs</a></div>
-          </div>
-          <div class="grid">
-            <div class="col" ><a class="home-link" :href="`${web_url}#gallery`" target="_blank">Gallery</a></div>
-          </div>
-          <div class="grid">
-            <div class="col" ><a class="home-link" :href="`${web_url}#tutorials`" target="_blank">Tutorials</a></div>
-          </div>
-          <div class="text-sm text-black-alpha-40 bg-yellow-200" v-if="new_version" style="position:absolute;bottom:5rem;margin-left:.5rem; padding:1rem!important;">
-            New <span style="color:#666;">{{ new_version }}</span> version available! Please <a :href="release_url" target="_blank">Update</a>.
-          </div>
-          <div class="text-sm text-black-alpha-30" style="position:absolute;bottom:0;padding-left:.5rem;">
-            <span class="text-black-alpha-50">v{{ pckg.version }}</span> <i class="fa-solid fa-ellipsis-vertical text-black-alpha-20"></i> {{ pckg.copyright }} 
-          </div>
-        </div>
-        <div class="absolute bottom-0 right-0 **corner-bg" style="width: 49.25vw; height: 49.25vh">
-          <div class="flex align-items-stretch flex-wrap card-container " style="min-height: 100%">
-              <div class="flex align-items-center font-bold border-round" style="width: 100vw;">
-                <Button id="btn-open-project" class="p-button-lg superbutton openp text-3xl" @click="openProject">
-                  <!--<img alt="logo" src="@/assets/home/open-project.png" />--> <span style="text-align:left;">Open project</span>
-                </Button>
-              </div>
-              <div class="flex align-items-center font-bold border-round" style="width: 100vw;margin-top:.3rem;">
-                <Button id="btn-import-template" class="p-button-lg superbutton importt text-3xl" @click="importTemplate">
-                  <!--<img alt="logo" src="@/assets/home/import-template.png" />--> <span style="text-align:left;">Import template</span>
-                </Button>
-              </div>
-              <!--<div class="text-sm text-black-alpha-30" style="position:absolute; bottom:0; left:1.2rem; user-select:none;"></div>-->
-          </div>
-        </div>
-    </div>
+        <div class="ss-footer">{{ pckg.copyright }}</div>
+      </div>
+    </template>
   </div>
 </template>
 
@@ -112,13 +65,15 @@ import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureHistory from '@/modules/structure/structureHistory'
 import LoaderProject from '@/components/common/LoaderProject'
+import EditorBackdrop from '@/components/common/EditorBackdrop'
+import StartBanner from '@/components/common/StartBanner'
 import useFlags from '@/modules/common/useFlags'
 import useModals from '@/modules/common/useModals'
 import commonUtils from '@/modules/utils/common'
 import projectMigrations from '@/modules/structure/projectMigrations'
 
 export default {
-  components: { LoaderProject },
+  components: { LoaderProject, EditorBackdrop, StartBanner },
   props: ["closing"],
   setup (props) {
 
@@ -136,6 +91,10 @@ export default {
     const ipcRenderer = window.ipcRenderer
 
     const loadingProject = computed(() => loading.value)
+    // the loader mentions the trajectory as soon as the file chosen comes with one
+    const loadingTraj = computed(() => String(!!getProperty('isTraj')))
+    // true for the short wait after a project is closed (see onMounted)
+    const closingProject = ref(!!props.closing)
 
     const new_version = ref(null)
     const release_url = ref(null)
@@ -147,21 +106,29 @@ export default {
     let str_path = ref(null)
     let trj_path = ref(null)
 
+    // recent projects (main-process/recent.js)
+    const recent = ref([])
+    const openRecent = (filePath) => ipcRenderer.send('open-recent', filePath)
+
     let ctrl_cmd = ref('')
     let import_trick  =ref('')
     onMounted(async () => {
       // check platform
       var platform = await ipcRenderer.invoke('platform')
       var isMac = platform.isMac
-      ctrl_cmd.value = isMac ? '⌘' : 'Ctrl'
-      import_trick.value = !isMac ? 'Alt' : '⇧'
+      ctrl_cmd.value = isMac ? '⌘' : 'Ctrl+'
+      recent.value = await ipcRenderer.invoke('get-recent') || []
+      import_trick.value = !isMac ? 'Alt+' : '⇧'
 
       document.title = `${pckg.name}`
       setProperty('projecTitle', `${pckg.name}`)
 
       if(props.closing) {
         // if I come from closing a project, reset vars???
-        setTimeout(() => setLoading(false), 1000)
+        setTimeout(() => {
+          setLoading(false)
+          closingProject.value = false
+        }, 1000)
 
         //console.warn("RESET")
 
@@ -361,9 +328,10 @@ export default {
 
 
     return { 
-      loadingProject,
+      loadingProject, loadingTraj, closingProject,
       pckg,
       ctrl_cmd, import_trick,
+      recent, openRecent,
       createProject,
       openProject, importTemplate,
       new_version, release_url, docs_url, web_url
@@ -373,58 +341,22 @@ export default {
 </script>
 
 <style>
-.green-block {
-  background-color: #e5ede8;
-  user-select: none;
-}
-.superbutton { 
-  font-family: Avenir!important; 
-  width: 100%; 
-  height: 100%; 
-  font-weight:500!important; 
-  text-align: left; 
-  color: #6b9080a6!important;
-  background-color:#fff!important; 
-  border-color: #6b90804d!important;
-  background-size: 5rem!important;
-  background-repeat: no-repeat!important;
-  background-position: 1rem center!important; 
-  padding-left: 7rem!important;
-  /*background:#6b9080!important; border-color: #6b9080!important;*/ 
-}
-.superbutton.createp { background-image: url('../assets/home/new-project-green.png')!important; }
-.superbutton.creatept { background-image: url('../assets/home/new-project-traj-green.png')!important; }
-.superbutton.openp { background-image: url('../assets/home/open-project-green.png')!important; }
-.superbutton.importt { background-image: url('../assets/home/import-template-green.png')!important; }
-.superbutton:hover { 
-  background:#8aa596!important; 
-  border-color: #8aa596!important; color:#fff!important; 
-  background-size: 5rem!important;
-  background-repeat: no-repeat!important;
-  background-position: 1rem center!important; 
-}
-.superbutton.createp:hover { background-image: url('../assets/home/new-project-white.png')!important; }
-.superbutton.creatept:hover { background-image: url('../assets/home/new-project-traj-white.png')!important; }
-.superbutton.openp:hover { background-image: url('../assets/home/open-project-white.png')!important; }
-.superbutton.importt:hover { background-image: url('../assets/home/import-template-white.png')!important; }
-/*.superbutton50 { width: 100%; height: 50%; }*/
-.superbutton img { width:5rem; margin-right: 1rem;}
-.superbutton span.p-button-icon/*, .superbutton50 span.p-button-icon*/ { font-size: 80px!important; }
-.superbutton span.p-button-label/*, .superbutton50 span.p-button-label*/ { text-align: left; padding-left: 1rem; }
-/*.corner-bg { 
-  background-image: url('../assets/logo_white.png');
-  background-size: 25%;
-  background-repeat: no-repeat;
-  background-position: right bottom; 
-  opacity: 1;
-}*/
-.keyboard {
-  background:rgb(135, 135, 135);
-  color: #fff;
-  padding:.2rem .2rem 0 .2rem;
-  border-radius: 3px;
-  min-width:2rem;
-}
-.home-link { color: var(--home-link); }
-.home-link:hover { color: var(--common-grey);}
+.home { position: absolute; inset: 0; overflow: hidden; user-select: none; }
+
+
+.ss-columns { display: flex; gap: 24px; padding: 18px 26px 10px; }
+.ss-col { flex: 1; min-width: 0; }
+.ss-title { font-size: 12px; text-transform: uppercase; letter-spacing: .8px; color: #8a8a8d; margin: 10px 0 6px; }
+.ss-col .ss-title:first-child { margin-top: 0; }
+.ss-item { display: flex; align-items: center; gap: 10px; padding: 5px 8px; margin: 0 -8px; border-radius: 4px; color: #d6d6d6; text-decoration: none; cursor: pointer; }
+.ss-item:hover { background: #4c6b5e; color: #fff; }
+.ss-item i { width: 18px; text-align: center; color: #8aa596; }
+.ss-item:hover i { color: #fff; }
+.ss-item span:first-of-type { flex: 1; }
+.ss-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss-keys { flex: 0 0 auto !important; font-size: 12px; color: #8a8a8d; }
+.ss-empty { color: #77777a; font-style: italic; padding: 5px 0; }
+.ss-update { margin: 4px 26px 0; padding: 8px 12px; background: #4a4520; color: #f1e7a8; border-radius: 4px; font-size: 13px; }
+.ss-update a { color: #fff; }
+.ss-footer { padding: 12px 26px 16px; font-size: 11px; color: #77777a; }
 </style>
