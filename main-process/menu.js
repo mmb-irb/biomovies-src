@@ -675,10 +675,10 @@ const template2 = [
             {
                 label: 'New Project',
                 accelerator: 'CommandOrControl+Shift+N',
-                click() {
+                async click() {
                     if(!shared.projectStarted) {
                         console.log("create new project")
-                        const win = shared.mainWindow
+                        const win = await shared.ensureMainWindow()
                         const path = openSingleFile(win, settings.structure_extensions)
                         if(path !== undefined) resizeWindow(win, 1)
                     } else {
@@ -692,12 +692,20 @@ const template2 = [
                 }
             },
             {
+                label: 'New Project from PDB Code…',
+                accelerator: 'CommandOrControl+Shift+P',
+                async click() {
+                    // the code is typed in the start screen (Home.vue), which then asks the main process to download it
+                    if(!shared.projectStarted) (await shared.ensureMainWindow()).webContents.send('show-pdb-form')
+                }
+            },
+            {
                 label: 'New Project with Trajectory',
                 accelerator: 'CommandOrControl+Shift+T',
-                click() {
+                async click() {
                     if(!shared.projectStarted) {
                         console.log("create new project with trajectory")
-                        const win = shared.mainWindow
+                        const win = await shared.ensureMainWindow()
                         const status = openTrajectoryFiles(win, [...settings.structure_extensions, ...settings.trajectory_extensions])
                         if(status) resizeWindow(win, 1)
                     } else {
@@ -716,9 +724,9 @@ const template2 = [
             {
                 label: 'Open Project',
                 accelerator: 'CommandOrControl+Shift+O',
-                click() {
+                async click() {
                     if(!shared.projectStarted) {
-                        const win = shared.mainWindow
+                        const win = await shared.ensureMainWindow()
                         const status = openProject(win, settings.project_extensions)
 
                         if(status !== undefined) {
@@ -782,7 +790,7 @@ const template2 = [
                 click: async ()  => {
                     if(!shared.projectStarted) {
                         console.log("import template")
-                        const win = shared.mainWindow
+                        const win = await shared.ensureMainWindow()
                         const status = await openTemplate(win, settings.template_extensions, settings.structure_extensions, settings.trajectory_extensions)
 
                         if(status !== undefined) {

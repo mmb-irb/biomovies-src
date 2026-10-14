@@ -19,6 +19,7 @@ const { openMainWindow, resizeWindow, onWindowClose, onNewWindow } = require('..
 const { loadRoute } = require('../main-process/routing')
 const { checkVersion, getResourceDirectory } = require('../main-process/common');
 const { addRecent, getRecent } = require('../main-process/recent');
+const { downloadPdbe } = require('../main-process/pdbe');
 const { logToRenderer } = require('../main-process/logger');
 const { checkReleases } = require('../main-process/updates');
 const { name, version, contributors, copyright, versionName, website } = require('../package.json')
@@ -101,6 +102,9 @@ const ensureMainWindow = async () => {
       await ready
       return wndw
 }
+
+// the start-screen menu (main-process/menu.js) needs it too, and cannot import this file
+shared.ensureMainWindow = ensureMainWindow
 
 const openDirectProject = async(filePath) => {
 
@@ -380,6 +384,19 @@ app.on('ready', async (event) => {
     const win = shared.mainWindow
     const path = openSingleFile(win, settings.structure_extensions)
     if(path !== undefined) resizeWindow(win, 1)
+  })
+
+  // new project from a PDB code (start screen): download from the PDBe, then open it like 'new-project'
+  ipcMain.handle('new-project-pdbe', async (event, id) => {
+    if(shared.projectStarted) return { error: 'Before creating a new project, please save and close the current one.' }
+    const result = await downloadPdbe(id)
+    if(result.error) return result
+    const win = shared.mainWindow
+    win.webContents.send('file-open', result.path)
+    win.webContents.send('file-path', result.name)
+    shared.projectStarted = true
+    resizeWindow(win, 1)
+    return { ok: true }
   })
 
   // mock 'new-project' for test purpose

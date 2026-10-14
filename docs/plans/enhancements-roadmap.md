@@ -227,3 +227,16 @@ which was still there when the dock icon opened a new window on the start screen
 `background.js`: `ensureMainWindow()` creates the window again when it is gone (start screen, handlers, release check) and waits until the start screen can receive 'file-open'; the window handlers (external links, ask before closing a
 project) are registered once per window by `setMainWindowHandlers` (they were added again on every direct open).
 Then: with `npm run electron:serve` the recreated window stayed on the start screen (the fixed 500 ms wait after load was too short for the dev server); now `Home.vue` sends `start-screen-ready` once mounted and `ensureMainWindow` waits for it (15 s give-up).
+
+### 2026-10-14 -- 4. New project from PDBe (branch `feature/pdbe-download`)
+Start screen (3) merged into `master` (`ae3c9f6`, `e8d5a4a`).
+- `main-process/pdbe.js` `downloadPdbe(id)`: validates the code (`^[0-9][a-z0-9]{3}$`, case-insensitive), `net.isOnline()`, `net.fetch(https://www.ebi.ac.uk/pdbe/entry-files/download/{id}.cif)`; 404 -> "no entry" (checked: a missing code
+  answers 404 with an HTML page; existing ones 200 with `data_XXXX`), other HTTP errors / network failures / a body that is not mmCIF or has no `_atom_site.` -> clear messages. Saved to `temp/biomovies-pdbe-XXXX/{id}.cif` and that folder becomes
+  `settings.tmpPath`, so it is removed when the project is closed (`removeTmpFolder`); saving the project zips the cif as usual.
+- `background.js` `new-project-pdbe` (handle): refuses while a project is open; on success sends `file-open` / `file-path` and starts the project exactly like "New project" (`openSingleFile`).
+- Start dialog (`Home.vue`): "New project from PDB code" opens an inline form (code field, Open, error/note line, "Downloading…" while busy); menu Project > "New Project from PDB Code…" (Cmd/Ctrl+Shift+P, start-screen menu) opens the same form
+  (`show-pdb-form`, removed with the other listeners on project close).
+**Implied bump:** minor. **Not yet tested by the user.**
+**Round 2 (pre-existing, same family as the Open Recent bug of item 3):** with the window closed but the app alive (macOS), the start-screen menu items New Project, New Project from PDB Code, New Project with Trajectory, Open Project
+and Import Template threw "Object has been destroyed" (they used `shared.mainWindow`). They now get the window through `shared.ensureMainWindow()` (the same helper as Open Recent, exposed on `shared` because menu.js cannot import
+background.js), which recreates the start screen and waits for it before the file dialog / form.

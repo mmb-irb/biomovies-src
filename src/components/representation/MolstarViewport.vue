@@ -467,7 +467,7 @@ export default {
           "start-record-hd", "stop-record-hd", "record-hd", "start-hd-video-generation", "hd-raw-images",
           "query-timeline-lenght", "progress-video", "progress-rendering", "traj-range", "background-log",
           "notify-updates", "change-theme", "modify-menu-theme", "status-bar", "view-stage",
-          "view-timeline", "view-representations", "view-tools"
+          "view-timeline", "view-representations", "view-tools", "show-pdb-form"
         ]) ipcRenderer.removeAllListeners(channel)
 
         mediaRecorder = null
