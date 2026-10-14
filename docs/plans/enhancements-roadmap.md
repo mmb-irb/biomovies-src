@@ -240,3 +240,6 @@ Start screen (3) merged into `master` (`ae3c9f6`, `e8d5a4a`).
 **Round 2 (pre-existing, same family as the Open Recent bug of item 3):** with the window closed but the app alive (macOS), the start-screen menu items New Project, New Project from PDB Code, New Project with Trajectory, Open Project
 and Import Template threw "Object has been destroyed" (they used `shared.mainWindow`). They now get the window through `shared.ensureMainWindow()` (the same helper as Open Recent, exposed on `shared` because menu.js cannot import
 background.js), which recreates the start screen and waits for it before the file dialog / form.
+**Round 3:** the background log showed "Releases API rate limit exceeded for 84.88.74.213" -- the GitHub release check (`main-process/updates.js`), not the PDBe: unauthenticated GitHub API calls are limited to 60/hour per IP (shared by the whole
+institute network) and `checkReleases` asked at start-up, at every project close (start screen back) and on window recreation. Now the latest release is fetched once per app session and reused; a failed check (offline, rate limit)
+is retried at most every 30 minutes, and logged in one line ("Releases check skipped: ..."). The rest of the update work stays in item 7.
