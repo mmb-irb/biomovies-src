@@ -9519,3 +9519,9 @@ representation removed. Then every keyframe keeps its rotation; its scale is mul
 structure the ratio is 1 and the offset 0: the template looks exactly like the project. `settings.initOrientation` is replaced by the new framing. If the framing cannot be measured it warns and keeps the template's orientations.
 **Limit:** the ratio is only exact when the template's `initOrientation` was measured by the same procedure, i.e. a template made by this (Molstar) version. A template exported from a project created under NGL carries NGL's default distance, so the zoom of such a template comes out off by the constant between the two programs' framings (relative zooms between keyframes are kept).
 **Not yet tested by the user.** Open `template.tbiomovies` with 2ci2 (must match `project.png` at the same frame), with 1aki and 1kx5 (centred, same relative zoom/rotations), then re-export a template from one of them and reopen it.
+
+## 2026-10-15: lint -- the three no-useless-escape errors in `main-process/fs-module.js`
+
+**Cause:** `createArrayOfImages` built its filter with `new RegExp('new\-image\-[0-9]+\.png', 'g')`. Inside a string literal `\-` and `\.` are just `-` and `.`, so the regex really was `new-image-[0-9]+.png`, with the dot matching any character (harmless in practice: the folder only holds the frames written by `useRecorder.js` as `new-image-${frame}.png`).
+**Fix:** a regex literal, anchored and with the dot escaped: `/^new-image-[0-9]+\.png$/`, applied with `regex.test(item)` (no `g` flag, which would make `test` stateful through `lastIndex`). `npx eslint src main-process` is now clean (exit 0).
+**Version:** PATCH (no project-file change).

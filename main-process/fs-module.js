@@ -1037,8 +1037,8 @@ module.exports.checkDirectory = (dir) => {
 module.exports.createArrayOfImages = async(dir) => {
     const files = await fs.promises.readdir(dir)
     // make sure to get only the image files
-    const regex = new RegExp('new\-image\-[0-9]+\.png', 'g');
-    const imageFiles = files.filter(item => item.match(regex));
+    const regex = /^new-image-[0-9]+\.png$/
+    const imageFiles = files.filter(item => regex.test(item));
     
     // order by name taking into account that the numbers have no leading zeros
     imageFiles.sort((a, b) => a.localeCompare(b, undefined, {
