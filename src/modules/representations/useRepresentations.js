@@ -602,6 +602,51 @@ export default function useRepresentations() {
         let clip_type = getKeyframeInfo(kf_clip).position === 'start' ? 'end' : 'init'
         //console.log('type of clip: ' + clip_type)
 
+        // the two keyframes must face each other: the START of a transition with the END of a clip (the clip goes
+        // before it) or the END of a transition with the START of a clip (after it). Any other pair linked the clip
+        // on one side of the transition and the transition on the other side of the clip (trans_out of a clip that
+        // is the transition's end), and copied the orientation onto the wrong keyframe
+        if((trans_type === 'out') !== (clip_type === 'init')) {
+            toast.add({
+                severity: 'warn',
+                summary: 'Keyframes not facing each other',
+                detail: `Select the <strong>first keyframe of the transition and the last keyframe of the clip before it</strong>, or the <strong>last keyframe of the transition and the first keyframe of the clip after it</strong>.`,
+                group: 'bc',
+                life: 15000
+            });
+            return false;
+        }
+
+        const transEntry = getAllRepresentations().find(item => item.id === transition_to_associate)
+        const clipEntry = getAllRepresentations().find(item => item.id === clip_to_associate)
+
+        // the clip already has ANOTHER transition (or fade) on this side: linking it here would leave that one still
+        // pointing to the clip while the clip points to this one
+        const current = clipEntry && clipEntry[`trans_${trans_type}`]
+        if(current && current !== transition_to_associate) {
+            toast.add({
+                severity: 'warn',
+                summary: 'Clip already has a transition',
+                detail: `This clip already has a <strong>${trans_type === 'out' ? 'transition or fade out after it' : 'transition or fade in before it'}</strong>. Remove it before associating another one.`,
+                group: 'bc',
+                life: 15000
+            });
+            return false;
+        }
+
+        // the same clip on both sides of the transition
+        const other_side = clip_type === 'init' ? 'end' : 'init'
+        if(transEntry && transEntry[other_side] === clip_to_associate) {
+            toast.add({
+                severity: 'warn',
+                summary: 'Same clip on both sides',
+                detail: `This clip is already on the <strong>other side</strong> of the transition. A transition must go between <strong>two different clips</strong>.`,
+                group: 'bc',
+                life: 15000
+            });
+            return false;
+        }
+
         // update storage structure
         const result_storage = reassociateClipTrans(transition_to_associate, clip_to_associate, trans_type, clip_type)
         const trans_representations = result_storage.tr

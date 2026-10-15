@@ -81,7 +81,7 @@ export default {
     const ipcRenderer = window.ipcRenderer
 
     const { convertMsToMinutesSecondsMs } = commonUtils()
-    const { /*storedRepresentations,*/ getAllKeyframes, getRowKeyframes, getLastKeyframe, getKeyframeInfo, getAllRepresentations, /*mapFrames,*/ checkTimer, checkTimerC, getTrajectoryStatus, getTrajectorySettingsPropFit } = structureStorage()
+    const { /*storedRepresentations,*/ getAllKeyframes, getAlignableKeyframes, getRowKeyframes, getLastKeyframe, getKeyframeInfo, getAllRepresentations, /*mapFrames,*/ checkTimer, checkTimerC, getTrajectoryStatus, getTrajectorySettingsPropFit } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty, setSaved, getControlFrames } = structureSettings()
     const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ startsWithFadeIn, onTimeChanged, onSelected, onMouseDown, onDrag, finishMultiDrag, createRows, moveTimelineIntoTheBounds, moveFrames, recalculateAllMaxMin, applyOrientationToMolstar, waitForMolstarRender, setMolstarAxesVisible, updateRemoveFromSelection/*, moveFramesC*/ } = useTimeline()
@@ -643,7 +643,7 @@ export default {
 
     const selectAllKfs = () => {
       console.log("select all keyframes")
-      const allKfs = getAllKeyframes(true)
+      const allKfs = getAlignableKeyframes(getAllKeyframes(true))
       setProperty('multipleKFs', allKfs)
       setProperty('selectedKeyframe', null)
       setProperty('currentKeyframe', null)

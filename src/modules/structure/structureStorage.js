@@ -2735,6 +2735,34 @@ export default function structureStorage() {
         return JSON.parse(JSON.stringify(allKFs))
     } 
 
+    // The keyframes of a selection that "Align last/first keyframe..." works on. A transition keyframe that
+    // touches a clip (both ends of a transition, the inner end of a fade) is a mirror of that clip's keyframe
+    // (setKeyframeOrientation keeps it in sync, and it sits at the same time), so it stands for the clip
+    // keyframe instead; the outer end of a fade has no clip and stands for itself. Without this, the ties at
+    // the same time made the source/destination arbitrary and an aligned transition keyframe fell out of sync
+    // with its clip. Needs at least one clip keyframe in the selection (aligning a fade on its own is not a
+    // use case), otherwise returns [].
+    const getAlignableKeyframes = (kfs) => {
+        const byId = new Map()
+        let hasClip = false
+        for(const kf of kfs) {
+            const info = getKeyframeInfo(kf.id)
+            if(!info || info.parentKind === 'caption') continue
+            let id = kf.id
+            if(info.parentKind === 'clip') {
+                hasClip = true
+            } else {
+                const trans = representations.value.find(item => item.id === info.parentId)
+                const clip = trans && (info.position === 'start' ? trans.init : trans.end)
+                if(clip) id = `kf_${clip}_${info.position === 'start' ? 2 : 1}`
+            }
+            if(byId.has(id)) continue
+            const stored = storedRepresentations.flatMap(item => item.keyframes).find(item => item.id === id)
+            if(stored) byId.set(id, { id, val: stored.val, orientation: stored.orientation })
+        }
+        return hasClip ? JSON.parse(JSON.stringify([...byId.values()])) : []
+    }
+
     const getAllKeyframesC = () => {
 
         let allKFs = []
@@ -2757,15 +2785,11 @@ export default function structureStorage() {
         let clip_to_discard = representations.value.filter(item => item.id === transition_to_associate)[0][clip_type]
         console.log('clip to discard ' + clip_to_discard)
 
-        // go to representations > transition and modify init / end with clip_to_associate -- must run
-        // even when clip_to_discard is null (a transition orphaned by a clip removal, being
-        // re-associated to a *new* clip), otherwise the transition/clip never actually get linked
-        // in storage even though the clone representations below still get drawn
-        representations.value.filter(item => item.id === transition_to_associate)[0][clip_type] = clip_to_associate
-
-        // go to representations > clip_to_associate and put trans_in / trans_out to transition_to_associate
-        representations.value.filter(item => item.id === clip_to_associate)[0][`trans_${trans_type}`] = transition_to_associate
-
+        // unlink the clip being replaced FIRST: cleanClipStorage also empties the transition's init / end when
+        // it holds that clip, so when the clip being associated is the one already there (re-associating the
+        // same clip, to rebuild the transition's copies of it) linking first left the transition with init /
+        // end = null (a fade, as far as the timeline glyphs and the rest of the app could tell) and the clip
+        // with trans_in / trans_out = null
         let trans_representations = null
         if(clip_to_discard !== null) {
 
@@ -2776,6 +2800,15 @@ export default function structureStorage() {
             trans_representations = cleanClipStorage(clip_to_discard, transition_to_associate)
 
         }
+
+        // go to representations > transition and modify init / end with clip_to_associate -- must run
+        // even when clip_to_discard is null (a transition orphaned by a clip removal, being
+        // re-associated to a *new* clip), otherwise the transition/clip never actually get linked
+        // in storage even though the clone representations below still get drawn
+        representations.value.filter(item => item.id === transition_to_associate)[0][clip_type] = clip_to_associate
+
+        // go to representations > clip_to_associate and put trans_in / trans_out to transition_to_associate
+        representations.value.filter(item => item.id === clip_to_associate)[0][`trans_${trans_type}`] = transition_to_associate
         
         // get values from clip_to_associate
         var clp1 = JSON.parse(JSON.stringify(representations.value.filter(item => item.id === clip_to_associate)[0]))
@@ -2856,8 +2889,23 @@ export default function structureStorage() {
         var m4 = decomposeMatrix4(orientation)
         var new_or = composeMatrix4(m4.translation, m4.rotation, m4.scale)
 
-        storedRepresentations.filter(item => item.id === transition_to_associate)[0]
-            .keyframes.filter(item => item.id === `kf_${transition_to_associate}_${trans_frame}`)[0].orientation = new_or
+        const trans_kf_id = `kf_${transition_to_associate}_${trans_frame}`
+        const trans_kf = storedRepresentations.filter(item => item.id === transition_to_associate)[0]
+            .keyframes.filter(item => item.id === trans_kf_id)[0]
+        trans_kf.orientation = new_or
+        // the timeline model keeps its own copy (read by the Align buttons' selection, among others)
+        setTimelineKeyframeOrientation(trans_kf_id, new_or)
+
+        // associating a clip to the outer end of a fade turns it into a transition: its keyframe (a small circle)
+        // gets the shape of a transition keyframe (a full-height rect, as storeNewTransition creates them), so it is
+        // as easy to pick as the other one; the glyph drawn over it comes from init / end, not from this
+        const timeline_kf = timelineModel.rows.flatMap(row => row.keyframes).find(item => item.id === trans_kf_id)
+        for(const kf of new Set([trans_kf, timeline_kf])) {
+            if(kf && kf.style && kf.style.shape === 'circle') {
+                kf.style.shape = 'rect'
+                kf.style.height = 30
+            }
+        }
 
         return { 
             tr: trans_representations, 
@@ -2985,6 +3033,7 @@ export default function structureStorage() {
         resetAllTrajectorySettings,
         adjustTrajectorySettings,
         getAllKeyframes,
+        getAlignableKeyframes,
         getAllKeyframesC,
         reassociateClipTrans
     }

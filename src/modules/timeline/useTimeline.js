@@ -91,6 +91,7 @@ export default function useTimeline() {
         getNextTimelineGapSingle,
         getTrajectoryClip,
         getAllKeyframes,
+        getAlignableKeyframes,
         getAllKeyframesC,
         //setTrajectorySettingsPropFit
     } = structureStorage()
@@ -595,13 +596,9 @@ export default function useTimeline() {
 
     const onSelected = (obj, timeline, moment, timer) => {
 
-        const multKFs = obj.selected
-                            .map((item) => ({ 
-                                id: item.id,
-                                val: item.val,
-                                orientation: item.orientation
-                            }))
-                            .filter(item => getKeyframeInfo(item.id)?.parentKind === 'clip')
+        // clip keyframes, plus the outer ends of fades (a transition keyframe next to a clip stands for that
+        // clip's keyframe), as long as one clip keyframe is selected -- see getAlignableKeyframes
+        const multKFs = getAlignableKeyframes(obj.selected)
 
         // *********************************
         // *********************************
