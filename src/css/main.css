@@ -92,6 +92,11 @@
 
     --tools-background: #242424df;
     --tml-toolbar: #373837;
+    /* the timeline canvas colours (globals.js themeColors.timeline), for the editor picture behind the start screen */
+    --tml-fill: #101011;
+    --tml-header: #101011;
+    --tml-tick: #ffffff;
+    --tml-row: #252526;
     --toolbar-btn: #bdbdbd;
     --toolbar-btn-disabled: #666666;
     --frames-disabled: #818181;

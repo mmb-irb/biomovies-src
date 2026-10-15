@@ -1,5 +1,6 @@
 <template>
     <div id="tools">
+        <!-- KEEP IN SYNC: the start screen draws a still copy of this tools strip (src/components/common/EditorBackdrop.vue). When adding, removing or reordering a tool, or changing its icon, size or colours, update it there as well. -->
         <div>
         <Handler />
         <div id="tools-buttons">

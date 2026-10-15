@@ -1,5 +1,6 @@
 <template>
   <div id="timeline">
+    <!-- KEEP IN SYNC: the start screen draws a still copy of this timeline (toolbar, outline column, canvas) (src/components/common/EditorBackdrop.vue). When adding, removing or reordering a toolbar button, or changing sizes or colours, update it there as well. -->
     <div class="tml-toolbar">
 
       <div id="timer">{{ toolbarTimer }}</div>

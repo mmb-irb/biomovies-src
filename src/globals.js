@@ -38,6 +38,7 @@ export default {
     // is now fully dead: identity is opaque flat ids (id_N) plus explicit kind/parentId
     // fields, resolved structurally (nesting, getKeyframeInfo) instead of by parsing.
     f_regex: /(.*)_\d/,
+    // KEEP IN SYNC: the start screen draws a still copy of the timeline canvas drawn with these options (src/components/common/EditorBackdrop.vue). When changing headerHeight, step sizes, row heights/margins or colours, update it there as well.
     options: { 
       id: 'tml', 
       headerHeight: 45, 
@@ -361,6 +362,23 @@ export default {
         dark: '#373837',
         light: '#bababa'
       },
+      // the timeline canvas colours (same values as `timeline` below), as CSS for EditorBackdrop.vue
+      '--tml-fill': {
+        dark: '#101011',
+        light: '#fefefe'
+      },
+      '--tml-header': {
+        dark: '#101011',
+        light: '#e2e2e2'
+      },
+      '--tml-tick': {
+        dark: '#ffffff',
+        light: '#000000'
+      },
+      '--tml-row': {
+        dark: '#252526',
+        light: '#c3c3c3'
+      },
       '--toolbar-btn': {
         dark: '#bdbdbd',
         light: '#878787'
@@ -430,6 +448,7 @@ export default {
         light: '#cccccc'
       }
     },
+    // the same colours are also the CSS variables --tml-fill / --tml-header / --tml-tick / --tml-row above (EditorBackdrop.vue): change both
     timeline: {
       fillColor: {
         dark: '#101011', 

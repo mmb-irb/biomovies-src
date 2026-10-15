@@ -1,5 +1,6 @@
 <template>
   <LoaderProject v-if="loadingProject" :isTraj="is_traj" :message="flags.loadingTrajectory ? 'Loading trajectory…' : null" />
+  <!-- KEEP IN SYNC: the start screen draws a still copy of this layout (split sizes, gutters, timeline height, status bar) (src/components/common/EditorBackdrop.vue). When changing them, update it there as well. -->
   <div id="main-container">
 
     <ModalMeasurements v-if="stageLoaded" />

@@ -266,3 +266,15 @@ structure on the plain model again; the viewport redraws everything, `resetAllTr
 `shared.isTraj/trajPath` (`trajectory-detached`); saving into the existing archive deletes the trajectory file from it; `Home.vue` forgets the path. The untested geometric warning is listed under TODO.
 **Round 3:** after Remove then Load Trajectory, "Trajectory auto-play without Fit clip in timeline is not supported" and the clip's "play trajectory" switch did nothing: Remove had switched `fitFrames` ("Fit trajectory") off, and the trajectory panel of a clip
 (`TrajectoryControls.vue`, `v-if="show && fitFrames"`) and the per-tick playback only work with it on. Remove no longer touches it, and Load Trajectory switches it on (the only trajectory playback the Molstar viewer supports).
+
+### 2026-10-15 -- Start screen: the editor picture behind it closer to the real editor (follow-up of item 4)
+
+**Request (user):** make the `ss-editor` picture behind the start dialog (`EditorBackdrop.vue`, also behind the project loader) look more like the final editor: the tools strip with its buttons and real size, the timeline with its tones of grey, the ruler ticks, the 1 px lines between rows.
+**Change (`src/components/common/EditorBackdrop.vue` rewritten):** every size and colour copied from the real component, through the same theme variables, compared with `paper/interface_paper.png` and with a headless Chrome render of the component:
+tools strip as `Tools.vue`/`Handler.vue` (45 px panel, grip, the ten 2.2x2 rem grey buttons with their default icons); split.js gutters (7 px, with the grip images); controls panel (empty: its top bar with `+`, eye and collapse only appears once a keyframe is selected, so it was removed after the first review); timeline 160 px (what `Main.vue` sizes it to): toolbar with timer,
+New pill, the buttons/separators (disabled ones as with nothing selected); outline column (15 %, header 45 px, 1 px lines); canvas as animation-timeline-js draws it with the options in `globals.js` (45 px header, major ticks dashed every 120 px with their
+second, small ticks every 24 px, 25 px left margin, 35 px rows 2 px apart, cursor at 0 with its cap); status bar. The timeline canvas colours are not CSS, so they got theme variables (`--tml-fill`, `--tml-header`, `--tml-tick`, `--tml-row`, in `main.css`
+and `globals.js` themeColors.css with the same dark/light values as themeColors.timeline), and the picture follows the theme.
+**Keep in sync (user request):** the picture is a hand-made copy, nothing updates it. Any change to the tools strip (a new tool, an icon), the timeline toolbar, the timeline canvas options/colours or the editor layout must be
+mirrored in `EditorBackdrop.vue`; its header comment lists what maps to what, and each source (`Tools.vue`, `Timeline.vue`, `Main.vue`, `globals.js` timeline options and themeColors.timeline) has a `KEEP IN SYNC` note pointing to it.
+**Implied bump:** patch (UI only). Tested by the user (2026-10-15: "Perfect").
