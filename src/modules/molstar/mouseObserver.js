@@ -1,4 +1,5 @@
 import { computed } from 'vue'
+import { useToast } from 'primevue/usetoast'
 import { Loci } from 'molstar/lib/mol-model/loci'
 import { StructureElement, StructureProperties } from 'molstar/lib/mol-model/structure/structure'
 import { Binding } from 'molstar/lib/mol-util/binding'
@@ -158,8 +159,9 @@ const compactLociLabel = (loci) => {
     const resno = StructureProperties.residue.auth_seq_id(loc)
     const chain = StructureProperties.chain.auth_asym_id(loc)
     const atomName = StructureProperties.atom.auth_atom_id(loc)
-    const model = StructureProperties.unit.model_num(loc) - 1
-    return `${resno}:${chain}.${atomName}/${model}`
+    // always model 0: the structure is one model, and for a trajectory `model_num` is the frame the atom was picked on,
+    // which made the selector match nothing on any other frame (useSelections.js createAtomSelectorQuery)
+    return `${resno}:${chain}.${atomName}/0`
 }
 
 // Tools.vue's own Tooltips button: mirrors NGL's own drawLegend (ngl/
@@ -209,7 +211,10 @@ export default function mouseObserver() {
     // Picked atoms belong to the structure of the clip whose representation was clicked (each clip has its own model +
     // structure, molstar/useComponents.js); measurements and labels live on the SHARED structure (Molstar's measurement
     // manager ties them to the structure of their loci, and the redraw paths build them there), so the loci is remapped
-    // to it -- same atom, same indices.
+    // to it -- same atom, same indices. Done again right before creating the measurement (the *Everywhere functions
+    // below): the shared structure is a new object after every frame change, and a distance/angle takes several
+    // clicks -- an atom picked before a frame update finished pointed to a structure no longer in the state tree, and
+    // Molstar's manager (which looks the structure's node up) returned nothing: "Failed to create distance measurement".
     const toSharedStructure = (loci) => {
         const plugin = useStage().getStage()
         const shared = plugin?.state?.data?.cells?.get(getCurrentStructureRef())?.obj?.data
@@ -221,6 +226,20 @@ export default function mouseObserver() {
             return loci
         }
     }
+    // a measurement/label that could not be created: say so instead of an uncaught promise (the clicks are reset, the
+    // user can pick the atoms again)
+    const toast = useToast()
+    const reportFailure = (what, e) => {
+        console.error(`Could not create the ${what}: ${e.message}`)
+        toast.add({
+            severity: 'warn',
+            summary: `${what.charAt(0).toUpperCase()}${what.slice(1)} not created`,
+            detail: `The ${what} could not be created (${e.message}). Please pick the atoms again.`,
+            group: 'bc',
+            life: 8000
+        })
+    }
+
     const pickInfo = (raw) => {
         const loci = toSharedStructure(raw)
         return { loci, label: compactLociLabel(loci), center: Loci.getCenter(loci) }
@@ -241,7 +260,7 @@ export default function mouseObserver() {
     const createDistanceEverywhere = async (plugin, repr, a, b, dist) => {
         const id = `id_${nextEntityId()}`
         const props = buildDistanceProperties(id, [a.label, b.label], DEFAULT_DISTANCE_PROPS)
-        await createDistance(plugin, a.loci, b.loci, { labelParams: translateMeasurementProps(DEFAULT_DISTANCE_PROPS, 'dist') }, id)
+        await createDistance(plugin, toSharedStructure(a.loci), toSharedStructure(b.loci), { labelParams: translateMeasurementProps(DEFAULT_DISTANCE_PROPS, 'dist') }, id)
         addNewDistance(repr, id, props, 'dist', dist)
         const trans = checkTransAndInsertDist(repr, props, 'dist')
         const ref = getRef(id)
@@ -261,7 +280,13 @@ export default function mouseObserver() {
         const [a, b] = atomPair
         atomPair = []
         const dist = calculateDistance(vec3ToXyz(a.center), vec3ToXyz(b.center))
-        const id = await createDistanceEverywhere(plugin, repr, a, b, dist)
+        let id
+        try {
+            id = await createDistanceEverywhere(plugin, repr, a, b, dist)
+        } catch (e) {
+            reportFailure('distance', e)
+            return
+        }
         setSaved(false)
         pushToHistory('stage', { item_type: 'dist', action: 'add', item_name: id, clip: repr })
     }
@@ -271,7 +296,7 @@ export default function mouseObserver() {
     const createAngleEverywhere = async (plugin, repr, a, b, c, angle) => {
         const id = `id_${nextEntityId()}`
         const props = buildAngleProperties(id, [a.label, b.label, c.label], DEFAULT_ANGLE_PROPS)
-        await createAngle(plugin, a.loci, b.loci, c.loci, { labelParams: translateMeasurementProps(DEFAULT_ANGLE_PROPS, 'angle') }, id)
+        await createAngle(plugin, toSharedStructure(a.loci), toSharedStructure(b.loci), toSharedStructure(c.loci), { labelParams: translateMeasurementProps(DEFAULT_ANGLE_PROPS, 'angle') }, id)
         addNewDistance(repr, id, props, 'angle', angle)
         const trans = checkTransAndInsertDist(repr, props, 'angle')
         const ref = getRef(id)
@@ -291,7 +316,13 @@ export default function mouseObserver() {
         const [a, b, c] = atomTriple
         atomTriple = []
         const angle = calculateAngle(vec3ToXyz(a.center), vec3ToXyz(b.center), vec3ToXyz(c.center))
-        const id = await createAngleEverywhere(plugin, repr, a, b, c, angle)
+        let id
+        try {
+            id = await createAngleEverywhere(plugin, repr, a, b, c, angle)
+        } catch (e) {
+            reportFailure('angle', e)
+            return
+        }
         setSaved(false)
         pushToHistory('stage', { item_type: 'angle', action: 'add', item_name: id })
     }
@@ -300,7 +331,7 @@ export default function mouseObserver() {
     // above.
     const createLabelEverywhere = async (plugin, repr, info) => {
         const id = `id_${nextEntityId()}`
-        await createLabel(plugin, info.loci, { labelParams: translateLabelProps(DEFAULT_LABEL_PROPS) }, id)
+        await createLabel(plugin, toSharedStructure(info.loci), { labelParams: translateLabelProps(DEFAULT_LABEL_PROPS) }, id)
         addStorageLabel({ name: id, repr, selection: info.label, props: { ...DEFAULT_LABEL_PROPS } })
         const trans = checkTransAndInsertLbl(repr, { name: id, props: DEFAULT_LABEL_PROPS })
         const ref = getRef(id)
@@ -315,7 +346,13 @@ export default function mouseObserver() {
     const addNewLabel = async (plugin, loci) => {
         const repr = currReprName.value
         if(!repr) return
-        const id = await createLabelEverywhere(plugin, repr, pickInfo(loci))
+        let id
+        try {
+            id = await createLabelEverywhere(plugin, repr, pickInfo(loci))
+        } catch (e) {
+            reportFailure('label', e)
+            return
+        }
         setSaved(false)
         pushToHistory('stage', { item_type: 'label', action: 'add', item_name: id })
     }

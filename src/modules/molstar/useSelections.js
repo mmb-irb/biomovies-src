@@ -291,19 +291,19 @@ export default function useSelections() {
     // never matches), not just a genuinely multi-model edge case. Fixed by
     // comparing against `model + 1` instead.
     //
-    // ANDed into the same 'atom-test' slot rather than given its own, since
-    // atomGroups' own params have no dedicated model slot and this is just a
-    // boolean expression.
+    // The model is no longer matched at all (2026-10-15). Every structure of this app is built from ONE model (the
+    // first model of the file, or one frame of the trajectory), so the model part never selects anything -- but for a
+    // trajectory `model_num` is the FRAME (Molstar numbers the frames of TrajectoryFromModelAndCoordinates as models),
+    // so a measurement/label picked on frame 87 was saved as `.../87` and matched 0 atoms whenever the structure was on
+    // another frame (e.g. on reopening the project, at frame 0). Saved selectors keep their `/model` part (still
+    // parsed); mouseObserver.js now writes 0 there.
     const createAtomSelectorQuery = (selector) => {
-        const { residue, chain, atomName, model } = parseAtomSelector(selector)
+        const { residue, chain, atomName } = parseAtomSelector(selector)
         return StructureSelectionQuery(`Atom ${selector}`, MS.struct.modifier.union([
             MS.struct.generator.atomGroups({
                 'chain-test': MS.core.rel.eq([MS.ammp('auth_asym_id'), chain]),
                 'residue-test': MS.core.rel.eq([MS.ammp('auth_seq_id'), residue]),
-                'atom-test': MS.core.logic.and([
-                    MS.core.rel.eq([MS.ammp('label_atom_id'), atomName]),
-                    MS.core.rel.eq([MS.acp('modelIndex'), model + 1])
-                ])
+                'atom-test': MS.core.rel.eq([MS.ammp('label_atom_id'), atomName])
             })
         ]))
     }

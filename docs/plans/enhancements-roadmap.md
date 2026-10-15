@@ -378,3 +378,18 @@ so nothing is rebuilt during a transition. `removeUntrackedNodes` deletes the ch
 Behaviour changes: the cross-fade goes from clip 1's last frame to clip 2's first frame (both fixed, no jump at clip 2's start); a clip with its trajectory off shows the first frame of its range (it used to show whatever frame the previous
 clip left). Playback cost: the clip on screen only (+ the shared structure for measurements). **Not yet tested by the user.**
 **Implied bump:** minor (new feature; the project file format does not change).
+
+### 2026-10-15 -- Measurements picked across a frame change (branch `fix/measurement-stale-structure`)
+
+**Report (user):** "Uncaught (in promise) Error: Failed to create distance measurement" (useMeasurements.js createDistance <- mouseObserver.js createDistanceEverywhere <- getDistance), working on a later attempt.
+**Cause:** Molstar's measurement manager (`addDistance`/`addAngle`/`addLabel`) starts by looking up the state node of the loci's structure (`substructureParent`) and returns nothing when there is none. The picked atoms were remapped to the
+shared structure when CLICKED (item 6 round 7), but the shared structure is a new object after every frame change, and a distance takes two clicks (an angle three): an atom picked before a frame update finished pointed to a structure that
+was no longer in the state tree. (The same race existed before round 7, with the loci of the shared structure itself.)
+**Fix (`mouseObserver.js`):** the loci are remapped to the current shared structure again right before the measurement is created (`toSharedStructure` in the three `*Everywhere` functions; the lookup is synchronous with it). A failure is
+no longer an uncaught promise: a toast says the distance/angle/label was not created and to pick the atoms again (nothing is stored when creation fails).
+**Round 2 -- measurements/labels of a trajectory project not redrawn on reopening (user, `mdposit.biomovies`):** "cloneAllMeasurements: failed to redraw measurement ... Atom selector "230:A.O/87" matched 0 atoms" (and labels, and their
+transition copies). The `/87` is the model part of the saved atom selector (`resnum:chain.atom/model`, NGL's format), filled from Molstar's `model_num` -- which, for a trajectory, is the FRAME the atom was picked on (Molstar numbers the frames
+of TrajectoryFromModelAndCoordinates as models), and the selector query matched it (`modelIndex == model + 1`): on reopening, at frame 0, nothing matched. Older than item 6 (any measurement picked on a frame other than the first), made common
+by MDposit trajectories. Every structure of the app is built from ONE model, so the model part never selects anything: `createAtomSelectorQuery` (useSelections.js) no longer matches it -- which also repairs saved projects like this one
+(checked: its three selectors exist in its structure) -- and `compactLociLabel` (mouseObserver.js) writes `/0`.
+**Implied bump:** patch (selectors keep their format; old ones are read as before, minus the model test). **Not yet tested by the user.**
