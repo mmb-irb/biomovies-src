@@ -1378,11 +1378,15 @@ export default function useTimeline() {
         // kf2 val if enough space after clip
         const ideal_kf2_val = clp_kfs[0].val + new_duration
 
-        // check gap with next clip
-        const nxt_tml_gp = getNextTimelineGapSingle(clp_kfs[1], clp_kfs[1].val - new_duration)
+        // The clip may grow up to one step before the next keyframe of the timeline (whatever it belongs to: the next
+        // clip, or a transition / fade attached to this one), with no limit when it is the last one. This used
+        // getNextTimelineGapSingle, whose `next_val` is 0 both for "last keyframe" and for "no gap after it": a clip
+        // with a fade out right after it (no gap) was taken as the last one and grew over the fade, with no warning.
+        const nextTimes = Object.keys(getMapKeyFrames()).map(t => parseInt(t)).filter(t => t > clp_kfs[1].val)
+        const limit = nextTimes.length ? Math.min(...nextTimes) - globals.timeline.step : Infinity
 
-        // new timeline value of the clip's second KF (next_val === 0 means is last KF)
-        const new_kf2_val = nxt_tml_gp.next_val === 0 || nxt_tml_gp.next_val > ideal_kf2_val ? clp_kfs[0].val + new_duration : nxt_tml_gp.next_val - globals.timeline.step
+        // new timeline value of the clip's second KF
+        const new_kf2_val = Math.min(ideal_kf2_val, limit)
 
         // set kf2 to new value in timeline
         setKFTimeTrj(clp_kfs[1].id, new_kf2_val)

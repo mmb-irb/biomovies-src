@@ -9543,3 +9543,13 @@ Projects saved with the bug carry a transition that is now really a fade on that
 **Fix:** new `getAlignableKeyframes(kfs)` (structureStorage.js), used by `onSelected` and by "Select all keyframes": a transition keyframe next to a clip stands for that clip's keyframe, the outer end of a fade stands for itself, duplicates are dropped; it returns `[]` (buttons disabled) when no clip keyframe is selected. Selecting the fade in (both keyframes) plus the clip's first keyframe now gives [fade start, clip start]: "Align first keyframe with the last one" copies the clip's orientation to the fade's start; "Align last with the first" copies the fade's start to the clip's first keyframe (and the fade's inner keyframe follows).
 **Version:** PATCH (no project-file change; the keyframe style written for an associated fade end is the one transitions already have).
 **Not yet tested by the user.** Check: re-associate a clip to its own transition (tips stay, the transition still plays between both clips, save/reopen); turn a fade into a transition by associating the clip before/after it; the three refusals; Align with fade in + clip start, fade out + clip end, both directions, and with Select all.
+
+## 2026-10-15 (third entry): "fit clip to trajectory" grew a clip over the fade out attached to it
+
+**Report (user, `timeline1.png` / `timeline2.png`, `mdposit.biomovies` only):** selecting the last keyframe of clip 2 (whose trajectory, 200 frames with "fit", needs ~4.46 s while the clip lasts 3.56 s) extended the clip to ~9.3 s, over the fade out right after it
+(8.44-8.84 s), instead of warning "Not enough space".
+**Cause:** `fitToTimeline` (useTimeline.js, called by TrajectoryControls.vue whenever the fit applies) limited the new end with `getNextTimelineGapSingle(kf2, kf2 - new_duration)`, whose `next_val` is 0 both for "last keyframe of the timeline" and
+for "no gap after this keyframe" (`hasGap` false). It read 0 as "last keyframe, no limit": a clip followed by a fade out with no gap (40 ms) grew over it. Other projects: their clips either fit or had a gap after them.
+**Fix:** the limit is now one step before the next keyframe of the timeline (whatever it belongs to), none when there is no next keyframe: `new_kf2_val = min(ideal, next - step)`. The existing "Not enough space" warning fires when it is
+shorter than the trajectory needs.
+**Version:** PATCH. **Not yet tested by the user.**
