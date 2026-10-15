@@ -6,6 +6,7 @@
     <ModalMeasurements v-if="stageLoaded" />
     <ModalLabels v-if="stageLoaded" />
     <ModalBlock />
+    <ModalMdposit v-if="stageLoaded" />
 
     <CustomToast position="top-left" group="tl" />
     <CustomToast position="top-center" group="tc" />
@@ -51,6 +52,7 @@ import LoaderProject from '@/components/common/LoaderProject'
 import ModalMeasurements from '@/components/representation/modals/ModalMeasurements'
 import ModalLabels from '@/components/representation/modals/ModalLabels'
 import ModalBlock from '@/components/representation/modals/ModalBlock'
+import ModalMdposit from '@/components/representation/modals/ModalMdposit'
 // Lazy (async component) rather than a static import: it sidesteps the exact category
 // of dev-mode-only circular-import issue found and fixed during Phase 7c-ii-e's own
 // testing -- unrelated code elsewhere mounting MolstarViewport.vue can no longer affect
@@ -58,7 +60,7 @@ import ModalBlock from '@/components/representation/modals/ModalBlock'
 const MolstarViewport = defineAsyncComponent(() => import('@/components/representation/MolstarViewport'))
 
 export default {
-  components: { MolstarViewport, Tools, Controls, Timeline, StatusBar, LoaderProject, ModalMeasurements, ModalLabels, ModalBlock },
+  components: { MolstarViewport, Tools, Controls, Timeline, StatusBar, LoaderProject, ModalMeasurements, ModalLabels, ModalBlock, ModalMdposit },
   props: ["path", "isProject", "isTraj", "isTemplate"],
   setup(props) {
 
@@ -84,7 +86,6 @@ export default {
     // from the store, not the route: a trajectory can be loaded into an open project (Project > Load Trajectory)
     const is_traj = computed(() => getProperty('isTraj') ? 'true' : 'false')
     const is_temp = ref(props.isTemplate);
-    const first_resize = ref(false)
     const has_letterboxing = ref(false)
 
     const loadingProject = computed(() => loading.value)
@@ -232,6 +233,17 @@ export default {
           }
       })
 
+      // the timeline opens INIT_TIMELINE_HEIGHT tall, whatever the window height. This used to be done on the first
+      // window resize while the project was loading (the window grew from the start screen to full size); since the
+      // start screen is inside the full-size window that resize no longer happens then, and the rule fired on the
+      // first resize of the session instead -- the full-screen switch of New Preview / Movie / GIF (which also sets
+      // the loading flag), leaving the stage "editor minus the timeline" tall there, the first time only
+      const splitHeight = document.querySelector('#main-container > .split-h').clientHeight
+      if(splitHeight > 0) {
+        const tml = Math.min(INIT_TIMELINE_HEIGHT, splitHeight * (1 - MIN_STAGE_FRACTION)) / splitHeight * 100
+        instance_h.setSizes([100 - tml, tml])
+      }
+
       const corner = document.createElement('div')
       corner.className = 'gutter-corner'
       corner.addEventListener('mousedown', startCornerDrag)
@@ -239,20 +251,7 @@ export default {
 
     })
 
-    let new_h1, new_h2
-
     window.onresize = () => {
-      // only first resizing!!! for the sake of having the whole timeline visible regardless of the resolution
-      if(!first_resize.value && loadingProject.value) {
-
-        new_h1 = 100 - (INIT_TIMELINE_HEIGHT/window.innerHeight)*100
-        new_h2 = (INIT_TIMELINE_HEIGHT/window.innerHeight)*100
-
-        // this if it's because sometimes it takes the size before resizing completely
-        if(new_h1 >= 80) instance_h.setSizes([new_h1, new_h2])
-
-        first_resize.value = true
-      }
 
       // the stage never gets smaller than MIN_STAGE_FRACTION of the window (the timeline keeps its share otherwise)
       if(document.querySelector("#split-tml") && (document.querySelector("#split-tml").offsetHeight > window.innerHeight * (1 - MIN_STAGE_FRACTION))) {

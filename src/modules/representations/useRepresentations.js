@@ -31,6 +31,7 @@ const getMolstarModules = () => {
             resolveMolstarType: drawMod.resolveMolstarType,
             getMolstarStage: stageMod.default().getStage,
             getCurrentStructureRef: componentsMod.getCurrentStructureRef,
+            getComponentParentRef: componentsMod.getComponentParentRef,
             ...reprMod.default(),
             ...selectionsMod.default()
         }))
@@ -84,6 +85,7 @@ export default function useRepresentations() {
         getTransitionInitEnd,
         adjustTrajectorySettings,
         getAllRepresentations,
+        getRepresentationOwnerKey,
         reassociateClipTrans,
         getLabels,
         getLabelsByClip,
@@ -873,7 +875,10 @@ export default function useRepresentations() {
                         const query = (selection && selection.distBased)
                             ? m.createDistanceBasedSelection(m.resolveSelectionQuery(selection.base), selection.distance, selection.wholeRes)
                             : m.resolveSelectionQuery(selection)
-                        await m.createComponentFromSelection(m.getMolstarStage(), m.getCurrentStructureRef(), query, repname)
+                        // same parent as the component it replaces (its owner's structure), see molstar/useComponents.js
+                        const plugin = m.getMolstarStage()
+                        const parentRef = await m.getComponentParentRef(plugin, m.getCurrentStructureRef(), repname, getRepresentationOwnerKey(repname))
+                        await m.createComponentFromSelection(plugin, parentRef, query, repname)
                     } catch (e) {
                         console.warn(e.message)
                     }

@@ -749,6 +749,18 @@ export default function structureStorage() {
         return representations.value
     }
 
+    // Which own model + structure (molstar/useComponents.js, "owner") a representation is drawn in: its clip's id, or,
+    // for a transition's copy, `${transitionId}:init` (copy of the clip before it) / `${transitionId}:end` (of the clip
+    // after it). null when the representation is not in storage (yet).
+    const getRepresentationOwnerKey = (repname) => {
+        for(const entry of representations.value) {
+            const item = entry.list.find(o => o.name === repname || o.id === repname)
+            if(!item) continue
+            return entry.type === 'trans' ? `${entry.id}:${item.initial ? 'init' : 'end'}` : entry.id
+        }
+        return null
+    }
+
     const getAllCaptions = () => {
         return captions.value
     }
@@ -2940,6 +2952,7 @@ export default function structureStorage() {
         //loadProjectRepresentations,
         getStoredRepresentationsList,
         getAllRepresentations,
+        getRepresentationOwnerKey,
         getAllCaptions,
         getRowKeyframes,
         getRowKeyframesC,

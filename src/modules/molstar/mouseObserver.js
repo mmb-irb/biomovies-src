@@ -14,6 +14,8 @@ import useMeasurements, { translateMeasurementProps, translateLabelProps } from 
 import useEntityRefs from '@/modules/molstar/useEntityRefs'
 import useLegend from '@/modules/viewport/useLegend'
 import useCameraActions from '@/modules/molstar/useCameraActions'
+import useStage from '@/modules/molstar/useStage'
+import { getCurrentStructureRef } from '@/modules/molstar/useComponents'
 
 // Phase 7e-iii: real click-modifier creation wiring, the Molstar-side counterpart
 // of ngl/mouseObserver.js. Only ever imported by MolstarViewport.vue, which is
@@ -204,7 +206,25 @@ export default function mouseObserver() {
     // a Vec3 -- confirmed safe under useStage.js's own `granularity: 'element'`
     // setting (Phase 7c-ii-a), which is what makes a click resolve to exactly one
     // atom rather than a whole residue.
-    const pickInfo = (loci) => ({ loci, label: compactLociLabel(loci), center: Loci.getCenter(loci) })
+    // Picked atoms belong to the structure of the clip whose representation was clicked (each clip has its own model +
+    // structure, molstar/useComponents.js); measurements and labels live on the SHARED structure (Molstar's measurement
+    // manager ties them to the structure of their loci, and the redraw paths build them there), so the loci is remapped
+    // to it -- same atom, same indices.
+    const toSharedStructure = (loci) => {
+        const plugin = useStage().getStage()
+        const shared = plugin?.state?.data?.cells?.get(getCurrentStructureRef())?.obj?.data
+        if(!shared || loci.structure === shared) return loci
+        try {
+            const remapped = StructureElement.Loci.remap(loci, shared)
+            return StructureElement.Loci.isEmpty(remapped) ? loci : remapped
+        } catch (e) {
+            return loci
+        }
+    }
+    const pickInfo = (raw) => {
+        const loci = toSharedStructure(raw)
+        return { loci, label: compactLociLabel(loci), center: Loci.getCenter(loci) }
+    }
     const vec3ToXyz = (v) => ({ x: v[0], y: v[1], z: v[2] })
 
     // Phase 7g-iii follow-up: found by the user's own manual testing -- a

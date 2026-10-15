@@ -115,6 +115,10 @@ trajectory added to an existing project) · 7 updates → minor · 8 several str
   structure must come from MDposit too (`/projects/{acc}/structure?selection=…`, same server) → offer "new project from MDposit"
   (structure + trajectory, both with the same selection); attaching to an existing structure only without selection.
 - Confirm base URL (dev `mdposit-dev.mddbr.eu` vs production) and the structure endpoint/format.
+- **Settled (2026-10-15, from the server's OpenAPI description):** production `https://mdposit.mddbr.eu/api/rest/v1` (302 to the node holding
+  the data); trajectory formats are `bin`/`mdcrd`/`xtc`/`trr` (no netcdf/dcd) -> XTC; structure is PDB (`/structure?selection=`);
+  replicas are `ACCESSION.N`. Both entry points were built: "New project from MDposit" (structure + trajectory, any selection) and
+  "Load Trajectory from MDposit" (trajectory only; a selection is allowed, the item-5 consistency check guards it). See the Log.
 
 ## 7. Updates — partially feasible on macOS
 - `electron-updater` works unsigned on Windows (NSIS) and Linux (AppImage). On macOS, Squirrel.Mac requires a signed (and
@@ -299,3 +303,78 @@ It is a child of the stage/representations divider at its bottom end, so it foll
 spilled out of the box. `#controls` is now a CSS size container; at 300 px or less (`@container`) the image goes on top, the text below, and the font follows the panel width, `clamp(12px, (100cqi - 66px) / 8.5, 16px)`
 ("representations", the longest word, is ~8.5 em wide); above 300 px the side-by-side layout at 16 px is kept. Checked with a headless Chrome render at 180/220/260/300/301/400/500 px: no cuts.
 **Implied bump:** patch (UI only). **Not yet tested by the user.**
+
+### 2026-10-15 -- Item 6: trajectory from MDposit (branch `feature/mdposit-trajectory`)
+
+**API (checked against the server's OpenAPI description, `/api/rest/docs`, and by hand):** `https://mdposit.mddbr.eu/api/rest/v1/projects/{acc}` (data: `metadata.NAME/atomCount/frameCount`, `mds` = replicas), `/structure?selection=` (PDB),
+`/trajectory?format=xtc&frames=&selection=` (chunked, no Content-Length). The global server 302s to the node with the data. Replicas: `MD-A001R6.2`. Frames: 1-based `a-b`, `start:end:step`, comma lists; out of range -> 400 with a message.
+Findings that shaped the code: (a) a selection that matches nothing (or is invalid) is answered with the WHOLE system and the same status 200 as a real selection; (b) some requests got no answer for 25-200 s and the same request then answered in
+0.5 s (transient, not reproducible on demand); (c) ~3.8 bytes per atom and frame in XTC.
+**Main process (`main-process/mdposit.js`):** `getMdpositInfo` (accession also found inside a pasted URL), `downloadMdposit` (structure, then trajectory streamed to the project's temp folder with progress events; no answer in 30 s -> retry, 3 attempts; no data for 60 s
+-> error; XTC magic number checked; 0-atom structure -> clear error), `cancelMdposit`. A selection that returns every atom asks "Continue with all atoms / Cancel" before the trajectory (native dialog, `background.js confirmWholeSystem`).
+`background.js`: `mdposit-info`, `mdposit-new-project` (opens like "New project with trajectory": `shared.isTraj/trajPath`, `file-open`), `mdposit-load-trajectory` (attaches like Project > Load Trajectory: `attach-trajectory`, the item-5 check and
+`trajectory-attached` answer apply), `mdposit-cancel`, progress on `mdposit-progress`.
+**UI:** `src/components/common/MdpositForm.vue` (accession + Look up; then name, atoms, frames, replica, frames expression with a default of at most ~200 frames, atom selection (NGL syntax), estimated size with a warning above 500 MB, Create/Load,
+progress text, Cancel). Start screen: "New project from MDposit" (⇧⌘M, also File menu of the start screen) opens it inline (`Home.vue`; the start dialog now scrolls when taller than the window). Editor: Project > "Load Trajectory from MDposit…"
+(⌥⌘L) opens it in `ModalMdposit.vue` (closing it cancels a download). Files are named after the accession (`MD-A001R6-2.pdb/.xtc`) and saved into the project like any trajectory (item 5's save path).
+**Tested here:** the main-process module against the real server through a Node stand-in for `electron` (info, pasted URL, missing accession, replica, structure + trajectory with selection, the whole-system confirmation, an out-of-range frame
+error, cancel); the form rendered in headless Chrome. **Not yet tested by the user in the app.**
+**Round 2 (user feedback):**
+- *Paste in the PDB code / accession fields:* on macOS text fields only get Cmd+X/C/V/A and undo through menu items. The start-screen menu had no Edit menu, and the editor's Cut/Copy/Paste items used `selector` (an option Electron does not have), so they did
+  nothing. Edit menu with roles added to the start-screen menu; the editor's items now use `role` (+ Select All). The editor keeps its own Undo/Redo (project history).
+- *Nothing else can start a project during a download:* `MdpositForm` emits `busy`; `Home.vue` disables New/Open/Recent/Import and the PDB form while an MDposit or PDB download runs (Help stays). Main process: `isMdpositBusy()` blocks the start-menu items
+  (`downloadInProgress` in menu.js), `openProjectFile` (Open Recent, files opened from the Finder/dock) and `new-project-pdbe`.
+- *"non-invertible matrix" warnings on load:* MDposit XTC frames have an all-zero box; Molstar's `Cell.fromBasis` returns an EMPTY cell instead of none and `TrajectoryFromModelAndCoordinates` builds a symmetry from it for every frame, whose 0-size matrix
+  cannot be inverted (console warning per frame; no other effect). `dropEmptyCells` (molstar/useComponents.js) removes 0-size cells right after parsing, in both trajectory paths (new project and Load Trajectory). Any XTC without a box benefits.
+- *Downloaded data removed when closing without saving:* closing the project (Cmd+W, all three answers) and quitting already removed the temporary folder; closing the WINDOW did not (macOS keeps the app alive), so the files stayed until quitting and
+  were orphaned when the next project replaced `settings.tmpPath`. Now removed on "Don't Save" and when already saved (not on "Save", whose save is still running when the window closes; quitting removes it then). Startup sweep of
+  `biomovies-pdbe-*` / `biomovies-mdposit-*` temp folders older than two days (left by a crash or a forced quit).
+- *Size estimate colours:* green up to 100 MB, yellow up to 500 MB, orange up to 5 GB (with "large download" note), red above (with "likely too much to load in memory").
+- *Slow trajectories kept playing after a drag:* every time change committed a frame update; with big systems each one takes seconds and Molstar runs them in order, so dragging over n frames queued n updates (also ticks with the same frame sent one).
+  `setFrame` (molstar/useTrajectories.js) now coalesces: while an update runs, later requests only keep the last frame wanted; a request for the frame shown does nothing. The time per frame itself is Molstar recomputing every representation of the structure.
+- *New Preview/Movie/GIF: stage not filling the screen, first time only (regression of item 3):* `Main.vue` sized the timeline to 160 px "on the first window resize while loading" -- the resize that happened when the window grew from the start screen. Since item 3
+  the window is already full size, so the first resize of the session was the full-screen switch of the video windows (which also sets the loading flag), and it put the stage back to "editor minus timeline". The timeline is now sized when the editor
+  mounts; the first-resize rule is gone.
+**Round 3 -- only what is on screen follows the trajectory (user: "take a look to the possible speed up"):**
+Why a frame was so slow: every representation of the app (each with its own selection component, keyed by its id) hung off the one structure. A frame change updates model -> structure -> every node under it, and Molstar rebuilds every representation,
+visible or not (`mol-state` never checks `isHidden`; `createOrUpdate` does not either) -- all clips and all transition copies (each transition holds copies of both clips' representations) paid for a frame while one clip is shown.
+Change (`molstar/useComponents.js`): a custom transformer `biomovies.clip-holder` (Structure -> Structure, params `owner`, `frozen`) between the structure and the components of each clip/transition. A FROZEN holder answers updates with
+`Unchanged` and keeps the structure it had, so below it nothing is recomputed (a component returns early when its source is the same object; a representation with the same data/props rebuilds no geometry or colour). `setActiveHolder(owner)`
+unfreezes the holder on screen and freezes the others, committing only holders whose state changes; the timeline calls it at every tick before the frame seek (`followFrames` in `setFrameActions`; blank moment -> all frozen; only with a trajectory).
+`getComponentParentRef` decides where a component goes: where it already is (a selection change updates in place only under the same parent), else under its owner's holder (created on demand, frozen unless on screen, one per owner even when
+drawn in parallel), else on the structure as before (owner not found). Owners come from storage (`commonRepresentations.js` / `useRepresentations.js`, `ownerOfRepresentation`); the first representation of a new project goes under the first
+clip's holder. `removeUntrackedNodes` sweeps what is under the holders (counted as leaks) and the holders themselves (not counted). Measurements and labels stay on the structure (measurement manager; cheap).
+Expected effect: a frame costs the representations of the clip on screen only (plus a cheap no-op pass over the frozen ones); entering another clip/transition costs one recompute of that one. Not measured here (no way to drive the app); the user's
+check is the timing of the same project before/after. Nothing is saved differently (the state tree is not part of the project file).
+**Round 4 -- transitions after round 3 (user, `animation.gif`, `preview.mp4`, `mdposit.biomovies`):** in that project (clip 1 with ball+stick, a surface and a spacefill; transition to clip 2) the transition showed clip 1's copies at full opacity, the surface
+vanishing, sticks jumping between frames and clip 2 popping in at the end; a fresh project (ball+stick only) was fine. The project data is consistent (checked: copies, `initial` flags, links). Cause, from round 3: a transition's holder was frozen
+until the transition started; unfreezing it then recomputed all its copies (a surface included) at the frame of that moment, and the transition's opacity updates (queued behind that recompute in Molstar's update queue) arrived late, while
+the copies showed the frame they had been frozen on. Cheap copies recompute instantly, hence the fresh project. Fix: (1) look-ahead -- the holders kept unfrozen are those on screen AND those on screen in `FOLLOW_AHEAD` = 500 ms
+(`followingOwners`, useTimeline.js), so the transition follows the last half second of the clip before it and is current when it starts; (2) order -- `freezeOtherHolders` before the frame seek and `unfreezeHolders` after it (useComponents.js),
+so a clip being entered is recomputed once, on its own frame (it was recomputed on the old frame first, then on its own). Cost: during the last 500 ms of a clip followed by a transition both follow the frames.
+**Round 5 (user: round 4 changed nothing; frame by frame, or playing from the end of clip 1, the transition is right; removing the surface fixes it, disabling it does not):** a CPU-load effect, not a logic error. The phases seen in the GIF are
+the designed coverage schedule (`transitionControls.js`: a translucent bulky layer -- the 13 % surface -- fades out first and alone, then the incoming side fades in over the opaque outgoing one, which fades out last); the cross-fade itself
+is synchronous (`alphaFactor`). What breaks it is that, while clip 1 plays, Molstar computes its frames slower than the timeline asks for them, so when the timeline enters the transition the clip's last frames are still being computed:
+they landed during the transition (the trajectory seemed to go on) and the canvas hardly redrew meanwhile. A disabled representation is still computed (Molstar ignores visibility for updates), hence no change when disabling the surface.
+Changes: the round-4 look-ahead is removed (it doubled the work right before the transition); outside a clip (transition or blank) the frame waiting behind the running update is dropped (`dropPendingFrame`, useTrajectories.js),
+so at most the update already running lands after the clip. The freeze -> seek -> unfreeze order of round 4 stays.
+Possible further steps, not done: skip disabled representations entirely (delete their node while disabled and recreate it when enabled), or a lower surface quality while playing.
+**Round 6 -- rounds 3 to 5 reverted (user decision):** after round 5 the user still saw, inside the transition, clip 1's copies and clip 2's copy at DIFFERENT frames (`overlap.png`). Cause: the shared-structure + frozen-holder design itself -- a
+transition's copies sit frozen at an old frame (from project load) and catch up one representation after the other when the transition starts, and the canvas draws in between; with a surface that window covers most of the transition.
+Options offered: (a) one frame per clip/transition (own model+structure per owner; transition copies fixed at the previous clip's last frame / the next clip's first frame; a clip with its trajectory off would show its range's first
+frame) -- medium change; (b) hide a transition's copies until up to date; (c) back to before round 3. **The user chose (c).** Removed: the holder transformer and its helpers (useComponents.js), the owner lookup and parent choice
+(commonRepresentations.js, representations/useRepresentations.js), the holder handling in `removeUntrackedNodes`, `followFrames`/look-ahead/`dropPendingFrame` (useTimeline.js, useTrajectories.js). Kept from round 2: coalesced frame
+seeks and the empty-cell fix. Every representation follows every frame again: transitions are consistent, playback with heavy clips is as slow as before round 3. Option (a) stays a possible future improvement (it would also suit
+item 8, several structures, where each structure needs its own model chain anyway).
+**Round 7 -- one frame per clip / transition side (user: the overlap persisted, worse, after the revert -- `transition-overlap.mov`, two overlaps, one after clip 2 had started; "go with Own frame per clip"):** the revert proved the overlap is not
+(only) the freezing: with ONE shared structure, every frame change rebuilds every representation one after another and the canvas draws in between, so with a surface in the queue two sets of sticks show different frames -- also right
+after the jump to clip 2's first frame. Design (`molstar/useComponents.js`): every owner -- a clip, or a side of a transition (`${id}:init` copies of the clip before, `${id}:end` of the clip after; `getRepresentationOwnerKey`,
+structureStorage.js) -- gets its own `ModelFromTrajectory` (own `modelIndex`) + structure, built from the same trajectory node as the shared model/structure (same transformers and params, copied from the tree), tagged `biomovies-owner-*`.
+Selection components go under their owner's structure (`getComponentParentRef`: where the component already is, else the owner's chain, created on demand and once per owner, else the shared structure). The shared structure keeps the
+measurements and labels; picked atoms are remapped to it (`mouseObserver.js toSharedStructure`) so that measurements/labels never hang off a clip's chain. Frames (useTimeline.js): `clipFrameAt` is frameFit's formula made pure (a clip
+whose trajectory does not play shows its range's first frame); `ownerFrame(key)` gives a clip's current frame (or its start's), an outgoing side the last frame of its clip, an incoming side the first frame of its clip; it is
+registered as the chains' creation frame (`setOwnerFrameResolver`). `frameFit` seeks the clip's own model and the shared one (both coalesced); in a transition both sides are set (a no-op: `setFrame` now skips a node already on that frame),
+so nothing is rebuilt during a transition. `removeUntrackedNodes` deletes the chains (by tag) and counts what hangs off them. Load/Remove Trajectory: the chains go with the old trajectory / are swept before the redraw.
+Behaviour changes: the cross-fade goes from clip 1's last frame to clip 2's first frame (both fixed, no jump at clip 2's start); a clip with its trajectory off shows the first frame of its range (it used to show whatever frame the previous
+clip left). Playback cost: the clip on screen only (+ the shared structure for measurements). **Not yet tested by the user.**
+**Implied bump:** minor (new feature; the project file format does not change).

@@ -1,4 +1,5 @@
 import { TrajectoryFromModelAndCoordinates } from 'molstar/lib/mol-plugin-state/transforms/model'
+import { StateSelection, StateTransform } from 'molstar/lib/mol-state'
 import globals from '@/globals'
 import drawRepresentation from '@/modules/molstar/drawRepresentation'
 import { resolveColorSchemeName } from '@/modules/molstar/useRepresentations'
@@ -48,6 +49,80 @@ const COORDINATES_FORMAT_BY_EXTENSION = {
 let currentStructureRef = null
 export const getCurrentStructureRef = () => currentStructureRef
 
+// ---------------------------------------------------------------------------------------------------------------------
+// One frame per clip / transition side ("owner"): each owner's representations hang off its OWN model + structure,
+// built from the same trajectory node as the shared ("global") structure, with its own frame index:
+//
+//   trajectory -> model (global) -> structure (global) -> measurements, labels (Molstar's measurement manager)
+//              -> model (owner, modelIndex = its frame) -> structure (owner) -> selection components -> representations
+//
+// Why: with one shared structure every frame change rebuilt every representation of the project, one after the other,
+// and the canvas drew in between -- with a heavy representation (a surface) a transition showed its copies of the two
+// clips at different frames, and playback paid for every clip and transition copy at once. Now:
+// - a clip's chain follows the timeline (the timeline sets its frame), so a frame only rebuilds that clip;
+// - each side of a transition has a fixed frame -- the outgoing side the last frame of the clip before it, the incoming
+//   side the first frame of the clip after it (the timeline's ownerFrameResolver) -- computed when the chain is
+//   created, so nothing is rebuilt during the transition and the cross-fade goes from one clip's end to the next's start;
+// - the shared structure stays for measurements and labels (cheap) and keeps following the clip on screen.
+// Owner keys: the clip id, or `${transitionId}:init` / `${transitionId}:end` (the copies' `initial` flag).
+// Without a trajectory every chain is frame 0 of the structure file: one more model + structure each, nothing else.
+const OWNER_TAG = 'biomovies-owner'
+const ownerModelTag = (key) => `${OWNER_TAG}-model-${key}`
+const ownerStructureTag = (key) => `${OWNER_TAG}-structure-${key}`
+// (owner key) => 0-based frame it should show, or null to take the shared model's; set by the timeline (useTimeline.js)
+let ownerFrameResolver = null
+export const setOwnerFrameResolver = (resolver) => { ownerFrameResolver = resolver }
+// chains being created, so that the representations of one owner drawn in parallel share one
+const creatingOwners = new Map()
+
+// the structure -> model -> trajectory above the shared structure
+const sharedChain = (plugin, structureRef) => {
+    const tree = plugin.state.data.tree
+    const structure = tree.transforms.get(structureRef)
+    const model = structure && tree.transforms.get(structure.parent)
+    const trajectory = model && tree.transforms.get(model.parent)
+    if(!structure || !model || !trajectory || trajectory.ref === StateTransform.RootRef) return null
+    return { structure, model, trajectoryRef: trajectory.ref }
+}
+
+const getOwnerStructureRef = async (plugin, structureRef, key) => {
+    const chain = sharedChain(plugin, structureRef)
+    if(!chain) return structureRef
+    const tree = plugin.state.data.tree
+    const found = StateSelection.findTagInSubtree(tree, chain.trajectoryRef, ownerStructureTag(key))
+    if(found) return found
+    const pendingKey = `${chain.trajectoryRef}:${key}`
+    if(!creatingOwners.has(pendingKey)) {
+        let frame = null
+        try { frame = ownerFrameResolver ? ownerFrameResolver(key) : null } catch (e) { frame = null }
+        const modelParams = { ...chain.model.params }
+        if(frame !== null && frame !== undefined && frame >= 0) modelParams.modelIndex = frame
+        const build = plugin.build().to(chain.trajectoryRef)
+        const model = build.apply(chain.model.transformer, modelParams, { tags: [OWNER_TAG, ownerModelTag(key)] })
+        const structure = model.apply(chain.structure.transformer, chain.structure.params, { tags: [OWNER_TAG, ownerStructureTag(key)] })
+        creatingOwners.set(pendingKey, build.commit().then(() => structure.ref).finally(() => creatingOwners.delete(pendingKey)))
+    }
+    return creatingOwners.get(pendingKey)
+}
+
+// where the selection component of representation `key` goes: where it already is (a selection change updates the
+// component in place, which only works under the same parent), else under its owner's structure, else (owner unknown)
+// on the shared structure
+export const getComponentParentRef = async (plugin, structureRef, key, owner) => {
+    const tree = plugin.state.data.tree
+    if(!structureRef || !tree.transforms.has(structureRef)) return structureRef
+    const existing = StateSelection.findTagInSubtree(tree, StateTransform.RootRef, `structure-component-${key}`)
+    if(existing) return tree.transforms.get(existing).parent
+    return owner ? getOwnerStructureRef(plugin, structureRef, owner) : structureRef
+}
+
+// the model node of an owner (to set its frame), or null when it has no chain (yet)
+export const getOwnerModelRef = (plugin, owner) => {
+    const chain = currentStructureRef && sharedChain(plugin, currentStructureRef)
+    if(!chain) return null
+    return StateSelection.findTagInSubtree(plugin.state.data.tree, chain.trajectoryRef, ownerModelTag(owner)) || null
+}
+
 // Phase 7h-i: the same singleton pattern as currentStructureRef above, for the
 // SAME reason -- useTimeline.js's own frameFit (the per-tick trajectory seek)
 // needs to reach "the current model" to call molstar/useTrajectories.js's
@@ -57,6 +132,19 @@ let currentModelRef = null
 export const getCurrentModelRef = () => currentModelRef
 
 // Stage interactions -- mirrors src/modules/ngl/useComponents.js's shape
+// A trajectory without a periodic box (all-zero box vectors, e.g. every MDposit XTC: the box is removed after imaging)
+// still gets a cell from Molstar's parsers -- Cell.fromBasis returns an EMPTY cell (size 0) instead of none -- and
+// TrajectoryFromModelAndCoordinates then builds a symmetry from it for every frame, whose 0-size matrix cannot be
+// inverted ("non-invertible matrix" in the console, once per frame). The cell means nothing there: drop it.
+const dropEmptyCells = (coordinates) => {
+    if(!coordinates || !Array.isArray(coordinates.frames)) return
+    for(const frame of coordinates.frames) {
+        const size = frame && frame.cell && frame.cell.size
+        if(size && !(size[0] > 0 && size[1] > 0 && size[2] > 0)) frame.cell = undefined
+    }
+    if(coordinates.hasCell && !coordinates.frames.some(frame => frame && frame.cell)) coordinates.hasCell = false
+}
+
 // Does a trajectory belong to a structure? Two checks, cheap enough for any size:
 // 1. Atom count: every frame must have exactly as many atoms as the structure. Otherwise the coordinates cannot be
 //    used at all -> `error`.
@@ -153,9 +241,11 @@ export default function useComponents() {
         // own throwaway selectionKeyByRepRef from Phase 3), since the
         // representation's own id already is a stable, unique, persisted key.
         const initSelection = globals.representations.initSettings.selection
+        // in the first clip's own model + structure (see getComponentParentRef)
+        const parentRef = await getComponentParentRef(plugin, structureRef, globals.representations.first_repr_id, globals.representations.first_name)
         const selectionRef = await createComponentFromSelection(
             plugin,
-            structureRef,
+            parentRef,
             getKeywordSelection(initSelection.id),
             globals.representations.first_repr_id
         )
@@ -346,6 +436,7 @@ export default function useComponents() {
         const coordinatesData = await plugin.builders.data.rawData({ data: coordinatesContent, label: coordinatesExt })
         const coordinatesProvider = plugin.dataFormats.get(coordinatesFormat)
         const coords = await coordinatesProvider.parse(plugin, coordinatesData)
+        dropEmptyCells(plugin.state.data.cells.get(coords.ref)?.obj?.data)
         const check = checkCoordinatesMatch(plugin.state.data.cells.get(model.ref)?.obj?.data, plugin.state.data.cells.get(coords.ref)?.obj?.data)
         if(check.error) throw new Error(check.error)
         if(check.warning && confirmWarning && !(await confirmWarning(check.warning))) {
@@ -420,6 +511,7 @@ export default function useComponents() {
         if(!coordinatesFormat) throw new Error(`"${coordinatesExt}" is not a supported trajectory format`)
         const coordinatesData = await plugin.builders.data.rawData({ data: coordinatesContent, label: coordinatesExt })
         const coords = await plugin.dataFormats.get(coordinatesFormat).parse(plugin, coordinatesData)
+        dropEmptyCells(plugin.state.data.cells.get(coords.ref)?.obj?.data)
         const check = checkCoordinatesMatch(model, plugin.state.data.cells.get(coords.ref)?.obj?.data)
         const discard = () => plugin.build().delete(coordinatesData.ref).commit()
         if(check.error) {

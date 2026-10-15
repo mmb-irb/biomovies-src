@@ -3,6 +3,14 @@ const { openSingleFile, openTrajectoryFiles, openProject, saveProject, saveProje
 const { /*openMainWindow,*/ resizeWindow, openLowResVideo, openGIFVideo, openHDVideo } = require('./windows-module');
 const { checkVersion  } = require('./common');
 const { addRecent } = require('./recent');
+const { isMdpositBusy } = require('./mdposit');
+
+// an MDposit download is preparing a new project: nothing else may start one meanwhile
+const downloadInProgress = () => {
+    if(!isMdpositBusy()) return false
+    dialog.showMessageBox({ title: 'Download in progress', buttons: ['Ok'], type: 'info', message: 'An MDposit download is in progress. Please wait until it finishes, or cancel it.' })
+    return true
+}
 const shared = require('./shared-vars');
 const settings = require('../main-process/settings');
 //const { loadRoute } = require('../main-process/routing')
@@ -60,9 +68,12 @@ const template = [
                 }
             },
             { type: 'separator' },
-            { label: "Cut", accelerator: "CmdOrCtrl+X", selector: "cut:" },
-            { label: "Copy", accelerator: "CmdOrCtrl+C", selector: "copy:" },
-            { label: "Paste", accelerator: "CmdOrCtrl+V", selector: "paste:" },
+            // roles, not `selector` (an option Electron does not have: those items did nothing, so on macOS Cmd+X/C/V
+            // never reached the text fields, which only get them through the menu)
+            { role: 'cut' },
+            { role: 'copy' },
+            { role: 'paste' },
+            { role: 'selectAll' },
         ]
 
     },
@@ -120,6 +131,20 @@ const template = [
                     shared.isTraj = true
                     shared.trajPath = paths[0]
                     shared.mainWindow.webContents.send('attach-trajectory', paths[0])
+                }
+            },
+            {
+                label: 'Load Trajectory from MDposit…',
+                accelerator: 'Alt+CommandOrControl+L',
+                click() {
+                    // the accession, frames and selection are chosen in the editor (ModalMdposit.vue), which then asks
+                    // the main process to download it ('mdposit-load-trajectory', background.js)
+                    if(!shared.projectStarted) return
+                    if(shared.isTraj) {
+                        dialog.showMessageBox({ title: 'Warning', buttons: ['Ok'], type: 'warning', message: 'This project already has a trajectory.' });
+                        return
+                    }
+                    shared.mainWindow.webContents.send('show-mdposit-trajectory')
                 }
             },
             {
@@ -715,6 +740,19 @@ const template2 = [
             }
         ]
     }]),
+    // the text fields of the start screen (PDB code, MDposit accession) only get Cmd+X/C/V/A and undo from a menu on macOS
+    {
+        label: 'Edit',
+        submenu: [
+            { role: 'undo' },
+            { role: 'redo' },
+            { type: 'separator' },
+            { role: 'cut' },
+            { role: 'copy' },
+            { role: 'paste' },
+            { role: 'selectAll' },
+        ]
+    },
     {
         id: 'projectMenu',
         label: 'Project',
@@ -723,6 +761,7 @@ const template2 = [
                 label: 'New Project',
                 accelerator: 'CommandOrControl+Shift+N',
                 async click() {
+                    if(downloadInProgress()) return
                     if(!shared.projectStarted) {
                         console.log("create new project")
                         const win = await shared.ensureMainWindow()
@@ -742,14 +781,24 @@ const template2 = [
                 label: 'New Project from PDB Code…',
                 accelerator: 'CommandOrControl+Shift+P',
                 async click() {
+                    if(downloadInProgress()) return
                     // the code is typed in the start screen (Home.vue), which then asks the main process to download it
                     if(!shared.projectStarted) (await shared.ensureMainWindow()).webContents.send('show-pdb-form')
+                }
+            },
+            {
+                label: 'New Project from MDposit…',
+                accelerator: 'CommandOrControl+Shift+M',
+                async click() {
+                    // the simulation is chosen in the start screen (Home.vue), which then asks the main process to download it
+                    if(!shared.projectStarted) (await shared.ensureMainWindow()).webContents.send('show-mdposit-form')
                 }
             },
             {
                 label: 'New Project with Trajectory',
                 accelerator: 'CommandOrControl+Shift+T',
                 async click() {
+                    if(downloadInProgress()) return
                     if(!shared.projectStarted) {
                         console.log("create new project with trajectory")
                         const win = await shared.ensureMainWindow()
@@ -772,6 +821,7 @@ const template2 = [
                 label: 'Open Project',
                 accelerator: 'CommandOrControl+Shift+O',
                 async click() {
+                    if(downloadInProgress()) return
                     if(!shared.projectStarted) {
                         const win = await shared.ensureMainWindow()
                         const status = openProject(win, settings.project_extensions)
@@ -835,6 +885,7 @@ const template2 = [
                 label: 'Import Template',
                 accelerator: !settings.isMac ? 'CommandOrControl+Alt+I' : 'CommandOrControl+Shift+I',
                 click: async ()  => {
+                    if(downloadInProgress()) return
                     if(!shared.projectStarted) {
                         console.log("import template")
                         const win = await shared.ensureMainWindow()

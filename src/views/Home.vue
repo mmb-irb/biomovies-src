@@ -13,33 +13,38 @@
         <div class="ss-columns">
           <div class="ss-col">
             <div class="ss-title">New</div>
-            <a id="btn-new-project" class="ss-item" @click="createProject(1)">
+            <a id="btn-new-project" :class="['ss-item', { 'ss-disabled': startBusy }]" @click="createProject(1)">
               <i class="fa-solid fa-file-circle-plus"></i><span>New project</span>
               <span class="ss-keys">⇧{{ ctrl_cmd }}N</span>
             </a>
-            <a id="btn-new-trajectory" class="ss-item" @click="createProject(2)">
+            <a id="btn-new-trajectory" :class="['ss-item', { 'ss-disabled': startBusy }]" @click="createProject(2)">
               <i class="fa-solid fa-film"></i><span>New project with trajectory</span>
               <span class="ss-keys">⇧{{ ctrl_cmd }}T</span>
             </a>
-            <a id="btn-new-pdbe" class="ss-item" @click="togglePdbForm">
+            <a id="btn-new-pdbe" :class="['ss-item', { 'ss-disabled': startBusy }]" @click="togglePdbForm">
               <i class="fa-solid fa-cloud-arrow-down"></i><span>New project from PDB code</span>
               <span class="ss-keys">⇧{{ ctrl_cmd }}P</span>
             </a>
             <form v-if="pdbForm.open" class="ss-pdb" @submit.prevent="openPdb">
               <div class="ss-pdb-row">
-                <input ref="pdbInput" v-model="pdbForm.code" maxlength="4" placeholder="PDB code, e.g. 2ci2" spellcheck="false" :disabled="pdbForm.busy" />
-                <button type="submit" :disabled="pdbForm.busy || pdbForm.code.trim().length !== 4">{{ pdbForm.busy ? 'Downloading…' : 'Open' }}</button>
+                <input ref="pdbInput" v-model="pdbForm.code" maxlength="4" placeholder="PDB code, e.g. 2ci2" spellcheck="false" :disabled="pdbForm.busy || mdpositBusy" />
+                <button type="submit" :disabled="pdbForm.busy || mdpositBusy || pdbForm.code.trim().length !== 4">{{ pdbForm.busy ? 'Downloading…' : 'Open' }}</button>
               </div>
               <div v-if="pdbForm.error" class="ss-pdb-error">{{ pdbForm.error }}</div>
               <div v-else class="ss-pdb-note">Downloaded from the PDBe (mmCIF).</div>
             </form>
-            <a id="btn-import-template" class="ss-item" @click="importTemplate">
+            <a id="btn-new-mdposit" :class="['ss-item', { 'ss-disabled': startBusy }]" @click="toggleMdposit">
+              <i class="fa-solid fa-database"></i><span>New project from MDposit</span>
+              <span class="ss-keys">⇧{{ ctrl_cmd }}M</span>
+            </a>
+            <MdpositForm v-if="mdpositOpen" class="ss-mdposit" mode="project" @busy="mdpositBusy = $event" />
+            <a id="btn-import-template" :class="['ss-item', { 'ss-disabled': startBusy }]" @click="importTemplate">
               <i class="fa-solid fa-file-import"></i><span>Import template</span>
               <span class="ss-keys">{{ import_trick }}{{ ctrl_cmd }}I</span>
             </a>
 
             <div class="ss-title">Open</div>
-            <a id="btn-open-project" class="ss-item" @click="openProject">
+            <a id="btn-open-project" :class="['ss-item', { 'ss-disabled': startBusy }]" @click="openProject">
               <i class="fa-solid fa-folder-open"></i><span>Open project…</span>
               <span class="ss-keys">⇧{{ ctrl_cmd }}O</span>
             </a>
@@ -47,7 +52,7 @@
 
           <div class="ss-col">
             <div class="ss-title">Recent projects</div>
-            <a v-for="item in recent" :key="item.path" class="ss-item" :title="item.path" @click="openRecent(item.path)">
+            <a v-for="item in recent" :key="item.path" :class="['ss-item', { 'ss-disabled': startBusy }]" :title="item.path" @click="openRecent(item.path)">
               <i class="fa-regular fa-file"></i><span class="ss-ellipsis">{{ item.name }}</span>
             </a>
             <div v-if="!recent.length" class="ss-empty">No recent projects yet</div>
@@ -79,13 +84,14 @@ import structureHistory from '@/modules/structure/structureHistory'
 import LoaderProject from '@/components/common/LoaderProject'
 import EditorBackdrop from '@/components/common/EditorBackdrop'
 import StartBanner from '@/components/common/StartBanner'
+import MdpositForm from '@/components/common/MdpositForm'
 import useFlags from '@/modules/common/useFlags'
 import useModals from '@/modules/common/useModals'
 import commonUtils from '@/modules/utils/common'
 import projectMigrations from '@/modules/structure/projectMigrations'
 
 export default {
-  components: { LoaderProject, EditorBackdrop, StartBanner },
+  components: { LoaderProject, EditorBackdrop, StartBanner, MdpositForm },
   props: ["closing"],
   setup (props) {
 
@@ -123,6 +129,7 @@ export default {
     const pdbForm = reactive({ open: false, code: '', busy: false, error: null })
     const pdbInput = ref(null)
     const togglePdbForm = async (forceOpen = false) => {
+      if(startBusy.value) return
       pdbForm.open = forceOpen === true ? true : !pdbForm.open
       pdbForm.error = null
       if(pdbForm.open) {
@@ -142,9 +149,18 @@ export default {
     // Project > New Project from PDB Code (menu)
     ipcRenderer.on('show-pdb-form', () => togglePdbForm(true))
 
+    // new project from an MDposit simulation (structure + trajectory): components/common/MdpositForm.vue
+    const mdpositOpen = ref(false)
+    // while a download prepares a new project (MDposit, PDB code), nothing else may start one (the Help links stay)
+    const mdpositBusy = ref(false)
+    const startBusy = computed(() => mdpositBusy.value || pdbForm.busy)
+    // File > New Project from MDposit (menu)
+    const toggleMdposit = () => { if(!startBusy.value) mdpositOpen.value = !mdpositOpen.value }
+    ipcRenderer.on('show-mdposit-form', () => { if(!startBusy.value) mdpositOpen.value = true })
+
     // recent projects (main-process/recent.js)
     const recent = ref([])
-    const openRecent = (filePath) => ipcRenderer.send('open-recent', filePath)
+    const openRecent = (filePath) => { if(!startBusy.value) ipcRenderer.send('open-recent', filePath) }
 
     let ctrl_cmd = ref('')
     let import_trick  =ref('')
@@ -361,15 +377,18 @@ export default {
     })
 
     const createProject = (type) => {
+      if(startBusy.value) return
       if(type === 1) ipcRenderer.send("new-project")
       else ipcRenderer.send("new-project-traj")
     }
 
     const openProject = () => {
+      if(startBusy.value) return
       ipcRenderer.send("open-project")
     }
 
     const importTemplate = () => {
+      if(startBusy.value) return
       ipcRenderer.send("import-template")
     }
 
@@ -380,6 +399,7 @@ export default {
       ctrl_cmd, import_trick,
       recent, openRecent,
       pdbForm, pdbInput, togglePdbForm, openPdb,
+      mdpositOpen, mdpositBusy, startBusy, toggleMdposit,
       createProject,
       openProject, importTemplate,
       new_version, release_url, docs_url, web_url
@@ -398,6 +418,7 @@ export default {
 .ss-col .ss-title:first-child { margin-top: 0; }
 .ss-item { display: flex; align-items: center; gap: 10px; padding: 5px 8px; margin: 0 -8px; border-radius: 4px; color: #d6d6d6; text-decoration: none; cursor: pointer; }
 .ss-item:hover { background: #4c6b5e; color: #fff; }
+.ss-item.ss-disabled { opacity: .4; pointer-events: none; }
 .ss-item i { width: 18px; text-align: center; color: #8aa596; }
 .ss-item:hover i { color: #fff; }
 .ss-item span:first-of-type { flex: 1; }
@@ -412,6 +433,7 @@ export default {
 .ss-pdb button:disabled { opacity: .5; cursor: default; }
 .ss-pdb-error { margin-top: 5px; font-size: 12px; color: #e8a0a0; }
 .ss-pdb-note { margin-top: 5px; font-size: 12px; color: #77777a; }
+.ss-mdposit { margin: 2px 0 8px 28px; }
 .ss-empty { color: #77777a; font-style: italic; padding: 5px 0; }
 .ss-update { margin: 4px 26px 0; padding: 8px 12px; background: #4a4520; color: #f1e7a8; border-radius: 4px; font-size: 13px; }
 .ss-update a { color: #fff; }

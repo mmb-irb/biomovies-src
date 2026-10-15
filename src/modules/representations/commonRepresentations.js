@@ -32,6 +32,7 @@ const getMolstarModules = () => {
             drawNewRepresentation: drawMod.default().drawNewRepresentation,
             getMolstarStage: stageMod.default().getStage,
             getCurrentStructureRef: componentsMod.getCurrentStructureRef,
+            getComponentParentRef: componentsMod.getComponentParentRef,
             ...reprMod.default(),
             resolveColorSchemeName: reprMod.resolveColorSchemeName,
             ...selectionsMod.default(),
@@ -54,7 +55,7 @@ const getMolstarModules = () => {
 
 export default function commonRepresentations() {
 
-    const { getLabelById } = structureStorage()
+    const { getLabelById, getRepresentationOwnerKey } = structureStorage()
     const { hex2rgba } = commonUtils()
 
     // change name to cloneStageRepresentation????
@@ -103,7 +104,9 @@ export default function commonRepresentations() {
             // fallback logic, lifted so this reopen/clone path uses the
             // identical resolution instead of a second, narrower copy.
             const query = m.resolveSelectionQuery(props.sele)
-            const selectionRef = await m.createComponentFromSelection(plugin, structureRef, query, repname)
+            // in its clip's (or transition side's) own model + structure, see molstar/useComponents.js
+            const parentRef = await m.getComponentParentRef(plugin, structureRef, repname, getRepresentationOwnerKey(repname))
+            const selectionRef = await m.createComponentFromSelection(plugin, parentRef, query, repname)
             const color = props.color?.startsWith('#') ? props.color : m.resolveColorSchemeName(props.color)
             const ref = await m.drawNewRepresentation(plugin, structureRef, style, { color }, selectionRef, repname)
             await m.setRepresentationOpacity(plugin, ref, props.opacity)

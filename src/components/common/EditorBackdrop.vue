@@ -165,6 +165,8 @@ export default {
 .ss-dialog {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
   width: 640px; max-width: calc(100vw - 32px);
+  /* the inline forms (PDB code, MDposit) make it taller: scroll instead of leaving the window */
+  max-height: calc(100vh - 32px); overflow-y: auto;
   background: #222224; color: #d6d6d6; border-radius: 6px; overflow: hidden;
   box-shadow: 0 12px 40px rgba(0, 0, 0, .5); text-align: left; font-size: 14px;
 }

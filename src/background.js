@@ -20,6 +20,24 @@ const { loadRoute } = require('../main-process/routing')
 const { checkVersion, getResourceDirectory } = require('../main-process/common');
 const { addRecent, getRecent } = require('../main-process/recent');
 const { downloadPdbe } = require('../main-process/pdbe');
+const { getMdpositInfo, downloadMdposit, cancelMdposit, isMdpositBusy } = require('../main-process/mdposit');
+const fs = require('fs');
+
+const sweepOldDownloads = () => {
+  const tmp = app.getPath('temp')
+  const limit = Date.now() - 2 * 24 * 3600 * 1000
+  try {
+    for(const name of fs.readdirSync(tmp)) {
+      if(!/^biomovies-(pdbe|mdposit)-/.test(name)) continue
+      const dir = path.join(tmp, name)
+      try {
+        if(fs.statSync(dir).mtimeMs < limit) fs.rmSync(dir, { recursive: true, force: true })
+      } catch (e) { /* in use or already gone */ }
+    }
+  } catch (e) {
+    console.error(`could not sweep old downloads: ${e.message}`)
+  }
+}
 const { logToRenderer } = require('../main-process/logger');
 const { checkReleases } = require('../main-process/updates');
 const { name, version, contributors, copyright, versionName, website } = require('../package.json')
@@ -120,6 +138,11 @@ const openDirectProject = async(filePath) => {
 // opens a .biomovies project (or a structure file) from a path: double click / drag on the icon, the OS "Open
 // recent" menu, and the start screen's recent projects (Home.vue). Returns false if it could not be opened.
 const openProjectFile = (wndw, filePath) => {
+      // an MDposit download is preparing a new project (Open Recent, a file opened from the Finder / dock)
+      if(isMdpositBusy()) {
+        dialog.showMessageBox({ title: 'Download in progress', buttons: ['Ok'], type: 'info', message: 'An MDposit download is in progress. Please wait until it finishes, or cancel it.' })
+        return false
+      }
       const status = openRecentFile(wndw, filePath);
       if(status.error) {
         console.log(`Error: ${status.msg}`)
@@ -266,6 +289,10 @@ app.on('activate', async () => {
 // Some APIs can only be used after this event occurs.
 app.on('ready', async (event) => {
 
+  // downloads (New project from PDB code / MDposit) left behind by a crash or a forced quit: they are normally removed
+  // when their project is closed (removeTmpFolder); only folders two days old, in case another instance is using one
+  sweepOldDownloads()
+
   // global shortcuts (out of menu) for changing trajectory range via keyboard
   globalShortcut.register('CommandOrControl+Alt+1', () => {
     if(shared.projectStarted) win.webContents.send('traj-range', 'i', -1)
@@ -389,6 +416,7 @@ app.on('ready', async (event) => {
   // new project from a PDB code (start screen): download from the PDBe, then open it like 'new-project'
   ipcMain.handle('new-project-pdbe', async (event, id) => {
     if(shared.projectStarted) return { error: 'Before creating a new project, please save and close the current one.' }
+    if(isMdpositBusy()) return { error: 'An MDposit download is in progress.' }
     const result = await downloadPdbe(id)
     if(result.error) return result
     const win = shared.mainWindow
@@ -396,6 +424,54 @@ app.on('ready', async (event) => {
     win.webContents.send('file-path', result.name)
     shared.projectStarted = true
     resizeWindow(win, 1)
+    return { ok: true }
+  })
+
+  // MDposit (main-process/mdposit.js; the form is src/components/common/MdpositForm.vue): look up a simulation
+  ipcMain.handle('mdposit-info', (event, accession) => getMdpositInfo(accession))
+  // download progress goes back to the window that asked ('mdposit-progress'); Cancel stops it
+  ipcMain.on('mdposit-cancel', () => cancelMdposit())
+  const mdpositProgress = (event) => (progress) => { if(!event.sender.isDestroyed()) event.sender.send('mdposit-progress', progress) }
+  // MDposit answers a selection that matches no atoms with the whole system: ask before downloading its trajectory
+  const confirmWholeSystem = async (atoms) => {
+    const { response } = await dialog.showMessageBox(shared.mainWindow, {
+      type: 'warning',
+      title: 'MDposit selection',
+      buttons: ['Continue with all atoms', 'Cancel'],
+      defaultId: 1,
+      cancelId: 1,
+      message: `The selection gave back the whole system (${atoms.toLocaleString('en-US')} atoms).`,
+      detail: 'MDposit does this when a selection matches no atoms, or is not valid. If the selection was meant to keep only part of the system, please cancel and check it (NGL selection syntax).'
+    })
+    return response === 0
+  }
+  // new project from MDposit: structure + trajectory with the same selection, opened like "New project with trajectory"
+  ipcMain.handle('mdposit-new-project', async (event, request) => {
+    if(shared.projectStarted) return { error: 'Before creating a new project, please save and close the current one.' }
+    const result = await downloadMdposit({ ...request, withStructure: true }, mdpositProgress(event), confirmWholeSystem)
+    if(result.error || result.cancelled) return result
+    // the project may have been started some other way during the download
+    if(shared.projectStarted) return { error: 'Another project was opened during the download.' }
+    const win = shared.mainWindow
+    shared.isTraj = true
+    shared.trajPath = result.trajectory.path
+    shared.projectStarted = true
+    win.webContents.send('file-open', result.structure.path)
+    win.webContents.send('file-path', result.structure.name)
+    resizeWindow(win, 1)
+    return { ok: true }
+  })
+  // trajectory from MDposit for the open project: attached like Project > Load Trajectory (menu.js), and the answer
+  // ('trajectory-attached', below) resets the state if the trajectory does not fit the structure
+  ipcMain.handle('mdposit-load-trajectory', async (event, request) => {
+    if(!shared.projectStarted) return { error: 'There is no open project.' }
+    if(shared.isTraj) return { error: 'This project already has a trajectory.' }
+    const result = await downloadMdposit({ ...request, withStructure: false }, mdpositProgress(event))
+    if(result.error || result.cancelled) return result
+    if(!shared.projectStarted || shared.isTraj) return { error: 'The project changed during the download.' }
+    shared.isTraj = true
+    shared.trajPath = result.trajectory.path
+    shared.mainWindow.webContents.send('attach-trajectory', result.trajectory.path)
     return { ok: true }
   })
 
@@ -1071,6 +1147,9 @@ app.on('ready', async (event) => {
             } catch {}
           }*/
           win.close()
+          // the downloaded / unpacked files of the project (e.g. an MDposit trajectory) are not needed any more; the
+          // app may stay alive with no window (macOS), and the next project would replace settings.tmpPath
+          removeTmpFolder()
 
           if(settings.quitting) app.quit()
 
@@ -1101,6 +1180,8 @@ app.on('ready', async (event) => {
       // conditional to control if win exists!!!
       /*try{ 
         win.close()
+      // saved: everything is in the project file, the temporary copies can go (see the Don't Save case above)
+      removeTmpFolder()
       } catch(error) {
         let wndw = shared.mainWindow
         try {

@@ -134,12 +134,23 @@ export default function useRepresentations() {
             tree.children.get(structureRef)?.forEach(ref => orphans.push(ref))
         }
 
+        // the own model + structure of every clip / transition side (molstar/useComponents.js, tagged 'biomovies-owner';
+        // by tag, not an import: useComponents already imports this file): what hangs off their structures is counted
+        // like the above; the chains themselves are deleted too (recreated on demand), not counted
+        const ownerModels = []
+        tree.transforms.forEach((transform, ref) => {
+            const tags = transform.tags || []
+            if(tags.some(tag => tag.startsWith('biomovies-owner-model-'))) ownerModels.push(ref)
+            else if(tags.some(tag => tag.startsWith('biomovies-owner-structure-'))) tree.children.get(ref)?.forEach(child => orphans.push(child))
+        })
+
         const groupRef = StateSelection.findTagInSubtree(tree, StateTransform.RootRef, MeasurementGroupTag)
         if(groupRef) tree.children.get(groupRef)?.forEach(ref => orphans.push(ref))
 
-        if(!orphans.length) return 0
+        if(!orphans.length && !ownerModels.length) return 0
         const update = plugin.build()
         orphans.forEach(ref => update.delete(ref))
+        ownerModels.forEach(ref => update.delete(ref))
         await update.commit()
         return orphans.length
     }

@@ -40,6 +40,9 @@ const getMolstarModules = () => {
             // Phase 7h-ii
             getCurrentModelRef: componentsMod.getCurrentModelRef,
             setFrame: trajectoriesMod.default().setFrame,
+            getOwnerModelRef: componentsMod.getOwnerModelRef,
+            setOwnerFrameResolver: componentsMod.setOwnerFrameResolver,
+
             // Phase 7i follow-up
             getAllMolstarRefs: entityRefsMod.default().getAllRefs,
             setRepresentationVisibility: reprMod.default().setRepresentationVisibility
@@ -56,6 +59,9 @@ const getMolstarModules = () => {
 const playerStatus = reactive({
     playing: false
 })
+
+// see ownerFrame below
+let ownerFrameResolverSet = false
 
 export default function useTimeline() {
 
@@ -93,6 +99,7 @@ export default function useTimeline() {
         getAllKeyframes,
         getAlignableKeyframes,
         getAllKeyframesC,
+        getAllRepresentations,
         //setTrajectorySettingsPropFit
     } = structureStorage()
     const { pushToHistory } = structureHistory()
@@ -122,6 +129,59 @@ export default function useTimeline() {
 
     // define "global" vars for this process
     let direction = 1
+    // the two keyframes of a clip in the timeline model
+    const clipKeyframes = (clip) => timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
+                        .keyframes.filter(item => item.clip === clip)
+
+    // Trajectory frame (1-based) shown by a clip at `time`, in "fit" mode: frameFit's own formula, pure (frameFit's
+    // `direction` cancels out of it). A clip whose trajectory does not play shows the first frame of its range.
+    const clipFrameAt = (clip, time) => {
+        const clp_settings = getTrajectoryClip(clip)?.settingsFit
+        if(!clp_settings) return 1
+        const clip_kfs = clipKeyframes(clip)
+        if(!fitFrames.value || !getTrajectoryStatus(clip) || clip_kfs.length < 2) return clp_settings.range[0] || 1
+        const step_fit = clp_settings.step
+        const timeout_fit = clp_settings.timeout
+        const new_fr = Math.max(0, time / globals.timeline.step - clip_kfs[0].val / globals.timeline.step)
+        let frame = new_fr * step_fit + clp_settings.range[0] * timeout_fit
+        frame = Math.round(frame / timeout_fit) < clp_settings.range[1] ? Math.round(frame / timeout_fit) : clp_settings.range[1]
+        if(timeout_fit > 1 && step_fit > 1) frame = frame - frame % step_fit + 1
+        if(clp_settings.bounce) frame = clp_settings.range[1] + (clp_settings.range[1] - (frame + (clp_settings.range[1] - clp_settings.range[0])))
+        return frame
+    }
+
+    // 0-based frame of an "owner" (molstar/useComponents.js: a clip, or a side of a transition, with its own model): a
+    // clip, its frame now if the timeline is inside it, else at its start; the outgoing side of a transition, the last
+    // frame of the clip before it; the incoming side, the first frame of the clip after it. null: no trajectory.
+    const ownerFrame = (key) => {
+        if(!getProperty('isTraj')) return null
+        const [id, side] = String(key).split(':')
+        if(!side) {
+            const kfs = clipKeyframes(id)
+            if(kfs.length < 2) return null
+            const now = timeline.object ? timeline.object.getTime() : kfs[0].val
+            return clipFrameAt(id, (now >= kfs[0].val && now <= kfs[1].val) ? now : kfs[0].val) - 1
+        }
+        const trans = getAllRepresentations().find(entry => entry.id === id)
+        const clip = trans && (side === 'init' ? trans.init : trans.end)
+        if(!clip) return null
+        const kfs = clipKeyframes(clip)
+        if(kfs.length < 2) return null
+        return clipFrameAt(clip, side === 'init' ? kfs[1].val : kfs[0].val) - 1
+    }
+    // the chains are created with these frames (registered once; the resolver only reads storage)
+    if(!ownerFrameResolverSet) {
+        ownerFrameResolverSet = true
+        getMolstarModules().then(m => m.setOwnerFrameResolver(ownerFrame)).catch(() => {})
+    }
+
+    // sets an owner's own model to `frame` (0-based); a no-op when it already shows it (useTrajectories.js setFrame)
+    const setOwnerFrame = (m, plugin, key, frame) => {
+        if(frame === null || frame === undefined) return
+        const ref = m.getOwnerModelRef(plugin, key)
+        if(ref) m.setFrame(plugin, ref, frame).catch(() => {})
+    }
+
     const frameFit = (timer, moment) => {
 
         // current clip
@@ -257,9 +317,12 @@ export default function useTimeline() {
         // setFrame, confirmed by reading ModelFromTrajectory's own default
         // `{modelIndex: 0}`), hence the `- 1`.
         getMolstarModules().then(m => {
+            const plugin = m.getMolstarStage()
+            // the clip's own model (its representations), then the shared one (measurements, labels); both coalesced
+            // (molstar/useTrajectories.js); a pending seek fails when the trajectory is removed meanwhile
+            setOwnerFrame(m, plugin, clip, currTrjFr - 1)
             const modelRef = m.getCurrentModelRef()
-            if(!modelRef) return
-            m.setFrame(m.getMolstarStage(), modelRef, currTrjFr - 1)
+            if(modelRef) m.setFrame(plugin, modelRef, currTrjFr - 1).catch(() => {})
         })
 
         // USEFUL FOR BOUNCE ?????
@@ -398,6 +461,18 @@ export default function useTimeline() {
 
     const setFrameActions = (moment, timer, currRepr) => {
         let orientation
+        // own models (molstar/useComponents.js) that do not follow frameFit: both sides of a transition, and a clip
+        // whose trajectory does not play -- normally a no-op, their chains were created on these frames; they change
+        // only when a clip's trajectory settings or keyframes did
+        if(getProperty('isTraj') && moment.type !== 'bk' && moment.representation) {
+            const id = moment.representation
+            const keys = moment.parentKind === 'transition' ? [`${id}:init`, `${id}:end`]
+                : (!(fitFrames.value && getTrajectoryStatus(id)) ? [id] : [])
+            if(keys.length) getMolstarModules().then(m => {
+                const plugin = m.getMolstarStage()
+                keys.forEach(key => setOwnerFrame(m, plugin, key, ownerFrame(key)))
+            }).catch(() => {})
+        }
         // control frames
         const ctrlFr = getControlFrames()
         setControlFrames(moment.representation, 'currentTimelineClip')
