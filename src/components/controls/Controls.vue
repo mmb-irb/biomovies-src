@@ -1,6 +1,6 @@
 <template>
   <div id="controls">
-    <div style="height:100%;" v-if="isKeyFrame && currRepr && !isTransition && !isKeyFrameCaption">
+    <div style="height:100%;" v-if="showRepresentations">
 
         <img src="@/assets/error.png" class="controls-error" />
 
@@ -29,9 +29,9 @@
 
     </div>
 
-    <div v-if="!isKeyFrame && !isKeyFrameCaption && !currCaption || !currRepr"> <img src="@/assets/error.png" class="controls-error" /> </div>
+    <div v-if="showMessage"> <img src="@/assets/error.png" class="controls-error" /> </div>
 
-    <div class="mt-3 px-4 controls-message" v-if="!isKeyFrame && !isKeyFrameCaption && !currCaption || !currRepr" style="padding: 1rem!important;" id="ctrls-err">
+    <div class="mt-3 px-4 controls-message" v-if="showMessage" style="padding: 1rem!important;" id="ctrls-err">
       <img :src="tip_kf_img" >
       <span>Please, select a <strong>clip</strong> keyframe in the timeline to edit representations or descriptions</span>
     </div>
@@ -43,7 +43,7 @@
       <span>The representations of the transitions can't be edited, please select a keyframe</span>
     </div>-->
 
-    <div v-if="isKeyFrameCaption && currCaption /*&& currRep === null*/">
+    <div v-if="showCaption">
       <img src="@/assets/error.png" class="controls-error" />
       <Caption :caption="currCaption" />
     </div>
@@ -122,6 +122,14 @@ export default {
     const isKeyFrameCaption = computed(() => getKeyframeC() !== null)
     const isTransition = computed(() => getKeyframe() !== null && getKeyframe() !== undefined && getKeyframeInfo(getKeyframe())?.parentKind === 'transition')
     const currCaption = computed(() => getProperty('currentCaption'))
+    // what the panel shows: a clip keyframe's representations, a description keyframe's properties, or else the
+    // message telling how to start. The message used to have its own condition (`!isKeyFrame && !isKeyFrameCaption &&
+    // !currCaption || !currRepr`), which is false when nothing is selected but currentCaption still holds its default
+    // ('caption_1', set on every project load, see structureSettings.js), so a project opened with nothing selected
+    // showed an empty panel; it is now simply "neither of the other two" (which also covers a transition keyframe)
+    const showRepresentations = computed(() => isKeyFrame.value && !!currRepr.value && !isTransition.value && !isKeyFrameCaption.value)
+    const showCaption = computed(() => isKeyFrameCaption.value && !!currCaption.value)
+    const showMessage = computed(() => !showRepresentations.value && !showCaption.value)
     const tip_kf_img = computed(() => getProperty('theme') === 'dark' ? tipKfDarkImg : tipKfLightImg)
 
     // parentName's only consumers (DynamicRepresentation/TrajectoryControls, above)
@@ -231,6 +239,7 @@ export default {
     });*/
 
     return {
+      showRepresentations, showCaption, showMessage,
       ...toRefs(tooltips),
       representationsList,
       currRepr, isKeyFrame, isKeyFrameCaption, isTransition, currCaption, tip_kf_img,
@@ -273,6 +282,16 @@ export default {
     justify-content: space-between;
   }
   .controls-message img { height: 100%; }
-  .controls-message span { padding-left: 1rem; text-align: left; }
+  .controls-message span { padding-left: 1rem; text-align: left; min-width: 0; overflow-wrap: break-word; }
+  /* The panel can be dragged down to 180 px (narrower, Main.vue swaps the message for the error image): next to the
+     75 px image there is no room for the text below ~300 px, so the image goes on top and the font follows the panel
+     width (100cqi = #controls' width; the box takes 66 px of margins, border and padding; "representations", the
+     longest word, is ~8.5 em wide), from 16 px down to 12 px */
+  #controls { container-type: inline-size; }
+  @container (max-width: 300px) {
+    .controls-message { flex-direction: column; align-items: center; }
+    .controls-message img { height: auto; }
+    .controls-message span { padding: .5rem 0 0 0; font-size: clamp(12px, calc((100cqi - 66px) / 8.5), 16px); }
+  }
   .controls-error { width:50%; display: none; margin: 1rem auto; opacity: .5;}
 </style>

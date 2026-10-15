@@ -42,6 +42,10 @@ export default {
     
     document.querySelector(".gutter-horizontal").addEventListener("mouseover", () => setMessage('ghorizontal'))
 
+    // the corner handle lives inside the divider above: stop its message from being replaced by the divider's one
+    const gutterCorner = document.querySelector(".gutter-corner")
+    if(gutterCorner) gutterCorner.addEventListener("mouseover", (e) => { e.stopPropagation(); setMessage('gcorner') })
+
     const switchTheme = () => {
       changeTheme()
     }

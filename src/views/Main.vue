@@ -64,11 +64,20 @@ export default {
 
     const ipcRenderer = window.ipcRenderer
 
-    const { loading, setProperty, getProperty, /* timeline, getKeyframe, getKeyframeC, setKeyframe, setKeyframeC, setLoading, setStructureSettings*/ } = structureSettings()
+    const { loading, setProperty, getProperty, timeline, /* getKeyframe, getKeyframeC, setKeyframe, setKeyframeC, setLoading, setStructureSettings*/ } = structureSettings()
     const { flags, setFlagStatus } = useFlags()
     const { changeTheme } = useStatusBar()
 
-    const MAX_TIMELINE_HEIGHT = 160
+    // height the timeline opens with (whole toolbar + ruler + the two rows visible at any resolution)
+    const INIT_TIMELINE_HEIGHT = 160
+    // the stage keeps at least this fraction of the window height; the timeline can grow up to the rest (it used to
+    // stop at INIT_TIMELINE_HEIGHT, too little once the timeline gets more rows)
+    const MIN_STAGE_FRACTION = .35
+    // widest the representations panel can get (Split.js maxSize below)
+    const MAX_CONTROLS_WIDTH = 500
+    // Split.js snapOffset of each split: a pane dragged closer than this to its minimum snaps to it
+    const SNAP_TIMELINE = 10
+    const SNAP_CONTROLS = 20
 
     const pdb_path = ref(props.path);
     const is_project = ref(props.isProject);
@@ -94,99 +103,139 @@ export default {
       value: window.innerHeight*.65
     })*/
     
+    // While a divider is dragged both canvases lag behind their containers: Molstar sets its canvas size in px and
+    // only updates it from a debounced/throttled ResizeObserver (50-150 ms), so the old canvas spilled over the
+    // representations panel for a moment (the stage colour flashing on it); the timeline only rescales on window
+    // resize. #split-stg now clips the canvas (overflow: hidden, style below) and both are resized once per frame.
+    let refreshPending = false
+    const refreshCanvases = () => {
+      if(refreshPending) return
+      refreshPending = true
+      requestAnimationFrame(() => {
+        refreshPending = false
+        import('@/modules/molstar/useStage').then(m => {
+          const plugin = m.default().getStage()
+          if(plugin && typeof plugin.handleResize === 'function') plugin.handleResize()
+        })
+        if(timeline.object) {
+          timeline.object.rescale()
+          timeline.object.redraw()
+        }
+      })
+    }
+
+    // letterboxing is switched off while dragging and back on at the end
+    const startLayoutDrag = () => {
+      if(letterboxingEnabled.value) {
+        has_letterboxing.value = true
+        setFlagStatus('letterboxingEnabled', false)
+      }
+    }
+    const endLayoutDrag = () => {
+      if(has_letterboxing.value) setFlagStatus('letterboxingEnabled', true)
+      has_letterboxing.value = false
+      refreshCanvases()
+      keepToolsInStage()
+    }
+
+    // the tools strip can only be dragged inside the stage, but the stage can shrink afterwards, and it now clips
+    // what goes past its borders: bring the strip back inside
+    const keepToolsInStage = () => {
+      const tools = document.querySelector("#tools")
+      const stg = document.querySelector("#stage")
+      if(!tools || !stg) return
+      const maxTop = stg.clientHeight - tools.offsetHeight
+      const maxLeft = stg.clientWidth - tools.offsetWidth
+      if(tools.offsetTop > maxTop) tools.style.top = `${Math.max(maxTop, 0)}px`
+      if(tools.offsetLeft > maxLeft) tools.style.left = `${Math.max(maxLeft, 0)}px`
+    }
+
+    // hide the panel's contents when it gets too narrow for them
+    const updateControlsVisibility = () => {
+      var ctrls_w = document.querySelector("#controls") ? document.querySelector("#controls").clientWidth : 0
+      if(ctrls_w < 180) {
+        document.querySelectorAll(".block-repr").forEach(item => item.style.visibility = 'hidden')
+        document.querySelectorAll(".controls-message").forEach(item => item.style.visibility = 'hidden')
+        if(document.querySelector(".controls-repr")) document.querySelector(".controls-repr").style.visibility = 'hidden'
+        if(document.querySelector(".base-trj-controls")) document.querySelector(".base-trj-controls").style.visibility = 'hidden'
+        if(document.querySelector(".controls-error")) document.querySelector(".controls-error ").style.display = 'block'
+      } else {
+        document.querySelectorAll(".block-repr").forEach(item => item.style.visibility = 'visible')
+        document.querySelectorAll(".controls-message").forEach(item => item.style.visibility = 'visible')
+        if(document.querySelector(".controls-repr")) document.querySelector(".controls-repr").style.visibility = 'visible'
+        if(document.querySelector(".base-trj-controls")) document.querySelector(".base-trj-controls").style.visibility = 'visible'
+        if(document.querySelector(".controls-error")) document.querySelector(".controls-error ").style.display = 'none'
+      }
+    }
+
+    // Corner handle where the two dividers meet: dragging it moves both at once (Split.js only drags one). It is a
+    // child of the stage/representations divider, at its bottom end, so it follows that divider by itself and always
+    // sits on the timeline divider. The same limits and snapping as the two Split.js instances apply.
+    const startCornerDrag = (e) => {
+      if(e.button !== 0) return
+      // the divider it lives in would start its own (one-way) drag
+      e.preventDefault()
+      e.stopPropagation()
+      startLayoutDrag()
+      document.body.style.cursor = 'move'
+      const onMove = (ev) => {
+        const v = document.querySelector('#split-top > .split-v').getBoundingClientRect()
+        const h = document.querySelector('#main-container > .split-h').getBoundingClientRect()
+        let ctrl = Math.min(Math.max(v.right - ev.clientX, 0), MAX_CONTROLS_WIDTH)
+        if(ctrl < SNAP_CONTROLS) ctrl = 0
+        let tml = Math.min(Math.max(h.bottom - ev.clientY, 0), h.height * (1 - MIN_STAGE_FRACTION))
+        if(tml < SNAP_TIMELINE) tml = 0
+        const pc = ctrl / v.width * 100
+        const pt = tml / h.height * 100
+        instance_v.setSizes([100 - pc, pc])
+        instance_h.setSizes([100 - pt, pt])
+        updateControlsVisibility()
+        refreshCanvases()
+      }
+      const onUp = () => {
+        window.removeEventListener('mousemove', onMove)
+        window.removeEventListener('mouseup', onUp)
+        document.body.style.cursor = ''
+        endLayoutDrag()
+      }
+      window.addEventListener('mousemove', onMove)
+      window.addEventListener('mouseup', onUp)
+    }
+
     let instance_h, instance_v
     onMounted(() => {
-      // let currKF, currKFC
-      //console.log(window.innerHeight)
       instance_h = Split(['#split-top', '#split-tml'], {
-          // TODO: FIT SIZE TO 175 AT THE BEGINNING (CALCULATE VIA WINDOW SIZE)
-          // TODO: WHEN RESIZE, PUT TO 175 IF ITS BIGGER (CALCULATE VIA WINDOW SIZE)
           sizes: [82, 18],
-          // computed in vue????
-          // ********************
-          // TODO: TRY WITH ref() VARIABLE!!!!!
-          // minSize: [window.innerHeight*.65, 0],
-          minSize: [window.innerHeight*.65, 0],
-          // update variable when window.resize
-          // ********************
-          //minSize: [Infinity, 0],
-          // only reduces smallest block (in case unable to compute)
-          maxSize: [Infinity, MAX_TIMELINE_HEIGHT],
-          snapOffset: 10,
-          //expandToMin: true,
+          // the stage keeps MIN_STAGE_FRACTION of the window; the timeline can collapse to 0 and grow up to the rest
+          minSize: [window.innerHeight * MIN_STAGE_FRACTION, 0],
+          snapOffset: SNAP_TIMELINE,
           direction: 'vertical',
           gutterSize: 7,
-          /*onDragStart: () => {
-            currKF = getKeyframe()
-            currKFC = getKeyframeC()
-          },
-          onDragEnd: (e) => {
-            // e = sizes
-            // console.log(e)
-            // dirty trick for "resetting" the timeline after dragging splitter
-            var ct = timeline.object.getTime()
-            timeline.object.setTime(ct + 1)
-            setTimeout(() => {
-              timeline.object.setTime(ct)
-              setKeyframe(currKF)
-              setKeyframeC(currKFC)
-            }, 1)
-          },*/
-          onDragStart: () => {
-            if(letterboxingEnabled.value) {
-              has_letterboxing.value = true
-              setFlagStatus('letterboxingEnabled', false)
-            } 
-          },
-          onDragEnd: (e) => {
-            if(has_letterboxing.value) setFlagStatus('letterboxingEnabled', true)
-
-            has_letterboxing.value = false
-          },
-          onDrag: (e) => {
-          }
+          onDragStart: startLayoutDrag,
+          onDragEnd: endLayoutDrag,
+          onDrag: refreshCanvases
       })
       instance_v = Split(['#split-stg', '#split-ctrl'], {
           sizes: [80, 20],
           // computed in vue????
           minSize: [Infinity, 0],
           // only reduces smallest block (in case unable to compute)
-          maxSize: [Infinity, 500],
-          snapOffset: 20,
+          maxSize: [Infinity, MAX_CONTROLS_WIDTH],
+          snapOffset: SNAP_CONTROLS,
           direction: 'horizontal',
           gutterSize: 7,
-          /*onDragEnd: (e) => {
-            // e = sizes
-            // console.log(e)
-          },*/
-          onDragStart: () => {
-            if(letterboxingEnabled.value) {
-              has_letterboxing.value = true
-              setFlagStatus('letterboxingEnabled', false)
-            } 
-          },
-          onDragEnd: (e) => {
-            if(has_letterboxing.value) setFlagStatus('letterboxingEnabled', true)
-
-            has_letterboxing.value = false
-          },
-          onDrag: (e) => {
-            var ctrls_w = document.querySelector("#controls").clientWidth
-            if(ctrls_w < 180) {
-              document.querySelectorAll(".block-repr").forEach(item => item.style.visibility = 'hidden')
-              document.querySelectorAll(".controls-message").forEach(item => item.style.visibility = 'hidden')
-              if(document.querySelector(".controls-repr")) document.querySelector(".controls-repr").style.visibility = 'hidden'
-              if(document.querySelector(".base-trj-controls")) document.querySelector(".base-trj-controls").style.visibility = 'hidden'
-              if(document.querySelector(".controls-error")) document.querySelector(".controls-error ").style.display = 'block'
-            } else {
-              document.querySelectorAll(".block-repr").forEach(item => item.style.visibility = 'visible')
-              document.querySelectorAll(".controls-message").forEach(item => item.style.visibility = 'visible')
-              if(document.querySelector(".controls-repr")) document.querySelector(".controls-repr").style.visibility = 'visible'
-              if(document.querySelector(".base-trj-controls")) document.querySelector(".base-trj-controls").style.visibility = 'visible'
-              if(document.querySelector(".controls-error")) document.querySelector(".controls-error ").style.display = 'none'
-            }
+          onDragStart: startLayoutDrag,
+          onDragEnd: endLayoutDrag,
+          onDrag: () => {
+            updateControlsVisibility()
+            refreshCanvases()
           }
       })
+
+      const corner = document.createElement('div')
+      corner.className = 'gutter-corner'
+      corner.addEventListener('mousedown', startCornerDrag)
+      document.querySelector('#split-top .gutter-horizontal').appendChild(corner)
 
     })
 
@@ -196,8 +245,8 @@ export default {
       // only first resizing!!! for the sake of having the whole timeline visible regardless of the resolution
       if(!first_resize.value && loadingProject.value) {
 
-        new_h1 = 100 - (MAX_TIMELINE_HEIGHT/window.innerHeight)*100
-        new_h2 = (MAX_TIMELINE_HEIGHT/window.innerHeight)*100
+        new_h1 = 100 - (INIT_TIMELINE_HEIGHT/window.innerHeight)*100
+        new_h2 = (INIT_TIMELINE_HEIGHT/window.innerHeight)*100
 
         // this if it's because sometimes it takes the size before resizing completely
         if(new_h1 >= 80) instance_h.setSizes([new_h1, new_h2])
@@ -205,11 +254,9 @@ export default {
         first_resize.value = true
       }
 
-      // check that timeline will never be bigger than MAX_TIMELINE_HEIGHT
-      if(document.querySelector("#split-tml") && (document.querySelector("#split-tml").offsetHeight > MAX_TIMELINE_HEIGHT)) {
-        new_h1 = 100 - (MAX_TIMELINE_HEIGHT/window.innerHeight)*100
-        new_h2 = (MAX_TIMELINE_HEIGHT/window.innerHeight)*100
-        instance_h.setSizes([new_h1, new_h2])
+      // the stage never gets smaller than MIN_STAGE_FRACTION of the window (the timeline keeps its share otherwise)
+      if(document.querySelector("#split-tml") && (document.querySelector("#split-tml").offsetHeight > window.innerHeight * (1 - MIN_STAGE_FRACTION))) {
+        instance_h.setSizes([MIN_STAGE_FRACTION * 100, (1 - MIN_STAGE_FRACTION) * 100])
       }
 
     }
@@ -306,6 +353,14 @@ export default {
     }
     
     .gutter:hover { background-color: var(--gutter-hover)!important; }
+
+    /* the stage clips the Molstar canvas, which keeps its old px size for a moment while a divider is dragged */
+    #split-stg { overflow: hidden; }
+
+    /* above the timeline divider, so that the corner handle (its child) is on top of it */
+    .gutter.gutter-horizontal { z-index: 4; }
+    /* where both dividers meet (see startCornerDrag): a bit bigger than the 7x7 px crossing, easier to grab */
+    .gutter-corner { position: absolute; left: -4px; bottom: -11px; width: 15px; height: 15px; cursor: move; z-index: 5; }
 
     .gutter.gutter-horizontal {
         background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAeCAYAAADkftS9AAAAIklEQVQoU2M4c+bMfxAGAgYYmwGrIIiDjrELjpo5aiZeMwF+yNnOs5KSvgAAAABJRU5ErkJggg==');

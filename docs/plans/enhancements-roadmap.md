@@ -136,6 +136,9 @@ trajectory added to an existing project) · 7 updates → minor · 8 several str
 - Open questions to settle before starting: are cameras/keyframes global (one camera, structures in the same scene — likely)
   while clips are per structure? Superposition/alignment between structures? I'd split it in phases (data model + migration,
   then rendering, then UI to add/remove structures).
+- Timeline with more rows (noted 2026-10-15): the timeline can now be made taller (up to 65 % of the window), but it does not scroll vertically yet
+  (`#tml` and its scroll container have `overflow-y: hidden`, and the outline column `.tml-outline-scroll-container` is not synced
+  with the canvas' vertical scroll). With N structure rows that must be enabled, keeping the outline names aligned with the rows.
 
 ## 9. MCP / LLM authoring — feasible, recommended as a generator
 - MCP servers are small processes speaking JSON-RPC over stdio (or HTTP); the LLM client (Claude Desktop, Claude Code) calls their
@@ -278,3 +281,21 @@ and `globals.js` themeColors.css with the same dark/light values as themeColors.
 **Keep in sync (user request):** the picture is a hand-made copy, nothing updates it. Any change to the tools strip (a new tool, an icon), the timeline toolbar, the timeline canvas options/colours or the editor layout must be
 mirrored in `EditorBackdrop.vue`; its header comment lists what maps to what, and each source (`Tools.vue`, `Timeline.vue`, `Main.vue`, `globals.js` timeline options and themeColors.timeline) has a `KEEP IN SYNC` note pointing to it.
 **Implied bump:** patch (UI only). Tested by the user (2026-10-15: "Perfect").
+
+### 2026-10-15 -- Editor layout: start message, divider dragging, taller timeline, corner handle (branch `feature/editor-layout`)
+
+**1. Message in the representations panel when a project opens (user):** a project (new or opened) starts with nothing selected and the panel was empty. `Controls.vue` had three independent conditions; the message's
+(`!isKeyFrame && !isKeyFrameCaption && !currCaption || !currRepr`) is false with nothing selected because `currentCaption` keeps its default `'caption_1'` (deliberately set on every load, `structureSettings.js`); it only appeared after
+clicking an empty time (which clears it). Now `showRepresentations` / `showCaption` as before, and `showMessage` = neither of them (so a selected transition keyframe gets it too).
+**2. Stage colour flashing over the representations panel while dragging the divider (user, `separator1/2.png`, `separator.mov`):** Molstar sets the canvas size in px (`setCanvasSize`) and resizes it only from a ResizeObserver on its parent,
+debounced 50 ms and throttled 100 ms (`mol-plugin/context.js`), so during the drag the canvas kept its old width and, nothing clipping it, painted over the panel. `#split-stg` now has `overflow: hidden`, and while any divider is dragged
+both canvases are resized once per animation frame (`refreshCanvases` in `Main.vue`: `plugin.handleResize()` and the timeline's `rescale()` + `redraw()`; the timeline used to rescale only on window resize). At the end of a drag the tools strip is
+moved back inside the stage if the stage shrank under it (it would be clipped now).
+**3. Taller timeline (user, thinking of item 8):** the timeline stopped at 160 px (`MAX_TIMELINE_HEIGHT`, Split.js `maxSize`, and a window-resize rule that forced it back). It still opens at 160 px (`INIT_TIMELINE_HEIGHT`), but can grow until the stage
+keeps 35 % of the window (`MIN_STAGE_FRACTION`; the stage minimum used to be 65 %). Vertical scrolling for more rows is noted under item 8.
+**4. Corner handle (user):** a 15x15 px handle (`.gutter-corner`, `cursor: move`) where both dividers meet; dragging it moves both (`startCornerDrag`: `setSizes` on both Split.js instances, same limits and snapping, letterboxing off during the drag).
+It is a child of the stage/representations divider at its bottom end, so it follows it; that divider got `z-index: 4` to be above the timeline divider. Status bar hint "Drag and drop to modify Stage, Representations and Timeline sizes at once".
+**Round 2 -- message text cut in a narrow panel (user, `message.png`):** next to the 75 px image only `width - 157` px are left for the text (23 px at 180 px, the narrowest width before `Main.vue` swaps the message for the error image), so words
+spilled out of the box. `#controls` is now a CSS size container; at 300 px or less (`@container`) the image goes on top, the text below, and the font follows the panel width, `clamp(12px, (100cqi - 66px) / 8.5, 16px)`
+("representations", the longest word, is ~8.5 em wide); above 300 px the side-by-side layout at 16 px is kept. Checked with a headless Chrome render at 180/220/260/300/301/400/500 px: no cuts.
+**Implied bump:** patch (UI only). **Not yet tested by the user.**

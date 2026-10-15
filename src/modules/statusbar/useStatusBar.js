@@ -65,6 +65,9 @@ export default function useStatusBar() {
         gvertical: computed(() => {
             return `<i class="fa-solid fa-down-left-and-up-right-to-center fa-rotate-by" style="--fa-rotate-angle: -45deg; font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> Drag and drop to modify <strong>Stage</strong> and <strong>Timeline</strong> sizes`
         }),
+        gcorner: computed(() => {
+            return `<i class="fa-solid fa-up-down-left-right" style="font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> Drag and drop to modify <strong>Stage</strong>, <strong>Representations</strong> and <strong>Timeline</strong> sizes at once`
+        }),
         ghorizontal: computed(() => {
             return `<i class="fa-solid fa-down-left-and-up-right-to-center fa-rotate-by" style="--fa-rotate-angle: 45deg; font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> Drag and drop to modify <strong>Stage</strong> and <strong>Representations</strong> sizes`
         })
