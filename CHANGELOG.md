@@ -4,6 +4,14 @@ All notable changes to biomovies. Versions follow the policy in `docs/plans/enha
 PATCH = fixes and UI, no project-file change; MINOR = features, project-file changes only additive or migrated (every 0.x
 from 0.6.0 stays compatible); MAJOR = breaking project-file change, with a one-way migration.
 
+## [0.6.1] - 2026-10-16
+
+### Fixed
+- A keyframe dragged alone kept its old time internally when another keyframe had been selected before: nothing shown
+  on the stage at that keyframe, errors when editing its representations. Projects saved with the problem are repaired
+  when opened.
+- A trajectory clip could show its last frame for one frame when the cursor entered it (in playback and in videos).
+
 ## [0.6.0] - 2026-10-15
 
 First release on the Mol* (Molstar) viewer. Baseline of the project file format: projects from versions older than 0.6.0
