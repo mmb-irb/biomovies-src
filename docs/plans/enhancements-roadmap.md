@@ -39,8 +39,9 @@ the previous release, not on every merge; each release gets an entry in `CHANGEL
 
 **Planned bumps for the roadmap items:** 1 glyphs → minor-level feature but no file change (ships in 0.7.0 with the
 other features) · 2 this policy → patch · 3 start screen → minor · 4 PDBe → minor · 5/6 trajectories → minor (file:
-trajectory added to an existing project) · 7 updates → minor · 8 several structures → **1.0.0** · 9 MCP → minor of 1.x ·
-10 export pipeline → **0.7.0** (minor: new feature; export settings, if stored in the project, are additive) · 11 stereo → minor.
+trajectory added to an existing project) · 7 updates → minor · 8 several structures → **1.0.0** · 9 assistant → minor of 1.x ·
+10 export pipeline → **0.7.0** (minor: new feature; export settings, if stored in the project, are additive) · 11 stereo → minor ·
+12 VR player → minor of 1.x (new output; no project-file change).
 
 ## Recommended order
 
@@ -53,10 +54,11 @@ trajectory added to an existing project) · 7 updates → minor · 8 several str
 | 5 | Load a trajectory into an open project | M | Trajectory plumbing reused by 6 |
 | 6 | Trajectory from MDposit | S–M | = 5 + a download step (same network helper as 4) |
 | 10 | Export pipeline: Preview, GIF and HD without PNG files (decided 2026-10-16: next, before 7) | L | The slowest everyday step; independent of the data model; 11 builds on it |
+| 11 | Stereoscopic export (3D movies) | M | One more output of 10's compositing step (Mol* already has a stereo camera); independent of 8, so right after 10 (decided 2026-10-16) |
 | 7 | Updates | M | Independent; can be moved anywhere; needs a packaging decision |
 | 8 | Several structures in one project | XL | Data-model refactor (JSON v1.0) on top of 2's migrations and 5's trajectory per structure |
-| 9 | MCP / LLM authoring | L | Needs a stable data model (after 8) to target |
-| 11 | Stereoscopic export (3D movies) | M | One more output of 10's compositing step; Mol* already has a stereo camera |
+| 12 | VR player: the movie played live in a headset (WebXR) | L–XL | Reads the project file, so after 8; a read-only build of the app's own playback |
+| 9 | LLM authoring: in-app assistant (+ MCP adapter) | L | Its commands act on the final data model, several structures included (after 8); last (decided 2026-10-16) |
 
 ---
 
@@ -147,18 +149,44 @@ trajectory added to an existing project) · 7 updates → minor · 8 several str
   (`#tml` and its scroll container have `overflow-y: hidden`, and the outline column `.tml-outline-scroll-container` is not synced
   with the canvas' vertical scroll). With N structure rows that must be enabled, keeping the outline names aligned with the rows.
 
-## 9. MCP / LLM authoring — feasible, recommended as a generator
-- MCP servers are small processes speaking JSON-RPC over stdio (or HTTP); the LLM client (Claude Desktop, Claude Code) calls their
-  tools. No REST API needed.
-- Recommended: a **standalone MCP server (Node, in this repo) that builds `.biomovies` files**, independent of the running app:
-  tools like `create_project(pdb_id|path)`, `add_clip(representations, duration)`, `add_transition`, `add_fade_in/out`,
-  `rotate(axis, degrees)`, `focus_residue(n)`, `zoom_to_structure`, `save(path)`. It reuses the data-model code
-  (`structureStorage`, id scheme, keyframe orientation matrices) and computes camera targets from atom coordinates parsed
-  from the structure (residue centre, structure bounding sphere — same framing logic as templates).
-  Output: a normal project the user opens and edits.
-- Alternative later: an MCP bridge to the live app (main process ↔ renderer request/reply over IPC) for "watch it being built";
-  harder because state lives in the renderer and needs a stable command API.
-- Do it last: it must target the final JSON format (after 8).
+## 9. LLM authoring: in-app assistant on the live editor, MCP as an adapter — feasible (redesigned 2026-10-16)
+- Goal (user, 2026-10-16): the user writes what the movie should show in a text box inside the app, and the app builds the
+  project (from a PDB code, an MDposit simulation or the open structure) with no other interaction; the user then refines it
+  by writing more or in the editor.
+- Replaces the earlier recommendation (a standalone MCP server writing `.biomovies` files): it had to reimplement structure
+  parsing and camera framing outside Mol*, and nothing could be seen while it was built. In the app, Mol* is there for both.
+- Three layers:
+  1. **Command layer (the core)**, in the renderer, acting on the live editor: e.g. `createProject({ pdb | mdposit | file })`,
+     `describeStructure()` (chains, residues, ligands, secondary structure, size), `describeTimeline()`, `addClip({ duration, after })`,
+     `setRepresentation({ clip, selection, style, colour })`, `addTransition`, `addFadeIn/Out`, `addCaption`,
+     `frameSelection(selection)`, `orbit(axis, degrees)`, `zoom(factor)`, `setTrajectory({ clip, frames, fit })`, `screenshot(time)`.
+     They call the same functions as the editor's UI (useRepresentations, useTransitions, useCaptions, structureStorage, ...),
+     so the result is a normal project. Each one validates its input and returns a result or a clear error (a selection that
+     matches no atoms says so, as the editor's own errors do). Their JSON-schema definitions are also the tool definitions.
+     By-product: a JSON script of commands builds a movie (tests, reproducible bug reports, templates).
+  2. **In-app assistant**: a panel (editor and start screen) with a text box and the conversation. The main process calls the
+     Anthropic Messages API with the commands as tools (`@anthropic-ai/sdk`), forwards each tool call to the renderer over IPC
+     (request/reply), returns the result, and loops until the model is done. The user watches the movie being built; a
+     generation can be cancelled and is one undo step (history paused while it runs, one entry at the end).
+  3. **MCP adapter** (later, optional): a small local MCP server (stdio) for Claude Desktop / Claude Code that forwards the same
+     commands to the running app (local socket). Same definitions, nothing reimplemented.
+- **Credentials:** an Anthropic API key from the Claude Console (console.anthropic.com), billed per use, separate from any
+  Claude.ai subscription: third-party apps may not sign in with a Claude.ai (Pro/Max) account unless Anthropic approves it.
+  Stored with Electron `safeStorage` (system keychain), used only in the main process; never in the renderer, the project
+  file or the app bundle (cf. the `.env` GitHub token, "Separate finding" below). Settings: key, model, "test key" button.
+- **Cost:** shown per request (token counts from the API response); prompt caching for the tool definitions and the
+  structure summary. Measured with the first prototype.
+- **Quality:** language models are good at the story and at choosing selections and representations, poor at camera maths,
+  so the camera commands are high level and computed by Mol* (`frameSelection` = Mol*'s focus on a selection, `orbit` =
+  rotation about the view axes); the model never writes orientation matrices. `screenshot` results (a small image of the
+  stage at a time) let it check the framing (Claude reads images). Expect a good first draft, not a finished movie.
+- **Privacy:** the text, the structure summary and the screenshots go to the provider; the panel says so on first use
+  (unpublished structures). Later: other providers, or a local model (e.g. Ollama: free and offline, weaker), behind the
+  same command layer.
+- **Phases:** 0 command layer + scripts (built and tested without any LLM) · 1 assistant panel, API loop, key storage ·
+  2 screenshots / self-check · 3 MCP adapter.
+- **Last item** (decided 2026-10-16): the commands must address several structures, so it targets the 1.0 data model (after 8).
+- **Version:** minor of 1.x (the assistant writes normal projects; no project-file change).
 
 ## 10. Export pipeline (Preview, GIF, HD) without PNG files — feasible, planned 2026-10-15/16
 - Today: Preview records the screen of a separate recorder window (MediaRecorder, fullscreen, real-time playback: dropped frames,
@@ -203,6 +231,31 @@ trajectory added to an existing project) · 7 updates → minor · 8 several str
   preview in the stage (Mol*'s live stereo) to tune them before rendering.
 - Depends on 10 (one more option of its compositing step); YouTube needs the 3D/VR metadata in the MP4 (or the upload setting).
 - **Version:** minor (export option; if the stereo settings are saved in the project, additive).
+
+## 12. VR player: the movie played live in a headset — feasible (discussed 2026-10-16)
+- Not a video: a headset showing a video (item 11, or a 180°/360° video) gives depth but no interaction. To walk around the
+  molecule while the movie plays, the headset has to render the scene live.
+- Mol* 5.6 already supports WebXR (`mol-canvas3d/helper/xr-manager.js`): immersive VR, or AR with passthrough when the headset
+  has it (`immersive-ar` first), gesture scaling, `sceneRadiusInMeters`, post-processing off by default.
+- Proposal: an export that writes a web page with Mol*, the structure(s), trajectory and the timeline, plus a player of the
+  timeline (representations, transitions, fades, trajectory, captions), opened in the headset's browser (Meta Quest Browser,
+  Safari on Apple Vision Pro). The viewer walks around the molecule, scales it, pauses and scrubs with the controllers.
+- Architecture: a read-only build of the app's own renderer code (the playback of `setFrameActions` & co., without the editor),
+  not a second implementation; it reads the project file, hence after 8 (same reason as 9).
+- Design decisions to make:
+  - Camera: in VR the head is the camera; imposing the movie's camera moves causes motion sickness. Keyframe orientations
+    become rotations/moves of the molecule in front of the viewer, or are ignored (free exploration). To choose.
+  - Captions: the HTML overlays are not visible in immersive mode; they must become text panels in the 3D scene.
+  - Hosting: WebXR needs a secure context, so the page is served over HTTPS (GitHub Pages, a lab server). It cannot run inside
+    biomovies on macOS (no WebXR runtime for Electron/Chromium there).
+  - Performance: standalone headsets have phone-class GPUs and need 72–90 fps; large systems, surfaces and long trajectories need
+    lighter representations (a per-export quality setting).
+- Not planned: 180°/360° video (Mol* has no 360° camera: several renders per frame and stitching, for a mostly empty background
+  around one molecule).
+- By-product: the same player without a headset = interactive movies on a web page or as a paper's supplementary material
+  (rotate and zoom while it plays).
+- Testing needs a headset (Meta Quest 3 or Apple Vision Pro).
+- **Version:** minor of 1.x (new output, no project-file change).
 
 ## TODO (open checks)
 - **Trajectory check, warning case untested** (item 5, 2026-10-14): no topology/trajectory pair with the SAME atom count but a different system (or atom order) was at hand to test the geometric warning of `checkCoordinatesMatch`
