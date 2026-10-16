@@ -151,7 +151,8 @@ export default function useTimeline() {
     }
 
     // 0-based frame of an "owner" (molstar/useComponents.js: a clip, or a side of a transition, with its own model): a
-    // clip, its frame now if the timeline is inside it, else at its start; the outgoing side of a transition, the last
+    // clip, its frame now if the timeline is inside it, else the frame at its nearest end (the first one before the clip,
+    // the last one after it: the one it shows when the cursor enters it); the outgoing side of a transition, the last
     // frame of the clip before it; the incoming side, the first frame of the clip after it. null: no trajectory.
     const ownerFrame = (key) => {
         if(!getProperty('isTraj')) return null
@@ -160,7 +161,7 @@ export default function useTimeline() {
             const kfs = clipKeyframes(id)
             if(kfs.length < 2) return null
             const now = timeline.object ? timeline.object.getTime() : kfs[0].val
-            return clipFrameAt(id, (now >= kfs[0].val && now <= kfs[1].val) ? now : kfs[0].val) - 1
+            return clipFrameAt(id, Math.min(Math.max(now, kfs[0].val), kfs[1].val)) - 1
         }
         const trans = getAllRepresentations().find(entry => entry.id === id)
         const clip = trans && (side === 'init' ? trans.init : trans.end)
@@ -459,8 +460,26 @@ export default function useTimeline() {
         return (clipEntry.opacity * opacity_kf[clipType]) === 0
     }
 
+    // When the cursor moves to another item, every other clip's own model is moved to the frame it will show when the
+    // cursor enters it (ownerFrame: its first frame from before, its last from after). The seek is asynchronous while
+    // the representations are shown at once, so a clip entered with its model still elsewhere (e.g. on its last frame,
+    // played before) showed that frame first: one wrong frame at the start of a trajectory clip, also in HD videos.
+    // No-ops for the models already there (useTrajectories.js setFrame).
+    let ownersSyncedFor = null
+    const syncIdleClipFrames = (current) => {
+        if(current === ownersSyncedFor) return
+        ownersSyncedFor = current
+        const clips = (getAllRepresentations() || []).filter(entry => entry.type === 'clip' && entry.id !== current)
+        if(!clips.length) return
+        getMolstarModules().then(m => {
+            const plugin = m.getMolstarStage()
+            clips.forEach(entry => setOwnerFrame(m, plugin, entry.id, ownerFrame(entry.id)))
+        }).catch(() => {})
+    }
+
     const setFrameActions = (moment, timer, currRepr) => {
         let orientation
+        if(getProperty('isTraj') && moment.type !== 'bk' && moment.representation) syncIdleClipFrames(moment.representation)
         // own models (molstar/useComponents.js) that do not follow frameFit: both sides of a transition, and a clip
         // whose trajectory does not play -- normally a no-op, their chains were created on these frames; they change
         // only when a clip's trajectory settings or keyframes did
