@@ -1191,14 +1191,15 @@ export default function useTimeline() {
             if(!obj.target.group) {
                 //console.log(obj.elements[0])
                 // fix when currKF is null or undefined
-                if(currKF.value === null || currKF.value === undefined) setKeyframe(obj.elements[0].keyframe.id)
-                console.log(`dragging keyframe ${currKF.value}`)
-                setProperty('selectedKeyframe', { id: obj.elements[0].keyframe.id, clip: obj.elements[0].keyframe.clip, val: obj.elements[0].keyframe.val, orientation: obj.elements[0].keyframe.orientation })
-                // change current keyframe 
-                // THIS IF GIVES PROBLEMS BECAUSE SOMETIMES currKF.value == undefined
-                /*if(currKF.value)*/ setKeyframeValue(currKF.value, obj.elements[0].val)
+                // The dragged keyframe, not currKF: currKF could still be another keyframe (selected before), and
+                // then the dragged one moved in the timeline (whose keyframe objects are the stored ones in a new
+                // project) but kept its old time in mappedKeyframes -- nothing shown at its new time.
+                const draggedKf = obj.elements[0].keyframe.id
+                if(currKF.value !== draggedKf) setKeyframe(draggedKf)
+                setProperty('selectedKeyframe', { id: draggedKf, clip: obj.elements[0].keyframe.clip, val: obj.elements[0].keyframe.val, orientation: obj.elements[0].keyframe.orientation })
+                setKeyframeValue(draggedKf, obj.elements[0].val)
                 // recalculate max / min after moving keyframe
-                recalculateMaxMinKF(currKF.value, obj.elements[0].val)
+                recalculateMaxMinKF(draggedKf, obj.elements[0].val)
                 // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
                 setFrameActions(checkTimer(timeline.object.getTime()), timer.value, currRepr.value)
                 //setFrameActions(moment.value, stage, timer.value, currRepr.value)

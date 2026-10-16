@@ -9553,3 +9553,10 @@ for "no gap after this keyframe" (`hasGap` false). It read 0 as "last keyframe, 
 **Fix:** the limit is now one step before the next keyframe of the timeline (whatever it belongs to), none when there is no next keyframe: `new_kf2_val = min(ideal, next - step)`. The existing "Not enough space" warning fires when it is
 shorter than the trajectory needs.
 **Version:** PATCH. **Not yet tested by the user.**
+
+## 2026-10-16: a keyframe dragged alone kept its old time in mappedKeyframes (empty stage, representation panel errors)
+
+**Report (user, `sars-cov.biomovies`, a movie made from scratch):** the first keyframe of a clip showed nothing on the stage (the other moments of the clip did); console `undefined` at useTimeline.js:832 (`getKeyframe()`); changing a representation's style there threw `Cannot read properties of undefined (reading 'parentId')` in `checkIfTimerInClip`. After save/reopen: the same, plus wrong representations listed in the panel.
+**Cause:** in the file, `kf_id_13_1` is at 14680 in the timeline model and storedRepresentations but at 14120 in `mappedKeyframes` (also `kf_id_9_2`: 13560 vs 13600), so at 14680 `checkTimer` found no keyframe. The single keyframe drag in `onDrag` (useTimeline.js) saved the move with `setKeyframeValue(currKF.value, ...)`: when `currKF` was still another keyframe, the dragged one moved in the timeline and, in a project built in the same session, also in storage (the timeline rows hold the stored keyframe objects themselves, `pushKeyframesToRow(getRowKeyframes(...))`), but its `mappedKeyframes` entry stayed at the old time.
+**Fix:** `onDrag` uses the dragged keyframe's id. `setStructureStorage` (load, undo/redo) calls the new `repairKeyframeMaps` (structureStorage.js): stored keyframe times follow the timeline model and `mappedKeyframes` / `mappedFrames` are rebuilt when they do not match (console warning), which repairs files saved with the bug. `editMapKeyframes` removes every entry of the keyframe; `checkIfTimerInClip` returns false for an unknown keyframe.
+**Version:** PATCH (no project-file change).

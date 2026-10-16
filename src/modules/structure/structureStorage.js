@@ -155,8 +155,8 @@ export default function structureStorage() {
     const editMapKeyframes = (kf, t) => {
         //console.log('edit map keyframes!!!', kf, t)
         var k = Object.keys(mappedKeyframes).find(key => mappedKeyframes[key] === kf)
-        // delete kf from mappedKeyframes
-        delete mappedKeyframes[k];
+        // delete kf from mappedKeyframes (every entry: a stale duplicate would keep showing it at its old time)
+        Object.keys(mappedKeyframes).filter(key => mappedKeyframes[key] === kf).forEach(key => delete mappedKeyframes[key])
 
         // avoid overwrite new key in mappedKeyframes (if I push to right two consecutive kf's, first one steps on second one)
         // move existing mappedKeyframes[t] if it exists
@@ -2470,6 +2470,42 @@ export default function structureStorage() {
         console.log(mappedFrames)
         console.log(timelineGroups)*/
 
+        repairKeyframeMaps()
+
+    }
+
+    // The timeline model is what the user sees (and drags), so on load / undo / redo the stored keyframe times,
+    // mappedKeyframes and mappedFrames are rebuilt from it. Projects saved before the fix of the single keyframe drag
+    // (useTimeline.js onDrag, 2026-10-16) can carry a keyframe whose map entry is still at its old time: at its real
+    // time the stage showed nothing and the representation panel failed (getKeyframe() undefined).
+    const repairKeyframeMaps = () => {
+        const rowKfs = new Map()
+        timelineModel.rows.forEach(row => {
+            if(row.id === globals.timeline.captions) return
+            row.keyframes.forEach(kf => rowKfs.set(kf.id, kf.val))
+        })
+        const rebuilt = {}
+        let changed = false
+        storedRepresentations.forEach(item => {
+            item.keyframes.forEach(kf => {
+                const val = rowKfs.get(kf.id)
+                if(val !== undefined && val !== kf.val) {
+                    changed = true
+                    kf.val = val
+                }
+                rebuilt[kf.val] = kf.id
+            })
+        })
+        const before = Object.entries(mappedKeyframes)
+        if(before.length !== Object.keys(rebuilt).length || before.some(([t, id]) => rebuilt[t] !== id)) changed = true
+        if(!changed) return
+        console.warn('Keyframe times out of step with the timeline: rebuilding the keyframe maps')
+        for(const key of Object.keys(mappedKeyframes)) delete mappedKeyframes[key]
+        Object.assign(mappedKeyframes, rebuilt)
+        storedRepresentations.forEach(item => {
+            const [kf1, kf2] = item.keyframes
+            if(kf1 && kf2) mapFrames([ { [kf1.val]: kf1.id }, { [kf2.val]: kf2.id } ], item.id)
+        })
     }
 
     const resetStructureStorage = () => {
@@ -2581,7 +2617,9 @@ export default function structureStorage() {
     }
 
     const checkIfTimerInClip = (kf, time) => {
-        var clip = getKeyframeInfo(kf).parentId
+        const info = getKeyframeInfo(kf)
+        if(!info) return false
+        var clip = info.parentId
         var t1 = Object.keys(mappedKeyframes).find(key => mappedKeyframes[key] === `kf_${clip}_1`)
         var t2 = Object.keys(mappedKeyframes).find(key => mappedKeyframes[key] === `kf_${clip}_2`)
         return (time >= t1 && time <= t2)
