@@ -39,7 +39,8 @@ the previous release, not on every merge; each release gets an entry in `CHANGEL
 
 **Planned bumps for the roadmap items:** 1 glyphs → minor-level feature but no file change (ships in 0.7.0 with the
 other features) · 2 this policy → patch · 3 start screen → minor · 4 PDBe → minor · 5/6 trajectories → minor (file:
-trajectory added to an existing project) · 7 updates → minor · 8 several structures → **1.0.0** · 9 MCP → minor of 1.x.
+trajectory added to an existing project) · 7 updates → minor · 8 several structures → **1.0.0** · 9 MCP → minor of 1.x ·
+10 export pipeline → **0.7.0** (minor: new feature; export settings, if stored in the project, are additive) · 11 stereo → minor.
 
 ## Recommended order
 
@@ -51,9 +52,11 @@ trajectory added to an existing project) · 7 updates → minor · 8 several str
 | 4 | New project from PDBe (download by PDB id) | S | A button of the new start modal + menu; first network feature |
 | 5 | Load a trajectory into an open project | M | Trajectory plumbing reused by 6 |
 | 6 | Trajectory from MDposit | S–M | = 5 + a download step (same network helper as 4) |
+| 10 | Export pipeline: Preview, GIF and HD without PNG files (decided 2026-10-16: next, before 7) | L | The slowest everyday step; independent of the data model; 11 builds on it |
 | 7 | Updates | M | Independent; can be moved anywhere; needs a packaging decision |
 | 8 | Several structures in one project | XL | Data-model refactor (JSON v1.0) on top of 2's migrations and 5's trajectory per structure |
 | 9 | MCP / LLM authoring | L | Needs a stable data model (after 8) to target |
+| 11 | Stereoscopic export (3D movies) | M | One more output of 10's compositing step; Mol* already has a stereo camera |
 
 ---
 
@@ -156,6 +159,50 @@ trajectory added to an existing project) · 7 updates → minor · 8 several str
 - Alternative later: an MCP bridge to the live app (main process ↔ renderer request/reply over IPC) for "watch it being built";
   harder because state lives in the renderer and needs a stable command API.
 - Do it last: it must target the final JSON format (after 8).
+
+## 10. Export pipeline (Preview, GIF, HD) without PNG files — feasible, planned 2026-10-15/16
+- Today: Preview records the screen of a separate recorder window (MediaRecorder, fullscreen, real-time playback: dropped frames,
+  speed tied to the machine); HD writes one PNG per timeline step to disk and joins them with ffmpeg (slow, many GB of temp files).
+- Plan: one pipeline for the three outputs. Deterministic frame stepping like HD (set the timeline time, wait until the frame is
+  drawn, including trajectory seeks), shared compositing (refactor `saveRawFrame` to return a canvas: stage + captions + logo),
+  frames encoded in memory with WebCodecs `VideoEncoder` (H.264, hardware; fallback VP9/WebM with `webm-muxer`) and muxed with
+  `mp4-muxer`; GIF with `gifenc` (or ffmpeg palette from a small MP4). Lower frame rates for previews (12–15 fps) and GIFs (10–12 fps).
+- UI: an in-stage modal (settings, progress, cancel, result player, save); no recorder window, no fullscreen, no desktop capture.
+- Phases: 0 spike (encode N frames of the stage to MP4, measure speed and quality) · 1 `useExport` module · 2 modal ·
+  3 remove the MediaRecorder path and the recorder window · 4 HD on the same pipeline (decided: same phase/release as Preview and GIF).
+- **PNG export is kept, not removed** (user, 2026-10-16): `saveRawFrame`'s PNG writing (`save-image-hd`, fs-module.js) becomes one
+  more consumer of the shared compositing (canvas -> PNG file), disabled in the UI for now. Later option: export the PNGs of all
+  frames or of a range, once the new movie creation works.
+- **Resolution:** today HD makes the window fullscreen and scales the on-screen canvas to the chosen size, so the real
+  resolution depends on the screen (QHD is sharp on a Retina screen, upscaled on a 1080p one). The new pipeline renders each
+  frame offscreen at the requested size (Mol*'s image pass, as its screenshot helper does), independent of the window and the
+  screen; QHD stays, **4K (3840x2160) gets a try in the spike** (the commented entry in `globals.js` says 3860: a typo). Memory
+  stays bounded if every `VideoFrame` is closed after encoding and the loop waits on `encodeQueueSize` (backpressure): about
+  33 MB per 4K frame in flight, nothing accumulated. H.264 needs level 5.1 for QHD/4K (`avc1.640033`), checked with
+  `VideoEncoder.isConfigSupported` before offering a size. Limits to measure: GPU memory at 4K with ambient occlusion and
+  antialiasing, and time per frame.
+- **Linux:** whether Electron's Chromium can encode H.264 there (no hardware encoder in general; a software one only if the build
+  includes it) is unknown: the codec is chosen at runtime with `isConfigSupported` (H.264 MP4 -> VP9 WebM fallback). Test without
+  a Linux workstation: (1) Docker on the Mac (installed): an Electron arm64 Linux container under `xvfb` running a small script
+  that reports `isConfigSupported` for each codec/size and encodes a few frames (software WebGL); (2) a GitHub Actions
+  `ubuntu-latest` job doing the same on x86_64, plus building the AppImage; (3) later, the user's Linux workstation for the real
+  app (GPU drivers, hardware encoding).
+- Wait for every asynchronous change before capturing a frame (trajectory frame seeks, representation visibility, caption
+  drawing): the one-wrong-frame bug of 0.6.1 came from a capture that did not wait for a seek.
+- **Version:** 0.7.0.
+
+## 11. Stereoscopic export (3D movies) — feasible
+- Mol* has a stereo camera (`canvas3d` props `camera.stereo: { name: 'on', params: { eyeSeparation, focus } }`, `mol-canvas3d/camera/stereo.js`):
+  it draws the left and right eye side by side in one frame. Nothing else to add for side-by-side output.
+- Formats, from cheapest: **half side-by-side** (each eye half the width, one frame of the normal size: 3D TVs, VR headsets,
+  YouTube 3D); **full side-by-side** (double width: render at 2× width); **top-bottom** (render each eye separately and stack);
+  **anaglyph** red/cyan (works on any screen with paper glasses: render each eye separately and mix the channels in the
+  compositing step). Separate eyes need two renders per frame with an offset camera (twice the time).
+- Captions and the logo: drawn in both halves at the same place (zero parallax, on the screen plane), so they stay readable.
+- Settings: format, eye separation and focus (defaults scaled to the structure size, so the depth is comfortable); a
+  preview in the stage (Mol*'s live stereo) to tune them before rendering.
+- Depends on 10 (one more option of its compositing step); YouTube needs the 3D/VR metadata in the MP4 (or the upload setting).
+- **Version:** minor (export option; if the stereo settings are saved in the project, additive).
 
 ## TODO (open checks)
 - **Trajectory check, warning case untested** (item 5, 2026-10-14): no topology/trajectory pair with the SAME atom count but a different system (or atom order) was at hand to test the geometric warning of `checkCoordinatesMatch`
