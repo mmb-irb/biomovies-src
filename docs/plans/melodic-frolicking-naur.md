@@ -9683,3 +9683,5 @@ timeline cursor (click it first, then Shift + click the others)") and Timeline >
 reference keyframe -- the cursor goes there and the stage shows it --, then Shift + click or rectangle-select the others, which do not move the cursor). Works after "Select all keyframes" (the cursor stays). One history
 entry. `EditorBackdrop.vue` updated. **Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
 **Committed on the user's "commit" (rounds 1-3 of this entry).**
+**Release 0.7.0** (2026-10-19): `fix/timeline-polish` fast-forwarded into `master`, version bumped with `npm version 0.7.0 --no-git-tag-version` (package.json + the two root entries of package-lock.json), CHANGELOG entry, commit
+"Release 0.7.0", annotated tag `v0.7.0` ("biomovies 0.7.0", as v0.6.x); not pushed (the user pushes).

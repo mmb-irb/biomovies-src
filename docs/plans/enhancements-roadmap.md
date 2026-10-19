@@ -631,3 +631,5 @@ results cannot be read from here (no `gh`, private API), so the user reads them 
 - No hardware encoder because the runners have no GPU; on real Windows PCs Media Foundation's hardware encoders should appear (to check on the user's machines, with `__exportCodecs()` in DevTools).
 - On such small machines 4K software encoding (~8-10 frames/s) is about as slow as rendering; 1080p is well ahead.
 **Item 10 done** (user: merge into `master`; the real app will be checked on Windows and Linux machines afterwards, e.g. installers from the releases workflow run on the branch). Release 0.7.0 (version bump, CHANGELOG) after those checks.
+**Released as 0.7.0** (2026-10-19, tag `v0.7.0`), together with the timeline fixes and enhancements requested before the release (theme keeps the zoom, smooth wheel/pinch zoom, clips before the selected one, align all to
+first/last/cursor, status bar hints; see the migration log, 2026-10-19 second entry). CHANGELOG updated. Next on the roadmap: 11 (stereoscopic export).

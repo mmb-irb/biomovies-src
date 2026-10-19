@@ -4,6 +4,34 @@ All notable changes to biomovies. Versions follow the policy in `docs/plans/enha
 PATCH = fixes and UI, no project-file change; MINOR = features, project-file changes only additive or migrated (every 0.x
 from 0.6.0 stays compatible); MAJOR = breaking project-file change, with a one-way migration.
 
+## [0.7.0] - 2026-10-19
+
+New way of making videos. No change to the project file: projects open in 0.6.x and 0.7.0 alike.
+
+### Added
+- Create Video (New Preview / New Movie / New GIF) opens an export window inside the editor: size (720p, Full HD, QHD
+  and 4K for videos; 480 to 1024 px wide for GIFs, all 16:9), frame rate and quality, a live preview of the frames
+  being made, progress and time left, Cancel, then a player and Save. Quitting during an export asks first.
+- Videos are made frame by frame, off screen, at the chosen size: the result no longer depends on the window, the
+  screen or the computer's speed (no more dropped frames), and no temporary image files are written.
+- The video frame tool (formerly letterboxing) darkens the sides of the stage that a video leaves out; videos keep
+  the full height of the stage whatever its shape.
+- Timeline: new clip and cloned clip before the selected one (when there is room), from the New button and the
+  Timeline menu.
+- Timeline: align all the selected keyframes with the first one, the last one or the one under the cursor.
+- Timeline: smoother Ctrl/⌘ + wheel zoom that keeps the time under the pointer in place; trackpad pinch zoom;
+  sideways swipe scrolls the timeline.
+- Status bar: hints for multiple selection (Shift + click), dragging a selection and zooming the timeline.
+
+### Changed
+- The recorder windows (screen recording for Preview and GIF, PNG files joined by ffmpeg for HD) are gone; the app
+  no longer needs screen-recording permission and is about 55 MB smaller.
+
+### Fixed
+- Switching between the dark and light themes reset the timeline zoom.
+- The stage hint described the mouse controls when a whole clip or several keyframes were selected (the stage only
+  responds to a single clip keyframe).
+
 ## [0.6.1] - 2026-10-16
 
 ### Fixed
