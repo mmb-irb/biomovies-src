@@ -13,6 +13,9 @@
 // Per model node (a new trajectory/structure gets a new ref).
 const seeks = new Map()
 
+// true when no frame update is running or waiting (the video export waits for it before capturing a frame)
+export const seeksIdle = () => [...seeks.values()].every(seek => !seek.running)
+
 export default function useTrajectories() {
 
     const getModelRef = (plugin) => {

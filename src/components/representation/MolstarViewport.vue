@@ -104,6 +104,8 @@ import useTrajectories from '@/modules/molstar/useTrajectories'
 // since 'useRecorder' above is already taken by the unrelated Phase 5
 // camera-animation debug harness.
 import useVideoRecorder, { recordingMarks } from '@/modules/videos/useRecorder'
+// export pipeline, phase 0: installs window.__exportSpike / __exportCodecs (DevTools only, throwaway)
+import '@/modules/videos/exportSpike'
 
 export default {
   name: 'MolstarViewport',

@@ -493,3 +493,56 @@ of TrajectoryFromModelAndCoordinates as models), and the selector query matched 
 by MDposit trajectories. Every structure of the app is built from ONE model, so the model part never selects anything: `createAtomSelectorQuery` (useSelections.js) no longer matches it -- which also repairs saved projects like this one
 (checked: its three selectors exist in its structure) -- and `compactLociLabel` (mouseObserver.js) writes `/0`.
 **Implied bump:** patch (selectors keep their format; old ones are read as before, minus the model test). **Not yet tested by the user.**
+
+### 2026-10-19 -- 10. Export pipeline, phase 0: spike (branch `feature/export-pipeline`)
+Started from `master` at `70a6336` (0.6.1 released; the roadmap order puts 10 next, before 7).
+**Library change from the plan:** `mp4-muxer` and `webm-muxer` are deprecated by their author in favour of **Mediabunny** (same author, MPL-2.0, compatible with the app's GPL-3). Mediabunny does the muxing AND drives
+WebCodecs `VideoEncoder` (codec string/level chosen from the size, encoder backpressure, MP4 or WebM output), so the planned hand-written encoder loop is not needed. Installed `mediabunny@1.61.3` (two weeks old, not the latest
+patch on purpose) and `gifenc@1.0.3`. Renderer bundle 6.66 -> 7.07 MB; the ~25 MB ffmpeg.wasm can go in phase 3.
+**Measured here (standalone Electron 43 script, synthetic frames, not the app):**
+- `VideoEncoder.isConfigSupported`: H.264 High 4.0 hardware+software up to 1080p only; **H.264 High 5.1 hardware+software at 720p, 1080p, QHD and 4K** (Mediabunny picks `avc1.640028` for 1080p, `.640032` QHD, `.640033` 4K by itself);
+  HEVC hardware+software at every size; VP9 and AV1 software only. So 4K can be offered on this Mac; Linux/Windows still to check (plan above).
+- Encoding alone: 1080p ~57 frames/s, QHD ~36, 4K ~34 (`CanvasSource.add` 15-24 ms per frame, awaited); GIF 800x450 (gifenc, one palette per frame) ~100 frames/s. Rendering will be the bottleneck, not encoding.
+- Mediabunny's `Quality('high')` runs the encoder in **quantizer** (constant quality, CRF-like) mode, not a fixed bitrate: the file size follows the content.
+**Spike (`src/modules/videos/exportSpike.js`, throwaway, loaded by `MolstarViewport.vue`; DevTools only):** `await __exportCodecs()` (table of codec/size support), `await __exportSpike({ width, height, fps, format, ... })`, `__exportSpikeCancel()`.
+Per output frame: the timeline is put on the frame's time (40 ms grid; `fps` 25, 12.5, ... sample it), then `settle`: wait until Molstar's state tree is not updating and no trajectory seek is running (new `seeksIdle()` in
+`molstar/useTrajectories.js`), twice in a row one macrotask apart, then ONE synchronous `canvas3d.commit(true)` -- which applies the queued representation visibility/alpha changes and the camera snapshot (`requestCameraReset`)
+without any on-screen render (Molstar's render loop is stopped during the export). Then the frame is rendered OFFSCREEN with Mol*'s image pass (`canvas3d.getImagePass`, axes helper off, multi-sample `aa` level, the live
+post-processing incl. ambient occlusion) and read back into one reused buffer; captions (read from the DOM: text, font, colours, position class) and the logo (20 % alpha, 15 % of the height; 20 % for GIF) are drawn on a 2D
+canvas, which Mediabunny encodes (MP4) or gifenc quantizes (GIF). Result written to the Downloads folder (new `export-save-downloads` handler in `background.js`), stats in the console: ms per frame for settle / render /
+composite / encode (mean and max), frames per second, size, encoder config.
+**Framing:** the stage is scaled to COVER the requested size and the centre is kept (= the part between the letterboxing mattes, or the sides cut when the stage is wider than 16:9) -- what the old HD export got after going
+fullscreen, but now independent of the window and the screen. Captions are scaled with the same factor by default (`captionScale: 'stage'`: same size relative to the frame as on the stage); `'screen'` reproduces the old
+HD/preview size (relative to the screen height). To decide in phase 2.
+**Implied bump:** none yet (DevTools spike); the item ships as 0.7.0.
+**To test (user):** see the migration log entry of the same date for the list. **Not yet run in the app.**
+**Round 2 -- the user's spike runs (2026-10-19), stage 1068x743 CSS px, packaged app:**
+
+| Project | Output | aa | Frames | Time | Frames/s | Result |
+|---|---|---|---|---|---|---|
+| blink-structure | 1080p MP4 | 2 | 94 | 12.0 s | 7.8 | good |
+| blink-structure | 4K MP4 | 2 | 94 | 52.5 s | 1.8 | good |
+| blink-structure | 4K MP4 | 0 | 94 | 15.8 s | 5.9 | good, no visible difference with aa 2 |
+| blink-structure | 4K MP4 | 3 | 94 | 101.1 s | 0.9 | no visible difference |
+| blink-structure | GIF 800x450, 12.5 fps | 2 | 47 | 2.4 s | 19.6 | "amazing quality" |
+| blink-structure | 1080p, Mol* readback, not saved | 2 | 94 | 13.4 s | 7.0 | (fast readback: 12.0 s) |
+| sars-cov (trajectory, fresh start) | 4K MP4 | 0 | 588 | 97.2 s | 6.0 | "amazing quality" |
+
+- **Black/white frames with only captions and logo (sars-cov after blink, then blink after sars-cov):** not memory and not trajectories. Every project creates a new Mol* plugin with its own WebGL context (`createStage`, the old one is
+  disposed on close); the spike kept its image pass in a module variable, so after opening another project it rendered with the disposed context's pass and read back garbage; the captions and logo are drawn on the 2D canvas, hence only
+  they were right. A fresh start worked because the pass was created on that project's plugin. Fix: one pass per canvas (`WeakMap` keyed by `plugin.canvas3d`); its render targets are still shrunk to 1x1 after each export. The real
+  module must do the same (or create the pass per export).
+- **Antialiasing:** the image pass applies the stage's post-processing, whose default antialiasing is SMAA (Mol* `postprocessing.antialiasing`, on in the app since nothing changes it), so `aa: 0` is already antialiased; multi-sampling
+  on top (2: 4 samples, 3: 8) costs 3-6x the time for no visible gain at 4K. Default of the spike is now `aa: 0`; whether a "high quality" switch (multi-sampling) is worth offering, e.g. for 1080p or small outputs, is a phase-2 question.
+- **Stage frozen during the export** (the timeline cursor moves, the stage keeps the frame it had): by design, Molstar's render loop is stopped and every frame is drawn only offscreen. The modal of phase 2 covers the stage (progress, and
+  possibly a small preview of the frame being encoded).
+- The `[OpenH264] ... bitrate can't be controlled ...` lines in the background console come from `__exportCodecs()`'s `prefer-software` probes (Chromium instantiates OpenH264 to answer them); harmless.
+- Speed: ~6-8 frames/s at 1080p/4K without multi-sampling on these projects, against real-time capture or PNG files before; the render+readback dominates (per-step ms not pasted yet; the result line now prints them without expanding the object).
+**Round 3 -- per-step times and framing (2026-10-19):** blink-structure 1080p (aa 0): 94 frames in 3.9-4.1 s (**~24 frames/s, about real time**), ms per frame settle 5.6-9.7, render 33.1, composite 0.3, encode 0.2-0.6, 1.41 MB.
+sars-cov 1080p (aa 0, trajectory): 588 frames in 102 s (5.8 frames/s), settle **147.3**, render 25.5, composite 0.4, encode 0.2, 53 MB. Blink -> sars-cov -> blink in one session: all three right (the per-canvas pass fix holds).
+Settle dominates with trajectories: it is Molstar recomputing the clip's representations at each trajectory frame (the same cost as playback, now simply waited for); rendering and encoding are cheap.
+- **Framing depended on the stage's shape (user):** with DevTools taking 1/3 of the window (stage narrower than 16:9), the cover-fit framing cut the top and bottom of the video; with a narrower DevTools it was right. Cover-fit is what the old HD
+  export and the letterboxing mattes do. New default in the spike, `framing: 'height'`: the frame is rendered directly at the output size; Mol*'s camera keeps its vertical field of view for any aspect (`camera.js`: perspective
+  `top = near * tan(fov/2)`, `width = aspect * height`; orthographic `zoom = viewport.height / (2 tan(fov/2) distance)`), so the video always shows the height the stage shows, and only the sides change: a stage narrower than 16:9 gives
+  more on the sides, a wider one loses its sides. The result depends only on the camera and the output size, not on the window. Captions follow the same factor (output height / stage height). `framing: 'cover'` keeps the old rule.
+  Open for phase 2: what the stage shows of the frame (side mattes when the stage is wider than the video; nothing to show when it is narrower, or a stage always kept at the video's aspect, as video editors do), which replaces today's letterboxing tool.

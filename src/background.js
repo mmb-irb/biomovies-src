@@ -707,6 +707,13 @@ app.on('ready', async (event) => {
 
   })
 
+  // export pipeline spike (src/modules/videos/exportSpike.js): writes the result to the Downloads folder, returns its path
+  ipcMain.handle('export-save-downloads', async(event, obj) => {
+    const filePath = path.join(app.getPath('downloads'), path.basename(obj.name))
+    await fs.promises.writeFile(filePath, Buffer.from(obj.data))
+    return filePath
+  })
+
   // resolves when the renderer sends `channel` (once), or after `timeout` ms so a failing step cannot
   // leave the recording hanging
   // (and resolves with the data it sent, if any)

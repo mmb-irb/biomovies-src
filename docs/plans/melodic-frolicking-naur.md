@@ -9567,3 +9567,37 @@ shorter than the trajectory needs.
 **Cause:** every clip has its own model (round 7, "own frame per clip"). At the clip's first keyframe its representations are shown at once while the seek to its first frame (frameFit -> setOwnerFrame -> useTrajectories.js setFrame) is asynchronous, so the first rendered frame showed whatever the model still held: its last frame after the clip had played, or the frame under the cursor when its chain was created on opening (ownerFrame used the cursor time inside the clip, the start otherwise).
 **Fix:** `syncIdleClipFrames` (useTimeline.js, from `setFrameActions`): whenever the cursor moves to another item, every other clip's own model is moved to the frame it will show when entered; `ownerFrame` for a clip outside the cursor now gives its nearest end (first frame before it, last frame after it). Seeks to the frame a model already shows are no-ops.
 **Version:** PATCH (no project-file change). **Not yet tested by the user.**
+
+## 2026-10-19: new session -- enhancements roadmap item 10 (export pipeline), phase 0 spike
+
+**Context:** 0.6.1 released (`bf508b3`), roadmap updated (`70a6336`). This session starts item 10 of `docs/plans/enhancements-roadmap.md` (Preview, GIF and HD on one pipeline, no screen recording, no PNG files), on branch
+`feature/export-pipeline` from `master`. Item 10's own Log section in the roadmap has the decisions and measurements; this entry is the session marker and the test list.
+**Done:** phase 0 spike, `src/modules/videos/exportSpike.js` (DevTools: `__exportCodecs()`, `__exportSpike(opts)`, `__exportSpikeCancel()`); `seeksIdle()` exported by `molstar/useTrajectories.js`; `export-save-downloads`
+(background.js, writes to Downloads); dependencies `mediabunny@1.61.3` (replaces the deprecated mp4-muxer/webm-muxer of the plan) and `gifenc@1.0.3`. Nothing of the current Preview/GIF/HD path was changed.
+**Checks:** eslint clean, electron-vite build, electron:build:mac, codesign + verify OK. The encoder side was measured with a standalone Electron 43 script (H.264 hardware up to 4K; 1080p ~57 fps, 4K ~34 fps encode-only).
+**To test (user), in `npm run electron:serve` or the packaged app (Debugging > Toggle Developer Tools, Console):**
+1. `await __exportCodecs()` -- paste the table.
+2. On a normal project: `await __exportSpike()` (1080p, 25 fps) -- open the MP4 from Downloads, compare with an HD video of the same project made the old way: framing, captions, logo, first frame of a fade in, transitions, sharpness; paste the console result (ms per step).
+3. Same project at 4K: `await __exportSpike({ width: 3840, height: 2160 })`, and with ambient occlusion on; then `aa: 0` and `aa: 3` to see the cost/benefit of antialiasing.
+4. A trajectory project (`mdposit.biomovies` / `sars-cov.biomovies`): `await __exportSpike({ fps: 25 })` -- every frame must be right (no wrong frame on entering a clip: settle waits for the seeks).
+5. GIF: `await __exportSpike({ format: 'gif', width: 800, height: 450, fps: 12.5 })`.
+6. Readback comparison: `await __exportSpike({ readback: 'molstar', save: false })` vs the default (Mol*'s own getImageData vs reading into one reused buffer).
+After the spike the stage should be back on the time it was on and react normally (the render loop is restarted).
+**Version:** nothing shipped yet; item 10 = 0.7.0.
+
+### 2026-10-19 (round 2): spike results; black/white videos after opening another project fixed
+**User's results:** codec table as measured here (H.264 High 5.1 hardware up to 4K). blink-structure: 1080p 12 s for 94 frames, 4K 52.5 s (aa 2), 15.8 s (aa 0), 101 s (aa 3), no visible difference between aa levels; GIF 800x450 at 12.5 fps in 2.4 s, very good;
+sars-cov 4K aa 0, 588 frames in 97 s, very good after a fresh start. Full table in the roadmap's item-10 log.
+**Bug:** sars-cov after blink-structure (and blink-structure after sars-cov) gave black/white videos with only the captions and the logo. Cause: the spike cached Mol*'s image pass in a module variable, but every project gets a new plugin and
+WebGL context; the pass of the previous (disposed) one rendered nothing usable. Fix (`exportSpike.js`): one pass per canvas (`WeakMap` on `plugin.canvas3d`). Also: default `aa: 0` (the stage's SMAA post-processing already antialiases), and
+the result line prints the ms per step directly.
+**Not a bug:** the stage does not follow the cursor during the export (render loop stopped on purpose; frames are drawn offscreen). The OpenH264 warnings come from `__exportCodecs()`'s software probes.
+**Checks:** eslint, build, package, codesign OK. **To test:** blink-structure then sars-cov then blink-structure again in the same session (`await __exportSpike()` and the 4K one), and paste one result line (settle/render/composite/encode ms).
+
+### 2026-10-19 (round 3): per-step times; framing independent of the stage's shape
+**User's results (aa 0, 1080p):** blink-structure ~24 frames/s (settle 6-10 ms, render 33 ms per frame); sars-cov (trajectory) 5.8 frames/s, settle 147 ms (Molstar recomputing representations per trajectory frame), render 25.5 ms. Blink -> sars-cov -> blink
+in one session: all right.
+**Question (user):** the video's top and bottom were cut when the stage was narrower than 16:9 (DevTools open at 1/3 of the window). The spike used cover-fit (the old HD/letterboxing rule). Added `framing: 'height'` (new default): render
+directly at the output size; Mol*'s camera keeps the vertical field of view, so the video shows the stage's height whatever the window, only the sides vary. Details in the roadmap's item-10 log. `framing: 'cover'` = previous behaviour.
+**Checks:** eslint, build, package, codesign OK. **To test:** the same project with DevTools at 1/3 and at 1/5 of the window -> the two videos must be identical in framing (`await __exportSpike()`), and `framing: 'cover'` at 1/3 reproduces the cut.
+**User (round 3 test):** "both videos with different stage aspect ratio look the same" -- `framing: 'height'` confirmed. Phase 0 committed; next: phase 1 (useExport), phase 2 (in-stage export window), and the letterboxing tool replaced by side mattes shown only when the stage is wider than the video.
