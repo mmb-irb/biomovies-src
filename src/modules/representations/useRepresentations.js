@@ -72,6 +72,8 @@ export default function useRepresentations() {
         getRowKeyframes, 
         addFirstRepresentation, 
         getNextTimelineGap, 
+        getPreviousTimelineGap,
+        recalculateMaxMinKF,
         cloneRepresentationFromClip,
         removeClipStorage,
         nextEntityId,
@@ -128,14 +130,40 @@ export default function useRepresentations() {
         return true
     }
 
-    const createNewClip = async () => {
+    // where a new / cloned clip goes, for the toasts
+    const placementNote = (before) => before
+        ? `The new clip will be added <strong>before this selected clip</strong>, if there is room.`
+        : `The new clip will be added <strong>after this selected clip</strong>. If there is not enough space, the new clip will be added at <strong>the end of the timeline</strong>.`
+
+    const noRoomBefore = () => {
+        toast.add({
+            severity:'warn',
+            summary: 'No room before this clip',
+            detail: `A new clip needs at least <strong>${globals.representations.t_gap / 1000} s</strong> free before the selected clip (a fade in or a transition attached to it takes that place). Move the clip to the right, or add the new clip after it.`,
+            group: 'bc',
+            life: 15000
+        });
+        return false;
+    }
+
+    // bounds of a clip inserted before the selected one: the new clip's keyframes, the selected clip's first one and the
+    // last one of the item before (recalculateMaxMinKF sets each keyframe's own bound and its neighbour's)
+    const setBoundsBefore = (newKeyframes, selectedKeyframes, placement) => {
+        const ids = [placement.prev_keyframe, newKeyframes[0].id, newKeyframes[1].id, selectedKeyframes[0].id].filter(Boolean)
+        ids.forEach(id => recalculateMaxMinKF(id))
+    }
+
+    // `position`: 'after' the selected clip (in the gap after it, or at the end of the timeline when there is no room)
+    // or 'before' it (only when there is room, see getPreviousTimelineGap)
+    const createNewClip = async (position = 'after') => {
+
+        const before = position === 'before'
 
         if(!currClip.value) {
             toast.add({
                 severity:'warn', 
                 summary: 'No clip selected', 
-                detail: `Before creating a new clip, an existing one must be selected. The new clip will be added <strong>after this selected clip</strong>. If there
-                is not enough space, the new clip will be added at <strong>the end of the timeline</strong>.`,
+                detail: `Before creating a new clip, an existing one must be selected. ${placementNote(before)}`,
                 group: 'bc',
                 life: 15000
             });
@@ -146,13 +174,16 @@ export default function useRepresentations() {
             toast.add({ 
                 severity:'warn', 
                 summary: 'Keyframes must belong to the same clip', 
-                detail: `Before creating a new clip, an existing one must be selected, and the two keyframes must belong to this same clip. The new clip will be added <strong>after this selected clip</strong>. If there
-                is not enough space, the new clip will be added at <strong>the end of the timeline</strong>.`,
+                detail: `Before creating a new clip, an existing one must be selected, and the two keyframes must belong to this same clip. ${placementNote(before)}`,
                 group: 'bc',
                 life: 15000
             });
             return false;
         }
+
+        // checked before anything is created
+        const placementBefore = before ? getPreviousTimelineGap(getRowKeyframes(currClip.value)) : null
+        if(before && !placementBefore) return noRoomBefore()
 
         console.log("New clip")
 
@@ -211,27 +242,31 @@ export default function useRepresentations() {
         //console.log(prevKeyframes)
         //set new keyframes time according to selected clip (either next to selected clip or at the end of the timeline)
         // *******************
-        const nxt_tml_gp = getNextTimelineGap(prevKeyframes)
-        const new_repr_kfs = nxt_tml_gp.new_keyframes
+        const nxt_tml_gp = before ? null : getNextTimelineGap(prevKeyframes)
+        const new_repr_kfs = before ? placementBefore.new_keyframes : nxt_tml_gp.new_keyframes
         //const kfs_time = [prevKeyframes[1].val + timelineStep.value, prevKeyframes[1].val + timelineStep.value + globals.representations.kf_gap]
         //console.log(kfs_time)
         // *******************
-        // store clip
-        storeNewRepresentation(new_repr_name/*, newRepr*/, prevKeyframes[1].orientation, new_repr_kfs)
+        // store clip: it starts where the selected clip ends, or (before it) ends where the selected clip starts
+        storeNewRepresentation(new_repr_name/*, newRepr*/, before ? prevKeyframes[0].orientation : prevKeyframes[1].orientation, new_repr_kfs)
 
         // get keyframes from new clip
         const newKeyframes = getRowKeyframes(new_repr_name)
         // update timeline model
         pushKeyframesToRow(getProperty('currentFile'), newKeyframes)
 
-        // sets previous clip maximum value
-        setKeyframeBound(getProperty('currentFile'), prevKeyframes[1].id, 'max', prevKeyframes[1].val)
-        // sets new clip minimum value
-        setKeyframeBound(getProperty('currentFile'), newKeyframes[0].id, 'min', newKeyframes[0].val)
-        // if new clip between clips, set max value for new and min for next clip
-        if(nxt_tml_gp.limits.limit_new) {
-            setKeyframeBound(getProperty('currentFile'), newKeyframes[1].id, 'max', nxt_tml_gp.limits.limit_new)
-            setKeyframeBound(getProperty('currentFile'), nxt_tml_gp.limits.next_clip, 'min', nxt_tml_gp.limits.limit_next)
+        if(before) {
+            setBoundsBefore(newKeyframes, prevKeyframes, placementBefore)
+        } else {
+            // sets previous clip maximum value
+            setKeyframeBound(getProperty('currentFile'), prevKeyframes[1].id, 'max', prevKeyframes[1].val)
+            // sets new clip minimum value
+            setKeyframeBound(getProperty('currentFile'), newKeyframes[0].id, 'min', newKeyframes[0].val)
+            // if new clip between clips, set max value for new and min for next clip
+            if(nxt_tml_gp.limits.limit_new) {
+                setKeyframeBound(getProperty('currentFile'), newKeyframes[1].id, 'max', nxt_tml_gp.limits.limit_new)
+                setKeyframeBound(getProperty('currentFile'), nxt_tml_gp.limits.next_clip, 'min', nxt_tml_gp.limits.limit_next)
+            }
         }
 
         // if setTime is set to the current time, the timeline does not refreshes, so this little trick compares
@@ -266,14 +301,16 @@ export default function useRepresentations() {
         pushToHistory('timeline', { item_type: 'clip', action: 'add', item_name: new_repr_name })
     }
 
-    const cloneClip = async () => {
+    // `position`: as createNewClip
+    const cloneClip = async (position = 'after') => {
+
+        const before = position === 'before'
 
         if(!currClip.value) {
             toast.add({ 
                 severity:'warn', 
                 summary: 'No clip selected', 
-                detail: `Please select the clip to clone. The new clip will be added <strong>after this selected clip</strong>. If there
-                is not enough space, the new clip will be added at <strong>the end of the timeline</strong>.`,
+                detail: `Please select the clip to clone. ${placementNote(before)}`,
                 group: 'bc',
                 life: 15000
             });
@@ -284,13 +321,16 @@ export default function useRepresentations() {
             toast.add({ 
                 severity:'warn', 
                 summary: 'Keyframes must belong to the same clip', 
-                detail: `Before creating a new clip, an existing one must be selected, and the two keyframes must belong to this same clip. The new clip will be added <strong>after this selected clip</strong>. If there
-                is not enough space, the new clip will be added at <strong>the end of the timeline</strong>.`,
+                detail: `Before creating a new clip, an existing one must be selected, and the two keyframes must belong to this same clip. ${placementNote(before)}`,
                 group: 'bc',
                 life: 15000
             });
             return false;
         }
+
+        // checked before anything is created
+        const placementBefore = before ? getPreviousTimelineGap(getRowKeyframes(currClip.value)) : null
+        if(before && !placementBefore) return noRoomBefore()
 
         console.log("Clone current clip")
 
@@ -340,24 +380,28 @@ export default function useRepresentations() {
         const prevKeyframes = getRowKeyframes(prev_clip_name)
         //console.log(prevKeyframes)
         //set new keyframes time according to selected clip (either next to selected clip or at the end of the timeline)
-        const nxt_tml_gp = getNextTimelineGap(prevKeyframes)
-        const new_repr_kfs = nxt_tml_gp.new_keyframes
-        // store clip
-        storeNewRepresentation(new_clip_name, /*newRepr,*/ prevKeyframes[1].orientation, new_repr_kfs)
+        const nxt_tml_gp = before ? null : getNextTimelineGap(prevKeyframes)
+        const new_repr_kfs = before ? placementBefore.new_keyframes : nxt_tml_gp.new_keyframes
+        // store clip: it starts where the selected clip ends, or (before it) ends where the selected clip starts
+        storeNewRepresentation(new_clip_name, /*newRepr,*/ before ? prevKeyframes[0].orientation : prevKeyframes[1].orientation, new_repr_kfs)
 
         // get keyframes from new clip
         const newKeyframes = getRowKeyframes(new_clip_name)
         // update timeline model
         pushKeyframesToRow(getProperty('currentFile'), newKeyframes)
 
-        // sets previous clip maximum value
-        setKeyframeBound(getProperty('currentFile'), prevKeyframes[1].id, 'max', prevKeyframes[1].val)
-        // sets new clip minimum value
-        setKeyframeBound(getProperty('currentFile'), newKeyframes[0].id, 'min', newKeyframes[0].val)
-        // if new clip between clips, set max value for new and min for next clip
-        if(nxt_tml_gp.limits.limit_new) {
-            setKeyframeBound(getProperty('currentFile'), newKeyframes[1].id, 'max', nxt_tml_gp.limits.limit_new)
-            setKeyframeBound(getProperty('currentFile'), nxt_tml_gp.limits.next_clip, 'min', nxt_tml_gp.limits.limit_next)
+        if(before) {
+            setBoundsBefore(newKeyframes, prevKeyframes, placementBefore)
+        } else {
+            // sets previous clip maximum value
+            setKeyframeBound(getProperty('currentFile'), prevKeyframes[1].id, 'max', prevKeyframes[1].val)
+            // sets new clip minimum value
+            setKeyframeBound(getProperty('currentFile'), newKeyframes[0].id, 'min', newKeyframes[0].val)
+            // if new clip between clips, set max value for new and min for next clip
+            if(nxt_tml_gp.limits.limit_new) {
+                setKeyframeBound(getProperty('currentFile'), newKeyframes[1].id, 'max', nxt_tml_gp.limits.limit_new)
+                setKeyframeBound(getProperty('currentFile'), nxt_tml_gp.limits.next_clip, 'min', nxt_tml_gp.limits.limit_next)
+            }
         }
 
         // if setTime is set to the current time, the timeline does not refreshes, so this little trick compares
@@ -729,12 +773,18 @@ export default function useRepresentations() {
         pushToHistory('timeline', { item_type: 'group', action: 'associate' })
     }
 
+    // Aligns keyframes of the selection (multipleKFs, see getAlignableKeyframes) by copying an orientation:
+    // type 1: the last one gets the first one's; type 2: the first one gets the last one's; type 3: every other one gets
+    // the first one's; type 4: every other one gets the last one's ("first" / "last" in time); type 5: every other one
+    // gets the orientation of the one under the timeline cursor (a plain click on a keyframe puts the cursor there and
+    // shows it on the stage; Shift + click and the rectangle selection do not move it)
     const reorientFrames = (type) => {
 
         const multKfs = getProperty('multipleKFs')
 
         if(multKfs.length < 2) {
-            var submsg1 = (type === 1) ? 'first one to the last one' : 'last one to the first one'
+            var submsg1 = type === 1 ? 'first one to the last one' : type === 2 ? 'last one to the first one' : type === 3 ? 'first one to all the others'
+                : type === 4 ? 'last one to all the others' : 'one under the timeline cursor to all the others'
             toast.add({ 
                 severity:'warn', 
                 summary: 'Not enough keyframes selected', 
@@ -745,36 +795,53 @@ export default function useRepresentations() {
             return false;
         }
 
-        if(type === 1) multKfs.sort((a,b) => a.val - b.val)
-        else multKfs.sort((a,b) => b.val - a.val)
+        if(type === 2 || type === 4) multKfs.sort((a,b) => b.val - a.val)
+        else multKfs.sort((a,b) => a.val - b.val)
 
-        // get source and destination KF
-        const kf_src = multKfs[0]
-        const kf_dst = multKfs[multKfs.length - 1]
+        // get source and destination KFs
+        const kf_src = type === 5 ? multKfs.find(kf => kf.val === timeline.object.getTime()) : multKfs[0]
+        if(!kf_src) {
+            toast.add({
+                severity:'warn',
+                summary: 'No selected keyframe under the cursor',
+                detail: `Put the timeline cursor on the keyframe to copy: <strong>click it first</strong>, then add the others with <strong>Shift + click</strong> (or a rectangle selection), which do not move the cursor.`,
+                group: 'bc',
+                life: 10000
+            });
+            return false;
+        }
+        const kf_dsts = type >= 3 ? multKfs.filter(kf => kf !== kf_src) : [multKfs[multKfs.length - 1]]
         // set KF orientation for the other kf of the clip. The SOURCE orientation is read from
         // storage by id, not from the selection entry: `multKfs` carries the timeline model's
         // copy of the orientation, which every earlier rotation left stale (only storage was
         // updated), so aligning copied the pose from BEFORE the user's last rotation of that
         // keyframe -- "Align first keyframe with the last one" looked like it did nothing.
-        setKeyframeOrientation(kf_dst.id, getKeyframeOrientation(kf_src.id))
+        // (setKeyframeOrientation stores a copy, so the keyframes do not share one orientation.)
+        const orientation = getKeyframeOrientation(kf_src.id)
+        kf_dsts.forEach(kf => setKeyframeOrientation(kf.id, orientation))
 
         // dirty trick for "resetting" the timeline and show new representation when current kf is the one that must change
         var ct = timeline.object.getTime()
         timeline.object.setTime(ct + 1)
         setTimeout(() => timeline.object.setTime(ct), 1 )
 
-        var submsg2 = (type === 2) ? ['first', 'last'] : ['last', 'first']
+        var detail
+        if(type >= 3) detail = `${kf_dsts.length === 1 ? 'The <strong>other keyframe</strong>' : `The <strong>other ${kf_dsts.length} keyframes</strong>`} of the selection ${kf_dsts.length === 1 ? 'has' : 'have'} been aligned with the <strong>${type === 3 ? 'first one' : type === 4 ? 'last one' : 'one under the cursor'}</strong>.`
+        else {
+            var submsg2 = (type === 2) ? ['first', 'last'] : ['last', 'first']
+            detail = `The <strong>${submsg2[0]} keyframe</strong> of the selection has been aligned with the <strong>${submsg2[1]} one</strong>.`
+        }
         toast.add({ 
             severity:'info', 
             summary: 'Keyframes reoriented', 
-            detail: `The <strong>${submsg2[0]} keyframe</strong> of the selection has been aligned with the <strong>${submsg2[1]} one</strong>.`,
+            detail,
             group: 'bc',
             life: 10000
         });
 
         // set saved to false & update history
         setSaved(false)
-        pushToHistory('timeline', { item_type: 'keyframe', action: 'modify', item_name: kf_dst.id })
+        pushToHistory('timeline', { item_type: 'keyframe', action: 'modify', item_name: kf_dsts.map(kf => kf.id).join(',') })
 
     }
 

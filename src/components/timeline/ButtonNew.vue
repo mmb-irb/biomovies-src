@@ -21,8 +21,14 @@ export default {
                 case 'new-clip': 
                     createNewClip()
                     break;
+                case 'new-clip-before': 
+                    createNewClip('before')
+                    break;
                 case 'new-cloned-clip': 
                     cloneClip()
+                    break;
+                case 'new-cloned-clip-before': 
+                    cloneClip('before')
                     break;
                 case 'new-transition': 
                     createTransition()
@@ -40,45 +46,64 @@ export default {
             }
         })
 
+        // clips go after the selected clip (or at the end of the timeline when there is no room) or before it (when
+        // there is room)
         const items = ref([
             {
-                label: `Clip`,
-                icon: 'fa-solid fa-film',
+                label: `Clip After`,
+                icon: 'fa-solid fa-film new-menu-icon menu-icon-after',
                 command: () => {
                     createNewClip()
                 }
             },
             {
-                label: `Cloned Clip`,
-                icon: 'fa-solid fa-photo-film',
+                label: `Clip Before`,
+                icon: 'fa-solid fa-film new-menu-icon menu-icon-before',
+                command: () => {
+                    createNewClip('before')
+                }
+            },
+            {
+                label: `Cloned Clip After`,
+                icon: 'fa-solid fa-photo-film new-menu-icon menu-icon-after',
                 command: () => {
                     cloneClip()
                 }
             },
             {
+                label: `Cloned Clip Before`,
+                icon: 'fa-solid fa-photo-film new-menu-icon menu-icon-before',
+                command: () => {
+                    cloneClip('before')
+                }
+            },
+            {
+                separator: true
+            },
+            {
                 label: `Transition`,
-                icon: 'fa-regular fa-hourglass fa-rotate-90',
+                icon: 'fa-regular fa-hourglass fa-rotate-90 new-menu-icon',
                 command: () => {
                     createTransition()
                 }
             },
             {
                 label: `Fade In`,
-                icon: 'fa-solid fa-signal',
+                icon: 'fa-solid fa-signal new-menu-icon',
                 command: () => {
                     createFadeIn()
                 }
             },
             {
                 label: `Fade Out`,
-                icon: 'fa-solid fa-signal fa-flip-horizontal',
+                icon: 'fa-solid fa-signal fa-flip-horizontal new-menu-icon',
                 command: () => {
                     createFadeOut()
                 }
             },
             {
                 label: `Description`,
-                icon: 'fa-solid fa-message',
+                icon: 'fa-solid fa-message new-menu-icon',
                 command: () => {
                     createNewCaption()
                 }
@@ -110,6 +135,13 @@ export default {
     .btn-new .p-button:hover,  .btn-new .p-button:hover ~ .p-button { color: var(--button-grey); background: var(--light-text); border-color: var(--light-text); }
 
     /*.p-tieredmenu { width:220px!important; }*/
+    /* "+ New" menu: icons in a fixed-width box so that the labels line up; the After / Before clip entries get a small
+       caret after / before their film icon (Font Awesome glyphs caret-right / caret-left) */
+    .new-menu-icon { width: 1.8em; display: inline-flex !important; align-items: center; justify-content: center; }
+    .new-menu-icon.menu-icon-after::after, .new-menu-icon.menu-icon-before::after { font-size: .75em; margin: 0 1px; }
+    .new-menu-icon.menu-icon-after::after { content: '\f0da'; }
+    .new-menu-icon.menu-icon-before { flex-direction: row-reverse; }
+    .new-menu-icon.menu-icon-before::after { content: '\f0d9'; }
     .p-tieredmenu.p-component { font-size: 14px; margin-top:.3rem; }
     .btn-new > .p-button:not(.p-button-icon-only):enabled:hover {
         background: var(--light-text);

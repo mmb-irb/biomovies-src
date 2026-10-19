@@ -89,11 +89,17 @@ export default {
     cursor: pointer;
   }
 
+  /* one line: a hint longer than the window ends in an ellipsis instead of wrapping out of the 20 px bar */
   #sb-tips {
     padding: 3px 20px;
     color:var(--light-text);
     font-size:12px;
     width: auto;
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     text-align: left;
     user-select: none;
   }
@@ -103,6 +109,8 @@ export default {
     padding: 0 40px 0 0;
     text-align: right;
     user-select: none;
+    flex-shrink: 0;
+    white-space: nowrap;
   }
 
   #sb-last-saved {

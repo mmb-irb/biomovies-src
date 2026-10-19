@@ -294,11 +294,25 @@ const template = [
                         }
                     },
                     {
+                        label: 'Create New Clip Before',
+                        click: ()  => {
+                            const win = shared.mainWindow
+                            win.webContents.send('shortcut', 'new-clip-before')
+                        }
+                    },
+                    {
                         label: 'Create New Cloned Clip',
                         accelerator: 'Alt+CommandOrControl+C',
                         click: ()  => {
                             const win = shared.mainWindow
                             win.webContents.send('shortcut', 'new-cloned-clip')
+                        }
+                    },
+                    {
+                        label: 'Create New Cloned Clip Before',
+                        click: ()  => {
+                            const win = shared.mainWindow
+                            win.webContents.send('shortcut', 'new-cloned-clip-before')
                         }
                     },
                     {
@@ -383,6 +397,30 @@ const template = [
                         click: ()  => {
                             const win = shared.mainWindow
                             win.webContents.send('shortcut', 'align-kfs-right')
+                        }
+                    },
+                    {
+                        label: 'Align All to First',
+                        accelerator: settings.isLinux ? 'CommandOrControl+Up' : 'Alt+CommandOrControl+Shift+Up',
+                        click: ()  => {
+                            const win = shared.mainWindow
+                            win.webContents.send('shortcut', 'align-kfs-all')
+                        }
+                    },
+                    {
+                        label: 'Align All to Cursor Keyframe',
+                        accelerator: 'Alt+CommandOrControl+Shift+C',
+                        click: ()  => {
+                            const win = shared.mainWindow
+                            win.webContents.send('shortcut', 'align-kfs-all-cursor')
+                        }
+                    },
+                    {
+                        label: 'Align All to Last',
+                        accelerator: settings.isLinux ? 'CommandOrControl+Down' : 'Alt+CommandOrControl+Shift+Down',
+                        click: ()  => {
+                            const win = shared.mainWindow
+                            win.webContents.send('shortcut', 'align-kfs-all-last')
                         }
                     },
                     {

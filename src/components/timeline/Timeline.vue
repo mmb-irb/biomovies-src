@@ -18,6 +18,9 @@
 
       <Button icon="fa-solid fa-copy fa-rotate-by" :disabled="multKfs.length < 2" style="--fa-rotate-angle: -135deg;" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="orient[0]" @click="sameClipReorientation(1)" />
       <Button icon="fa-solid fa-copy fa-rotate-by" :disabled="multKfs.length < 2" style="--fa-rotate-angle: 45deg;" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="orient[1]" @click="sameClipReorientation(2)" />
+      <Button icon="fa-solid fa-layer-group fa-rotate-by" :disabled="multKfs.length < 2" style="--fa-rotate-angle: -90deg;" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="orient[2]" @click="sameClipReorientation(3)" />
+      <Button icon="fa-solid fa-layer-group fa-rotate-by" :disabled="multKfs.length < 2" style="--fa-rotate-angle: 90deg;" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="orient[3]" @click="sameClipReorientation(4)" />
+      <Button icon="fa-solid fa-arrows-to-circle" :disabled="multKfs.length < 2" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="orient[4]" @click="sameClipReorientation(5)" />
       <Button icon="fa-solid fa-check-to-slot" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="select_all" @click="selectAllKfs()" />
       <Button icon="fa-brands fa-staylinked fa-rotate-by" style="--fa-rotate-angle: -45deg;" class="p-button-rounded p-button-text toolbar-button" :disabled="multKfsPush.length != 2" v-tooltip.top="reassociate" @click="linkTransition()" />
       <Button icon="fa-solid fa-square-arrow-up-right fa-rotate-by" :disabled="multKfsPush.length < 1 && multKfsPushC.length < 1" style="--fa-rotate-angle: -135deg;" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="push[0]" @click="pushFrames(-1)" @mousedown="initPushFrames(-1)" @mouseup="endPushFrames" />      
@@ -73,6 +76,7 @@ import useTransitions from '@/modules/representations/useTransitions'
 import useCaptions from '@/modules/captions/useCaptions'
 import ButtonNew from '@/components/timeline/ButtonNew'
 import installKeyframeGlyphs from '@/modules/timeline/keyframeGlyphs'
+import installTimelineZoom from '@/modules/timeline/timelineZoom'
 export default {
   components: { ButtonNew },
   props: ["isProject", "isTraj"],
@@ -96,7 +100,7 @@ export default {
       reset: `Reset timeline`,
       pan: [`Enable pan mode`, `Disable pan mode`],
       zoom: [`Enable zoom`, `Disable zoom`],
-      orient: [`Align last keyframe of the selection with the first one`, `Align first keyframe of the selection with the last one`],
+      orient: [`Align last keyframe of the selection with the first one`, `Align first keyframe of the selection with the last one`, `Align all keyframes of the selection with the first one`, `Align all keyframes of the selection with the last one`, `Align all keyframes of the selection with the one under the timeline cursor\n(click it first, then Shift + click the others)`],
       select_all: 'Select all keyframes',
       reassociate: 'Associate transition to clip',
       push: [`Move selected\nkeyframes to left`, `Move selected\nkeyframes to right`],
@@ -253,6 +257,15 @@ export default {
         case 'align-kfs-right': 
           sameClipReorientation(2)
           break;
+        case 'align-kfs-all': 
+          sameClipReorientation(3)
+          break;
+        case 'align-kfs-all-last': 
+          sameClipReorientation(4)
+          break;
+        case 'align-kfs-all-cursor': 
+          sameClipReorientation(5)
+          break;
         case 'move-left': 
           pushFrames(-1)
           break;
@@ -283,6 +296,9 @@ export default {
       }
     })
 
+    // removes the wheel zoom listener (installed on mount)
+    let uninstallTimelineZoom = null
+
     onMounted(() => {
 
       // cleanup timeline canvas
@@ -300,6 +316,8 @@ export default {
       timeline.object.initialize(customOptions)
       // transitions and fades get their own glyphs (modules/timeline/keyframeGlyphs.js)
       installKeyframeGlyphs(timeline.object, resolveKeyframeGlyph)
+      // smooth Ctrl/Cmd + wheel (and pinch) zoom around the mouse, sideways swipe scrolls (modules/timeline/timelineZoom.js)
+      uninstallTimelineZoom = installTimelineZoom(timeline.object, document.getElementById('tml'))
       //console.log(cmodel.value)
       timeline.object.setModel(cmodel.value);
 
@@ -619,6 +637,7 @@ export default {
     // first" / "Context is not initialized" in a loop), then the NEXT project's, whose cursor it dragged along (empty
     // stage until the timeline was reset). Stop every interval and the shared playing state when the timeline goes.
     onBeforeUnmount(() => {
+      if(uninstallTimelineZoom) uninstallTimelineZoom()
       clearInterval(interval)
       clearInterval(intervalStepTimeline)
       clearInterval(intervalPushFrames)

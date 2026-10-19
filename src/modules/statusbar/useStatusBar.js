@@ -7,33 +7,43 @@ import rightMouseImg from '@/assets/statusbar/right-mouse.png'
 
 export default function useStatusBar() {
 
-    const { timeline, getKeyframe, getKeyframeC, getProperty, setProperty } = structureSettings()
+    const { timeline, getKeyframe, getKeyframeC, getProperty, setProperty, isReprKeyframe } = structureSettings()
 
     const ipcRenderer = window.ipcRenderer
     const themeColors = globals.themeColors
 
     const isKeyFrame = computed(() => getKeyframe() !== null)
+    // one clip keyframe alone: what makes the stage interactive and the tools available (useTimeline.js onSelected,
+    // tools/Center.vue). A whole clip or several keyframes selected still leave a current keyframe, which made the
+    // stage hint describe the mouse controls while the stage did not respond.
+    const isSingleClipKeyFrame = computed(() => isReprKeyframe() && getProperty('currentClip') === null && (getProperty('multipleKFs') || []).length < 2)
     const isKeyFrameCaption = computed(() => getKeyframeC() !== null)
     const isTraj = computed(() => getProperty('isTraj'))
+
+    // one hint of the timeline: an icon and a short text (the first one without the left gap)
+    const tmlHint = (icon, text, first = false, iconStyle = '') =>
+        `<i class="${icon}" style="font-size:10px; position:relative; top:-1px; margin:${first ? '0 3px 0 0' : '0 3px 0 10px'};${iconStyle}"></i> ${text}`
+    // what the timeline does with the mouse, whatever is selected (useTimeline.js onMouseDown / onSelected, timelineZoom.js)
+    const timelineMouseHints = [
+        tmlHint('fa-solid fa-arrow-pointer', '<strong>Shift + click</strong>: select several'),
+        tmlHint('fa-solid fa-film', '<strong>Ctrl + click</strong>: whole clip'),
+        tmlHint('fa-solid fa-arrows-left-right', '<strong>Drag</strong> a selection to move it'),
+        tmlHint('fa-solid fa-magnifying-glass', '<strong>Ctrl / ⌘ + wheel</strong>: zoom')
+    ].join(' ')
 
     const messages = {
         timeline: computed(() => {
             if(isKeyFrame.value) {
-                return `<i class="fa-solid fa-plus" style="position:relative; margin-right:3px;"></i> To create new item, click on the <strong>New</strong> button
-                        <i class="fa-solid fa-image" style="font-size:10px; position:relative; top:-1px; margin:0 3px 0 10px;"></i> See right panel for modifying <strong>clip representations</strong> 
-                        <i class="fa-solid fa-film" style="position:relative; margin:0 3px 0 10px; "></i> To select a <strong>whole clip</strong>: Ctrl + click on the clip`
+                return `${tmlHint('fa-solid fa-image', 'Right panel: <strong>clip representations</strong>', true)} ${timelineMouseHints}`
             } else if (isKeyFrameCaption.value) {
-                return `<i class="fa-solid fa-plus" style="position:relative; margin-right:3px;"></i> To create new item, click on the <strong>New</strong> button
-                        <i class="fa-solid fa-text-height" style="font-size:10px; position:relative; top:-1px; margin:0 3px 0 10px;"></i> See right panel for modifying <strong>description properties</strong> 
-                        <i class="fa-solid fa-film" style="position:relative; margin:0 3px 0 10px; "></i> To select a <strong>whole clip</strong>: Ctrl + click on the clip`
+                return `${tmlHint('fa-solid fa-text-height', 'Right panel: <strong>description properties</strong>', true)} ${timelineMouseHints}`
             } else {
-                return `<i class="fa-solid fa-plus" style="position:relative; margin-right:3px;"></i> To create new item, click on the <strong>New</strong> button
-                        <i class="fa-solid fa-square fa-rotate-by" style="--fa-rotate-angle: 45deg; font-size:10px; position:relative; top:-1px; margin:0 3px 0 10px;"></i> Click on a <strong>clip / description keyframe</strong> for modifying properties 
-                        <i class="fa-solid fa-film" style="position:relative; margin:0 3px 0 10px; "></i> To select a <strong>whole clip</strong>: Ctrl + click on the clip`
+                return `${tmlHint('fa-solid fa-plus', '<strong>New</strong> button: new items', true)}
+                        ${tmlHint('fa-solid fa-square fa-rotate-by', 'Click a <strong>keyframe</strong> to edit it', false, ' --fa-rotate-angle: 45deg;')} ${timelineMouseHints}`
             }
         }),
         stage: computed(() => {
-            if(isKeyFrame.value) {
+            if(isSingleClipKeyFrame.value) {
                 return `<img src="${leftMouseImg}" class="img-sbar" style="height:15px; position:relative; top:-1px; margin-right:3px; " /> <span style="position:relative; top:-5px;">Mouse left click for <strong>rotation</strong></span>
                         <img src="${wheelMouseImg}" class="img-sbar" style="height:15px; position:relative; top:-1px; margin:0 3px 0 10px;" /> <span style="position:relative; top:-5px;">Mouse wheel for <strong>zoom</strong></span>
                         <img src="${rightMouseImg}" class="img-sbar" style="height:15px; position:relative; top:-1px; margin:0 3px 0 10px;" /> <span style="position:relative; top:-5px;">Mouse right click for <strong>translation</strong></span>`
@@ -42,7 +52,7 @@ export default function useStatusBar() {
             }
         }),
         tools: computed(() => {
-            if(isKeyFrame.value) {
+            if(isSingleClipKeyFrame.value) {
                 return `<i class="fa-solid fa-up-down-left-right" style="font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> <strong>Drag</strong> handler for <strong>moving Tools</strong> around the Stage
                         <i class="fa-solid fa-solid fa-arrow-down-up-across-line" style="font-size:10px; position:relative; top:-1px; margin:0 3px 0 10px;"></i> <strong>Double click</strong> on handler for <strong>collapsing</strong> / <strong>expanding</strong> Tools`
             } else {
@@ -95,9 +105,13 @@ export default function useStatusBar() {
             cssRoot.style.setProperty(key, tc[key][theme])
         }
 
-        // modify timeline options
+        // modify timeline options. setOptions re-applies the `zoom` OPTION (animation-timeline-js _setOptions), which is
+        // the initial zoom, not the current one: the timeline went back to its initial zoom on every theme change. The
+        // current zoom goes in with the colours, and the scroll position is put back.
         const options = timeline.object.getOptions();
         const tm = themeColors.timeline
+        const scrollLeft = timeline.object.scrollLeft
+        options.zoom = timeline.object.getZoom()
         options.fillColor = tm.fillColor[theme]
         options.headerFillColor = tm.headerFillColor[theme]
         options.tickColor = tm.tickColor[theme]
@@ -106,6 +120,7 @@ export default function useStatusBar() {
         options.timelineStyle.strokeColor = tm.timelineStyle.strokeColor[theme]
         options.timelineStyle.capStyle.fillColor = tm.timelineStyle.capStyle.fillColor[theme]
         timeline.object.setOptions(options)
+        timeline.object.scrollLeft = scrollLeft
 
         // trick for images in status bar
         const fltr = theme === 'dark' ? '0' : '100'

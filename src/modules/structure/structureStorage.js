@@ -838,6 +838,26 @@ export default function structureStorage() {
         return { new_keyframes, limits }
     }
 
+    // Room for a new clip BEFORE the clip with keyframes `kfs`: between the item before it (one step after its last
+    // keyframe; time 0 when there is none) and one step before the clip. Transitions and fades are items of their own
+    // (their keyframes sit one step away from their clips'), so a clip with a fade in or a transition before it has no
+    // room. Same length as the clip when it fits, otherwise the whole room; null when the room is shorter than
+    // t_gap (the same threshold getNextTimelineGap uses to fill a gap after a clip).
+    const getPreviousTimelineGap = (kfs) => {
+        const arrayTimes = Object.keys(mappedKeyframes).map((item) => parseInt(item)).sort((a, b) => a - b)
+        const idx = arrayTimes.findIndex(element => element === kfs[0].val)
+        if(idx === -1) return null
+        const start = idx > 0 ? arrayTimes[idx - 1] + timelineStep.value : 0
+        const end = kfs[0].val - timelineStep.value
+        if(end - start < globals.representations.t_gap) return null
+        const length = Math.min(kfs[1].val - kfs[0].val, end - start)
+        return {
+            new_keyframes: [end - length, end],
+            // keyframe of the item before (its last one), whose bounds change
+            prev_keyframe: idx > 0 ? mappedKeyframes[arrayTimes[idx - 1]] : null
+        }
+    }
+
     // calculates next blank gap from the provided keyframes (kfs)
     const getNextTimelineGapC = (kfs) => {
 
@@ -2997,6 +3017,7 @@ export default function structureStorage() {
         getLastKeyframe,
         getKeyframeOrientation,
         getNextTimelineGap,
+        getPreviousTimelineGap,
         getNextTimelineGapC,
         getPrevTimelineGapSingle,
         getNextTimelineGapSingle,

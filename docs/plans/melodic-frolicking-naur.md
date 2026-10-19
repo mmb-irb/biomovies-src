@@ -9636,3 +9636,50 @@ Next: x86_64 Linux and Windows via GitHub Actions -- waiting for the user's deci
 manual). Branch pushed to GitHub to run it. Details in the roadmap's item-10 log. **Results: to be read by the user on GitHub (private repo).**
 **CI results (user downloaded the artifacts):** Linux x64 and Windows x64 runners both: H.264 software at all four sizes (export picks avc everywhere), HEVC none, VP9/AV1 software; encode 1080p 33-42 frames/s, 4K 8-10 frames/s; GIF 45-50
 frames/s; WebGL2 only via SwiftShader (no GPU). Table in the roadmap's item-10 log. **Item 10 merged into `master`** (fast-forward) on the user's request; real Windows/Linux machines to be checked afterwards; 0.7.0 release after that.
+
+## 2026-10-19 (second entry): timeline polish before 0.7.0 -- theme keeps the zoom, smooth wheel zoom, clips before the selected one, align all, status bar hints (branch `fix/timeline-polish`)
+
+Item 10 merged into `master` and pushed by the user; before the 0.7.0 release the user reported:
+**1. Toggling the theme reset the timeline zoom.** `changeTheme` (useStatusBar.js) does `timeline.setOptions(getOptions())` with the new colours, and animation-timeline-js `_setOptions` re-applies the `zoom` OPTION, i.e. the initial
+zoom (the current one lives in `_currentZoom`). Now the current zoom is put into the options before `setOptions`, and the scroll position is restored after.
+**2. Ctrl + wheel zoom too abrupt, and clips vanishing when zooming with the mouse on the right.** The library's `_handleWheelEvent` zooms by a fixed 10 % per wheel event (`sign(deltaY)` * zoomSpeed), so a trackpad pinch
+(many small events) or a fast wheel jumped; its `_zoom` anchors at the mouse position plus 20 % of its distance to the centre and ignores the left margin, so the time under the mouse drifts (to the right, out of view).
+New `src/modules/timeline/timelineZoom.js` (installed in Timeline.vue after `initialize`, removed on unmount): a capture-phase `wheel` listener on `#tml` handles Ctrl/Cmd + wheel (and pinch) before the library's handler, and
+the time under the mouse stays under the mouse (`scrollLeft = valToPx(val) + leftMargin - x`, the scroll content widened first with `_rescaleInternal`, as the library does). Mouse wheel: `exp(deltaY * 0.002)` per event (Chromium
+reports 40 px per notch on macOS, 100 on Windows: ~8 % per macOS notch), at most x1.3 per event, eased towards the target over a few animation frames instead of one jump. Trackpad pinch (Chromium sends it as wheel events
+with `ctrlKey` set while the Ctrl key is not down -- tracked with keydown/keyup; deltaY = -100 * ln(scale)): `exp(deltaY * 0.01)`, i.e. follows the fingers, no easing (bounded per event). The library's `_zoom` (Zoom tool clicks, zoomIn/zoomOut) is replaced by the same anchored zoom. Also: a horizontal swipe (trackpad, or Shift + wheel on
+some mice) now scrolls the timeline sideways -- the library's wheel handler only scrolled vertically and cancelled it. Vertical wheel unchanged. Uses library internals (`_zoom`, `_setZoom`, `_rescaleInternal`, `_leftMargin`,
+`_canvas`, `_controlKeyPressed`), checked against 2.3.
+**3. New clip / cloned clip BEFORE the selected one (enhancement).** "+ New" now lists Clip After, Clip Before, Cloned Clip After, Cloned Clip Before (then a separator and the rest); Timeline > New Item gets "Create New Clip
+Before" and "Create New Cloned Clip Before" (no shortcut). `createNewClip(position)` / `cloneClip(position)` (representations/useRepresentations.js): 'before' asks `getPreviousTimelineGap` (structureStorage.js) first, so
+nothing is created when there is no room: the room is between the item before (one step after its last keyframe, or time 0) and one step before the clip; it must be at least `t_gap` (400 ms, the same threshold as
+filling a gap after a clip); the new clip gets the selected clip's length if it fits, else the whole room, and ends where the selected clip starts (orientation of its FIRST keyframe). Transitions and fades are items of
+their own one step away from their clips, so a clip with a fade in / transition before it has no room ("No room before this clip" toast). Bounds: `recalculateMaxMinKF` on the item-before's last keyframe, the two new ones
+and the selected clip's first one. 'after' unchanged.
+**4. Align all the selected keyframes (enhancement).** New timeline toolbar button (`fa-clone`, after the two align buttons; tooltip "Align all keyframes of the selection with the first one") and Timeline > Keyframes Actions >
+"Align All to First" (Alt+Cmd+Shift+Up; Linux Ctrl+Up): `reorientFrames(3)` copies the first selected keyframe's orientation (by time) to every other one of the selection (`getAlignableKeyframes`, so fades/transitions
+count as in the two existing buttons); one history entry. `EditorBackdrop.vue` toolbar copy updated (KEEP IN SYNC).
+**5. Status bar hints for the timeline.** Rewritten (useStatusBar.js `tmlHint`): a context hint (right panel: clip representations / description properties; or New button + click a keyframe) followed by Shift + click: select
+several, Ctrl + click: whole clip, Drag a selection to move it, Ctrl / ⌘ + wheel: zoom. `#sb-tips` is one line now (`nowrap`, ellipsis) so a long hint no longer wraps out of the 20 px bar; checked rendered at 1440 px (fits) and
+1000 px (ellipsis).
+**Version:** features with no project-file change; they ship in 0.7.0. **Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
+**To test:** zoom in, toggle the theme (status bar button / menu): zoom and position stay; Ctrl/Cmd + mouse wheel (slow and fast spins) and trackpad pinch: smooth, the time under the pointer stays (try at the far right), speed OK?; Zoom tool clicks; Reset Timeline;
+two-finger sideways swipe scrolls; New > Clip Before / Cloned Clip Before with room (between two clips with a gap, first clip not at 0), without room (contiguous clips, clip at 0, clip with a fade in) -> toast, nothing created;
+then drag the new clip's keyframes (bounds), undo/redo; Align All with 3+ keyframes (incl. a fade), undo; the hints when hovering the timeline with and without a selection.
+**Round 2 (user: "almost perfect"):**
+- *"+ New" icons:* Clip After / Cloned Clip After get a small caret after the film icon, the Before ones a caret before it (CSS `::after` with Font Awesome caret-right / caret-left; `row-reverse` for Before); every icon of that menu sits in a
+  fixed-width box (`new-menu-icon`, ButtonNew.vue) so the labels line up. Checked rendered.
+- *Align all to last:* second button (stack of layers pointing right; "all to first" is now the same icon pointing left, since rotated clone icons looked like the two existing copy icons) and Timeline > Keyframes Actions >
+  Align All to Last (Alt+Cmd+Shift+Down; Linux Ctrl+Down): `reorientFrames(4)` copies the last selected keyframe's orientation to every other one. `EditorBackdrop.vue` updated.
+- *Align to the "current" keyframe (question):* a multiple selection has no current keyframe today (with several selected the stage does not respond). Proposal, not implemented: the keyframe under the timeline cursor
+  -- a plain click on a keyframe puts the cursor there and shows it on the stage, while Shift+click and the rectangle selection do not move the cursor. Waiting for the user's answer.
+- *Old bug -- stage hint with a whole clip / several keyframes selected:* the stage and tools hints used "there is a current keyframe" (`getKeyframe() !== null`), still true then, so the stage hint described the mouse controls while the
+  stage did not respond. Now `isSingleClipKeyFrame` (useStatusBar.js): a clip keyframe (`isReprKeyframe`), no whole clip selected (`currentClip` null, as the tool buttons check) and fewer than two alignable keyframes selected
+  (`multipleKFs`, updated on every selection change); otherwise "Click on a single clip keyframe…".
+**Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
+**Round 3 -- align all to the keyframe under the cursor (user: "add this new one"):** fifth align button (`fa-arrows-to-circle`, after the two "all" buttons; tooltip "Align all keyframes of the selection with the one under the
+timeline cursor (click it first, then Shift + click the others)") and Timeline > Keyframes Actions > Align All to Cursor Keyframe (Alt+Cmd+Shift+C, free on every platform): `reorientFrames(5)` takes as source the selected
+(alignable) keyframe whose time is the cursor's (`timeline.object.getTime()`) and copies its orientation to the rest of the selection; when the cursor is not on a selected keyframe, a toast explains the gesture (click the
+reference keyframe -- the cursor goes there and the stage shows it --, then Shift + click or rectangle-select the others, which do not move the cursor). Works after "Select all keyframes" (the cursor stays). One history
+entry. `EditorBackdrop.vue` updated. **Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
+**Committed on the user's "commit" (rounds 1-3 of this entry).**
