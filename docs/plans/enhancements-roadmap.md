@@ -572,3 +572,22 @@ Settle dominates with trajectories: it is Molstar recomputing the clip's represe
 when `shared.exporting` (set from `export-busy`): "A video is being made. Quit anyway? / Close the window anyway?" -- *Keep making it* (default; calls off the quit: `settings.quitting = false`) or *Stop and quit / Stop and close*:
 the renderer gets `export-cancel` (registered once in `useExport.js`), the main process waits until `export-busy` false (the cancel lands after the frame being drawn; 15 s at most) and closes the window again, which continues with the
 usual "save the project?" flow and quits if quitting. A second Cmd+Q while the question is shown does not open another one.
+**Phases 1-2 committed** (`e4d5c80`).
+
+### 2026-10-19 -- 10. Export pipeline, phase 3: the old recorder removed (phase 4 included)
+User: "go ahead". Phase 4 (HD on the new pipeline) needed no work of its own: New Movie IS the HD export now (up to 4K).
+**Removed:**
+- Renderer: `src/modules/videos/useRecorder.js` (MediaRecorder screen capture, ffmpeg.wasm recipes, `saveRawFrame`, `generateHDVideo`, `recordingMarks`), `useVideos.js`, `src/views/VideoMenu.vue` and its `/video/:type` route; in `Timeline.vue` the
+  prepare/rewind/start/stop-play-timeline, record-hd and reset-timeline handlers and `player_auto`; in `MolstarViewport.vue` ffmpeg loading, the `full-screen` layout switch and the start/stop-record, query-timeline-length and
+  hd-raw-images handlers; the `full-screen` hide handlers of Tools, Legend, KFActions and LetterboxingMattes; `waitForMolstarRender`, `setMolstarAxesVisible` and `startsWithFadeIn` from `useTimeline.js` (only the recorder used them);
+  `globals.js` `resolutions` / `framerate` / `videoHeader`.
+- Main process: Create Video > Old Recorder submenu (and Close Video Window), `openLowResVideo` / `openGIFVideo` / `openHDVideo` (windows-module.js), `main-process/render.js` (desktopCapturer), the IPC handlers ask/answer-timeline-length,
+  progress-video, video-save, start/stop-record-low(-timeline), start/stop-record-hd, save-image-hd, get-hd-folder, status-close-videowin (background.js), `saveImageHD` / `saveVideo` / `saveGIF` / `createHDFolder` /
+  `createArrayOfImages` / `openFolder` (fs-module.js), `videowin` / `typeVideoWin` / `hd` (shared-vars.js), the recorder windows' sizes (settings.js).
+- ffmpeg: `@ffmpeg/core`, `@ffmpeg/ffmpeg`, `public/ffmpeg_core_dist` (23 MB), the `SharedArrayBuffer` command-line switch (background.js) and the COOP/COEP headers of the dev server (electron.vite.config.js), all there only for ffmpeg.wasm.
+**Kept / changed:** `backgroundThrottling: false` on the main window, now because the export waits with timers (throttled to 1/s in a background window). **PNG frames kept** (user decision 2026-10-16) as one more output of the
+pipeline: `renderVideo({ format: 'png' })` writes `frame-NNNNN.png` (composed: stage + captions + logo) into a folder chosen with a native dialog (`export-png-folder`; `export-png-frame` only writes into that folder); no
+menu entry yet, DevTools `await __exportPngFrames({ size: '1080p', every: 1 })`.
+**Sizes:** renderer bundle 7.08 -> 7.00 MB; packaged app 530 -> 474 MB; dmg 193 -> 175 MB.
+**Left for item 10:** Linux/Windows codec checks (plan above: Docker + GitHub Actions; `__exportCodecs()`), CHANGELOG at release (0.7.0).
+**Checks:** eslint, build, package, codesign OK. **Tested by the user (2026-10-19): fine**, trajectory project included.

@@ -70,9 +70,9 @@ import globals from '@/globals'
 import { VIDEO_SIZES, GIF_SIZES, FRAME_RATES, QUALITIES, EXPORT_PRESETS, getFrameTimes, getEncodableSizes, renderVideo, cancelExport } from '@/modules/videos/useExport'
 
 const KINDS = [
-  { id: 'preview', label: 'Preview', title: 'Create Preview', icon: globals.videoHeader.low.icon },
-  { id: 'movie', label: 'Movie', title: 'Create Movie', icon: globals.videoHeader.hd.icon },
-  { id: 'gif', label: 'GIF', title: 'Create GIF', icon: globals.videoHeader.gif.icon }
+  { id: 'preview', label: 'Preview', title: 'Create Preview', icon: 'video' },
+  { id: 'movie', label: 'Movie', title: 'Create Movie', icon: 'film' },
+  { id: 'gif', label: 'GIF', title: 'Create GIF', icon: 'photo-film' }
 ]
 const PREVIEW_W = 480
 const PREVIEW_H = 270

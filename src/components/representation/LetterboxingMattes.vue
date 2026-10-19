@@ -1,7 +1,7 @@
 <template>
   <!-- Tools > video frame (Letterboxing.vue): darkens the sides of the stage that a video will not contain (useLetterbox.js).
        Videos keep the stage's full height (useExport.js), so only a stage wider than 16:9 has anything outside the video. -->
-  <div id="letterboxing" v-if="letterboxingEnabled && matte > 0 && !hiddenByRecorder">
+  <div id="letterboxing" v-if="letterboxingEnabled && matte > 0">
     <div class="video-matte video-matte-left" :style="{ width: `${matte}px` }">
       <span v-if="matte >= 24">Not in the video</span>
     </div>
@@ -19,7 +19,6 @@ import useLetterbox from '@/modules/videos/useLetterbox'
 export default {
     setup() {
 
-        const ipcRenderer = window.ipcRenderer
         const toast = useToast()
 
         const { flags } = useFlags()
@@ -27,14 +26,12 @@ export default {
 
         const letterboxingEnabled = computed(() => flags.letterboxingEnabled)
         const matte = ref(0)
-        // the old recorder (Create Video > Old Recorder) films the screen: no mattes in its preview/GIF recordings
-        const hiddenByRecorder = ref(false)
 
         // the captions follow the mattes (main.css, --video-side-matte), so that they sit where the video will have them
         const applyCaptionInset = () => {
             const stage = document.querySelector('#stage')
             if(!stage) return
-            if(letterboxingEnabled.value && matte.value > 0 && !hiddenByRecorder.value) stage.style.setProperty('--video-side-matte', `${matte.value}px`)
+            if(letterboxingEnabled.value && matte.value > 0) stage.style.setProperty('--video-side-matte', `${matte.value}px`)
             else stage.style.removeProperty('--video-side-matte')
         }
 
@@ -58,13 +55,6 @@ export default {
             }
         })
 
-        ipcRenderer.on("full-screen", async (state, type) => {
-            if(type === 'gif' || type === 'low') {
-                hiddenByRecorder.value = !!state
-                applyCaptionInset()
-            }
-        })
-
         // Debounced past Molstar's own canvas resize (debounceTime 50 + throttleTime 100 ms, mol-plugin/context.js): the
         // canvas measured right when #viewport resizes still has its previous size.
         let recalcTimer
@@ -85,7 +75,7 @@ export default {
         })
 
         return {
-            letterboxingEnabled, matte, hiddenByRecorder
+            letterboxingEnabled, matte
         }
     }
 }

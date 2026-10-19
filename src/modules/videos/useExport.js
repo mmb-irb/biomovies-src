@@ -222,10 +222,12 @@ export const getEncodableSizes = () => {
     return encodableSizes
 }
 
-// Renders the whole timeline. `opts`: format 'mp4' | 'gif', width, height, every, quality. `onFrame(index, total,
-// canvas)` is called after each frame is composed (progress, live preview). Resolves with
+// Renders the whole timeline. `opts`: format 'mp4' | 'gif' | 'png', width, height, every, quality (mp4). `onFrame(index,
+// total, canvas)` is called after each frame is composed (progress, live preview). Resolves with
 // { data, mimeType, extension, width, height, fps, frames, seconds, elapsed, codec }; rejects with an Error whose
-// `cancelled` is true when cancelled.
+// `cancelled` is true when cancelled. 'png' (kept from the old HD export, not in the UI for now): every frame is
+// written as frame-NNNNN.png into the folder chosen beforehand ('export-png-folder', see exportPngFrames below);
+// `data` is null then.
 export const renderVideo = async (opts, onFrame = () => {}) => {
     if(exportState.running) throw new Error('An export is already running.')
     const plugin = useStage().getStage()
@@ -252,6 +254,7 @@ export const renderVideo = async (opts, onFrame = () => {}) => {
     canvas.width = W
     canvas.height = H
     const ctx = canvas.getContext('2d', { willReadFrequently: opts.format === 'gif' })
+    const png = opts.format === 'png'
     // one buffer for every frame: WebGL reads into it (Uint8Array), the 2D canvas puts it (ImageData over the same memory)
     const pixels = new Uint8Array(W * H * 4)
     const frameImage = new ImageData(new Uint8ClampedArray(pixels.buffer), W, H)
@@ -267,7 +270,7 @@ export const renderVideo = async (opts, onFrame = () => {}) => {
 
         if(opts.format === 'gif') {
             gif = GIFEncoder()
-        } else {
+        } else if(!png) {
             codec = await getFirstEncodableVideoCodec(['avc', 'vp9', 'av1'], { width: W, height: H })
             if(!codec) throw new Error(`No video encoder available for ${W} × ${H} on this computer.`)
             output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() })
@@ -292,6 +295,10 @@ export const renderVideo = async (opts, onFrame = () => {}) => {
                 const rgba = ctx.getImageData(0, 0, W, H).data
                 const palette = quantize(rgba, 256)
                 gif.writeFrame(applyPalette(rgba, palette), W, H, { palette, delay: 1000 / fps, repeat: 0 })
+            } else if(png) {
+                const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
+                const name = `frame-${String(i + 1).padStart(5, '0')}.png`
+                await window.ipcRenderer.invoke('export-png-frame', { name, data: new Uint8Array(await blob.arrayBuffer()) })
             } else {
                 await source.add(i / fps, 1 / fps)
             }
@@ -299,20 +306,20 @@ export const renderVideo = async (opts, onFrame = () => {}) => {
             onFrame(i, times.length, canvas)
         }
 
-        let data
+        let data = null
         if(gif) {
             gif.finish()
             data = gif.bytes()
-        } else {
+        } else if(!png) {
             source.close()
             await output.finalize()
             data = new Uint8Array(output.target.buffer)
         }
         return {
             data,
-            mimeType: gif ? 'image/gif' : 'video/mp4',
-            extension: gif ? 'gif' : 'mp4',
-            width: W, height: H, fps, codec: gif ? 'gif' : codec,
+            mimeType: gif ? 'image/gif' : png ? 'image/png' : 'video/mp4',
+            extension: gif ? 'gif' : png ? 'png' : 'mp4',
+            width: W, height: H, fps, codec: gif ? 'gif' : png ? 'png' : codec,
             frames: times.length,
             seconds: times.length / fps,
             elapsed: (performance.now() - t0) / 1000
@@ -334,6 +341,18 @@ export const renderVideo = async (opts, onFrame = () => {}) => {
         window.ipcRenderer.send('export-busy', false)
     }
 }
+
+// PNG frames of the whole timeline into a folder (the old HD export's "raw images folder"), kept for a later option in
+// the export window; for now from DevTools: await __exportPngFrames({ size: '1080p', every: 1 }). Asks for the folder.
+export const exportPngFrames = async ({ size = '1080p', every = 1 } = {}) => {
+    const s = VIDEO_SIZES.find(v => v.id === size) || VIDEO_SIZES[1]
+    const folder = await window.ipcRenderer.invoke('export-png-folder')
+    if(!folder) return null
+    const result = await renderVideo({ format: 'png', width: s.width, height: s.height, every })
+    console.log(`[export] ${result.frames} PNG frames (${s.width} × ${s.height}) in ${folder}, ${result.elapsed.toFixed(1)} s`)
+    return { ...result, folder }
+}
+window.__exportPngFrames = exportPngFrames
 
 // DevTools: which codecs and sizes WebCodecs can encode here (hw = hardware encoder, sw = software) -- for checking
 // other platforms (Linux, Windows) without the export window

@@ -9618,3 +9618,10 @@ Phase 0 committed (`2c7e6f9`). Built: `src/modules/videos/useExport.js` (the spi
 **User (round 4 test): everything works.** Request: ask before quitting during the rendering. Done in `background.js` (`confirmCloseDuringExport`, main window `close` handler; Keep making it / Stop and quit) + `export-cancel` in
 `useExport.js`; details in the roadmap's item-10 log. **Checks:** eslint, build, package, codesign OK. **To test:** during a render, Cmd+Q -> Keep making it (render goes on, app stays; a later window close must not quit the
 app) / Stop and quit (render stops, then the usual save question, then the app quits); same with the window's close button (Stop and close); Cmd+Q twice -> one question.
+
+### 2026-10-19 (round 5): phase 3 of item 10 -- old recorder and ffmpeg removed
+Phases 1-2 and the quit confirmation committed on the user's "commit" (`e4d5c80`). Removed the screen-capture/PNG+ffmpeg recorder end to end (renderer, main process, ffmpeg.wasm, SharedArrayBuffer switch, COOP/COEP dev
+headers); PNG frames kept as a pipeline output reachable from DevTools (`__exportPngFrames`). Full list in the roadmap's item-10 log. App 530 -> 474 MB. **Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
+**To test:** Create Video has only New Preview / New Movie / New GIF and they work as before; open/close projects, play, scrub, undo, the Tools strip, legend and rotations (their `full-screen` handlers are gone) behave as before;
+`await __exportPngFrames({ size: '1080p' })` in DevTools -> choose a folder -> frame-00001.png... with captions and logo; a trajectory project still exports right.
+**User (round 5 test): "it's fine"** (trajectory project export checked). Phase 3 committed; next: the Linux/Windows codec checks of item 10.

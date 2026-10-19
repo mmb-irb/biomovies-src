@@ -13,8 +13,6 @@ import { computed } from 'vue'
 export default {
     setup() {
 
-        const ipcRenderer = window.ipcRenderer
-
         const { flags } = useFlags()
         const { legend } = useLegend()
 
@@ -22,13 +20,6 @@ export default {
         const legendContent = computed(() => legend.value )
         const messageInit = computed(() => Object.keys(legendContent.value).length === 0 )
         const legendMessage = computed(() => `Model <span>${legendContent.value.model + 1 }</span> | ${legendContent.value.chainname === 'unnamed' ? 'Unnamed Chain' : `Chain <span>${legendContent.value.chainname}</span>`} | <span>${legendContent.value.resname}</span> <span>${legendContent.value.resno}</span>  ${ legendContent.value.atomname }`)
-
-        ipcRenderer.on("full-screen", async (state) => {
-            if(legendEnabled.value) {
-                if(state) document.querySelector("#legend").style.display = 'none';
-                else document.querySelector("#legend").style.display = 'block';
-            }
-        });
 
         return { legendEnabled, messageInit, legendMessage}
     }

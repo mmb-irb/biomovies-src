@@ -31,12 +31,6 @@ module.exports = defineConfig({
       },
       extensions: ['.mjs', '.js', '.ts', '.jsx', '.tsx', '.json', '.vue']
     },
-    server: {
-      headers: {
-        'Cross-Origin-Embedder-Policy': 'require-corp',
-        'Cross-Origin-Opener-Policy': 'same-origin'
-      }
-    },
     build: {
       outDir: 'dist_electron/bundled/renderer',
       rollupOptions: {

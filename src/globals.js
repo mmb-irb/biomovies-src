@@ -242,56 +242,6 @@ export default {
     { name: '20fps', value: 50 },
     { name: '25fps', value: 40 }
   ],
-  resolutions: {
-    low: {
-      s: { w: 800, h: null },
-      m: { w: 1024, h: null },
-      l: { w: 1280, h: null }
-    },
-    gif: {
-      xs: { w: 480, h: null },
-      s: { w: 640, h: null },
-      m: { w: 800, h: null },
-      l: { w: 1024, h: null }
-    },
-    hd: {
-      hd: { w: 1280, h: 720 },
-      fullhd: { w: 1920, h: 1080 },
-      qhd: { w: 2560, h: 1440 },
-      //'4k': { w: 3860, h: 2160 }
-    }
-  },
-  framerate: {
-    low: {
-      10: 100,
-      20: 50,
-      25: 40 
-    },
-    gif: {
-      2: 500,
-      5: 200,
-      10: 100 
-    },
-    hd: {
-      10: 100,
-      20: 50,
-      25: 40 
-    }
-  },
-  videoHeader: {
-    low: {
-      icon: 'video',
-      header: 'Create Preview'
-    },
-    gif: {
-      icon: 'photo-film',
-      header: 'Create GIF'
-    },
-    hd: {
-      icon: 'film',
-      header: 'Create Movie'
-    }
-  },
   themeColors: {
     css: {
       '--light-text': {

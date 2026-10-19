@@ -14,13 +14,6 @@ import useCaptions from '@/modules/captions/useCaptions'
 // Timeline.vue, and every molstar/* module transitively pulls in the real
 // `molstar` package.
 
-// Video/GIF export wiring: remembers the axes-widget props that were live
-// before HD export turned them off, so setMolstarAxesVisible(true) can put
-// back exactly what was there (including any future user customization of
-// color/scale/etc) instead of guessing a default -- module-level, matching
-// molstarModulesPromise below, since only one plugin instance is ever alive.
-let savedMolstarAxesProps = null
-
 let molstarModulesPromise = null
 const getMolstarModules = () => {
     if(!molstarModulesPromise) {
@@ -345,79 +338,6 @@ export default function useTimeline() {
         })
     }
 
-    // Video/GIF export wiring (see the molstar-migration plan) -- Molstar
-    // equivalent of NGL's own waitForRender (ngl/useStage.js), needed by
-    // Timeline.vue's own "record-hd" handler below: forceSetTime just above
-    // only updates state, the actual redraw (representations/labels moving to
-    // their new positions) happens on Molstar's own next render pass, deferred
-    // just like NGL's own requestAnimationFrame-driven one -- capturing before
-    // it fires is the same "jumping labels" bug class already fixed for NGL.
-    // Mirrors useComponents.js's own createBootstrapRepresentation's identical
-    // canvas3d.didDraw skip-first-then-resolve idiom (didDraw is a
-    // BehaviorSubject -- it fires its current, stale value synchronously the
-    // instant .subscribe() is called, before a *new* render has happened).
-    //
-    // Timed out (500ms -- generous relative to a ~16ms render tick) rather
-    // than waiting on didDraw unconditionally -- a real hang found by the
-    // user's own manual testing of HD export: `didDraw` only fires when
-    // Canvas3D's own continuous render loop actually finds something dirty
-    // to redraw (confirmed by reading canvas3d.js's own `render`/`draw`), so
-    // if a given frame's `forceSetTime` happens to compute the exact same
-    // visual state as the previous one (a static hold, the tail end of an
-    // interpolation, etc. -- content-dependent, not a fixed frame index,
-    // matching the reported "sometimes works, sometimes stops" and no
-    // console error either, since nothing ever throws -- the promise just
-    // never resolved), NOTHING requests a new render and this would wait
-    // forever. `forceSetTime` has already applied the correct state
-    // synchronously either way -- the only reason to wait on `didDraw` at all
-    // is to let an ACTUAL visual change finish rendering before capturing;
-    // when there's no change to render, there's nothing to wait for, so
-    // timing out and capturing anyway is correct, not just a fallback.
-    const waitForMolstarRender = () => {
-        return getMolstarModules().then((m) => {
-            const plugin = m.getMolstarStage()
-            if(!plugin?.canvas3d) return
-            return new Promise((resolve) => {
-                let skippedStale = false
-                const timer = setTimeout(() => {
-                    sub.unsubscribe()
-                    resolve()
-                }, 500)
-                const sub = plugin.canvas3d.didDraw.subscribe(() => {
-                    if(!skippedStale) { skippedStale = true; return }
-                    clearTimeout(timer)
-                    sub.unsubscribe()
-                    resolve()
-                })
-            })
-        })
-    }
-
-    // Video/GIF export wiring: Molstar draws its own camera-orientation axes
-    // widget by default (NGL never had one, so there's no existing setting
-    // for it) -- shows up in every captured frame during HD export, which the
-    // user doesn't want. `canvas3d.setProps`'s own `camera.helper.axes` is a
-    // MappedStatic param ('on'/'off'): turning it back on needs the exact
-    // params the 'on' state had (setProps's own internal merge multiplies
-    // `params.scale`/`labelScale` by pixelRatio, so it expects a COMPLETE
-    // params object, not a partial one) -- reading the live props back before
-    // switching off, via canvas3d's own `.props` getter, and replaying that
-    // exact value on the way back in sidesteps needing to know or guess
-    // Molstar's own defaults.
-    const setMolstarAxesVisible = (visible) => {
-        return getMolstarModules().then((m) => {
-            const plugin = m.getMolstarStage()
-            if(!plugin?.canvas3d) return
-            if(!visible) {
-                savedMolstarAxesProps = plugin.canvas3d.props.camera.helper.axes
-                plugin.canvas3d.setProps({ camera: { helper: { axes: { name: 'off', params: {} } } } })
-            } else if(savedMolstarAxesProps) {
-                plugin.canvas3d.setProps({ camera: { helper: { axes: savedMolstarAxesProps } } })
-                savedMolstarAxesProps = null
-            }
-        })
-    }
-
     // The viewport is only interactive while a clip keyframe is selected (it stayed interactive with no
     // keyframe selected before this existed -- a real gap found by manual testing). See
     // molstar/useStage.js's own setInteractionEnabled for why this gates the canvas's own
@@ -444,20 +364,6 @@ export default function useTimeline() {
                 m.setRepresentationVisibility(plugin, ref, status)
             }
         })
-    }
-
-    // true if the timeline's very first moment (t=0) is a transition whose clip side computes to fully
-    // transparent, i.e. the movie opens on a fade in (HD export replaces its unreliable first frame by a
-    // blank one, and low-res recording starts on a detailed frame to keep the encoder's quality)
-    const startsWithFadeIn = () => {
-        const moment = checkTimer(0)
-        if(moment.type !== 'kf' || moment.parentKind !== 'transition') return false
-        const type = moment.position
-        const opacity_kf = type === 'start' ? { init: 1, end: 0 } : { init: 0, end: 1 }
-        const clipEntry = getTransitionTypes(moment.representation).find(o => o.kind === 'repr')
-        if(!clipEntry) return false
-        const clipType = clipEntry.initial ? 'init' : 'end'
-        return (clipEntry.opacity * opacity_kf[clipType]) === 0
     }
 
     // When the cursor moves to another item, every other clip's own model is moved to the frame it will show when the
@@ -1465,7 +1371,6 @@ export default function useTimeline() {
         /*checkTimer,
         checkTimerC,*/
         setFrameActions,
-        startsWithFadeIn,
         onTimeChanged,
         onSelected,
         updateRemoveFromSelection,
@@ -1479,14 +1384,7 @@ export default function useTimeline() {
         recalculateAllMaxMin,
         // Phase 7i follow-up: exposed so Timeline.vue's own project-load initial-
         // orientation code can call it directly -- see its own comment.
-        applyOrientationToMolstar,
-        // Video/GIF export wiring: exposed so Timeline.vue's own "record-hd"
-        // handler can call it directly -- see its own comment.
-        waitForMolstarRender,
-        // Video/GIF export wiring: exposed so MolstarViewport.vue's own
-        // "stop-record-hd" handler can restore it once HD export finishes --
-        // see its own comment.
-        setMolstarAxesVisible
+        applyOrientationToMolstar
     }
 
 }

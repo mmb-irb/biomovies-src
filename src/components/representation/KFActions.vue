@@ -90,8 +90,6 @@ const getMolstarModules = () => {
 export default {
     setup() {
 
-        const ipcRenderer = window.ipcRenderer
-
         const { flags } = useFlags()
         const { getProperty, getKeyframe, setSaved } = structureSettings()
         const { pushToHistory } = structureHistory()
@@ -119,13 +117,6 @@ export default {
             z: axisZImg
         }
         const currentAxis = ref('n')
-
-        ipcRenderer.on("full-screen", async (state) => {
-            if(rotationsEnabled.value) {
-                if(state) document.querySelector("#rotations").style.display = 'none';
-                else document.querySelector("#rotations").style.display = 'block';
-            }
-        });
 
         const rotate = (id, e) => {
 

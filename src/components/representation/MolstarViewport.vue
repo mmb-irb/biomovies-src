@@ -79,10 +79,6 @@ import LetterboxingMattes from '@/components/representation/LetterboxingMattes'
 // viewport/useLegend.js; KFActions.vue: Molstar-aware as of this same pass).
 import Legend from '@/components/representation/Legend'
 import KFActions from '@/components/representation/KFActions'
-// Video/GIF export wiring: setMolstarAxesVisible restores the camera-axes
-// widget Timeline.vue's own "record-hd" handler turns off for HD export --
-// see its own comment in useTimeline.js.
-import useTimeline from '@/modules/timeline/useTimeline'
 import useStage from '@/modules/molstar/useStage'
 import useMolstarEntityRefs from '@/modules/molstar/useEntityRefs'
 import useComponents from '@/modules/molstar/useComponents'
@@ -96,14 +92,6 @@ import useCameraMigration from '@/modules/molstar/useCameraMigration'
 import matrixUtils from '@/modules/utils/matrix'
 import useRecorder from '@/modules/molstar/useRecorder'
 import useTrajectories from '@/modules/molstar/useTrajectories'
-// low-res video/GIF (desktop-capture MediaRecorder + ffmpeg) and HD export's
-// per-frame capture (DOM canvas/label/caption grab) are genuinely
-// backend-agnostic -- neither cares which renderer drew what's on screen,
-// see the molstar-migration plan's "Video/GIF export wiring" entry. Real
-// Viewport.vue's own equivalent block is just ported here as-is, aliased
-// since 'useRecorder' above is already taken by the unrelated Phase 5
-// camera-animation debug harness.
-import useVideoRecorder, { recordingMarks } from '@/modules/videos/useRecorder'
 
 export default {
   name: 'MolstarViewport',
@@ -128,7 +116,6 @@ export default {
     // a yes/no warning shown by the main process ('confirm-warning'), resolves true to go on
     const confirmWarning = (message) => window.ipcRenderer.invoke('confirm-warning', message)
     const { drawCaptions } = useCaptions()
-    const { setMolstarAxesVisible, startsWithFadeIn } = useTimeline()
     const { createStage } = useStage()
     const { clearRefs: clearMolstarRefs } = useMolstarEntityRefs()
     const { loadFileToStage, loadTrajectoryToStage, attachTrajectory, detachTrajectory } = useComponents()
@@ -142,7 +129,6 @@ export default {
     const { decomposeMatrix4, composeMatrix4 } = matrixUtils()
     const { captureKeyframedFrames } = useRecorder()
     const { setFrame, getFrameCount } = useTrajectories()
-    const { getStream, initFFmpeg, generateHDVideo } = useVideoRecorder()
     const $router = inject('$router')
     let stage = null
     let structureRef = null
@@ -154,9 +140,6 @@ export default {
     let keyframeB = null
     let modelRef = null
     let trajectoryRef = null
-    let mediaRecorder = null
-    let oldStageWidth, oldTopHeight
-    const platform = ref(null)
 
     // A template carries the keyframe orientations of the structure it was made with: matrices whose translation
     // is the camera target (minus the centre of that structure) and whose scale is the camera distance. Applied
@@ -344,11 +327,6 @@ export default {
       stage = await createStage(canvasEl.value, containerEl.value)
 
       const ipcRenderer = window.ipcRenderer
-      platform.value = await ipcRenderer.invoke('platform')
-      // FFMPEG -- real Viewport.vue's own onMounted loads this the same way,
-      // needed by both low-res video/GIF (handleStop) and HD export
-      // (generateHDVideo) below.
-      await initFFmpeg()
       const content = await ipcRenderer.invoke('file-content', props.path)
       const ext = props.path.split('.').pop()
 
@@ -564,95 +542,15 @@ export default {
       ipcRenderer.on("project-close", () => {
         for(const channel of [
           "project-close", "file-open", "get-saved-status", "get-project-data", "get-template-data",
-          "undo", "redo", "shortcut", "full-screen", "file-path", "reset-timeline", "stop-play-timeline",
-          "start-record-low", "stop-record-low", "stop-record-low-timeline", "start-play-timeline", "prepare-play-timeline", "rewind-play-timeline",
-          "start-record-hd", "stop-record-hd", "record-hd", "start-hd-video-generation", "hd-raw-images",
-          "query-timeline-lenght", "progress-video", "progress-rendering", "traj-range", "background-log",
+          "undo", "redo", "shortcut", "file-path", "traj-range", "background-log",
           "notify-updates", "change-theme", "modify-menu-theme", "status-bar", "view-stage",
           "view-timeline", "view-representations", "view-tools", "show-pdb-form", "attach-trajectory", "detach-trajectory",
           // the editor's windows (ModalMdposit.vue, ModalExport.vue) register theirs again when the next project opens
           "show-mdposit-trajectory", "show-export"
         ]) ipcRenderer.removeAllListeners(channel)
 
-        mediaRecorder = null
-
         setLoading(true)
         $router.push({ name: 'Home', params: { closing: true } })
-      })
-
-      // Video/GIF export wiring (see the molstar-migration plan) -- ported
-      // verbatim from real Viewport.vue's own equivalent listeners. None of
-      // this is Molstar-specific: low-res video/GIF records whatever's on
-      // screen via desktop-capture MediaRecorder, and HD export's per-frame
-      // capture (useStructureHistory-independent, see Timeline.vue's own
-      // "record-hd" handler) reads the DOM canvas/labels/captions directly --
-      // both already work against MolstarViewport's own #stage/#viewport/
-      // canvas structure (deliberately matched to NGL's, see this file's own
-      // template comment).
-
-      // when stage is full screen (recording low res video)
-      ipcRenderer.on("full-screen", async (state) => {
-        setLoading(true)
-        if(state) {
-          document.querySelectorAll(".gutter").forEach(item => item.style.display = 'none')
-          document.querySelector("#split-ctrl").style.display = 'none'
-          document.querySelector("#split-tml").style.display = 'none'
-          oldStageWidth = document.querySelector("#split-stg").style.width
-          document.querySelector("#split-stg").style.width = '100%'
-          oldTopHeight = document.querySelector("#split-top").style.height
-          document.querySelector("#split-top").style.height = '100%'
-          document.querySelector("#status-bar").style.display = 'none'
-          document.querySelector("#main-container").style.height = '100%'
-        } else {
-          document.querySelectorAll(".gutter").forEach(item => item.style.display = 'block')
-          document.querySelector("#split-ctrl").style.display = 'block'
-          document.querySelector("#split-tml").style.display = 'block'
-          document.querySelector("#split-stg").style.width = oldStageWidth
-          document.querySelector("#split-top").style.height = oldTopHeight
-          document.querySelector("#status-bar").style.display = 'flex'
-          document.querySelector("#main-container").style.height = 'calc(100vh - 20px)'
-
-          mediaRecorder = null
-
-          // Restores the axes widget (if HD export turned it off) once we're
-          // actually back in editing mode. `full-screen`/false is sent by
-          // windows-module.js whenever the low-res/GIF/HD window CLOSES --
-          // fires reliably regardless of whether export finished normally,
-          // was cancelled, or the window was closed directly, unlike
-          // "stop-record-hd" (only sent on an explicit UI stop-click, found by
-          // the user's own manual testing to not always fire before returning
-          // here). setMolstarAxesVisible(true) is a no-op if they were never
-          // turned off (low-res/GIF close), so unconditional here is safe.
-          await setMolstarAxesVisible(true)
-        }
-        setTimeout(() => setLoading(false), 1000)
-      })
-
-      // when starting low res video recording
-      ipcRenderer.on("start-record-low", async (id, resolution, framerate, type) => {
-        mediaRecorder = await getStream(id, resolution, framerate, type, platform.value)
-        mediaRecorder.start()
-        recordingMarks.start = performance.now()
-        // tells the main process it can start the timeline (see background.js, 'start-record-low')
-        ipcRenderer.send('recorder-started')
-      })
-
-      // when stopping low res video recording
-      ipcRenderer.on("stop-record-low", async () => {
-        mediaRecorder.stop()
-        mediaRecorder = null
-      })
-
-      // when stopping HD video recording
-      ipcRenderer.on("stop-record-hd", async () => {})
-
-      // send to the main process the total timeline length (to calculate progress in video window)
-      ipcRenderer.on("query-timeline-lenght", async () => {
-        ipcRenderer.send('answer-timeline-length', getLastKeyframe())
-      })
-
-      ipcRenderer.on("hd-raw-images", async (arrayOfImages, w, h) => {
-        generateHDVideo(arrayOfImages, w, h, getProperty('bgColor'), startsWithFadeIn())
       })
     })
 
@@ -678,16 +576,9 @@ export default {
       // ActiveViewport or the project closes, so this is the right place to
       // avoid leaking a stale listener (with a closure over this mount's own
       // now-disposed `stage`) if the SAME renderer process later mounts a
-      // fresh instance of this component. Now also covers the video/GIF/HD
-      // export listeners added alongside undo/redo above.
+      // fresh instance of this component.
       window.ipcRenderer.removeAllListeners("undo")
       window.ipcRenderer.removeAllListeners("redo")
-      window.ipcRenderer.removeAllListeners("full-screen")
-      window.ipcRenderer.removeAllListeners("start-record-low")
-      window.ipcRenderer.removeAllListeners("stop-record-low")
-      window.ipcRenderer.removeAllListeners("stop-record-hd")
-      window.ipcRenderer.removeAllListeners("query-timeline-lenght")
-      window.ipcRenderer.removeAllListeners("hd-raw-images")
     })
 
     return { canvasEl, containerEl, framesEl, loadLetterBoxing, stageLoaded }

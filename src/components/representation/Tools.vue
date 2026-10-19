@@ -48,13 +48,6 @@ export default {
     },
     setup() {
 
-        const ipcRenderer = window.ipcRenderer
-
-        ipcRenderer.on("full-screen", async (state) => {
-            if(state) document.querySelector("#tools").style.display = 'none';
-            else document.querySelector("#tools").style.display = 'block';
-        });
-
         onMounted(() => {
 
             // Make the TOOLS element draggable:

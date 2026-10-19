@@ -11,10 +11,9 @@ const AdmZip = require('adm-zip');
 const settings = require('../main-process/settings')
 const { menu_init, template_in } = require('../main-process/menu')
 const shared = require('../main-process/shared-vars')
-const { getVideoSources } = require('../main-process/render')
-const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, /*decompressProject,*/ openFolder,
-        openFileContent, openTrajectoryContent, createHDFolder, saveImage, 
-        saveImageHD, saveVideo, saveGIF, /*checkDirectory,*/ createArrayOfImages, saveProject, openTemplate, getFileStat, removeTmpFolder } = require('../main-process/fs-module')
+const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, /*decompressProject,*/
+        openFileContent, openTrajectoryContent, saveImage,
+        /*checkDirectory,*/ saveProject, openTemplate, getFileStat, removeTmpFolder } = require('../main-process/fs-module')
 const { openMainWindow, resizeWindow, onWindowClose, onNewWindow } = require('../main-process/windows-module')
 const { loadRoute } = require('../main-process/routing')
 const { checkVersion, getResourceDirectory } = require('../main-process/common');
@@ -704,52 +703,6 @@ app.on('ready', async (event) => {
   // *************
   // *************
 
-  // ask the main window for the timeline length
-  ipcMain.on('ask-timeline-length', async(event) => {
-    //win.webContents.send('query-timeline-lenght');
-    try {
-      win.webContents.send('query-timeline-lenght');
-    } catch(e) {
-      settings.newWin.webContents.send('query-timeline-lenght');
-    }
-  })
-
-  // send the timeline length to the videowin
-  ipcMain.on('answer-timeline-length', async(event, length) => {
-    shared.videowin.webContents.send('get-timeline-lenght', length);
-  })
-
-  // save video
-  ipcMain.on('progress-video', async(event, progress) => {
-    // send progress to videowin
-    if(shared.videowin) shared.videowin.webContents.send('progress-video', progress);
-  })
-
-  // save video
-  ipcMain.on('video-save', async(event, obj) => {
-        
-    //const win = shared.mainWindow
-    
-    // if videowin has been closed before, do nothing!
-    if(!shared.videowin) {
-      dialog.showMessageBox({
-        title: 'Error',
-        buttons: ['Ok'],
-        type: 'error',
-        message: 'Closing the record movie window during the rendering process may cause a fatal error to the application.',
-      });
-
-      return false;
-    }
-
-    const buffer = obj.data
-    const type = obj.type
-
-    if(type === 'low' || type === 'hd') saveVideo(win, buffer)
-    else if(type === 'gif') saveGIF(win, buffer)
-
-  })
-
   // export pipeline (src/modules/videos/useExport.js, ModalExport.vue): saves the video/GIF made in the renderer;
   // returns the path, or null when the dialog was cancelled. Default name: the project's.
   ipcMain.handle('export-save', async(event, obj) => {
@@ -766,6 +719,21 @@ app.on('ready', async (event) => {
   })
 
   ipcMain.on('export-show-file', (event, filePath) => shell.showItemInFolder(filePath))
+
+  // PNG frames (useExport.js exportPngFrames): the folder is chosen here and kept, and frames are only written into it
+  let pngExportFolder = null
+  ipcMain.handle('export-png-folder', async(event) => {
+    const { canceled, filePaths } = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), {
+      title: 'Folder for the PNG frames',
+      properties: ['openDirectory', 'createDirectory']
+    })
+    pngExportFolder = canceled || !filePaths.length ? null : filePaths[0]
+    return pngExportFolder
+  })
+  ipcMain.handle('export-png-frame', async(event, obj) => {
+    if(!pngExportFolder) throw new Error('No folder chosen for the PNG frames.')
+    await fs.promises.writeFile(path.join(pngExportFolder, path.basename(obj.name)), Buffer.from(obj.data))
+  })
 
   // While an export runs the timeline is driven frame by frame: every menu item that acts on the project (undo, save,
   // close, the timeline shortcuts, another export...) is disabled, and the same items enabled again afterwards. System
@@ -791,234 +759,6 @@ app.on('ready', async (event) => {
       disabledForExport.forEach(item => { item.enabled = true })
       disabledForExport = []
     }
-  })
-
-  // resolves when the renderer sends `channel` (once), or after `timeout` ms so a failing step cannot
-  // leave the recording hanging
-  // (and resolves with the data it sent, if any)
-  const waitForRenderer = (channel, timeout) => new Promise((resolve) => {
-    const onMessage = (event, data) => { clearTimeout(timer); resolve(data) }
-    const timer = setTimeout(() => { ipcMain.removeListener(channel, onMessage); resolve() }, timeout)
-    ipcMain.once(channel, onMessage)
-  })
-
-  // start recording low-res video
-  ipcMain.on('start-record-low', async(event, obj) => {
-
-    shared.videowin.closable = false
-
-    const resolution = obj.resolution
-    const framerate = obj.framerate
-    const type = obj.type
-    const id = await getVideoSources()
-
-    if(!id) {
-      shared.videowin.closable = true
-      dialog.showErrorBox('Error', 'Could not find the app window to record. Please check your OS screen-recording permissions and try again.')
-      return
-    }
-
-    // The first and last frames of a preview came out wrong (the first one showed whatever the stage had
-    // on screen before, the last one a half-faded ghost), because recording and playing were started
-    // by two messages sent back to back, with nothing guaranteeing what was on screen when the capture
-    // began. Now in order, each step waiting for the renderer:
-    // 1. Timeline.vue goes to the first frame and lets it render
-    win.webContents.send('prepare-play-timeline');
-    const prepared = await waitForRenderer('timeline-ready', 3000)
-    // 2. start recording on viewport
-    win.webContents.send('start-record-low', id, resolution, framerate, type);
-    await waitForRenderer('recorder-started', 10000)
-    // 2b. the timeline was prepared on the first detailed frame (time 0, or the end of the fade in when the movie
-    // opens on one): a recording only comes out sharp if the encoder gets a still lead-in, so let it have that
-    // frame for a while, then go to the real first frame; the lead-in is cut off the output when the recording
-    // is processed (see Timeline.vue 'prepare-play-timeline')
-    if(prepared && prepared.preroll) {
-      await new Promise(resolve => setTimeout(resolve, 500))
-      win.webContents.send('rewind-play-timeline')
-      await waitForRenderer('timeline-rewound', 3000)
-    }
-    // 3. start playing on Timeline.vue
-    win.webContents.send('start-play-timeline');
-
-  })
-
-  // stop recording low-res video
-  ipcMain.on('stop-record-low', async(event) => {
-      
-      //const win = shared.mainWindow
-      win.webContents.send('stop-record-low');
-
-      win.webContents.send('stop-play-timeline');
-
-      //console.log(id)
-
-  })
-
-  // stop recording low-res video from timeline (after playing the whole video)
-  ipcMain.on('stop-record-low-timeline', async(event) => {
-      
-    console.log("stop recording video autom background!!");
-
-    // sending stop to record window
-    if(shared.videowin) {
-      shared.videowin.webContents.send('stop-record-low-timeline');
-    } else {
-      // if videowin closed before, send stop
-      win.webContents.send('stop-record-low');
-    }
-
-    //console.log(id)
-
-  })
-
-  // start recording low-res video
-  ipcMain.on('start-record-hd', async(event, obj) => {
-      
-    shared.videowin.closable = false
-
-    const resolutionW = obj.resolutionW
-    const resolutionH = obj.resolutionH
-    const frames = obj.frames
-    const folder = obj.folder
-
-    console.log(folder)
-
-    console.log(`starting HD video at ${resolutionW}x${resolutionH}, total frames: ${frames}`)
-
-    // save frames to settings to control total in other function of background??
-    shared.hd.w = resolutionW
-    shared.hd.h = resolutionH
-    shared.hd.frames = parseInt(frames)
-    shared.hd.current = 0
-    shared.hd.running = true
-
-    if(!folder) {
-
-      let hd_folder
-      // create HD folder (in tmpPath if project created, directly in tmp if not)
-      if(settings.tmpPath) hd_folder = await createHDFolder(settings.tmpPath)
-      else {
-        hd_folder = await createHDFolder(app.getPath("temp"))
-        settings.tmpPath = hd_folder
-      }
-
-      //if(checkDirectory(hd_folder)) { 
-      console.log(`creating HD folder ${hd_folder}`)
-
-      shared.hd.path = hd_folder
-
-    } else {
-
-      shared.hd.custom_path = folder
-
-    }
-
-    // start recording on timeline
-    try {
-      win.webContents.send('record-hd', resolutionW, resolutionH, 0);
-    } catch(e) {
-      settings.newWin.webContents.send('record-hd', resolutionW, resolutionH, 0);
-    }
-
-    /*} else {
-      console.log("ERROR CREATING HD FOLDER")
-    }*/
-
-  })
-
-  // stop recording low-res video
-  ipcMain.on('stop-record-hd', async(event) => {
-      
-    //const win = shared.mainWindow
-    win.webContents.send('stop-record-hd');
-    shared.hd.running = false
-
-    //console.log(id)
-
-})
-
-  // save HD image to disk
-  ipcMain.on('save-image-hd', async (event, obj) => {
-
-    // if videowin has been closed before, do nothing!
-    if(!shared.videowin) {
-      dialog.showMessageBox({
-        title: 'Error',
-        buttons: ['Ok'],
-        type: 'error',
-        message: 'Closing the record movie window during the rendering process may cause a fatal error to the application.',
-      });
-
-      return false;
-    }
-
-    console.log(obj.frame)
-
-    const fileName = obj.fileName
-    const buffer = obj.buffer
-    const frame = parseInt(obj.frame)
-
-    const hdImgPth = shared.hd.custom_path ? path.join(shared.hd.custom_path, fileName) : path.join(shared.hd.path, fileName)
-
-    //const win = shared.mainWindow
-    await saveImageHD(win, fileName, hdImgPth, buffer)
-
-    // shared.hd.frames (getLastKeyframe()/step) IS the index of the last real frame
-    // (e.g. 676 for a 27040ms timeline at a 40ms step) -- continuing once frame
-    // reaches that value requested one frame past the end (676 < 676 is false, so
-    // this now correctly stops there instead of also capturing a blank frame at
-    // frame+1, past the timeline's defined content)
-    if(frame < shared.hd.frames && shared.hd.running) {
-
-      shared.hd.current = frame + 1
-
-      // ask timeline to make next screenshot
-      //win.webContents.send('record-hd', shared.hd.w, shared.hd.h, shared.hd.current);
-      try {
-        win.webContents.send('record-hd', shared.hd.w, shared.hd.h, shared.hd.current);
-      } catch(e) {
-        settings.newWin.webContents.send('record-hd', shared.hd.w, shared.hd.h, shared.hd.current);
-      }
-
-      // send progress to videowin
-      shared.videowin.webContents.send('progress-rendering', (shared.hd.current/shared.hd.frames) * 100);
-
-    } else {
-
-      console.log('STOP!!!!')
-      
-      // send a setTime(0) in order to reset the timeline (otherwise it remains at the first blank frame)
-      //win.webContents.send('reset-timeline');
-      try {
-        win.webContents.send('reset-timeline');
-      } catch(e) {
-        settings.newWin.webContents.send('reset-timeline');
-      }
-
-      // send to Viewport
-      const hdPth = shared.hd.custom_path ? shared.hd.custom_path : shared.hd.path
-      const arrayOfImages = await createArrayOfImages(hdPth)
-      //win.webContents.send('hd-raw-images', arrayOfImages, shared.hd.w, shared.hd.h);
-      try {
-        win.webContents.send('hd-raw-images', arrayOfImages, shared.hd.w, shared.hd.h);
-      } catch(e) {
-        settings.newWin.webContents.send('hd-raw-images', arrayOfImages, shared.hd.w, shared.hd.h);
-      }
-
-      // warn videowin that rendering has finished
-      shared.videowin.webContents.send('start-hd-video-generation');
-
-    }   
-
-  })
-
-  // get custom HD folder
-  ipcMain.handle('get-hd-folder', (event) => {
-    /*console.log(`getting content of the file ${path}`)
-    const content = openFileContent(path)
-    return content*/
-    const hdf = openFolder(win);
-    return hdf;
   })
 
   // check platform and send to front end
@@ -1461,11 +1201,6 @@ app.on('ready', async (event) => {
     });
   }) 
 
-  ipcMain.on('status-close-videowin', async(event, obj) => {
-
-    shared.videowin.closable = obj.status
-
-  })
   
 
   setMainWindowHandlers(win)
@@ -1504,9 +1239,6 @@ app.setAboutPanelOptions({
   iconPath: path.resolve(getResourceDirectory('public', settings.isWindows ? '' : 'unpacked'), "favicon.png")
 });
 
-// workaround for fixing the SharedArrayBuffer problem (it couldn't work with newer versions of electron JS):
-// https://stackoverflow.com/a/72261994
-app.commandLine.appendSwitch('enable-features','SharedArrayBuffer')
 
 // Exit cleanly on request from parent process in development mode.
 if (isDevelopment) {

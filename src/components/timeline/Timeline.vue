@@ -72,7 +72,6 @@ import useRepresentations from '@/modules/representations/useRepresentations'
 import useTransitions from '@/modules/representations/useTransitions'
 import useCaptions from '@/modules/captions/useCaptions'
 import ButtonNew from '@/components/timeline/ButtonNew'
-import useRecorder, { recordingMarks } from '@/modules/videos/useRecorder'
 import installKeyframeGlyphs from '@/modules/timeline/keyframeGlyphs'
 export default {
   components: { ButtonNew },
@@ -85,13 +84,12 @@ export default {
     const { /*storedRepresentations,*/ getAllKeyframes, getAlignableKeyframes, getRowKeyframes, getLastKeyframe, getKeyframeInfo, getAllRepresentations, /*mapFrames,*/ checkTimer, checkTimerC, getTrajectoryStatus, getTrajectorySettingsPropFit } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty, setSaved, getControlFrames } = structureSettings()
-    const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ startsWithFadeIn, onTimeChanged, onSelected, onMouseDown, onDrag, finishMultiDrag, createRows, moveTimelineIntoTheBounds, moveFrames, recalculateAllMaxMin, applyOrientationToMolstar, waitForMolstarRender, setMolstarAxesVisible, updateRemoveFromSelection/*, moveFramesC*/ } = useTimeline()
+    const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, finishMultiDrag, createRows, moveTimelineIntoTheBounds, moveFrames, recalculateAllMaxMin, applyOrientationToMolstar, updateRemoveFromSelection/*, moveFramesC*/ } = useTimeline()
     const { setFlagStatus } = useFlags()
     const { currentRepresentationName, removeClip, reorientFrames, associateClipTrans /*reorientClip, getRepresentationByName, setCurrentRepresentation*/ } = useRepresentations()
     const { removeTransition } = useTransitions()
     const { removeCaption } = useCaptions()
     //const { setComponentVisibility } = useComponents()
-    const { saveRawFrame } = useRecorder()
 
     const tooltips = reactive({
       remove: 'Click twice to remove selected clip or transition',
@@ -177,8 +175,6 @@ export default {
     const settingsRepr = globals.representations
 
     //const frameOptions = globals.frameOptions
-
-    let player_auto = ref(false)
 
     let timer = ref(0)
     let playing = ref(false)
@@ -466,10 +462,6 @@ export default {
                 playing.value = false
                 clearInterval(interval)
 
-                if(player_auto.value) {
-                  console.log(`I'm recording!!!!`)
-                }
-
               }
 
               //toolbarTimer.value = convertMsToMinutesSecondsMs(timer)
@@ -628,7 +620,6 @@ export default {
     // stage until the timeline was reset). Stop every interval and the shared playing state when the timeline goes.
     onBeforeUnmount(() => {
       clearInterval(interval)
-      clearInterval(interval_auto)
       clearInterval(intervalStepTimeline)
       clearInterval(intervalPushFrames)
       playing.value = false
@@ -658,136 +649,6 @@ export default {
       if(multKfsPush.value.length === 2) associateClipTrans(multKfsPush.value[0], multKfsPush.value[1])
 
     }
-
-    // Before a preview/GIF recording starts: go to the first frame, let it render and settle, and tell the
-    // main process, which only then starts the recorder (background.js, 'start-record-low'). Otherwise the
-    // first frame captured is whatever was on screen before the playback began.
-    //
-    // Recording quality (measured on v4/v5/v20-v22.mp4 against the old video.mp4): the static parts of the
-    // capture (all text, the structure while nothing moves) keep whatever sharpness the encoder had in its
-    // first frames. The very first frame it produces is coarse, and it only gets sharp if the picture then stays
-    // still for a while; when the playback starts right after the recorder (as it did, and as it does when the
-    // window has less to draw) the whole video stays blurry. So the recorder always gets a still lead-in: it starts
-    // on the first detailed frame, 500 ms later the playhead is put at the real first frame ('rewind-play-timeline',
-    // 450 ms still again) and only then does the playback start; the lead-in is cut off the output
-    // (videos/useRecorder.js, recordingMarks). The first detailed frame is time 0, or, when the movie opens on a
-    // fade in (a blank first frame, also a coarse key frame), the end of the fade in.
-    ipcRenderer.on("prepare-play-timeline", async () => {
-      recordingMarks.preroll = true
-      recordingMarks.start = 0
-      recordingMarks.jumped = 0
-      timer.value = 0
-      if(startsWithFadeIn()) {
-        const fadeInKfs = getRowKeyframes(checkTimer(0).representation)
-        forceSetTime(fadeInKfs[1].val)
-      } else {
-        forceSetTime(0)
-      }
-      await waitForMolstarRender()
-      await new Promise(resolve => setTimeout(resolve, 300))
-      ipcRenderer.send('timeline-ready', { preroll: true })
-    })
-
-    // second half of the pre-roll: back to the first (blank) frame, and let it sit on screen for a while so the
-    // recording has it before the playback starts
-    ipcRenderer.on("rewind-play-timeline", async () => {
-      timer.value = 0
-      forceSetTime(0)
-      await waitForMolstarRender()
-      recordingMarks.jumped = performance.now()
-      await new Promise(resolve => setTimeout(resolve, 450))
-      ipcRenderer.send('timeline-rewound')
-    })
-
-    let interval_auto
-    ipcRenderer.on("start-play-timeline", async () => {
-      // go to begginning of timeline -- reset timer too (the interval below
-      // increments from it) so a stale value left over from earlier scrubbing
-      // can't make the first tick jump away from the real start
-      timer.value = 0
-      forceSetTime(0)
-      player_auto.value = true
-      playing.value = true
-      playerStatus.playing = true
-      // start interval
-      interval_auto = setInterval(function () {
-          // clamp to the last keyframe instead of letting it overshoot: past that point
-          // there's no mapped frame/keyframe for this exact time, so the stage would
-          // keep showing whatever the previous tick left on screen (e.g. a fade-out
-          // frozen mid-fade) right up until the recording actually stops
-          timer.value = Math.min(timer.value + snapStep.value, getLastKeyframe())
-          forceSetTime(timer.value)
-          // check if cursor reaches timeline bounds
-          moveTimelineIntoTheBounds(timeline)
-
-          // if last frame, stop
-          if(!playerStatus.playing) {
-
-            playing.value = false
-            clearInterval(interval_auto)
-
-            // hold the final (fully rendered) frame on screen for a few extra
-            // real-time frame-periods before actually stopping the recorder.
-            // The output video's frame count comes from dividing its total real
-            // duration by the frame period, so if the recorder stops the instant
-            // this last tick is drawn, that division can land one frame short of
-            // ever including this final state (e.g. a fade-out never reaching
-            // full transparency) -- this margin guarantees it's actually captured.
-            setTimeout(() => {
-              console.log("stop recording video autom timeline!!");
-              ipcRenderer.send("stop-record-low-timeline");
-            }, Math.max(snapStep.value * 10, 500))
-
-          }
-
-      }, snapStep.value)
-    })
-
-    ipcRenderer.on("stop-play-timeline", async () => {
-
-      clearInterval(interval_auto)
-      playing.value = false
-      
-    })
-
-    ipcRenderer.on("record-hd", async (w, h, frame) => {
-
-      // frame 0 is requested right as the main window is triggered into fullscreen
-      // (the same "start HD export" action calls parent.setFullScreen(true)) -- that
-      // OS-level window animation takes real time, and if the canvas/viewport is
-      // still resizing when this first frame is captured, the wait below can catch
-      // an intermediate render rather than the final, settled one. Give it a moment
-      // to finish before doing anything else.
-      if(frame === 0) {
-        await new Promise(resolve => setTimeout(resolve, 500))
-        // Molstar's own camera-orientation axes widget would otherwise show
-        // up in every captured HD frame -- turned off for the duration of the
-        // export, restored once it's done (MolstarViewport.vue's own
-        // "stop-record-hd" handler).
-        await setMolstarAxesVisible(false)
-      }
-
-      forceSetTime(frame * globals.timeline.step)
-
-      // wait for the active backend to actually render the new orientation
-      // before capturing -- label (annotation) positions are only
-      // recalculated on the backend's own render pass, deferred (NGL:
-      // requestAnimationFrame; Molstar: its own animation loop) and so never
-      // done yet at this point. Skipping this wait is the cause of the
-      // "jumping labels" bug in HD video export.
-      await waitForMolstarRender()
-
-      await saveRawFrame(w, h, frame)
-
-    })
-
-    ipcRenderer.on("reset-timeline", () => {
-
-      timeline.object.setTime(0)
-
-      console.log("finished, coming back to first frame")
-      
-    })
 
     return {
       ...toRefs(tooltips),

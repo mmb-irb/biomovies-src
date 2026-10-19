@@ -19,24 +19,6 @@ module.exports = {
         x: 0,
         y: 800
     },
-    lowres_window: {
-        width: 350,
-        height: 285,
-        x: 900,
-        y: 0
-    },
-    gif_window: {
-        width: 350,
-        height: 285,
-        x: 900,
-        y: 0
-    },
-    hd_window: {
-        width: 450,
-        height: 310,
-        x: 900,
-        y: 0
-    },
     structure_extensions: ['pdb', 'cif', 'mcif', 'mmcif'],
     trajectory_extensions: ['xtc', 'netcdf', 'nc', 'dcd'],
     project_extensions: ['biomovies'],
