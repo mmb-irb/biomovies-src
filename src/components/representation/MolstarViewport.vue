@@ -104,8 +104,6 @@ import useTrajectories from '@/modules/molstar/useTrajectories'
 // since 'useRecorder' above is already taken by the unrelated Phase 5
 // camera-animation debug harness.
 import useVideoRecorder, { recordingMarks } from '@/modules/videos/useRecorder'
-// export pipeline, phase 0: installs window.__exportSpike / __exportCodecs (DevTools only, throwaway)
-import '@/modules/videos/exportSpike'
 
 export default {
   name: 'MolstarViewport',
@@ -571,7 +569,9 @@ export default {
           "start-record-hd", "stop-record-hd", "record-hd", "start-hd-video-generation", "hd-raw-images",
           "query-timeline-lenght", "progress-video", "progress-rendering", "traj-range", "background-log",
           "notify-updates", "change-theme", "modify-menu-theme", "status-bar", "view-stage",
-          "view-timeline", "view-representations", "view-tools", "show-pdb-form", "attach-trajectory", "detach-trajectory"
+          "view-timeline", "view-representations", "view-tools", "show-pdb-form", "attach-trajectory", "detach-trajectory",
+          // the editor's windows (ModalMdposit.vue, ModalExport.vue) register theirs again when the next project opens
+          "show-mdposit-trajectory", "show-export"
         ]) ipcRenderer.removeAllListeners(channel)
 
         mediaRecorder = null

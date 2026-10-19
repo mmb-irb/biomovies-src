@@ -1,0 +1,358 @@
+// Export pipeline (enhancements roadmap item 10): Preview, Movie and GIF made from the timeline frame by frame,
+// with nothing recorded from the screen and nothing written to disk but the result.
+//
+// Each output frame: the timeline is put on the frame's time (the same path as playing it); `settle` waits until
+// Molstar has applied everything that time changed (state-tree updates such as trajectory seeks), then ONE synchronous
+// scene commit applies the queued representation visibility/alpha changes and the camera snapshot (requestCameraReset)
+// -- Molstar's render loop is stopped during the export, so nothing is drawn on screen; the frame is rendered OFFSCREEN
+// at the output size by Mol*'s image pass, read back into one reused buffer, the captions and the logo are drawn over
+// it on a 2D canvas, and that canvas is encoded in memory: MP4 through WebCodecs (Mediabunny: H.264, hardware when
+// available, constant quality) or GIF (gifenc, one palette per frame).
+//
+// Framing: rendered directly at the output size. Mol*'s camera keeps its VERTICAL field of view whatever the aspect
+// (camera.js, perspective and orthographic alike), so the video shows exactly the height the stage shows and only
+// the sides depend on the stage's shape (a stage wider than the video loses its sides: LetterboxingMattes.vue shows
+// them; a narrower one gets a bit more on the sides). The result does not depend on the window or the screen.
+// Captions keep the size they have relative to the stage's height.
+//
+// Measured in phase 0 (exportSpike.js, 2026-10-19, see the roadmap's item-10 log): ~24 frames/s at 1080p for a
+// project without trajectory (render ~33 ms), ~6 frames/s with a trajectory (settle ~150 ms: Molstar rebuilding the
+// representations at each trajectory frame); multi-sampling on top of the stage's SMAA cost 3-6x for no visible gain,
+// so it is off.
+import { reactive } from 'vue'
+import { Output, Mp4OutputFormat, BufferTarget, CanvasSource, Quality, getFirstEncodableVideoCodec } from 'mediabunny'
+import { GIFEncoder, quantize, applyPalette } from 'gifenc'
+import { SyncRuntimeContext } from 'molstar/lib/mol-task/execution/synchronous'
+import globals from '@/globals'
+import structureSettings from '@/modules/structure/structureSettings'
+import structureStorage from '@/modules/structure/structureStorage'
+import useStage from '@/modules/molstar/useStage'
+import { seeksIdle } from '@/modules/molstar/useTrajectories'
+import watermarkUrl from '@/assets/watermark.png'
+
+// Output sizes (16:9) and frame rates. Frame rates divide the timeline's 25 steps per second (40 ms), so every
+// frame falls on a timeline step and GIF delays (centiseconds) are exact: `every` = timeline steps per frame.
+export const VIDEO_SIZES = [
+    { id: '720p', label: '720p (1280 × 720)', width: 1280, height: 720 },
+    { id: '1080p', label: 'Full HD (1920 × 1080)', width: 1920, height: 1080 },
+    { id: 'qhd', label: 'QHD (2560 × 1440)', width: 2560, height: 1440 },
+    { id: '4k', label: '4K (3840 × 2160)', width: 3840, height: 2160 }
+]
+export const GIF_SIZES = [
+    { id: 'xs', label: '480 × 270', width: 480, height: 270 },
+    { id: 's', label: '640 × 360', width: 640, height: 360 },
+    { id: 'm', label: '800 × 450', width: 800, height: 450 },
+    { id: 'l', label: '1024 × 576', width: 1024, height: 576 }
+]
+export const FRAME_RATES = {
+    mp4: [{ every: 1, label: '25 fps' }, { every: 2, label: '12.5 fps' }],
+    gif: [{ every: 2, label: '12.5 fps' }, { every: 3, label: '8.3 fps' }, { every: 5, label: '5 fps' }]
+}
+export const QUALITIES = [
+    { id: 'medium', label: 'Medium' },
+    { id: 'high', label: 'High' },
+    { id: 'very-high', label: 'Very high' }
+]
+// what each entry of the Create Video menu starts with
+export const EXPORT_PRESETS = {
+    preview: { kind: 'preview', format: 'mp4', size: '720p', every: 1, quality: 'medium' },
+    movie: { kind: 'movie', format: 'mp4', size: '1080p', every: 1, quality: 'high' },
+    gif: { kind: 'gif', format: 'gif', size: 'm', every: 2, quality: null }
+}
+
+export const exportState = reactive({ running: false, frame: 0, total: 0 })
+
+let cancelRequested = false
+export const cancelExport = () => { cancelRequested = true }
+// quitting or closing the window during an export, after the user confirmed it (background.js confirmCloseDuringExport);
+// registered once per page, not in the list of listeners removed when a project closes
+window.ipcRenderer.on('export-cancel', () => cancelExport())
+
+const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms))
+
+const loadImage = (src) => new Promise((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = reject
+    img.src = src
+})
+
+// same as Timeline.vue's forceSetTime: setting the time the timeline already shows emits nothing
+const setTimelineTime = (timeline, time) => {
+    if(timeline.object.getTime() === time) {
+        const dummy = time > 0 ? time - globals.timeline.step : time + globals.timeline.step
+        timeline.object.setTime(dummy)
+    }
+    timeline.object.setTime(time)
+}
+
+// The timeline's handlers run synchronously but start promise chains (camera, trajectory seeks, clip chains created
+// on demand) that reach Molstar's state tree a bit later: settled = neither the state tree nor any trajectory seek
+// busy on two checks in a row, one macrotask apart. Then one synchronous scene commit (see the top of the file).
+const settle = async (plugin, timeoutMs = 60000) => {
+    const deadline = performance.now() + timeoutMs
+    let quiet = 0
+    while(quiet < 2) {
+        await sleep(0)
+        if(plugin.state.data.behaviors.isUpdating.value || !seeksIdle()) {
+            quiet = 0
+            await sleep(2)
+        } else {
+            quiet++
+        }
+        if(performance.now() > deadline) {
+            console.warn('[export] a frame did not settle in time, captured anyway')
+            break
+        }
+    }
+    plugin.canvas3d.commit(true)
+}
+
+// One image pass per Mol* canvas: every project gets a new plugin and WebGL context (MolstarViewport.vue), and a pass
+// kept from a previous project draws into its disposed context (phase 0: black/white frames with only the captions
+// and the logo on them).
+const imagePasses = new WeakMap()
+const getImagePass = (plugin) => {
+    const c = plugin.canvas3d
+    const props = {
+        transparentBackground: false,
+        cameraHelper: { axes: { name: 'off', params: {} } },
+        multiSample: { ...c.props.multiSample, mode: 'off', reuseOcclusion: false },
+        postprocessing: { ...c.props.postprocessing },
+        marking: { ...c.props.marking },
+        illumination: { ...c.props.illumination, enabled: false }
+    }
+    let pass = imagePasses.get(c)
+    if(!pass) {
+        pass = c.getImagePass(props)
+        imagePasses.set(c, pass)
+    } else {
+        pass.setProps(props)
+    }
+    return pass
+}
+
+// renders the frame at w x h and reads it into `out` (rows top to bottom; the background is opaque, so no alpha to divide by)
+const renderFrame = async (plugin, pass, w, h, out) => {
+    pass.setSize(w, h)
+    await pass.render(SyncRuntimeContext)
+    pass.colorTarget.bind()
+    plugin.canvas3d.webgl.readPixels(0, 0, w, h, out)
+    const row = w * 4
+    const tmp = new Uint8Array(row)
+    for(let top = 0, bottom = h - 1; top < bottom; top++, bottom--) {
+        const a = top * row, b = bottom * row
+        tmp.set(out.subarray(a, a + row))
+        out.copyWithin(a, b, b + row)
+        out.set(tmp, b)
+    }
+}
+
+// position of a caption box from its class (useCaptions.js: caption-<t|m|b><l|c|r>), relative to the frame
+const captionBox = (classes, W, H, bw, bh, margin) => {
+    const pos = (classes.find(c => /^caption-(t|m|b)(l|c|r)$/.test(c)) || 'caption-bc').slice(8)
+    const x = pos[1] === 'l' ? margin : pos[1] === 'r' ? W - bw - margin : (W - bw) / 2
+    const y = pos[0] === 't' ? margin : pos[0] === 'b' ? H - bh - margin : (H - bh) / 2
+    return { x, y }
+}
+
+// the captions on screen (absolutely positioned divs in #stage, shown with style.visibility), at `scale` output px per CSS px
+const drawCaptions = (ctx, W, H, scale) => {
+    document.querySelectorAll('#stage .caption').forEach(el => {
+        if(el.style.visibility === 'hidden' || !el.innerText) return
+        const cs = getComputedStyle(el)
+        const fontPx = parseFloat(cs.fontSize) * scale
+        const pad = parseFloat(cs.paddingLeft) * scale
+        ctx.save()
+        ctx.font = `${fontPx}px ${cs.fontFamily}`
+        ctx.textBaseline = 'middle'
+        const tw = Math.min(ctx.measureText(el.innerText).width, W - 2 * pad)
+        const bw = tw + 2 * pad
+        const bh = fontPx * 1.15 + 2 * pad
+        const { x, y } = captionBox([...el.classList], W, H, bw, bh, 10 * scale)
+        ctx.fillStyle = cs.backgroundColor
+        ctx.fillRect(x, y, bw, bh)
+        ctx.beginPath()
+        ctx.rect(x, y, bw, bh)
+        ctx.clip()
+        // the CSS text-shadow: a 1 px black outline
+        ctx.lineJoin = 'round'
+        ctx.lineWidth = 2 * scale
+        ctx.strokeStyle = '#000'
+        ctx.strokeText(el.innerText, x + pad, y + bh / 2)
+        ctx.fillStyle = cs.color
+        ctx.fillText(el.innerText, x + pad, y + bh / 2)
+        ctx.restore()
+    })
+}
+
+// the logo, bottom right, 20 % opaque, 15 % of the height (20 % in GIFs), as the ffmpeg recipes drew it
+const drawLogo = (ctx, logo, W, H, relHeight) => {
+    const lh = H * relHeight
+    const lw = lh * logo.naturalWidth / logo.naturalHeight
+    ctx.save()
+    ctx.globalAlpha = 0.2
+    ctx.drawImage(logo, W - lw - 10, H - lh - 10, lw, lh)
+    ctx.restore()
+}
+
+// times (ms) of the output frames: every `every` timeline steps from 0, plus the last keyframe when the grid misses it
+export const getFrameTimes = (every) => {
+    const { getLastKeyframe } = structureStorage()
+    const last = getLastKeyframe()
+    const frameMs = globals.timeline.step * every
+    const times = []
+    for(let t = 0; t <= last; t += frameMs) times.push(t)
+    if(times[times.length - 1] < last) times.push(last)
+    return times
+}
+
+// which video sizes can be encoded here (some codec in MP4, H.264 preferred), cached per session
+let encodableSizes = null
+export const getEncodableSizes = () => {
+    if(!encodableSizes) {
+        encodableSizes = (async () => {
+            const out = {}
+            for(const size of VIDEO_SIZES) {
+                out[size.id] = await getFirstEncodableVideoCodec(['avc', 'vp9', 'av1'], { width: size.width, height: size.height }).catch(() => null)
+            }
+            return out
+        })()
+    }
+    return encodableSizes
+}
+
+// Renders the whole timeline. `opts`: format 'mp4' | 'gif', width, height, every, quality. `onFrame(index, total,
+// canvas)` is called after each frame is composed (progress, live preview). Resolves with
+// { data, mimeType, extension, width, height, fps, frames, seconds, elapsed, codec }; rejects with an Error whose
+// `cancelled` is true when cancelled.
+export const renderVideo = async (opts, onFrame = () => {}) => {
+    if(exportState.running) throw new Error('An export is already running.')
+    const plugin = useStage().getStage()
+    const { timeline } = structureSettings()
+    if(!plugin?.canvas3d || !timeline.object) throw new Error('No project is open.')
+
+    const W = Math.round(opts.width / 2) * 2
+    const H = Math.round(opts.height / 2) * 2
+    const fps = 1000 / (globals.timeline.step * opts.every)
+    const times = getFrameTimes(opts.every)
+    const stageH = plugin.canvas3d.webgl.gl.canvas.clientHeight || H
+    const captionScale = H / stageH
+    const maxSize = plugin.canvas3d.webgl.maxRenderbufferSize
+    if(W > maxSize || H > maxSize) throw new Error(`This graphics card cannot render ${W} × ${H} images (its limit is ${maxSize} pixels).`)
+
+    exportState.running = true
+    exportState.frame = 0
+    exportState.total = times.length
+    cancelRequested = false
+    window.ipcRenderer.send('export-busy', true)
+
+    const startTime = timeline.object.getTime()
+    const canvas = document.createElement('canvas')
+    canvas.width = W
+    canvas.height = H
+    const ctx = canvas.getContext('2d', { willReadFrequently: opts.format === 'gif' })
+    // one buffer for every frame: WebGL reads into it (Uint8Array), the 2D canvas puts it (ImageData over the same memory)
+    const pixels = new Uint8Array(W * H * 4)
+    const frameImage = new ImageData(new Uint8ClampedArray(pixels.buffer), W, H)
+    const t0 = performance.now()
+
+    let output, source, gif, pass, codec = null
+    plugin.managers.interactivity.lociHighlights.clearHighlights()
+    plugin.animationLoop.stop({ noDraw: true })
+    try {
+        const logo = await loadImage(watermarkUrl)
+        pass = getImagePass(plugin)
+        await pass.updateBackground()
+
+        if(opts.format === 'gif') {
+            gif = GIFEncoder()
+        } else {
+            codec = await getFirstEncodableVideoCodec(['avc', 'vp9', 'av1'], { width: W, height: H })
+            if(!codec) throw new Error(`No video encoder available for ${W} × ${H} on this computer.`)
+            output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() })
+            source = new CanvasSource(canvas, { codec, quality: new Quality(opts.quality || 'high') })
+            output.addVideoTrack(source, { frameRate: fps })
+            await output.start()
+        }
+
+        for(let i = 0; i < times.length; i++) {
+            if(cancelRequested) {
+                const e = new Error('Export cancelled.')
+                e.cancelled = true
+                throw e
+            }
+            setTimelineTime(timeline, times[i])
+            await settle(plugin)
+            await renderFrame(plugin, pass, W, H, pixels)
+            ctx.putImageData(frameImage, 0, 0)
+            drawCaptions(ctx, W, H, captionScale)
+            drawLogo(ctx, logo, W, H, gif ? 0.2 : 0.15)
+            if(gif) {
+                const rgba = ctx.getImageData(0, 0, W, H).data
+                const palette = quantize(rgba, 256)
+                gif.writeFrame(applyPalette(rgba, palette), W, H, { palette, delay: 1000 / fps, repeat: 0 })
+            } else {
+                await source.add(i / fps, 1 / fps)
+            }
+            exportState.frame = i + 1
+            onFrame(i, times.length, canvas)
+        }
+
+        let data
+        if(gif) {
+            gif.finish()
+            data = gif.bytes()
+        } else {
+            source.close()
+            await output.finalize()
+            data = new Uint8Array(output.target.buffer)
+        }
+        return {
+            data,
+            mimeType: gif ? 'image/gif' : 'video/mp4',
+            extension: gif ? 'gif' : 'mp4',
+            width: W, height: H, fps, codec: gif ? 'gif' : codec,
+            frames: times.length,
+            seconds: times.length / fps,
+            elapsed: (performance.now() - t0) / 1000
+        }
+    } catch(e) {
+        if(output) await output.cancel().catch(() => {})
+        throw e
+    } finally {
+        // the project may have been closed meanwhile (plugin disposed): restoring is best effort
+        try {
+            // keep the pass, but give its render targets back (hundreds of MB of GPU memory at 4K)
+            if(pass) pass.setSize(1, 1)
+            plugin.animationLoop.start({ immediate: true })
+            if(timeline.object) setTimelineTime(timeline, startTime)
+        } catch(e) {
+            console.warn('[export] could not restore the stage:', e)
+        }
+        exportState.running = false
+        window.ipcRenderer.send('export-busy', false)
+    }
+}
+
+// DevTools: which codecs and sizes WebCodecs can encode here (hw = hardware encoder, sw = software) -- for checking
+// other platforms (Linux, Windows) without the export window
+window.__exportCodecs = async () => {
+    const codecs = { 'H.264 High 5.1': 'avc1.640033', 'HEVC Main 5.1': 'hvc1.1.6.L153.B0', 'VP9': 'vp09.00.51.08', 'AV1': 'av01.0.12M.08' }
+    const rows = []
+    for(const [name, codec] of Object.entries(codecs)) {
+        const row = { codec: name }
+        for(const { width, height } of VIDEO_SIZES) {
+            const res = []
+            for(const hardwareAcceleration of ['prefer-hardware', 'prefer-software']) {
+                const ok = await window.VideoEncoder.isConfigSupported({ codec, width, height, bitrate: 10e6, framerate: 25, hardwareAcceleration })
+                    .then(r => r.supported).catch(() => false)
+                res.push(ok ? (hardwareAcceleration === 'prefer-hardware' ? 'hw' : 'sw') : '-')
+            }
+            row[`${width}x${height}`] = res.join('/')
+        }
+        rows.push(row)
+    }
+    console.table(rows)
+    return rows
+}

@@ -78,7 +78,7 @@ const tools = [
   { name: 'fa-solid fa-arrows-to-dot' },
   { name: 'fa-solid fa-comment-dots' },
   { name: 'fa-regular fa-square fa-rotate-by', style: '--fa-rotate-angle: 45deg;' },
-  { name: 'fa-solid fa-grip-lines' },
+  { name: 'fa-solid fa-grip-lines-vertical' },
   { name: 'fas fa-circle' }
 ]
 

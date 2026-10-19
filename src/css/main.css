@@ -307,12 +307,14 @@ body, html { scrollbar-color: #858f98 #f1f1f1; scrollbar-width: thin; }
 .caption-quicksand { font-family: 'Quicksand'; }
 .caption-caveat { font-family: 'Caveat'; }
 
+/* --video-side-matte: width of each side matte (LetterboxingMattes.vue) when the stage is wider than the video, so that
+   the captions sit where they will be in the video (useExport.js places them relative to the video frame) */
 .caption-bc { bottom: 10px; left: 0; right: 0; margin-left: auto; margin-right: auto; }
-.caption-bl { bottom: 10px; left: 10px;  }
-.caption-br { bottom: 10px; right: 10px; }
+.caption-bl { bottom: 10px; left: calc(10px + var(--video-side-matte, 0px)); }
+.caption-br { bottom: 10px; right: calc(10px + var(--video-side-matte, 0px)); }
 .caption-mc { top:50%; left:50%; transform: translate(-50%, -50%); }
-.caption-ml { top:50%; left:10px; transform: translate(0, -50%); }
-.caption-mr { top:50%; right:10px; transform: translate(0, -50%); }
+.caption-ml { top:50%; left: calc(10px + var(--video-side-matte, 0px)); transform: translate(0, -50%); }
+.caption-mr { top:50%; right: calc(10px + var(--video-side-matte, 0px)); transform: translate(0, -50%); }
 .caption-tc { top: 10px; left: 0; right: 0; margin-left: auto; margin-right: auto; }
-.caption-tl { top: 10px; left: 10px;  }
-.caption-tr { top: 10px; right: 10px; }
+.caption-tl { top: 10px; left: calc(10px + var(--video-side-matte, 0px)); }
+.caption-tr { top: 10px; right: calc(10px + var(--video-side-matte, 0px)); }

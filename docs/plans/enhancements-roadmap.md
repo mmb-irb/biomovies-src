@@ -546,3 +546,29 @@ Settle dominates with trajectories: it is Molstar recomputing the clip's represe
   `top = near * tan(fov/2)`, `width = aspect * height`; orthographic `zoom = viewport.height / (2 tan(fov/2) distance)`), so the video always shows the height the stage shows, and only the sides change: a stage narrower than 16:9 gives
   more on the sides, a wider one loses its sides. The result depends only on the camera and the output size, not on the window. Captions follow the same factor (output height / stage height). `framing: 'cover'` keeps the old rule.
   Open for phase 2: what the stage shows of the frame (side mattes when the stage is wider than the video; nothing to show when it is narrower, or a stage always kept at the video's aspect, as video editors do), which replaces today's letterboxing tool.
+**Phase 0 committed** (`2c7e6f9`, user: "both videos with different stage aspect ratio look the same").
+
+### 2026-10-19 -- 10. Export pipeline, phases 1 and 2: `useExport` and the export window; side mattes instead of letterboxing
+- **`src/modules/videos/useExport.js` (phase 1):** the spike made a module. `renderVideo({ format, width, height, every, quality }, onFrame)` renders the whole timeline (0 -> last keyframe) as in the spike (`setTimelineTime` ->
+  `settle` -> image pass at the output size, `framing: 'height'` only -> captions + logo -> Mediabunny MP4 / gifenc GIF) and resolves with the file in memory; `cancelExport()`; `getEncodableSizes()` (Mediabunny
+  `getFirstEncodableVideoCodec` per size, cached); `getFrameTimes(every)`; no multi-sampling (the stage's SMAA applies). Sizes: MP4 720p / Full HD / QHD / 4K (only those the computer can encode are offered), GIF 480/640/800/1024
+  wide (16:9). Frame rates divide the timeline's 25 steps/s: MP4 25 and 12.5 fps; GIF 12.5, 8.3 and 5 fps (exact GIF delays); when the grid misses the last keyframe it is added as a last frame. Quality (MP4): medium / high / very
+  high (Mediabunny's constant-quality levels). `window.__exportCodecs()` stays for checking other platforms. The spike file is deleted.
+- **`ModalExport.vue` (phase 2), mounted in `Main.vue`:** Create Video > New Preview (⌘P, 720p 25 fps medium) / New Movie (⌘M, 1080p 25 fps high) / New GIF (⌘G, 800x450 12.5 fps) open it on that preset (`show-export`, menu.js `showExport`);
+  tabs switch between the three, the settings of each are remembered while the app runs. Settings -> rendering (live preview of every frame drawn into a 480x270 canvas, progress bar, frames/s, time left, Cancel) -> result (player:
+  `<video>` or `<img>` of a blob URL; size, fps, duration, file size, time taken; Save… -> native save dialog named after the project, `export-save`; "Show in folder"; New export; Close). Closing or starting again with an unsaved
+  result asks first (`confirm-warning`). Same look as the MDposit window.
+- **Blocking the editor while it renders:** the window keeps the keyboard (it is focused and stops keydown propagation, so the timeline's arrow keys do nothing); the main process disables every enabled menu item that is not a system
+  role (undo/redo, save, close, the timeline shortcuts, another export...) on `export-busy` true and enables the same ones on false (`background.js`). If the project still went away, restoring the stage is best effort.
+- **Old recorder kept for comparison** until phase 3: Create Video > "Old Recorder (until 0.7.0)" holds the three old entries (no shortcuts) and Close Video Window; the new entries refuse to open while an old recorder window is open.
+- **Side mattes replace letterboxing** (user: "let's see how it looks what you recommend"): videos keep the stage's height, so only a stage wider than 16:9 has parts outside the video. The Tools button (now `grip-lines-vertical`, on:
+  `arrows-left-right-to-line`; tooltip "Show the video frame…"; `EditorBackdrop.vue` updated) darkens those sides ("Not in the video", vertical text, clicks pass through); with a narrower stage it shows a toast saying the whole stage
+  is in the video. The captions follow the mattes through a CSS variable (`--video-side-matte` on `#stage`, used by the caption rules in `main.css`) instead of rewriting rules of "the last stylesheet"; the old top/bottom mattes and
+  their caption moves are gone. The old recorder's screen capture still hides the mattes while it films (preview/GIF).
+- Also: `show-export` and `show-mdposit-trajectory` listeners are removed when a project closes (the second one piled up across projects before).
+**Implied bump:** minor (0.7.0, with phases 3-4). **Checks:** eslint, build, package, codesign OK; the window's layout checked in headless Chrome (static copy). **Not yet tested by the user.**
+**Tested by the user (2026-10-19): "Everything is working."** One request: ask before quitting during a render.
+**Round 2 -- quitting or closing the window while a video is being made:** Quit (a system role) stays enabled during the export, and so does the window's close button. The main window's `close` handler (`background.js`) now asks first
+when `shared.exporting` (set from `export-busy`): "A video is being made. Quit anyway? / Close the window anyway?" -- *Keep making it* (default; calls off the quit: `settings.quitting = false`) or *Stop and quit / Stop and close*:
+the renderer gets `export-cancel` (registered once in `useExport.js`), the main process waits until `export-busy` false (the cancel lands after the frame being drawn; 15 s at most) and closes the window again, which continues with the
+usual "save the project?" flow and quits if quitting. A second Cmd+Q while the question is shown does not open another one.

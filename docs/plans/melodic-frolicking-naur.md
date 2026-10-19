@@ -9601,3 +9601,20 @@ in one session: all right.
 directly at the output size; Mol*'s camera keeps the vertical field of view, so the video shows the stage's height whatever the window, only the sides vary. Details in the roadmap's item-10 log. `framing: 'cover'` = previous behaviour.
 **Checks:** eslint, build, package, codesign OK. **To test:** the same project with DevTools at 1/3 and at 1/5 of the window -> the two videos must be identical in framing (`await __exportSpike()`), and `framing: 'cover'` at 1/3 reproduces the cut.
 **User (round 3 test):** "both videos with different stage aspect ratio look the same" -- `framing: 'height'` confirmed. Phase 0 committed; next: phase 1 (useExport), phase 2 (in-stage export window), and the letterboxing tool replaced by side mattes shown only when the stage is wider than the video.
+
+### 2026-10-19 (round 4): phases 1-2 of item 10 -- export window in the editor, side mattes
+Phase 0 committed (`2c7e6f9`). Built: `src/modules/videos/useExport.js` (the spike as a module), `ModalExport.vue` (settings -> rendering with live preview and Cancel -> result with player and Save…), Create Video menu entries opening it
+(old recorder moved to Create Video > Old Recorder (until 0.7.0)), menus disabled while rendering (`export-busy`), save dialog (`export-save`), side mattes instead of top/bottom letterboxing (captions follow them via
+`--video-side-matte`). Details in the roadmap's item-10 log. **Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
+**To test:**
+1. Create Video > New Movie / New Preview / New GIF: presets, tabs, sizes offered (4K should be there on this Mac), frame count/duration line.
+2. Create a movie (blink-structure, sars-cov): live preview, progress, time left; the menus are greyed out while it renders (try ⌘Z, ⌘W, space/arrows); Cancel stops and leaves the stage on the time it was on and usable.
+3. Result: plays in the window; Save… (default name = project's), Show in folder; Close / New export without saving asks first; Escape closes (not while rendering).
+4. A GIF at 12.5 and 5 fps.
+5. Tools > video frame button with a stage wider than 16:9 (drag the representations divider / timeline divider): dark sides "Not in the video", captions at left/right positions move inside; export and compare: what is between the mattes = the video.
+   With a stage narrower than 16:9: toast, no mattes.
+6. Close the project with the export window open (settings or result state), open another project, open the export window again: it opens once and works.
+7. Old Recorder entries still work (for comparison).
+**User (round 4 test): everything works.** Request: ask before quitting during the rendering. Done in `background.js` (`confirmCloseDuringExport`, main window `close` handler; Keep making it / Stop and quit) + `export-cancel` in
+`useExport.js`; details in the roadmap's item-10 log. **Checks:** eslint, build, package, codesign OK. **To test:** during a render, Cmd+Q -> Keep making it (render goes on, app stays; a later window close must not quit the
+app) / Stop and quit (render stops, then the usual save question, then the app quits); same with the window's close button (Stop and close); Cmd+Q twice -> one question.

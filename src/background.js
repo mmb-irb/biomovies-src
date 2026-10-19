@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, Menu, Notification, dialog, globalShortcut } from 'electron'
+import { app, BrowserWindow, ipcMain, Menu, Notification, dialog, globalShortcut, shell } from 'electron'
 import unhandled from 'electron-unhandled';
 import { openNewGitHubIssue, debugInfo } from 'electron-util';
 //import sharedVars from '../main-process/shared-vars';
@@ -81,6 +81,43 @@ const createWindow = async () => {
 
 // opens all the frontend links with target="_blank" in a browser, and asks before closing a window with a project;
 // registered once per window
+// Export pipeline (useExport.js): `shared.exporting` follows the renderer's 'export-busy'; these resolve when it ends
+let exportIdleResolvers = []
+const waitExportIdle = (timeoutMs) => new Promise((resolve) => {
+  if(!shared.exporting) return resolve()
+  exportIdleResolvers.push(resolve)
+  setTimeout(resolve, timeoutMs)
+})
+
+// Quitting or closing the window while a video is being made: ask first. Keep making it -> the quit (Cmd+Q sets
+// settings.quitting in before-quit) is called off; stop -> the export is cancelled (it ends after the frame being
+// drawn) and the window is closed again, which goes on with the usual "save the project?" flow.
+let confirmingExportClose = false
+const confirmCloseDuringExport = async (wndw) => {
+  // a second Cmd+Q / close while the question is on screen
+  if(confirmingExportClose) return
+  confirmingExportClose = true
+  const quitting = settings.quitting
+  const { response } = await dialog.showMessageBox(wndw, {
+    type: 'warning',
+    title: 'Confirmation',
+    message: quitting ? 'A video is being made. Quit anyway?' : 'A video is being made. Close the window anyway?',
+    detail: 'The video will be lost.',
+    buttons: ['Keep making it', quitting ? 'Stop and quit' : 'Stop and close'],
+    defaultId: 0,
+    cancelId: 0
+  })
+  confirmingExportClose = false
+  if(response === 0) {
+    settings.quitting = false
+    return
+  }
+  if(!wndw.isDestroyed()) wndw.webContents.send('export-cancel')
+  await waitExportIdle(15000)
+  shared.exporting = false
+  if(!wndw.isDestroyed()) wndw.close()
+}
+
 const setMainWindowHandlers = (wndw) => {
       if(wndw.__biomoviesHandlers) return
       wndw.__biomoviesHandlers = true
@@ -91,6 +128,12 @@ const setMainWindowHandlers = (wndw) => {
       });
 
       wndw.on('close', async (e) => {
+
+        if(shared.exporting) {
+          e.preventDefault()
+          await confirmCloseDuringExport(wndw)
+          return
+        }
 
         if(!shared.projectStarted && !shared.projectCreated) {
           return false;
@@ -707,11 +750,47 @@ app.on('ready', async (event) => {
 
   })
 
-  // export pipeline spike (src/modules/videos/exportSpike.js): writes the result to the Downloads folder, returns its path
-  ipcMain.handle('export-save-downloads', async(event, obj) => {
-    const filePath = path.join(app.getPath('downloads'), path.basename(obj.name))
+  // export pipeline (src/modules/videos/useExport.js, ModalExport.vue): saves the video/GIF made in the renderer;
+  // returns the path, or null when the dialog was cancelled. Default name: the project's.
+  ipcMain.handle('export-save', async(event, obj) => {
+    const ext = obj.extension === 'gif' ? 'gif' : 'mp4'
+    const base = shared.currPath ? path.basename(shared.currPath, path.extname(shared.currPath)) : 'movie'
+    const { canceled, filePath } = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), {
+      title: ext === 'gif' ? 'Save GIF' : 'Save video',
+      defaultPath: `${base}.${ext}`,
+      filters: [{ name: ext === 'gif' ? 'Animated GIF' : 'MP4 video', extensions: [ext] }]
+    })
+    if(canceled || !filePath) return null
     await fs.promises.writeFile(filePath, Buffer.from(obj.data))
     return filePath
+  })
+
+  ipcMain.on('export-show-file', (event, filePath) => shell.showItemInFolder(filePath))
+
+  // While an export runs the timeline is driven frame by frame: every menu item that acts on the project (undo, save,
+  // close, the timeline shortcuts, another export...) is disabled, and the same items enabled again afterwards. System
+  // items (role: quit, copy/paste, developer tools) stay.
+  let disabledForExport = []
+  ipcMain.on('export-busy', (event, busy) => {
+    shared.exporting = !!busy
+    if(!busy) {
+      exportIdleResolvers.forEach(resolve => resolve())
+      exportIdleResolvers = []
+    }
+    const menu = Menu.getApplicationMenu()
+    if(busy && menu) {
+      const walk = (items) => items.forEach(item => {
+        if(item.submenu) walk(item.submenu.items)
+        else if(!item.role && item.type !== 'separator' && item.enabled) {
+          item.enabled = false
+          disabledForExport.push(item)
+        }
+      })
+      walk(menu.items)
+    } else if(!busy) {
+      disabledForExport.forEach(item => { item.enabled = true })
+      disabledForExport = []
+    }
   })
 
   // resolves when the renderer sends `channel` (once), or after `timeout` ms so a failing step cannot

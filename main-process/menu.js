@@ -18,6 +18,29 @@ const { name } = require('../package.json');
 const path = require('path');
 //const { stat } = require('fs');
 
+// opens the export window of the editor on one of its presets (useExport.js EXPORT_PRESETS)
+const showExport = (kind) => {
+    if(!shared.projectStarted) {
+        dialog.showMessageBox({
+            title: 'Warning',
+            buttons: ['Ok'],
+            type: 'warning',
+            message: 'For creating a video you must open an existing project or create a new one.',
+        });
+        return
+    }
+    if(shared.videowin) {
+        dialog.showMessageBox({
+            title: 'Warning',
+            buttons: ['Ok'],
+            type: 'warning',
+            message: `Please, close the ${shared.typeVideoWin} window of the old recorder and try again.`,
+        });
+        return
+    }
+    shared.mainWindow.webContents.send('show-export', kind)
+}
+
 const template = [
     // { role: 'appMenu' }
     ...(settings.isMac ? [{
@@ -461,126 +484,148 @@ const template = [
         id: 'videoMenu',
         label: 'Create Video',
         submenu: [
+            // export pipeline (enhancements roadmap item 10): the export window inside the editor (ModalExport.vue)
             {
                 label: 'New Preview',
                 accelerator: 'CommandOrControl+P',
-                click: async ()  => {
-                    // ONLY IF PROJECT STARTED
-                    if(shared.projectStarted) {
-                        Menu.getApplicationMenu().getMenuItemById('close-movie-win').enabled = true;
-                        // if videowin exists and is different that this one, show dialog
-                        if(shared.videowin && shared.typeVideoWin !== 'Fast Video') {
-                            console.log("warning, video window already open")
-                            dialog.showMessageBox({
-                                title: 'Warning',
-                                buttons: ['Ok'],
-                                type: 'warning',
-                                message: `Please, close the ${shared.typeVideoWin} modal window and try again.`,
-                            });
-                            return;
-                        }
-                        // if videowin exists and is this one, do nothing
-                        if(shared.videowin && shared.typeVideoWin === 'Fast Video') return;
-                        // if videowin doesn't exist, open it
-                        const win = shared.mainWindow
-                        shared.videowin = await openLowResVideo(win)
-                        shared.typeVideoWin = 'Fast Video'
-                    } else {
-                        console.log("warning, no project started")
-                        dialog.showMessageBox({
-                            title: 'Warning',
-                            buttons: ['Ok'],
-                            type: 'warning',
-                            message: 'For creating a video you must open an existing project or create a new one.',
-                        });
-                    }
-                }
+                click: () => showExport('preview')
             },
             {
                 label: 'New Movie',
                 accelerator: 'CommandOrControl+M',
-                click: async () => {
-                    // ONLY IF PROJECT STARTED
-                    if(shared.projectStarted) {
-                        Menu.getApplicationMenu().getMenuItemById('close-movie-win').enabled = true;
-                        // if videowin exists and is different that this one, show dialog
-                        if(shared.videowin && shared.typeVideoWin !== 'HD Video') {
-                            console.log("warning, video window already open")
-                            dialog.showMessageBox({
-                                title: 'Warning',
-                                buttons: ['Ok'],
-                                type: 'warning',
-                                message: `Please, close the ${shared.typeVideoWin} modal window and try again.`,
-                            });
-                            return;
-                        }
-                        // if videowin exists and is this one, do nothing
-                        if(shared.videowin && shared.typeVideoWin === 'HD Video') return;
-                        // if videowin doesn't exist, open it
-                        const win = shared.mainWindow
-                        shared.videowin = await openHDVideo(win)
-                        shared.typeVideoWin = 'HD Video'
-                    } else {
-                        console.log("warning, no project started")
-                        dialog.showMessageBox({
-                            title: 'Warning',
-                            buttons: ['Ok'],
-                            type: 'warning',
-                            message: 'For creating a video you must open an existing project or create a new one.',
-                        });
-                    }
-                }
+                click: () => showExport('movie')
             },
             {
                 label: 'New GIF',
                 accelerator: 'CommandOrControl+G',
-                click: async () => {
-                    // ONLY IF PROJECT STARTED
-                    if(shared.projectStarted) {
-                        Menu.getApplicationMenu().getMenuItemById('close-movie-win').enabled = true;
-                        // if videowin exists and is different that this one, show dialog
-                        if(shared.videowin && shared.typeVideoWin !== 'Animated GIF') {
-                            console.log("warning, video window already open")
-                            dialog.showMessageBox({
-                                title: 'Warning',
-                                buttons: ['Ok'],
-                                type: 'warning',
-                                message: `Please, close the ${shared.typeVideoWin} modal window and try again.`,
-                            });
-                            return;
-                        }
-                        // if videowin exists and is this one, do nothing
-                        if(shared.videowin && shared.typeVideoWin === 'Animated GIF') return;
-                        // if videowin doesn't exist, open it
-                        const win = shared.mainWindow
-                        shared.videowin = await openGIFVideo(win)
-                        shared.typeVideoWin = 'Animated GIF'
-                    } else {
-                        console.log("warning, no project started")
-                        dialog.showMessageBox({
-                            title: 'Warning',
-                            buttons: ['Ok'],
-                            type: 'warning',
-                            message: 'For creating a GIF you must open an existing project or create a new one.',
-                        });
-                    }
-                }
+                click: () => showExport('gif')
             },
             {
                 type: 'separator'
             },
+            // the recorder windows (screen capture / PNG frames + ffmpeg), kept for comparison until phase 3 removes them
             {
-                id: 'close-movie-win',
-                label: 'Close Video Window',
-                accelerator: 'CommandOrControl+Shift+W',
-                enabled: false,
-                click() {
-                    // close video window (if opened)
-                    if(shared.projectStarted && shared.videowin) {
-                        shared.videowin.close();
-                        Menu.getApplicationMenu().getMenuItemById('close-movie-win').enabled = false;
+                label: 'Old Recorder (until 0.7.0)',
+                submenu: [
+                    {
+                        label: 'New Preview',
+                        click: async ()  => {
+                            // ONLY IF PROJECT STARTED
+                            if(shared.projectStarted) {
+                                Menu.getApplicationMenu().getMenuItemById('close-movie-win').enabled = true;
+                                // if videowin exists and is different that this one, show dialog
+                                if(shared.videowin && shared.typeVideoWin !== 'Fast Video') {
+                                    console.log("warning, video window already open")
+                                    dialog.showMessageBox({
+                                        title: 'Warning',
+                                        buttons: ['Ok'],
+                                        type: 'warning',
+                                        message: `Please, close the ${shared.typeVideoWin} modal window and try again.`,
+                                    });
+                                    return;
+                                }
+                                // if videowin exists and is this one, do nothing
+                                if(shared.videowin && shared.typeVideoWin === 'Fast Video') return;
+                                // if videowin doesn't exist, open it
+                                const win = shared.mainWindow
+                                shared.videowin = await openLowResVideo(win)
+                                shared.typeVideoWin = 'Fast Video'
+                            } else {
+                                console.log("warning, no project started")
+                                dialog.showMessageBox({
+                                    title: 'Warning',
+                                    buttons: ['Ok'],
+                                    type: 'warning',
+                                    message: 'For creating a video you must open an existing project or create a new one.',
+                                });
+                            }
+                        }
+                    },
+                    {
+                        label: 'New Movie',
+                        click: async () => {
+                            // ONLY IF PROJECT STARTED
+                            if(shared.projectStarted) {
+                                Menu.getApplicationMenu().getMenuItemById('close-movie-win').enabled = true;
+                                // if videowin exists and is different that this one, show dialog
+                                if(shared.videowin && shared.typeVideoWin !== 'HD Video') {
+                                    console.log("warning, video window already open")
+                                    dialog.showMessageBox({
+                                        title: 'Warning',
+                                        buttons: ['Ok'],
+                                        type: 'warning',
+                                        message: `Please, close the ${shared.typeVideoWin} modal window and try again.`,
+                                    });
+                                    return;
+                                }
+                                // if videowin exists and is this one, do nothing
+                                if(shared.videowin && shared.typeVideoWin === 'HD Video') return;
+                                // if videowin doesn't exist, open it
+                                const win = shared.mainWindow
+                                shared.videowin = await openHDVideo(win)
+                                shared.typeVideoWin = 'HD Video'
+                            } else {
+                                console.log("warning, no project started")
+                                dialog.showMessageBox({
+                                    title: 'Warning',
+                                    buttons: ['Ok'],
+                                    type: 'warning',
+                                    message: 'For creating a video you must open an existing project or create a new one.',
+                                });
+                            }
+                        }
+                    },
+                    {
+                        label: 'New GIF',
+                        click: async () => {
+                            // ONLY IF PROJECT STARTED
+                            if(shared.projectStarted) {
+                                Menu.getApplicationMenu().getMenuItemById('close-movie-win').enabled = true;
+                                // if videowin exists and is different that this one, show dialog
+                                if(shared.videowin && shared.typeVideoWin !== 'Animated GIF') {
+                                    console.log("warning, video window already open")
+                                    dialog.showMessageBox({
+                                        title: 'Warning',
+                                        buttons: ['Ok'],
+                                        type: 'warning',
+                                        message: `Please, close the ${shared.typeVideoWin} modal window and try again.`,
+                                    });
+                                    return;
+                                }
+                                // if videowin exists and is this one, do nothing
+                                if(shared.videowin && shared.typeVideoWin === 'Animated GIF') return;
+                                // if videowin doesn't exist, open it
+                                const win = shared.mainWindow
+                                shared.videowin = await openGIFVideo(win)
+                                shared.typeVideoWin = 'Animated GIF'
+                            } else {
+                                console.log("warning, no project started")
+                                dialog.showMessageBox({
+                                    title: 'Warning',
+                                    buttons: ['Ok'],
+                                    type: 'warning',
+                                    message: 'For creating a GIF you must open an existing project or create a new one.',
+                                });
+                            }
+                        }
+                    },
+                    {
+                        type: 'separator'
+                    },
+                    {
+                        id: 'close-movie-win',
+                        label: 'Close Video Window',
+                        accelerator: 'CommandOrControl+Shift+W',
+                        enabled: false,
+                        click() {
+                            // close video window (if opened)
+                            if(shared.projectStarted && shared.videowin) {
+                                shared.videowin.close();
+                                Menu.getApplicationMenu().getMenuItemById('close-movie-win').enabled = false;
+                            }
+                        }
                     }
-                }
+                ]
             }
         ]
     },
