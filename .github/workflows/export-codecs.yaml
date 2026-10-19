@@ -1,0 +1,62 @@
+name: export-codecs
+
+# Video export check (enhancements roadmap item 10): which video encoders the app's Electron offers on Linux and
+# Windows, whether WebGL2 works, and the encoding speed (scripts/export-codecs/run.js). The results are on each job's
+# summary page, and as an artifact (summary.md, results.json, the encoded MP4s).
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches:
+      - feature/export-pipeline
+    paths:
+      - 'scripts/export-codecs/**'
+      - '.github/workflows/export-codecs.yaml'
+
+jobs:
+  codecs:
+    name: Video encoders (${{ matrix.os }})
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository code 📥
+        uses: actions/checkout@v4
+
+      - name: Install Node.js ⚙️
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies ⚙️
+        run: npm ci
+
+      - name: Virtual display (Linux) 🖥️
+        if: runner.os == 'Linux'
+        run: |
+          Xvfb :99 -screen 0 1920x1080x24 -nolisten tcp &
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
+
+      - name: Video export check 🎞️
+        run: node scripts/export-codecs/run.js
+        env:
+          OUT_DIR: ${{ runner.temp }}/export-codecs
+
+      - name: Summary 📋
+        if: always()
+        shell: bash
+        run: cat "$RUNNER_TEMP/export-codecs/summary.md" >> "$GITHUB_STEP_SUMMARY" || echo "No results (see the log of the previous step)." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload results 📤
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: export-codecs-${{ matrix.os }}
+          path: ${{ runner.temp }}/export-codecs

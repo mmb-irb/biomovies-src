@@ -20,18 +20,11 @@ jobs:
 
     name: Install and Lint
 
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
 
     steps:
-      - name: Cleanup files before run 🧼
-        run: |
-          rm -rf *
-          rm -rf * $HOME/actions-runner/_work/_tool/node
-          rm $HOME/.npm/_logs/*.log || true
-        if: ${{ always() }}
-
       - name: Check out repository code 📥
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - run: echo "Repository -> ${{ github.repository }}" ℹ️
       - run: echo "Branch -> ${{ github.ref }}" ℹ️
@@ -39,7 +32,7 @@ jobs:
       - run: echo "Runner OS -> ${{ runner.os }}" ℹ️
 
       - name: Install Node.js ⚙️
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
           node-version: '22'
 

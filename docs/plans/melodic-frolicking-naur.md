@@ -9625,3 +9625,12 @@ headers); PNG frames kept as a pipeline output reachable from DevTools (`__expor
 **To test:** Create Video has only New Preview / New Movie / New GIF and they work as before; open/close projects, play, scrub, undo, the Tools strip, legend and rotations (their `full-screen` handlers are gone) behave as before;
 `await __exportPngFrames({ size: '1080p' })` in DevTools -> choose a folder -> frame-00001.png... with captions and logo; a trajectory project still exports right.
 **User (round 5 test): "it's fine"** (trajectory project export checked). Phase 3 committed; next: the Linux/Windows codec checks of item 10.
+
+### 2026-10-19 (round 6): item 10 Linux check in Docker
+Phase 3 committed (`3d2d059`). Linux arm64 container (no GPU), Electron 43: MP4 export works at all four sizes with software H.264 (OpenH264; 1080p 76 frames/s, 4K 21 frames/s encode-only), GIF fine; WebGL2 only through SwiftShader
+with `--enable-unsafe-swiftshader` (a Mol* matter on GPU-less Linux, not added). User noticed the first run showed no logs: `xvfb-run` was hung waiting for Xvfb; fixed by starting Xvfb directly. Details in the roadmap's item-10 log.
+Next: x86_64 Linux and Windows via GitHub Actions -- waiting for the user's decision (it needs a push).
+
+### 2026-10-19 (round 7): item 10 encoder check on GitHub Actions (Linux x86_64, Windows); workflows moved off the self-hosted runner
+`scripts/export-codecs/` + `.github/workflows/export-codecs.yaml` (ubuntu-latest, windows-latest; runs on push to this branch); the four existing workflows now run on GitHub's runners with current action versions (triggers unchanged:
+manual). Branch pushed to GitHub to run it. Details in the roadmap's item-10 log. **Results: to be read by the user on GitHub (private repo).**

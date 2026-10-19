@@ -591,3 +591,26 @@ menu entry yet, DevTools `await __exportPngFrames({ size: '1080p', every: 1 })`.
 **Sizes:** renderer bundle 7.08 -> 7.00 MB; packaged app 530 -> 474 MB; dmg 193 -> 175 MB.
 **Left for item 10:** Linux/Windows codec checks (plan above: Docker + GitHub Actions; `__exportCodecs()`), CHANGELOG at release (0.7.0).
 **Checks:** eslint, build, package, codesign OK. **Tested by the user (2026-10-19): fine**, trajectory project included.
+**Phase 3 committed** (`3d2d059`).
+
+### 2026-10-19 -- 10. Export pipeline: Linux check, step 1 (Docker on the Mac)
+Container `node:22-bookworm` (linux **arm64**, no GPU) + Electron 43.2.0 (Chrome 150) under Xvfb, running a standalone test page (no biomovies UI): WebCodecs support per codec/size, what `useExport.js` would choose, 100 synthetic frames
+encoded with Mediabunny at 1080p and 4K, a GIF. (`xvfb-run` hung forever in the container waiting for Xvfb's ready signal -- no output at all; Xvfb is now started directly and the run has a 5-minute limit.)
+- **WebGL2:** only with `--enable-unsafe-swiftshader` (no GPU: ANGLE on SwiftShader/Vulkan, max renderbuffer 8192, float colour buffers). That concerns Mol* itself, not the export: on a Linux machine without a usable GPU (VM, remote desktop)
+  the app may need that switch to show anything. Not added to the app; to decide if a user hits it.
+- **Encoders:** H.264 High 5.1 **software only (OpenH264), at 720p, 1080p, QHD and 4K** -> the export picks `avc` at every size, so all four sizes are offered; no HEVC; VP9 and AV1 software. No hardware encoder (no GPU/VA-API in the container).
+- **Speed (encode only):** 1080p 76 frames/s, 4K 21 frames/s, GIF 800x450 72 frames/s -- the render stays the bottleneck.
+- OpenH264 does not do Mediabunny's constant-quality mode, so it falls back to variable bitrate: ~5.9 Mbit/s at 1080p and ~21.6 Mbit/s at 4K with `Quality('high')` (on the Mac: constant quality, smaller files).
+- Both MP4s read back with Mediabunny: H.264, 100 frames, 25 fps, 4.0 s.
+**Next:** x86_64 Linux and Windows on GitHub-hosted runners (`ubuntu-latest`, `windows-latest`) -- needs a workflow pushed to GitHub (user's decision); later the user's Linux workstation with the real app (GPU drivers, VA-API hardware encoding).
+
+### 2026-10-19 -- 10. Export pipeline: Linux x86_64 and Windows check on GitHub Actions
+User: run the tests on GitHub-hosted runners, and switch the workflows from the self-hosted runner (not working now) to GitHub's. The repo is private: GitHub's runners use the account's Actions minutes (Windows counts double), and the
+results cannot be read from here (no `gh`, private API), so the user reads them on the run's summary page.
+- `scripts/export-codecs/` (run.js -> Electron main.js -> bench.mjs): the Docker test made a repo script. WebGL2 (with `--enable-unsafe-swiftshader`, test only), encoder support per codec/size (hardware/software), the codec `useExport.js`
+  would choose per size, 100 synthetic frames encoded at 1080p and 4K with Mediabunny `Quality('high')` and read back, a GIF. Writes `summary.md`, `results.json` and the MP4s to `OUT_DIR`; 5-minute limit; a failed check
+  exits 1. Checked locally on the Mac (same numbers as before).
+- `.github/workflows/export-codecs.yaml`: `ubuntu-latest` and `windows-latest`, on push to `feature/export-pipeline` (paths `scripts/export-codecs/**` and the workflow) and manual runs; Xvfb started directly on Linux; the summary goes to
+  the job's summary page, everything to an artifact `export-codecs-<os>`.
+- Existing workflows (building, linting, releases, inactive_issues): `runs-on: self-hosted` -> `ubuntu-latest`; the self-hosted cleanup steps (`rm -rf *`, runner tool cache) removed; `actions/checkout`/`setup-node` v3 -> v4,
+  `upload-artifact` v2 -> v4 (v2/v3 no longer run on GitHub's runners), `actions/stale` v5 -> v9. Their triggers stay manual only, as before.
