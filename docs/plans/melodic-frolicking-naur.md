@@ -9634,3 +9634,5 @@ Next: x86_64 Linux and Windows via GitHub Actions -- waiting for the user's deci
 ### 2026-10-19 (round 7): item 10 encoder check on GitHub Actions (Linux x86_64, Windows); workflows moved off the self-hosted runner
 `scripts/export-codecs/` + `.github/workflows/export-codecs.yaml` (ubuntu-latest, windows-latest; runs on push to this branch); the four existing workflows now run on GitHub's runners with current action versions (triggers unchanged:
 manual). Branch pushed to GitHub to run it. Details in the roadmap's item-10 log. **Results: to be read by the user on GitHub (private repo).**
+**CI results (user downloaded the artifacts):** Linux x64 and Windows x64 runners both: H.264 software at all four sizes (export picks avc everywhere), HEVC none, VP9/AV1 software; encode 1080p 33-42 frames/s, 4K 8-10 frames/s; GIF 45-50
+frames/s; WebGL2 only via SwiftShader (no GPU). Table in the roadmap's item-10 log. **Item 10 merged into `master`** (fast-forward) on the user's request; real Windows/Linux machines to be checked afterwards; 0.7.0 release after that.

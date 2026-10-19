@@ -614,3 +614,20 @@ results cannot be read from here (no `gh`, private API), so the user reads them 
   the job's summary page, everything to an artifact `export-codecs-<os>`.
 - Existing workflows (building, linting, releases, inactive_issues): `runs-on: self-hosted` -> `ubuntu-latest`; the self-hosted cleanup steps (`rm -rf *`, runner tool cache) removed; `actions/checkout`/`setup-node` v3 -> v4,
   `upload-artifact` v2 -> v4 (v2/v3 no longer run on GitHub's runners), `actions/stale` v5 -> v9. Their triggers stay manual only, as before.
+**Results (2026-10-19, artifacts downloaded by the user; GitHub runners: 4-core VMs, no GPU):**
+
+| | Linux x64 (ubuntu-latest) | Windows x64 (windows-latest) |
+|---|---|---|
+| H.264 High 5.1 | software at 720p/1080p/QHD/4K | software at 720p/1080p/QHD/4K |
+| HEVC | none | none |
+| VP9 / AV1 | software | software |
+| export picks | avc at every size | avc at every size |
+| encode 1080p / 4K | 41.8 / 9.7 frames/s | 32.6 / 8.2 frames/s |
+| GIF 800x450 | 45 frames/s | 50 frames/s |
+| WebGL2 | SwiftShader (with the switch), renderbuffer 8192 | same |
+
+- All four sizes will be offered on Linux and Windows (software H.264, OpenH264, also bundled on Windows). Variable bitrate (no constant-quality mode with it): ~5.9 Mbit/s at 1080p and ~21.6 Mbit/s at 4K with `Quality('high')`.
+  Every MP4 read back as 100 frames at 25 fps.
+- No hardware encoder because the runners have no GPU; on real Windows PCs Media Foundation's hardware encoders should appear (to check on the user's machines, with `__exportCodecs()` in DevTools).
+- On such small machines 4K software encoding (~8-10 frames/s) is about as slow as rendering; 1080p is well ahead.
+**Item 10 done** (user: merge into `master`; the real app will be checked on Windows and Linux machines afterwards, e.g. installers from the releases workflow run on the branch). Release 0.7.0 (version bump, CHANGELOG) after those checks.
