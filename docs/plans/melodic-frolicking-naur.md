@@ -9889,3 +9889,4 @@ The timeline.png mismatch is gone with this: no colour is copied onto transition
 - *"+ New" with no description yet:* a single "Description" entry (label as before, matching the menu's nouns), and "Description After / Before" once there is at least one. It is a computed list on `getAllCaptions().length` (reactive) in ButtonNew.vue. The Timeline main menu is unchanged, as asked.
 
 **Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
+**Committed on the user's "commit" (rounds 2-3) as `88a99c2` on `feature/undo-codes-split`; not merged, not pushed.**
