@@ -27,6 +27,7 @@ export default function useTransitions() {
         getPrevTimelineGapSingle,
         getNextTimelineGapSingle,
         getKeyframeInfo,
+        getStoredKeyframe,
         getKeyframeOrientation,
         getAllRepresentations,
         getLabelsByClip
@@ -51,7 +52,7 @@ export default function useTransitions() {
                 severity:'warn', 
                 summary: 'No keyframe pair selected', 
                 detail: `Please select <strong>two consecutive keyframes</strong> of different clips with a minimum gap of ${globals.representations.t_gap}ms between them to insert the new transition.`,
-                group: 'bc',
+                group: 'timeline',
                 life: 15000
             });
             return false;
@@ -62,7 +63,7 @@ export default function useTransitions() {
                 severity:'warn', 
                 summary: 'Bad keyframes', 
                 detail: `One or both selected keyframes belong to a Transition or to a Fade, please <strong>select two consecutive keyframes</strong>.`,
-                group: 'bc',
+                group: 'timeline',
                 life: 15000
             });
             return false;
@@ -73,7 +74,7 @@ export default function useTransitions() {
                 severity:'warn', 
                 summary: 'Insufficient gap between keyframes', 
                 detail: `Please leave a <strong>minimum gap of ${globals.representations.t_gap}ms</strong> between the selected keyframes to insert the new transition.`,
-                group: 'bc',
+                group: 'timeline',
                 life: 15000
             });
             return false;
@@ -84,7 +85,7 @@ export default function useTransitions() {
                 severity:'warn', 
                 summary: 'Transition already exists', 
                 detail: `A transition between this keyframe pair already exists.`,
-                group: 'bc',
+                group: 'timeline',
                 life: 15000
             });
             return false;
@@ -244,13 +245,15 @@ export default function useTransitions() {
 
     const createFadeIn = async () => {
 
-        const cKF = getProperty('selectedKeyframe')
+        // the selected keyframe as it is now: split, join, removing a clip or dragging may have moved or deleted it
+        // since it was selected (a deleted one crashed here: "Cannot read properties of undefined (reading 'position')")
+        const cKF = getStoredKeyframe(getProperty('selectedKeyframe')?.id)
         if(!cKF) {
             toast.add({ 
                 severity:'warn', 
                 summary: 'No keyframe selected', 
                 detail: `Please select <strong>a keyframe</strong> with a minimum gap of ${globals.representations.t_gap + globals.timeline.step*2}ms before it to insert the Fade In transition.`,
-                group: 'bc',
+                group: 'timeline',
                 life: 15000
             });
             return false;
@@ -261,7 +264,7 @@ export default function useTransitions() {
                 severity:'warn', 
                 summary: 'Bad keyframe', 
                 detail: `The selected keyframe belongs to a Transition or to a Fade, please <strong>select a clip keyframe</strong>.`,
-                group: 'bc',
+                group: 'timeline',
                 life: 15000
             });
             return false;
@@ -273,7 +276,7 @@ export default function useTransitions() {
                 severity:'warn', 
                 summary: 'More than one keyframe', 
                 detail: `Fade In transition only works with a single keyframe selected.`,
-                group: 'bc',
+                group: 'timeline',
                 life: 10000
             });
             return false;
@@ -285,7 +288,7 @@ export default function useTransitions() {
                 severity:'warn', 
                 summary: 'No initial keyframe selected', 
                 detail: `For a Fade In transition, the initial keyframe of the clip must be selected.`,
-                group: 'bc',
+                group: 'timeline',
                 life: 15000
             });
             return false;
@@ -297,7 +300,7 @@ export default function useTransitions() {
                 severity:'warn', 
                 summary: 'Transition already exists', 
                 detail: `A transition associated to this keyframe already exists.`,
-                group: 'bc',
+                group: 'timeline',
                 life: 15000
             });
             return false;
@@ -309,7 +312,7 @@ export default function useTransitions() {
                 severity:'warn', 
                 summary: 'Insufficient gap', 
                 detail: `Please leave a <strong>minimum gap of ${globals.representations.t_gap + globals.timeline.step*2}ms</strong> between the selected keyframe and the previous one.`,
-                group: 'bc',
+                group: 'timeline',
                 life: 15000
             });
             return false;
@@ -384,13 +387,15 @@ export default function useTransitions() {
 
     const createFadeOut = async () => {
 
-        const cKF = getProperty('selectedKeyframe')
+        // the selected keyframe as it is now: split, join, removing a clip or dragging may have moved or deleted it
+        // since it was selected (a deleted one crashed here: "Cannot read properties of undefined (reading 'position')")
+        const cKF = getStoredKeyframe(getProperty('selectedKeyframe')?.id)
         if(!cKF) {
             toast.add({ 
                 severity:'warn', 
                 summary: 'No keyframe selected', 
                 detail: `Please select <strong>a keyframe</strong> with a minimum gap of ${globals.representations.t_gap + globals.timeline.step*2}ms after it to insert the Fade Out transition.`,
-                group: 'bc',
+                group: 'timeline',
                 life: 15000
             });
             return false;
@@ -401,7 +406,7 @@ export default function useTransitions() {
                 severity:'warn', 
                 summary: 'Bad keyframe', 
                 detail: `The selected keyframe belongs to a Transition or to a Fade, please <strong>select a clip keyframe</strong>.`,
-                group: 'bc',
+                group: 'timeline',
                 life: 15000
             });
             return false;
@@ -413,7 +418,7 @@ export default function useTransitions() {
                 severity:'warn', 
                 summary: 'More than one keyframe', 
                 detail: `Fade Out transition only works with a single keyframe selected.`,
-                group: 'bc',
+                group: 'timeline',
                 life: 10000
             });
             return false;
@@ -425,7 +430,7 @@ export default function useTransitions() {
                 severity:'warn', 
                 summary: 'No final keyframe selected', 
                 detail: `For a Fade Out transition, the final keyframe of the clip must be selected.`,
-                group: 'bc',
+                group: 'timeline',
                 life: 15000
             });
             return false;
@@ -437,7 +442,7 @@ export default function useTransitions() {
                 severity:'warn', 
                 summary: 'Insufficient gap', 
                 detail: `Please leave a <strong>minimum gap of ${globals.representations.t_gap + globals.timeline.step*2}ms</strong> between the selected keyframe and the next one.`,
-                group: 'bc',
+                group: 'timeline',
                 life: 15000
             });
             return false;
@@ -449,7 +454,7 @@ export default function useTransitions() {
                 severity:'warn', 
                 summary: 'Transition already exists', 
                 detail: `A transition associated to this keyframe already exists.`,
-                group: 'bc',
+                group: 'timeline',
                 life: 15000
             });
             return false;

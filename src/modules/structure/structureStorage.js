@@ -3,6 +3,7 @@ import { reactive, computed, watch } from 'vue'
 import matrixUtils from '@/modules/utils/matrix'
 import structureSettings from '@/modules/structure/structureSettings'
 import commonUtils from '@/modules/utils/common'
+import { fitFrameAt } from '@/modules/timeline/trajectoryFrames'
 
 const { settings, getProperty, setProperty, timelineModel, setSaved, setCurrentCaption, registerKeyframeKindResolver } = structureSettings()
 const timelineStep = computed(() => settings.timelineStep)
@@ -789,6 +790,18 @@ export default function structureStorage() {
         return Math.max(...arrayTimes) > Math.max(...arrayTimesC) ? Math.max(...arrayTimes) : Math.max(...arrayTimesC)
     }
 
+    // a clip or transition keyframe as it is now ({ id, clip, val, orientation }), or null when it is gone -- for code
+    // holding a keyframe from an earlier selection (settings.selectedKeyframe), which a split, a join, a removal or a
+    // drag may have moved or deleted since
+    const getStoredKeyframe = (kf) => {
+        if(!kf) return null
+        for(const entry of storedRepresentations) {
+            const item = entry.keyframes.find(k => k.id === kf)
+            if(item) return { id: item.id, clip: entry.id, val: item.val, orientation: item.orientation }
+        }
+        return null
+    }
+
     const getKeyframeOrientation = (kf) => {
         const repr_id = getKeyframeInfo(kf).parentId
         const orientation = storedRepresentations.filter(item => item.id === repr_id)[0]
@@ -1066,17 +1079,32 @@ export default function structureStorage() {
             if(target) target[prop] = value
         }
 
+        // Both limits of the keyframe, and its neighbours' limits towards it. Only the limit towards its own item's other
+        // keyframe used to be set here (the outer one was left to the neighbour's recalculation, or to whatever was
+        // there): a keyframe that became the last one of the timeline (Join clips: the first clip's end moved to where
+        // the second ended) kept a max below its own position, and the library, which clamps a drag to every dragged
+        // keyframe's min / max, threw the whole clip far to the left, out of the timeline.
         // if position === 'start', it's an init KF, if 'end', it's an end KF
         if(position === 'start') {
             // set max for current keyframe
             setBound(kf, 'max', next_time - globals.timeline.step * 2)
-            // set new max value for previous keyframe (if it is not the first one of the timeline)
-            if(prev_time !== undefined) setBound(mapped[prev_time], 'max', time - timelineStep.value)
+            // the item before (one step away), or the start of the timeline
+            if(prev_time !== undefined) {
+                setBound(mapped[prev_time], 'max', time - timelineStep.value)
+                setBound(kf, 'min', prev_time + timelineStep.value)
+            } else {
+                setBound(kf, 'min', 0)
+            }
         } else if (position === 'end') {
             // set min for current keyframe
             setBound(kf, 'min', prev_time + globals.timeline.step * 2)
-            // set new min value for next keyframe (if it is not the last one of the timeline)
-            if(next_time !== undefined) setBound(mapped[next_time], 'min', time + timelineStep.value)
+            // the item after (one step away), or nothing
+            if(next_time !== undefined) {
+                setBound(mapped[next_time], 'min', time + timelineStep.value)
+                setBound(kf, 'max', next_time - timelineStep.value)
+            } else {
+                setBound(kf, 'max', Number.MAX_SAFE_INTEGER)
+            }
         } else {
             console.error('Unknown KF type!')
         }
@@ -1086,6 +1114,13 @@ export default function structureStorage() {
     const recalculateMaxMinKF = (kf) => recalculateMaxMinKFGeneric(kf, getProperty('currentFile'), mappedKeyframes)
 
     const recalculateMaxMinKFC = (kf) => recalculateMaxMinKFGeneric(kf, globals.timeline.captions, mappedKeyframesC)
+
+    // every keyframe's limits from the positions (clips, transitions and descriptions): after undo/redo and when a
+    // project opens, since the limits are saved with the timeline and an older version could have saved wrong ones
+    const recalculateAllKFBounds = () => {
+        storedRepresentations.forEach(entry => entry.keyframes.forEach(item => recalculateMaxMinKF(item.id)))
+        storedCaptions.forEach(entry => entry.keyframes.forEach(item => recalculateMaxMinKFC(item.id)))
+    }
 
     // calculate percentage of the interpolation according to current timer
     const calculateAlphaInterpolation = (timer, kfs) => {
@@ -2787,6 +2822,96 @@ export default function structureStorage() {
         //console.log(representations.value)
     }
 
+    // Split clip (useRepresentations.js splitClip). `new_clip` is the copy of `clip` (cloneRepresentationFromClip: the
+    // same representations, measurements and labels, in the same order, new ids) that becomes the second part.
+
+    // The transition or fade out after `clip` now follows `new_clip`: its copies of `clip`'s entities become copies of
+    // the second part's (so editing them reaches the transition, structureStorage checkTransAndModify*). Their nodes on
+    // the stage stay: they belong to the transition's own side, whose frame is now the last of `new_clip` -- the same.
+    const moveTransOutToClip = (clip, new_clip, othersOldNew, labelsOldNew) => {
+        const src = representations.value.find(item => item.id === clip)
+        const dst = representations.value.find(item => item.id === new_clip)
+        const trans = src?.trans_out ? representations.value.find(item => item.id === src.trans_out) : null
+        if(!trans || !dst) return null
+        const maps = {
+            list: new Map(src.list.map((item, i) => [item.id, dst.list[i]?.id])),
+            others: new Map(othersOldNew.map(item => [item.old, item.new])),
+            labels: new Map(labelsOldNew.map(item => [item.old, item.new]))
+        }
+        Object.entries(maps).forEach(([key, map]) => (trans[key] || []).forEach(item => {
+            if(item.copy_of_parent !== clip) return
+            if(map.get(item.copy_of)) item.copy_of = map.get(item.copy_of)
+            item.copy_of_parent = new_clip
+        }))
+        if(trans.init === clip) trans.init = new_clip
+        // the copy of the clip's trajectory settings a transition / fade out keeps (not read yet, kept in step)
+        if('init_traj' in trans) trans.init_traj = JSON.parse(JSON.stringify(dst.trajectory))
+        else if(trans.end === null && 'trajectory' in trans) trans.trajectory = JSON.parse(JSON.stringify(dst.trajectory))
+        dst.trans_out = trans.id
+        src.trans_out = null
+        return trans.id
+    }
+
+    // Join clips (useRepresentations.js joinClips): the two clips a selection of keyframes joins -- the last keyframe of
+    // a clip and the first keyframe of the next item, when that item is a clip (no transition or fade between them) --
+    // as { first, second }, or null
+    const getJoinableClips = (kfs) => {
+        if(!kfs || kfs.length !== 2) return null
+        const infos = kfs.map(kf => getKeyframeInfo(kf.id))
+        if(infos.some(info => !info || info.parentKind !== 'clip') || infos[0].parentId === infos[1].parentId) return null
+        const endInfo = infos.find(info => info.position === 'end')
+        const startInfo = infos.find(info => info.position === 'start')
+        if(!endInfo || !startInfo) return null
+        const endKf = storedRepresentations.find(item => item.id === endInfo.parentId)?.keyframes[1]
+        const startKf = storedRepresentations.find(item => item.id === startInfo.parentId)?.keyframes[0]
+        if(!endKf || !startKf || startKf.val <= endKf.val) return null
+        const between = Object.keys(mappedKeyframes).map(item => parseInt(item)).some(t => t > endKf.val && t < startKf.val)
+        return between ? null : { first: endInfo.parentId, second: startInfo.parentId }
+    }
+
+    // whether two clips draw the same thing: the same representations, measurements and labels in the same order, ids
+    // aside (e.g. the two parts of a split clip)
+    const sameClipContent = (a, b) => {
+        const content = (id) => {
+            const entry = representations.value.find(item => item.id === id)
+            return JSON.stringify({
+                list: entry.list.map(o => ({ properties: o.properties, visible: o.visible })),
+                others: entry.others.map(o => ({ kind: o.kind, properties: { ...o.properties, name: null } })),
+                labels: entry.labels.map(l => l.properties)
+            })
+        }
+        return content(a) === content(b)
+    }
+
+    // The trajectory of a joined clip (`first` takes `second`'s place on the timeline): when both play in "fit" mode
+    // the same way, their ranges together (the two parts of a split clip get their range back); otherwise `first`'s
+    // settings stay
+    const joinTrajectorySettings = (first, second) => {
+        const a = representations.value.find(item => item.id === first)?.trajectory
+        const b = representations.value.find(item => item.id === second)?.trajectory
+        if(!a?.settingsFit || !b?.settingsFit || !getProperty('fitFrames') || !a.status || !b.status) return
+        if(!!a.settingsFit.bounce !== !!b.settingsFit.bounce) return
+        a.settingsFit.range = [Math.min(a.settingsFit.range[0], b.settingsFit.range[0]), Math.max(a.settingsFit.range[1], b.settingsFit.range[1])]
+    }
+
+    // The first part (`clip`, ending at `end_time`) stops at the frame the clip showed there, the second (`new_clip`,
+    // starting at `start_time`) goes on from the frame the clip showed then (timeline/trajectoryFrames.js): the video
+    // does not change. With bounce (frames played backwards) the ends swap. Only when the trajectory plays in "fit"
+    // mode: otherwise a clip shows the first frame of its range, which the copy already does. Called before the clip's
+    // keyframes move.
+    const splitTrajectorySettings = (clip, new_clip, end_time, start_time) => {
+        const src = representations.value.find(item => item.id === clip)
+        const dst = representations.value.find(item => item.id === new_clip)
+        const fit = src?.trajectory?.settingsFit
+        if(!fit || !dst?.trajectory?.settingsFit || !getProperty('fitFrames') || !src.trajectory.status) return
+        const start = storedRepresentations.find(item => item.id === clip).keyframes[0].val
+        const atEnd = fitFrameAt(fit, start, end_time)
+        const atStart = fitFrameAt(fit, start, start_time)
+        const [first, last] = fit.range
+        src.trajectory.settingsFit.range = fit.bounce ? [atEnd, last] : [first, atEnd]
+        dst.trajectory.settingsFit.range = fit.bounce ? [first, atStart] : [atStart, last]
+    }
+
     const getAllKeyframes = (trans = false) => {
 
         let allKFs = []
@@ -3016,6 +3141,7 @@ export default function structureStorage() {
         getRowKeyframesC,
         getLastKeyframe,
         getKeyframeOrientation,
+        getStoredKeyframe,
         getNextTimelineGap,
         getPreviousTimelineGap,
         getNextTimelineGapC,
@@ -3029,6 +3155,7 @@ export default function structureStorage() {
         setKeyframeValueC,
         recalculateMaxMinKF,
         recalculateMaxMinKFC,
+        recalculateAllKFBounds,
         removeRepresentationFromList,
         removeMeasurementFromClip,
         addFirstRepresentation,
@@ -3104,6 +3231,11 @@ export default function structureStorage() {
         setAllTrajectoryRanges,
         resetAllTrajectorySettings,
         adjustTrajectorySettings,
+        moveTransOutToClip,
+        splitTrajectorySettings,
+        getJoinableClips,
+        sameClipContent,
+        joinTrajectorySettings,
         getAllKeyframes,
         getAlignableKeyframes,
         getAllKeyframesC,

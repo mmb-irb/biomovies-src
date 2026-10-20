@@ -21,17 +21,17 @@
               <i class="fa-solid fa-film"></i><span>New project with trajectory</span>
               <span class="ss-keys">⇧{{ ctrl_cmd }}T</span>
             </a>
-            <a id="btn-new-pdbe" :class="['ss-item', { 'ss-disabled': startBusy }]" @click="togglePdbForm">
-              <i class="fa-solid fa-cloud-arrow-down"></i><span>New project from PDB code</span>
+            <a id="btn-new-code" :class="['ss-item', { 'ss-disabled': startBusy }]" @click="toggleCodeForm">
+              <i class="fa-solid fa-cloud-arrow-down"></i><span>New project from structure code</span>
               <span class="ss-keys">⇧{{ ctrl_cmd }}P</span>
             </a>
-            <form v-if="pdbForm.open" class="ss-pdb" @submit.prevent="openPdb">
-              <div class="ss-pdb-row">
-                <input ref="pdbInput" v-model="pdbForm.code" maxlength="4" placeholder="PDB code, e.g. 2ci2" spellcheck="false" :disabled="pdbForm.busy || mdpositBusy" />
-                <button type="submit" :disabled="pdbForm.busy || mdpositBusy || pdbForm.code.trim().length !== 4">{{ pdbForm.busy ? 'Downloading…' : 'Open' }}</button>
+            <form v-if="codeForm.open" class="ss-code" @submit.prevent="openCode">
+              <div class="ss-code-row">
+                <input ref="codeInput" v-model="codeForm.code" maxlength="40" placeholder="e.g. 2ci2, AF-P69905-F1, P69905" spellcheck="false" :disabled="codeForm.busy || mdpositBusy" />
+                <button type="submit" :disabled="codeForm.busy || mdpositBusy || codeForm.code.trim().length < 4">{{ codeForm.busy ? 'Downloading…' : 'Open' }}</button>
               </div>
-              <div v-if="pdbForm.error" class="ss-pdb-error">{{ pdbForm.error }}</div>
-              <div v-else class="ss-pdb-note">Downloaded from the PDBe (mmCIF).</div>
+              <div v-if="codeForm.error" class="ss-code-error">{{ codeForm.error }}</div>
+              <div v-else class="ss-code-note">A PDB ID (from the PDBe), an AlphaFold DB ID or a UniProt accession (its AlphaFold model), in mmCIF.</div>
             </form>
             <a id="btn-new-mdposit" :class="['ss-item', { 'ss-disabled': startBusy }]" @click="toggleMdposit">
               <i class="fa-solid fa-database"></i><span>New project from MDposit</span>
@@ -124,36 +124,37 @@ export default {
     let str_path = ref(null)
     let trj_path = ref(null)
 
-    // new project from a PDB code: the code is typed here, the main process downloads it (main-process/pdbe.js) and,
+    // new project from a structure code (PDB ID, AlphaFold DB ID, UniProt accession): the code is typed here, the main
+    // process checks it and downloads the structure (main-process/structure-code.js) and,
     // when it works, opens it like a structure chosen in "New project" ('file-open')
-    const pdbForm = reactive({ open: false, code: '', busy: false, error: null })
-    const pdbInput = ref(null)
-    const togglePdbForm = async (forceOpen = false) => {
+    const codeForm = reactive({ open: false, code: '', busy: false, error: null })
+    const codeInput = ref(null)
+    const toggleCodeForm = async (forceOpen = false) => {
       if(startBusy.value) return
-      pdbForm.open = forceOpen === true ? true : !pdbForm.open
-      pdbForm.error = null
-      if(pdbForm.open) {
+      codeForm.open = forceOpen === true ? true : !codeForm.open
+      codeForm.error = null
+      if(codeForm.open) {
         await nextTick()
-        pdbInput.value?.focus()
+        codeInput.value?.focus()
       }
     }
-    const openPdb = async () => {
-      if(pdbForm.busy) return
-      pdbForm.busy = true
-      pdbForm.error = null
-      const result = await ipcRenderer.invoke('new-project-pdbe', pdbForm.code)
-      pdbForm.busy = false
-      if(result && result.error) pdbForm.error = result.error
-      else pdbForm.open = false
+    const openCode = async () => {
+      if(codeForm.busy) return
+      codeForm.busy = true
+      codeForm.error = null
+      const result = await ipcRenderer.invoke('new-project-code', codeForm.code)
+      codeForm.busy = false
+      if(result && result.error) codeForm.error = result.error
+      else codeForm.open = false
     }
-    // Project > New Project from PDB Code (menu)
-    ipcRenderer.on('show-pdb-form', () => togglePdbForm(true))
+    // Project > New Project from Structure Code (menu)
+    ipcRenderer.on('show-code-form', () => toggleCodeForm(true))
 
     // new project from an MDposit simulation (structure + trajectory): components/common/MdpositForm.vue
     const mdpositOpen = ref(false)
-    // while a download prepares a new project (MDposit, PDB code), nothing else may start one (the Help links stay)
+    // while a download prepares a new project (MDposit, structure code), nothing else may start one (the Help links stay)
     const mdpositBusy = ref(false)
-    const startBusy = computed(() => mdpositBusy.value || pdbForm.busy)
+    const startBusy = computed(() => mdpositBusy.value || codeForm.busy)
     // File > New Project from MDposit (menu)
     const toggleMdposit = () => { if(!startBusy.value) mdpositOpen.value = !mdpositOpen.value }
     ipcRenderer.on('show-mdposit-form', () => { if(!startBusy.value) mdpositOpen.value = true })
@@ -398,7 +399,7 @@ export default {
       pckg,
       ctrl_cmd, import_trick,
       recent, openRecent,
-      pdbForm, pdbInput, togglePdbForm, openPdb,
+      codeForm, codeInput, toggleCodeForm, openCode,
       mdpositOpen, mdpositBusy, startBusy, toggleMdposit,
       createProject,
       openProject, importTemplate,
@@ -424,15 +425,15 @@ export default {
 .ss-item span:first-of-type { flex: 1; }
 .ss-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ss-keys { flex: 0 0 auto !important; font-size: 12px; color: #8a8a8d; }
-.ss-pdb { margin: 2px 0 8px 28px; }
-.ss-pdb-row { display: flex; gap: 6px; }
-.ss-pdb input { flex: 1; min-width: 0; background: #151517; border: 1px solid #3a3a3d; border-radius: 4px; color: #e6e6e6; padding: 5px 8px; font-size: 14px; text-transform: uppercase; }
-.ss-pdb input::placeholder { text-transform: none; color: #6a6a6d; }
-.ss-pdb input:focus { outline: none; border-color: #8aa596; }
-.ss-pdb button { background: #4c6b5e; border: none; border-radius: 4px; color: #fff; padding: 5px 12px; cursor: pointer; }
-.ss-pdb button:disabled { opacity: .5; cursor: default; }
-.ss-pdb-error { margin-top: 5px; font-size: 12px; color: #e8a0a0; }
-.ss-pdb-note { margin-top: 5px; font-size: 12px; color: #77777a; }
+.ss-code { margin: 2px 0 8px 28px; }
+.ss-code-row { display: flex; gap: 6px; }
+.ss-code input { flex: 1; min-width: 0; background: #151517; border: 1px solid #3a3a3d; border-radius: 4px; color: #e6e6e6; padding: 5px 8px; font-size: 14px; text-transform: uppercase; }
+.ss-code input::placeholder { text-transform: none; color: #6a6a6d; }
+.ss-code input:focus { outline: none; border-color: #8aa596; }
+.ss-code button { background: #4c6b5e; border: none; border-radius: 4px; color: #fff; padding: 5px 12px; cursor: pointer; }
+.ss-code button:disabled { opacity: .5; cursor: default; }
+.ss-code-error { margin-top: 5px; font-size: 12px; color: #e8a0a0; }
+.ss-code-note { margin-top: 5px; font-size: 12px; color: #77777a; }
 .ss-mdposit { margin: 2px 0 8px 28px; }
 .ss-empty { color: #77777a; font-style: italic; padding: 5px 0; }
 .ss-update { margin: 4px 26px 0; padding: 8px 12px; background: #4a4520; color: #f1e7a8; border-radius: 4px; font-size: 13px; }

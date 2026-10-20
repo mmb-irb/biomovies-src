@@ -73,6 +73,8 @@ export default {
     kf_min: 0,
     kf_gap: 1000,
     t_gap: 400,
+    // Split clip (useRepresentations.js splitClip): shortest part, in ms
+    split_min: 200,
     first_name: 'id_1',
     first_repr_id: 'id_2',
     initRepresentation: {
@@ -352,6 +354,60 @@ export default {
       '--sbar-background': {
         dark: '#363636',
         light: '#c4c3c3'
+      },
+      // notices (CustomToastMessage.vue, TimelineNoticeMessage.vue): the toast panel
+      '--notice-panel': {
+        dark: '#262727',
+        light: '#f7f7f6'
+      },
+      '--notice-border': {
+        dark: '#3b3d3c',
+        light: '#b8b8b6'
+      },
+      '--notice-text': {
+        dark: '#f1f1f1',
+        light: '#2a2a2a'
+      },
+      '--notice-sub': {
+        dark: '#c4c4c4',
+        light: '#4e4e4e'
+      },
+      // per severity: the accent (icon, edge, summary), the timeline bar's background and its line
+      '--notice-warn': {
+        dark: '#e0a84a',
+        light: '#9a6512'
+      },
+      '--notice-warn-bg': {
+        dark: '#3a311f',
+        light: '#f6ead0'
+      },
+      '--notice-warn-line': {
+        dark: '#6b5426',
+        light: '#d9b56a'
+      },
+      '--notice-info': {
+        dark: '#8fb3a2',
+        light: '#3f6656'
+      },
+      '--notice-info-bg': {
+        dark: '#22302a',
+        light: '#e2ece7'
+      },
+      '--notice-info-line': {
+        dark: '#3f5a4d',
+        light: '#9fbcae'
+      },
+      '--notice-error': {
+        dark: '#e07a6f',
+        light: '#a3392f'
+      },
+      '--notice-error-bg': {
+        dark: '#3a2422',
+        light: '#f6dcd8'
+      },
+      '--notice-error-line': {
+        dark: '#6b3530',
+        light: '#d99a92'
       },
       '--sbar-border' : {
         dark: '#4e4e4e',

@@ -1,13 +1,7 @@
 <template>
 <div class="grid block-repr mt-1">
-    <div class="col-5">
-        <div class="p-inputgroup">
-            <!--<InputText type="text" v-model="settings.name" placeholder="Representation name" class="text-selection p-inputtext-sm" />
-            <Button icon="fa-solid fa-check" class="p-button-sm switch-sel" @click="changeName"/>-->
-            <InputText type="text" v-model="modelName" placeholder="Representation name" class="text-selection p-inputtext-sm" />
-        </div>
-    </div>
-    <div class="col-7 repr-menu">
+    <!-- the representation's name stays in the project file (structureStorage), it is no longer edited here -->
+    <div class="col-12 repr-menu">
         <div>
             <Button :icon="visible ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash'" class="*p-button-rounded *p-button-outlined repr-button" @click="toggleVisibility" v-tooltip.bottom="visible ? visibility[0] : visibility[1]" />
             <Button icon="fa-solid fa-clone" class="*p-button-rounded *p-button-outlined repr-button" :disabled="!visible" @click="cloneCurrentRepresentation" v-tooltip.bottom="tclone" />
@@ -15,7 +9,7 @@
             <Button icon="fa-solid fa-trash-can" class="*p-button-rounded *p-button-outlined repr-button danger" @click="removeRepresentation" :disabled="!canRemove" v-tooltip.bottom="tremove" />
         </div>
         <div>
-            <Button :icon="show ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" class="*p-button-rounded *p-button-outlined collapse-button" @click="show = !show" :disabled="!visible" v-tooltip.bottom="show ? tshow[0] : tshow[1]" />
+            <Button :icon="show ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" class="*p-button-rounded *p-button-outlined collapse-button" @click="show = !show" :disabled="!visible" v-tooltip.left="show ? tshow[0] : tshow[1]" />
         </div>
     </div>
     <div class="grid mt-1" v-if="show">
@@ -321,27 +315,6 @@ export default {
             pushToHistory('representations', { item_type: 'remove', action: 'remove' })
         }
 
-        /* NAME */ 
-
-        const modelName = computed({
-            get: () => settings.value.name,
-            set: val => {
-                updateRepresentationList(props.parentName, settings.value.id, 'name', val)
-
-                // set saved to false & update history
-                clearTimeout(timeOutDR)
-                timeOutDR = setTimeout(() => {
-                    setSaved(false)
-                    pushToHistory('representations', { item_type: 'name', action: 'modify' })
-                }, globals.timeOutHistory)
-            }
-        })
-
-        /*const changeName = () => {
-            //console.log(settings.value.name)
-            updateRepresentationList(props.parentName, settings.value.id, 'name', settings.value.name)
-        }*/
-        
         /* SELECTION */
 
         // wehther or not custom is selected
@@ -806,7 +779,6 @@ export default {
             ...toRefs(tooltips),
             show, settings, canRemove,
             toggleVisibility, visible, removeRepresentation, cloneCurrentRepresentation, centerInRepresentation,
-            modelName, //changeName,
             selection, customSelection, modelSelection, listSelection, selectSelection, switchSelection, modelCustomSelection, distBased, toggleDistSelection, distance, modelResidues,
             modelStyle, listStyle, //selectStyle,
             modelColor, listColor, selectColor, colorUniform, color,

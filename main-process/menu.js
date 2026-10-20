@@ -349,6 +349,22 @@ const template = [
                     }
                 ]
             },
+            {
+                label: 'Split Clip at Cursor',
+                accelerator: 'CommandOrControl+Shift+X',
+                click: ()  => {
+                    const win = shared.mainWindow
+                    win.webContents.send('shortcut', 'split-clip')
+                }
+            },
+            {
+                label: 'Join Clips',
+                accelerator: 'CommandOrControl+Shift+J',
+                click: ()  => {
+                    const win = shared.mainWindow
+                    win.webContents.send('shortcut', 'join-clips')
+                }
+            },
             { type: 'separator' },
             {
                 label: 'Controls',
@@ -383,22 +399,6 @@ const template = [
             {
                 label: 'Keyframes Actions',
                 submenu: [
-                    {
-                        label: 'Align to First',
-                        accelerator: settings.isLinux ? 'CommandOrControl+Left' : 'Alt+CommandOrControl+Shift+Left',
-                        click: ()  => {
-                            const win = shared.mainWindow
-                            win.webContents.send('shortcut', 'align-kfs-left')
-                        }
-                    },
-                    {
-                        label: 'Align to Last',
-                        accelerator: settings.isLinux ? 'CommandOrControl+Right' : 'Alt+CommandOrControl+Shift+Right',
-                        click: ()  => {
-                            const win = shared.mainWindow
-                            win.webContents.send('shortcut', 'align-kfs-right')
-                        }
-                    },
                     {
                         label: 'Align All to First',
                         accelerator: settings.isLinux ? 'CommandOrControl+Up' : 'Alt+CommandOrControl+Shift+Up',
@@ -687,7 +687,7 @@ const template2 = [
             }
         ]
     }]),
-    // the text fields of the start screen (PDB code, MDposit accession) only get Cmd+X/C/V/A and undo from a menu on macOS
+    // the text fields of the start screen (structure code, MDposit accession) only get Cmd+X/C/V/A and undo from a menu on macOS
     {
         label: 'Edit',
         submenu: [
@@ -725,12 +725,12 @@ const template2 = [
                 }
             },
             {
-                label: 'New Project from PDB Code…',
+                label: 'New Project from Structure Code…',
                 accelerator: 'CommandOrControl+Shift+P',
                 async click() {
                     if(downloadInProgress()) return
                     // the code is typed in the start screen (Home.vue), which then asks the main process to download it
-                    if(!shared.projectStarted) (await shared.ensureMainWindow()).webContents.send('show-pdb-form')
+                    if(!shared.projectStarted) (await shared.ensureMainWindow()).webContents.send('show-code-form')
                 }
             },
             {

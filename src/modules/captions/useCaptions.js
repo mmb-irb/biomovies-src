@@ -32,7 +32,7 @@ export default function useCaptions() {
             summary: 'No caption selected',
             detail: `Before creating a new caption, an existing one must be selected. The new caption will be added <strong>after this selected caption</strong>. If there
             is not enough space, the new caption will be added at <strong>the end of the timeline</strong>.`,
-            group: 'bc',
+            group: 'timeline',
             life: 15000
         });
     }

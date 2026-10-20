@@ -37,6 +37,9 @@
     <KFActions v-if="stageLoaded" />
     <!-- Phase 5 debug overlay -- shows frames captured via window.__molstarPhase2.captureFrames() -->
     <div ref="framesEl" style="position: absolute; top: 8px; left: 8px; display: flex; gap: 4px; flex-wrap: wrap; max-width: 90%;"></div>
+    <!-- the notices of timeline actions (toast group 'timeline'), docked at the bottom of the stage, just above the
+         stage/timeline divider -->
+    <TimelineNotice group="timeline" />
   </div>
 </template>
 
@@ -79,6 +82,7 @@ import LetterboxingMattes from '@/components/representation/LetterboxingMattes'
 // viewport/useLegend.js; KFActions.vue: Molstar-aware as of this same pass).
 import Legend from '@/components/representation/Legend'
 import KFActions from '@/components/representation/KFActions'
+import TimelineNotice from '@/components/custom/TimelineNotice'
 import useStage from '@/modules/molstar/useStage'
 import useMolstarEntityRefs from '@/modules/molstar/useEntityRefs'
 import useComponents from '@/modules/molstar/useComponents'
@@ -95,7 +99,7 @@ import useTrajectories from '@/modules/molstar/useTrajectories'
 
 export default {
   name: 'MolstarViewport',
-  components: { LetterboxingMattes, Legend, KFActions },
+  components: { LetterboxingMattes, Legend, KFActions, TimelineNotice },
   props: ["path", "trajPath", "isProject", "isTraj", "isTemplate"],
   setup(props) {
     const canvasEl = ref(null)

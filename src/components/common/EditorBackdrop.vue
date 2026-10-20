@@ -85,13 +85,13 @@ const tools = [
 // the toolbar of Timeline.vue after the New button ('|' = separator), disabled as with nothing selected
 const toolbar = [
   { name: 'fa-solid fa-trash-can', disabled: true },
+  { name: 'fa-solid fa-scissors', disabled: true },
+  { name: 'fa-solid fa-object-group', disabled: true },
   '|',
   { name: 'fa-solid fa-rotate-right' },
   { name: 'fa-solid fa-hand' },
   { name: 'fa-solid fa-magnifying-glass' },
   '|',
-  { name: 'fa-solid fa-copy fa-rotate-by', style: '--fa-rotate-angle: -135deg;', disabled: true },
-  { name: 'fa-solid fa-copy fa-rotate-by', style: '--fa-rotate-angle: 45deg;', disabled: true },
   { name: 'fa-solid fa-layer-group fa-rotate-by', style: '--fa-rotate-angle: -90deg;', disabled: true },
   { name: 'fa-solid fa-layer-group fa-rotate-by', style: '--fa-rotate-angle: 90deg;', disabled: true },
   { name: 'fa-solid fa-arrows-to-circle', disabled: true },
@@ -167,8 +167,8 @@ export default {
 /* a dialog centred over the backdrop */
 .ss-dialog {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  width: 640px; max-width: calc(100vw - 32px);
-  /* the inline forms (PDB code, MDposit) make it taller: scroll instead of leaving the window */
+  width: 660px; max-width: calc(100vw - 32px);
+  /* the inline forms (structure code, MDposit) make it taller: scroll instead of leaving the window */
   max-height: calc(100vh - 32px); overflow-y: auto;
   background: #222224; color: #d6d6d6; border-radius: 6px; overflow: hidden;
   box-shadow: 0 12px 40px rgba(0, 0, 0, .5); text-align: left; font-size: 14px;

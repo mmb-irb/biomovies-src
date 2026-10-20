@@ -9685,3 +9685,143 @@ entry. `EditorBackdrop.vue` updated. **Checks:** eslint, build, package, codesig
 **Committed on the user's "commit" (rounds 1-3 of this entry).**
 **Release 0.7.0** (2026-10-19): `fix/timeline-polish` fast-forwarded into `master`, version bumped with `npm version 0.7.0 --no-git-tag-version` (package.json + the two root entries of package-lock.json), CHANGELOG entry, commit
 "Release 0.7.0", annotated tag `v0.7.0` ("biomovies 0.7.0", as v0.6.x); not pushed (the user pushes).
+
+## 2026-10-20: after 0.7.0 -- faster undo/redo, new project from a structure code, split clip, old align buttons removed, notice styles (branch `feature/undo-codes-split`)
+
+The user reported five things (0.7.0 tagged locally, not pushed):
+**1. Undo/redo slow with surfaces (mdposit.biomovies: over 2 s per undo), and errors after several.** Cause: every undo/redo tore down every representation, measurement and label of the project, and every clip / transition-side
+chain, and built them all again. mdposit.biomovies has one clip with a whole-system surface, a spacefill and ball+stick (4010 atoms), plus a fade out and a transition that each have copies of the three: three surfaces
+rebuilt per undo, whatever the undo changed. Now only what differs is redrawn. New `src/modules/structure/stageDiff.js` (pure): `indexStage(representations)` indexes what a storage draws by id. `planStageUpdate(prev, next, live)`
+compares the storage being left with the one being restored.
+- A representation is recreated when its style, selection or owner (clip / transition side) changed.
+- Colour, opacity, radius, hidden and interactions are changed in place, as the controls do (hidden: only hiding; the timeline's sweep shows).
+- A measurement or label is recreated when anything of it changed. A transition's copy of a label is also recreated when its source changed.
+- Anything else stays. An id is kept only with a live node and the same key on both sides.
+
+`commonRepresentations.js syncStage` applies the plan. A new sweep (`removeOrphanNodes`, molstar/useRepresentations.js) deletes leaked nodes and the chains of owners no longer there, keeping the tracked nodes, their parents and their "Show interactions"
+components. `resyncOwnerFrames` (useComponents.js) puts kept chains on the frame they should show (a trajectory range may have changed).
+In `useStructureHistory.js`:
+- `loadAndDraw` indexes the storage before swapping it.
+- Pending debounced selection updates are dropped first (`cancelPendingSelectionUpdates`).
+- The canvas is hidden only when something new is drawn, and only then does it wait for a frame (otherwise an undo with nothing to draw sat through the 500 ms timeout).
+- The camera reset happens only when something was added or removed.
+- A redraw that fails makes the next one rebuild everything (`stageInSync`).
+
+Project load uses the same path with an empty "before". Checked in node on the project's data: undoing a surface colour change is 3 in-place colour updates, a timeline-only undo changes nothing on the stage, a style change recreates 1, a removed
+transition removes its 6 entities, a project load creates all 18.
+The two console errors: `cloneAllTransLabels` read `.props` of the source label without checking it exists. It now skips with a warning, and the plan flags such labels. The "null .style" one could not be traced from the
+stack given (it is the `console.error` call site, not the error's). The catch blocks now log the error itself, so a recurrence shows where.
+**2. "New project from structure code" (was "from PDB code").** New `main-process/structure-code.js` (replaces `pdbe.js`), IPC `new-project-code`, menu "New Project from Structure Code…" (same shortcut). One text box accepts:
+- **PDB ID** (`2ci2`; extended `pdb_00002ci2`). File from the PDBe. On a 404 the PDBe status API explains it: obsolete (replaced by…) or not released yet. Otherwise the RCSB is asked: it has the integrative entries the PDBe lacks (8zzz), or says the entry doesn't exist.
+- **AlphaFold DB ID** (`AF-P69905-F1`, any case, `-model_vN` dropped since only the latest version exists).
+- **UniProt accession** (`P69905`, isoform `P04637-2`). The AlphaFold DB API gives the model's `cifUrl`; for an accession, the entry of that accession, F1 preferred.
+
+  With no model, the UniProt search API says why: no such entry, merged (its primary's model is taken), split (the new accessions are listed), deleted, or an active entry without a model (name, organism, length, plus up to three PDB IDs from the PDBe's best structures).
+- **Checks:** files must start with `data_` and contain `_atom_site.`.
+- **Temporary folders:** `biomovies-code-` (the sweep also removes old `biomovies-pdbe-` ones).
+
+Endpoints researched and checked with real requests (an agent, then the module itself run in the repo’s Electron against about two dozen codes):
+- the PDBe file path is case-sensitive;
+- AlphaFold's file server refuses curl's User-Agent, while Electron's works;
+- UniProt's per-entry URL redirects merged accessions (303) and drops `fields`, so the search endpoint is used.
+
+Start screen: `Home.vue` form renamed (`codeForm`), placeholder "e.g. 2ci2, AF-P69905-F1, P69905", note "A PDB ID (from the PDBe), an AlphaFold DB ID or a UniProt accession (its AlphaFold model), in mmCIF".
+**3. Old align buttons removed.** "Align to first" / "Align to last" (last←first, first←last) are gone from the toolbar, Timeline > Keyframes Actions (with their Alt+Cmd+Shift+Left/Right shortcuts) and `EditorBackdrop.vue`. With two keyframes they did what "all to first / last" do. `reorientFrames` keeps types 3-5.
+**4. Split clip (new).** Timeline toolbar button (scissors, after the trash button; `EditorBackdrop.vue` updated) and Timeline > Split Clip at Cursor (Cmd/Ctrl+Shift+X). `splitClip` (representations/useRepresentations.js):
+- The cursor must be inside a clip, with each part at least `globals.representations.split_min` (200 ms). Otherwise a toast explains.
+- The clip ends at the cursor, and an exact copy (`cloneRepresentationFromClip`: representations, measurements, labels) runs from one step later to the old end. Items on the timeline are one step apart, so the two new keyframes sit at the cursor and the next step.
+- What plays doesn't change:
+  - The camera interpolated at the cursor (`getFrameOrientation`) becomes the first part's end and the second part's start; the second part ends with the clip's old end orientation.
+  - A trajectory playing in fit mode goes on from the frame reached (`splitTrajectorySettings`: first part `[r0, frame at cut]`, second `[frame one step later, r1]`, swapped with bounce). The formula moved to `src/modules/timeline/trajectoryFrames.js` (`fitFrameAt`), shared with the timeline.
+  - A transition or fade out after the clip now follows the second part (`moveTransOutToClip`: its copies now point at the copy's entities; their stage nodes stay, same owner and same frame).
+- Keyframe maps, the timeline model and drag limits are updated, the copy is drawn, the cursor goes to the second part's first keyframe (selected), with an info toast and one history entry.
+**5. Warnings and notices (proposal only).** Mockups of the current toast (PrimeVue saga-blue warn: orange on beige) and three options in the app's own themes, published as an artifact:
+- A: themed toast;
+- B: a notice bar docked under the timeline toolbar;
+- C: a status bar notice.
+
+Recommended: B for the timeline's notices, A for the rest. (The mockup said 35 and 4; the real count is below, in round 2.)
+**Version:** 1 and 3 are PATCH; 2 and 4 are features with no project-file change, so MINOR. Next release: 0.8.0.
+**Checks:** eslint, build, package, codesign OK. Note: the package step overwrote `dist_electron/biomovies-0.7.0-arm64.dmg/.zip` (package.json still says 0.7.0) with this branch's build; the v0.7.0 files must be rebuilt from the tag if needed. **Not yet tested by the user.**
+**To test:**
+- *Undo/redo on mdposit.biomovies:*
+  - speed of undoing a colour or opacity change on the surface, a keyframe move, adding/removing a representation, adding/removing a transition, a label edit;
+  - the console (no errors);
+  - holding Cmd+Z;
+  - a trajectory project (frames after undoing a trajectory range change);
+  - "Show interactions" on / off through undo.
+- *Structure code:* 2ci2, an AlphaFold ID, a UniProt accession, Q8WZ42 (message), a typo.
+- *Split clip:*
+  - in a plain clip, near the ends (toast), in a transition (toast);
+  - a clip with a transition after it: the transition keeps working, edits of the second part reach it;
+  - a trajectory clip in fit mode: the movie is the same before and after;
+  - undo/redo of the split.
+**Round 2 (user feedback):**
+- *Split clip needs a selected clip*, as Remove does: the button is disabled unless a whole clip is selected (`splitEnabled` in Timeline.vue: `currentClip` is a clip, not a transition, and no `kfPair` of two different items). Unlike Remove, it doesn't need more than one clip. `splitClip` cuts the selected clip at the cursor. Ctrl + click on a clip already selects it and moves the cursor to the clicked time (the library's group `val` is the time under the mouse), so one Ctrl + click picks the clip and the cut point. Toasts: no clip selected, clip too short (under 2 x 0.2 s + one step), cursor too close to an end, cursor not on the selected clip. Tooltip: "Split the selected clip in two at the timeline cursor (Ctrl + click the clip where it must be cut)".
+- *Start screen dialog* 640 -> 660 px wide (EditorBackdrop.vue `.ss-dialog`), so the structure-code line fits.
+- *Representations panel* (DynamicRepresentation.vue): the name input is gone. The name stays in the project file, not editable; `modelName` was removed. The buttons are on the left, the expand/collapse chevron on the right, and its tooltip on the left (it wrapped below).
+- *Notices, B with A for the rest:*
+  - Theme tokens `--notice-*` in globals.js (panel, border, text, sub; accent / bar background / line for warn, info, error; dark and light).
+  - **B:** new `TimelineNotice.vue` + `TimelineNoticeMessage.vue` (src/components/custom, extending PrimeVue's Toast / ToastMessage like CustomToast), mounted in Timeline.vue under the toolbar (`top: 36px`, from the outline column's right edge). It shows one notice at a time: a new one replaces it, and `remove` filters by identity, because Toast's own splices index -1 when the notice already went. Icon, summary and detail on one line (a full stop is added to the summary), a close button, and a line showing the time left; the timer pauses while the pointer is on it. The 38 notices of timeline actions (useRepresentations 20, useTransitions 16, useTimeline 1, useCaptions 1) moved from group `bc` to `timeline`.
+  - **A:** the two notices that stay toasts (the video frame tool, a measurement or label not created on the stage) are restyled in main.css: theme panel, a thin coloured edge, Font Awesome icons (`noticeIcons.js`, shared). The saga-blue colours and its 0.9 opacity are overridden. The old CustomToastMessage passed no icon props, so PrimeVue's icon classes came out as "null": toasts had no icon.
+  - Rendered with the real stylesheets in both themes (a static page captured offscreen by Electron): matches the mockup.
+- *Version question* (0.8.0 or 0.7.1?): answered in the reply.
+
+**Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
+**To test:**
+- *Split:* the button is disabled without a selection, and with a transition or a single keyframe selected; Ctrl + click a clip at the cut point, then split; also with the cursor moved off the clip (toast).
+- *Notices:* trigger a timeline warning (New > Clip Before with no room) and an info one (Align); hover pauses; close button; theme switch while one is shown; a stage toast (video frame tool on a narrow stage).
+- *Representations:* panel header, collapse tooltip.
+- *Start screen:* the structure-code row fits.
+
+**Round 3 (user: "I love the new notices"):**
+- *Join clips (new):* timeline toolbar button (`fa-object-group`, after the scissors; `EditorBackdrop.vue` updated, where the scissors now show disabled too) and Timeline > Join Clips (Cmd/Ctrl+Shift+J). It is enabled only when the selection is the last keyframe of a clip and the first keyframe of the next item, and that item is a clip with no transition or fade between them (`getJoinableClips`, structureStorage.js; read from `multipleKFsPush`, the raw selection the move-left/right buttons also use; any gap allowed). `joinClips` (useRepresentations.js), the opposite of split:
+  - The first clip takes both places: it ends at the second's end, with the second's last orientation.
+  - Its representations, measurements and labels stay. When the second clip shows something else (`sameClipContent`: entities in order, ids aside), the user is asked first ("Continue anyway / Cancel"), since the second's are lost.
+  - A transition or fade out after the second clip moves to the joined one. With the same content its copies are just re-pointed (`moveTransOutToClip`, pairs by position), with nothing redrawn. Otherwise it is re-linked with new copies: `relinkTransition`, extracted from `associateClipTrans`, which now uses it too.
+  - A trajectory playing in fit mode in both clips, the same way, gets both ranges together (`joinTrajectorySettings`), so the two parts of a split clip get their range back.
+  - The second clip's storage, keyframes, frames, stage nodes and timeline keyframes go, and the bounds are recalculated.
+  - The stale selection is cleared, the cursor goes to the joined clip's first keyframe (selected), with an info notice and one history entry.
+- *Notice bar moved to the bottom of the stage* (MolstarViewport.vue `#stage`, just above the stage/timeline divider), since under the timeline toolbar it covered the ruler where the cursor is dragged. Edge and shadow are now on top, it slides in from below, and it covers the stage's bottom captions and legend while shown. Rendered in both themes.
+
+**Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
+**To test:**
+- *Join:*
+  - the button is disabled unless two consecutive clip keyframes are selected (a transition between, or two keyframes of one clip: disabled);
+  - split then join: no question asked, everything back, including the trajectory range and a transition after it;
+  - join two different clips: the question appears, Cancel leaves everything, Continue keeps the first's representations;
+  - a transition after the second clip keeps working;
+  - undo/redo.
+- *Notices:* the bar at the bottom of the stage, with the timeline visible and hidden.
+**Round 4 -- Fade In / Fade Out crash after splitting and joining** (user, not reproduced afterwards): "Cannot read properties of undefined (reading 'position')" at `createFadeIn` / `createFadeOut` (useTransitions.js), on the clip at the start of the timeline. Cause (from the code; the user could not reproduce it):
+- The fades read `settings.selectedKeyframe`, a snapshot `useTimeline.js` takes when the library reports a selection change, then call `getKeyframeInfo(cKF.id).position` unguarded.
+- `splitClip` / `joinClips` (and `createNewClip` / `cloneClip` before them) select a keyframe themselves with `setKeyframe` only, so the snapshot kept an older keyframe.
+- After a join, the joined clip's first keyframe (the start of the timeline) is already selected on screen, so clicking it sends no selection event. The fades then read a keyframe of the deleted second clip, unknown to storage, and crashed.
+- After a split, the snapshot could also hold the first part's moved end keyframe with its old time (wrong gap checks and bounds).
+
+Fixes:
+- New `getStoredKeyframe(id)` (structureStorage.js) returns the keyframe as it is now, or null.
+- The fades use it, and a deleted keyframe gives the "No keyframe selected" notice.
+- New `selectKeyframe` (useRepresentations.js) sets both the current keyframe and the snapshot; new, cloned, split and joined clips use it.
+
+**Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
+**To test:** split, then join with the second clip's first keyframe clicked first; then Fade In on the first keyframe at once, and Fade Out on the last one; also remove a clip whose keyframe was selected, then Fade In (notice, no crash).
+**Round 5 -- clip dragged out of the timeline after split + join** (user, out.png: the joined clip's start beyond time 0):
+- **Cause:** a stale drag limit, not the selection order. The split's `recalculateMaxMinKF` on the second part's first keyframe set the first part's end keyframe's `max` to the cut time. The join moved that keyframe to the second part's old end, and `recalculateMaxMinKFGeneric` only ever set an end keyframe's `min` (its `max` comes from the next item's recalculation). As the last keyframe of the timeline it kept `max` = cut time, below its own position.
+- **Library behaviour:** animation-timeline-js clamps a drag offset to every dragged keyframe's min/max (`_moveElements`), so dragging the clip "returned" the end keyframe to that max and threw the whole clip far left, past 0.
+- **Fix:** `recalculateMaxMinKFGeneric` sets both limits of the keyframe:
+  - a start keyframe: `min` = item before + one step, or 0;
+  - an end keyframe: `max` = item after - one step, or unlimited.
+
+  It also still sets the neighbours' limits towards it.
+- **Rebuilding saved limits:** they are saved with the timeline (history snapshots, project files), so they are rebuilt from the positions after every undo/redo (`recalculateAllKFBounds`, structureStorage.js, in loadAndDraw) and when a project opens (Timeline.vue). A file saved with a wrong limit is repaired on opening. `recalculateAllMaxMin` (useTimeline.js) now uses it, with one redraw.
+- **Checked by hand:** a lone joined clip [0, 1400] gets start min 0 / max 1320, end min 80 / max unlimited. A split at 600 of [0, 1000]: first part end max 600, second part start min 640.
+
+**Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
+**To test:**
+- split, join, then drag the clip both ways: it stops at 0 and at the items around it;
+- the same with a transition or fade next to the clip, and with clips on both sides;
+- dragging single keyframes;
+- a multiple drag;
+- undo/redo, then drag;
+- reopen a project saved before this fix.

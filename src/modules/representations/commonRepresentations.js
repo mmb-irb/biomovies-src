@@ -1,5 +1,6 @@
 import globals from '@/globals'
 import structureStorage from '@/modules/structure/structureStorage'
+import { reprDrawProps, planStageUpdate } from '@/modules/structure/stageDiff'
 import commonUtils from '@/modules/utils/common'
 // Phase 7c-iii-c: backend-resolution seam for clone/remove, the same dev-only flag
 // pattern representations/useRepresentations.js already established. Lazily loaded
@@ -33,6 +34,7 @@ const getMolstarModules = () => {
             getMolstarStage: stageMod.default().getStage,
             getCurrentStructureRef: componentsMod.getCurrentStructureRef,
             getComponentParentRef: componentsMod.getComponentParentRef,
+            resyncOwnerFrames: componentsMod.resyncOwnerFrames,
             ...reprMod.default(),
             resolveColorSchemeName: reprMod.resolveColorSchemeName,
             ...selectionsMod.default(),
@@ -145,23 +147,8 @@ export default function commonRepresentations() {
         // migration's own established discipline elsewhere.
         return Promise.all(clip.list.map(o => {
             try {
-                let sele = ''
-                if(o.properties.selection.id === 'custom') {
-                    sele = (o.properties.distBased) ? o.properties.distSelection : o.properties.selectionText
-                } else {
-                    sele = o.properties.selection.id
-                }
-
-                var newProps = {
-                    //sele: (o.properties.selection.id === 'custom') ? o.properties.selectionText : o.properties.selection.id,
-                    sele: sele,
-                    radius: o.properties.radius / 10,
-                    opacity: o.properties.opacity,
-                    visible: o.visible,
-                    color: (o.properties.colorScheme.id === 'uniform') ? o.properties.color : o.properties.colorScheme.id,
-                    showInteractions: o.properties.showInteractions,
-                }
-                return cloneRepresentation(o.name, o.properties.style.id, newProps)
+                // (structure/stageDiff.js: the redraw from storage compares the same props)
+                return cloneRepresentation(o.name, o.properties.style.id, reprDrawProps(o))
             } catch (e) {
                 console.error(`cloneListOfRepresentations: failed to clone representation "${o.name}" (skipping, other representations still processed): ${e.message}`)
                 return null
@@ -302,9 +289,14 @@ export default function commonRepresentations() {
                         console.warn(`cloneAllTransLabels: no live Molstar label found for source "${lbl.copy_of}" -- skipping "${lbl.id}"`)
                         continue
                     }
-                    await m.cloneMolstarLabel(plugin, sourceRef, getLabelById(lbl.copy_of).props, lbl.id)
+                    const source = getLabelById(lbl.copy_of)
+                    if(!source) {
+                        console.warn(`cloneAllTransLabels: the source label "${lbl.copy_of}" of "${lbl.id}" is not in the project -- skipping it`)
+                        continue
+                    }
+                    await m.cloneMolstarLabel(plugin, sourceRef, source.props, lbl.id)
                 } catch (e) {
-                    console.error(`cloneAllTransLabels: failed to redraw label "${lbl.id}" (skipping, others still processed): ${e.message}`)
+                    console.error(`cloneAllTransLabels: failed to redraw label "${lbl.id}" (skipping, others still processed):`, e)
                 }
             }
         })
@@ -394,6 +386,111 @@ export default function commonRepresentations() {
     // deleteAllRepresentations already wipes. Kept so redraw callers need no change.
     const deleteAllLabels = () => {}
 
+    // Draws the storage indexed as `next` (structure/stageDiff.js) on a stage drawn from `prev`: removes, rebuilds and
+    // creates only what differs, and changes colour / opacity / radius / hidden / interactions in place (undo/redo;
+    // project load, with `prev` empty). `beforeCreate` runs before anything new is drawn: new representations are
+    // drawn visible, and only the timeline's sweep hides those of the other clips afterwards (undo/redo hides the
+    // canvas meanwhile). Resolves to how many entities were removed, created and changed in place.
+    const syncStage = async (prev, next, { beforeCreate } = {}) => {
+        const m = await getMolstarModules()
+        const plugin = m.getMolstarStage()
+        const cells = plugin.state.data.cells
+
+        // the ids with a live node; a ref whose node is gone (or of the plugin of a project closed before) is forgotten
+        const live = new Set()
+        for(const [id, ref] of m.getAllMolstarRefs()) {
+            if(cells.has(ref)) live.add(id)
+            else m.removeMolstarRef(id)
+        }
+        const plan = planStageUpdate(prev, next, live)
+
+        // in place, as the controls do (useRepresentations.js); a representation that fails is rebuilt instead.
+        // Hidden: only hiding is done here -- showing is the timeline's sweep, for the representations of the clip on
+        // screen (it skips those hidden in storage, so they must already be hidden).
+        for(const { id, changes } of plan.updateReprs) {
+            const r = next.reprs.get(id)
+            const ref = m.getMolstarRef(id)
+            try {
+                for(const key of changes) {
+                    if(key === 'color') {
+                        await m.setRepresentationColor(plugin, ref, r.props.color?.startsWith('#') ? r.props.color : m.resolveColorSchemeName(r.props.color))
+                    } else if(key === 'opacity') {
+                        await m.setRepresentationOpacity(plugin, ref, r.props.opacity)
+                    } else if(key === 'radius') {
+                        const styleDef = globals.style.find(item => item.id === r.style)?.radius?.def
+                        if(styleDef) await m.setRepresentationRadius(plugin, ref, (r.props.radius * 10) / styleDef)
+                    } else if(key === 'visible') {
+                        if(!r.props.visible) m.setRepresentationVisibility(plugin, ref, false)
+                    } else if(key === 'showInteractions') {
+                        await m.setInteractionsVisible(plugin, ref, !!r.props.showInteractions)
+                    }
+                }
+            } catch (e) {
+                console.warn(`syncStage: could not change "${id}" in place (${e.message}), drawing it again`)
+                plan.remove.push(id)
+                plan.createReprs.push(id)
+            }
+        }
+
+        // the selection component of a representation, the selection node of a measurement / label (the node and
+        // everything under it go, see deleteRepresentation) -- never a structure
+        const structureRef = m.getCurrentStructureRef()
+        const entityRoot = (ref) => {
+            const parentRef = cells.get(ref)?.transform?.parent
+            if(!parentRef || parentRef === structureRef) return ref
+            const parentTags = cells.get(parentRef)?.transform?.tags || []
+            return parentTags.some(tag => tag.startsWith('biomovies-owner-')) ? ref : parentRef
+        }
+        for(const id of plan.remove) {
+            const ref = m.getMolstarRef(id)
+            if(!ref) continue
+            try {
+                await m.removeInteractionsRepresentation(plugin, ref)
+                await m.removeRepresentation(plugin, entityRoot(ref))
+            } catch (e) {
+                console.warn(`syncStage: could not delete "${id}" (${e.message}), continuing`)
+            }
+            m.removeMolstarRef(id)
+        }
+
+        // whatever no tracked node needs (a leak), and the own chains of clips / transition sides no longer there
+        try {
+            const tracked = new Set(m.getAllMolstarRefs().map(([, ref]) => ref))
+            const swept = await m.removeOrphanNodes(plugin, structureRef, tracked, next.owners)
+            if(swept) console.warn(`syncStage: swept ${swept} untracked node(s)`)
+        } catch (e) {
+            console.warn(`syncStage: sweep of untracked nodes failed (${e.message}), continuing`)
+        }
+
+        const created = plan.createReprs.length + plan.createMsrs.length + plan.createLabels.length + plan.createCopies.length
+        if(created && beforeCreate) beforeCreate()
+
+        // representations: clip by clip (transition by transition), those of one in parallel, as
+        // cloneListOfRepresentations did (cloneRepresentation catches its own failures)
+        const byParent = new Map()
+        plan.createReprs.forEach(id => {
+            const r = next.reprs.get(id)
+            if(!byParent.has(r.parentId)) byParent.set(r.parentId, [])
+            byParent.get(r.parentId).push(r)
+        })
+        for(const list of byParent.values()) {
+            await Promise.all(list.map(r => cloneRepresentation(r.item.name, r.style, r.props)))
+        }
+
+        // the clips' measurements, then the transitions'; the clips' labels, then the transitions' copies of them
+        // (cloned from the clips' labels just drawn)
+        const msrs = plan.createMsrs.map(id => next.msrs.get(id))
+        await cloneAllMeasurements(msrs.filter(o => !o.isTrans).map(o => o.item))
+        await cloneAllMeasurements(msrs.filter(o => o.isTrans).map(o => o.item))
+        await cloneAllLabels(plan.createLabels.map(id => next.labels.get(id).item))
+        await cloneAllTransLabels(plan.createCopies.map(id => next.labels.get(id).item))
+
+        // kept chains of a trajectory project may have to show another frame now
+        m.resyncOwnerFrames(plugin)
+
+        return { removed: plan.remove.length, created, updated: plan.updateReprs.length }
+    }
+
     const drawAllCaptions = (captions) => {
         captions.forEach(caption => {
             const elm = document.createElement("div")
@@ -426,6 +523,7 @@ export default function commonRepresentations() {
         deleteRepresentation,
         deleteAllRepresentations,
         deleteAllLabels,
+        syncStage,
         drawAllCaptions,
         removeAllCaptions
     }

@@ -99,6 +99,8 @@ const interactionsOn = new Set()     // owner refs whose "Show interactions" is 
 // clone, a transition copy): two overlapping runs both found no overlay yet and each created one, leaving
 // a duplicate that nothing tracks or hides. Runs for one owner are chained instead.
 const interactionsQueue = new Map()
+// the "Show interactions" component of a representation is tagged with this + the representation's ref
+const SURROUNDINGS_TAG_PREFIX = 'biomovies-interactions-surroundings-'
 
 export default function useRepresentations() {
 
@@ -151,6 +153,53 @@ export default function useRepresentations() {
         const update = plugin.build()
         orphans.forEach(ref => update.delete(ref))
         ownerModels.forEach(ref => update.delete(ref))
+        await update.commit()
+        return orphans.length
+    }
+
+    // The same safety net for a redraw that keeps what did not change (structure/stageDiff.js): only what no tracked
+    // node needs is deleted. Kept: the tracked nodes (`trackedRefs`, the registry's refs), their parents (the selection
+    // component of a representation, the selection node of a measurement / label) and the "Show interactions"
+    // components of tracked representations (tagged with their owner's ref, setInteractionsVisibleNow); the own model
+    // + structure of the owners in `ownerKeys` (molstar/useComponents.js). The chains of the other owners (a clip or a
+    // transition no longer there) are deleted with whatever hangs off them, not counted.
+    const removeOrphanNodes = async (plugin, structureRef, trackedRefs, ownerKeys) => {
+        const tree = plugin.state.data.tree
+        const keep = new Set()
+        trackedRefs.forEach(ref => {
+            const transform = tree.transforms.get(ref)
+            if(!transform) return
+            keep.add(ref)
+            keep.add(transform.parent)
+        })
+        const isOverlayOfTracked = (ref) => (tree.transforms.get(ref)?.tags || [])
+            .some(tag => tag.startsWith(SURROUNDINGS_TAG_PREFIX) && trackedRefs.has(tag.slice(SURROUNDINGS_TAG_PREFIX.length)))
+        const orphans = []
+        const sweepChildren = (parentRef) => tree.children.get(parentRef)?.forEach(ref => {
+            if(!keep.has(ref) && !isOverlayOfTracked(ref)) orphans.push(ref)
+        })
+
+        if(structureRef && tree.transforms.has(structureRef)) sweepChildren(structureRef)
+
+        const deadOwners = []
+        tree.transforms.forEach((transform, ref) => {
+            const tags = transform.tags || []
+            const modelTag = tags.find(tag => tag.startsWith('biomovies-owner-model-'))
+            if(modelTag) {
+                if(!ownerKeys.has(modelTag.slice('biomovies-owner-model-'.length))) deadOwners.push(ref)
+                return
+            }
+            const structureTag = tags.find(tag => tag.startsWith('biomovies-owner-structure-'))
+            if(structureTag && ownerKeys.has(structureTag.slice('biomovies-owner-structure-'.length))) sweepChildren(ref)
+        })
+
+        const groupRef = StateSelection.findTagInSubtree(tree, StateTransform.RootRef, MeasurementGroupTag)
+        if(groupRef) sweepChildren(groupRef)
+
+        if(!orphans.length && !deadOwners.length) return 0
+        const update = plugin.build()
+        orphans.forEach(ref => update.delete(ref))
+        deadOwners.forEach(ref => update.delete(ref))
         await update.commit()
         return orphans.length
     }
@@ -514,7 +563,7 @@ export default function useRepresentations() {
         const structureRef = plugin.state.data.cells.get(selectionRef)?.transform?.parent
         if(!selectionRef || !structureRef) return
 
-        const surrKey = `biomovies-interactions-surroundings-${ref}`
+        const surrKey = `${SURROUNDINGS_TAG_PREFIX}${ref}`
 
         // Real bug found by the user's own re-test: turning this OFF then
         // back ON (or changing the representation's own selection while
@@ -672,7 +721,7 @@ export default function useRepresentations() {
         const selectionRef = plugin.state.data.cells.get(ref)?.transform?.parent
         const structureRef = plugin.state.data.cells.get(selectionRef)?.transform?.parent
         if(!structureRef) return
-        const surrKey = `biomovies-interactions-surroundings-${ref}`
+        const surrKey = `${SURROUNDINGS_TAG_PREFIX}${ref}`
         interactionNodes.delete(ref)
         interactionsOn.delete(ref)
         const surrRef = StateSelection.findTagInSubtree(plugin.state.data.tree, structureRef, surrKey)
@@ -683,6 +732,7 @@ export default function useRepresentations() {
     return {
         removeRepresentation,
         removeUntrackedNodes,
+        removeOrphanNodes,
         setRepresentationColor,
         setRepresentationOpacity,
         setRepresentationAlphaFactor,

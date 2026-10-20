@@ -123,6 +123,23 @@ export const getOwnerModelRef = (plugin, owner) => {
     return StateSelection.findTagInSubtree(plugin.state.data.tree, chain.trajectoryRef, ownerModelTag(owner)) || null
 }
 
+// Every owner chain to the frame it should show now (the resolver). A redraw that keeps the chains (undo/redo,
+// structure/stageDiff.js) may have changed what they show -- a clip's trajectory range, the clips next to a
+// transition -- which only a new chain picked up before. A no-op for the chains already there (useTrajectories.js).
+export const resyncOwnerFrames = (plugin) => {
+    const chain = currentStructureRef && sharedChain(plugin, currentStructureRef)
+    if(!chain || !ownerFrameResolver) return
+    const { setFrame } = useTrajectories()
+    const prefix = `${OWNER_TAG}-model-`
+    plugin.state.data.tree.transforms.forEach((transform, ref) => {
+        const tag = (transform.tags || []).find(item => item.startsWith(prefix))
+        if(!tag) return
+        let frame = null
+        try { frame = ownerFrameResolver(tag.slice(prefix.length)) } catch (e) { frame = null }
+        if(frame !== null && frame !== undefined && frame >= 0) setFrame(plugin, ref, frame).catch(() => {})
+    })
+}
+
 // Phase 7h-i: the same singleton pattern as currentStructureRef above, for the
 // SAME reason -- useTimeline.js's own frameFit (the per-tick trajectory seek)
 // needs to reach "the current model" to call molstar/useTrajectories.js's

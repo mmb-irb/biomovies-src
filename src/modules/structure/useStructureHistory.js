@@ -2,6 +2,8 @@ import structureHistory from '@/modules/structure/structureHistory'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
+import { cancelPendingSelectionUpdates } from '@/modules/representations/useRepresentations'
+import { indexStage, EMPTY_STAGE } from '@/modules/structure/stageDiff'
 import useModals from '@/modules/common/useModals'
 // Lazily loaded: keeps the real `molstar` package out of this always-imported module.
 
@@ -16,12 +18,12 @@ const getMolstarModules = () => {
     return molstarModulesPromise
 }
 
-// A full redraw tears every representation down and rebuilds them one by one, and each one is
-// created visible: only the timeline's visibility sweep (the setTime "dirty trick" at the end of
-// loadAndDraw) hides the ones that do not belong to the current clip. Without hiding the canvas,
-// the user sees an empty stage and then every clip's representations piled up at once for a
-// fraction of a second. The canvas is hidden for the whole undo/redo (only the stage background
-// shows) and shown again once the sweep has been rendered.
+// A representation is created visible: only the timeline's visibility sweep (the setTime "dirty
+// trick" at the end of loadAndDraw) hides the ones that do not belong to the current clip. Without
+// hiding the canvas, the user saw the representations of every clip piled up for a fraction of a
+// second. When an undo/redo draws something new, the canvas is hidden (only the stage background
+// shows) until the sweep has been rendered; an undo/redo that only changes things in place or on
+// the timeline does not hide it (that would flash the background for nothing).
 const setStageHidden = (hidden) => {
     const canvas = document.querySelector('#viewport div canvas')
     if(canvas) canvas.style.visibility = hidden ? 'hidden' : ''
@@ -65,22 +67,16 @@ const waitForNextDraw = (plugin) => {
 // just mark "redraw again when done", and the loop draws whatever the index is then.
 let redrawLoop = null
 let redrawAgain = false
+// false while a redraw from storage runs, and after one that failed: the stage may then not match the storage it
+// was drawn from, so the next redraw rebuilds everything instead of only what changed (structure/stageDiff.js)
+let stageInSync = true
 
 export default function useStructureHistory() {
 
     const { history, getIndex, incIndex, decIndex, addItemToHistory } = structureHistory()
     const { timeline, setStructureSettings, setSaved } = structureSettings()
-    const { setStructureStorage, getAllRepresentations, setKeyframeValue } = structureStorage()
-    const {
-        cloneListOfRepresentations,
-        cloneAllMeasurements,
-        cloneAllLabels,
-        cloneAllTransLabels,
-        deleteAllRepresentations,
-        deleteAllLabels,
-        drawAllCaptions,
-        removeAllCaptions
-    } = commonRepresentations()
+    const { setStructureStorage, getAllRepresentations, recalculateAllKFBounds } = structureStorage()
+    const { syncStage, drawAllCaptions, removeAllCaptions } = commonRepresentations()
     const { closeModal } = useModals()
 
     const initHistory = (structure) => {
@@ -122,104 +118,44 @@ export default function useStructureHistory() {
 
     }
 
-    const redrawStage = async () => {
+    // Draws the storage on the stage, which shows `prev` (structure/stageDiff.js indexStage): only what differs is
+    // removed, rebuilt or created (commonRepresentations.js syncStage). A project load draws everything (`prev`
+    // empty); undo/redo passes the storage it is leaving. Resolves to syncStage's counts.
+    //
+    // Awaited throughout: the camera reset below must not run before the representations exist (the "zoomed" race
+    // fixed in createNewClip/cloneClip/createTransition/associateClipTrans), and the next undo/redo must not start
+    // while this one still creates nodes (see redrawLoop). Each representation, measurement and label catches its own
+    // failure, so one that fails does not stop the others.
+    const redrawStage = async (prev = EMPTY_STAGE, { beforeCreate } = {}) => {
 
-        const project_representations = getAllRepresentations()
+        const next = indexStage(getAllRepresentations())
+        next.labels.forEach((l, id) => {
+            if(l.sourceMissing) console.warn(`redrawStage: the transition label "${id}" copies "${l.copyOf}", which is not in the project`)
+        })
 
-        const repr_msrs = []
-        const trans_msrs = []
-        const repr_labels = []
-        const trans_labels = []
+        const result = await syncStage(prev, next, { beforeCreate })
 
-        // for each clip / transition
-        // DRAW REPRESENTATIONS & GET MEASUREMENTS / LABELS
-        //
-        // Awaited: cloneListOfRepresentations is genuinely async (it creates each
-        // representation via the real plugin builders), so the camera reset below
-        // would otherwise fire before anything existed yet -- the same "zoomed" race
-        // fixed in createNewClip/cloneClip/createTransition/associateClipTrans.
-        for(const clp of project_representations) {
-
-            // clone all representations for this clip
-            //
-            // Phase 7i follow-up: wrapped in try/catch -- found by the user's own
-            // manual testing of a reopened project with transitions/fades: a
-            // single clip/transition whose own cloneListOfRepresentations call
-            // rejected used to abort this ENTIRE for-of loop (an unhandled
-            // rejection propagating straight out of `await`), silently skipping
-            // every clip/transition still left to process -- exactly the "no
-            // more representation in the rest of the project" symptom reported.
-            // cloneListOfRepresentations itself now isolates per-representation
-            // failures too (commonRepresentations.js, same pass) -- this is the
-            // second, outer layer of the same defense, for whatever might still
-            // throw between clips.
-            try {
-                await cloneListOfRepresentations(clp)
-            } catch (e) {
-                console.error(`redrawStage: failed to redraw clip/transition "${clp.id}" (skipping, others still processed): ${e.message}`)
-            }
-
-            // separate representation measurements/labels from transition ones --
-            // every item in clp.others/clp.labels belongs to clp itself, so clp's own
-            // type already answers this directly, no need to string-match the item's
-            // id. Tag each with its parent's id (shallow copy, so the tag doesn't leak
-            // onto the real storage objects) -- once merged across every clip/
-            // transition below, that's the only way left to recover it.
-            if(clp.type === 'clip') {
-                repr_msrs.push(...clp.others.map(o => ({ ...o, parentId: clp.id })))
-                repr_labels.push(...clp.labels.map(l => ({ ...l, parentId: clp.id })))
-            } else {
-                trans_msrs.push(...clp.others.map(o => ({ ...o, parentId: clp.id })))
-                trans_labels.push(...clp.labels.map(l => ({ ...l, parentId: clp.id })))
-            }
-
+        // fit the camera to the whole structure (the keyframe orientation is applied afterwards, by the timeline);
+        // left alone when nothing was added or removed
+        if(result.created || result.removed) {
+            const m = await getMolstarModules()
+            m.getMolstarStage().managers.camera.reset()
         }
 
-        //console.log(repr_msrs, trans_msrs)
-
-        // DRAW MEASUREMENTS
-        // Phase 7i follow-up: all four calls below now awaited (cloneAllMeasurements/
-        // cloneAllLabels/cloneAllTransLabels all return their own promise as of
-        // this same pass) -- found by the user's own manual testing that
-        // undo/redo cycled in quick succession could otherwise overlap a still-
-        // in-flight redraw with the NEXT one's own teardown, the same creation-
-        // vs-deletion race already fixed repeatedly elsewhere in this migration.
-        // cloneAllTransLabels also has a real ORDERING dependency on
-        // cloneAllLabels specifically (its own Molstar branch clones from
-        // whatever cloneAllLabels just drew, via copy_of) -- sequential awaits
-        // guarantee that regardless of backend, not just by accident of
-        // fire-and-forget timing.
-        //
-        // first create representation measurements
-        await cloneAllMeasurements(repr_msrs)
-
-        // then create transition measurements
-        await cloneAllMeasurements(trans_msrs)
-
-        // DRAW LABELS
-        // first create representation labels
-        await cloneAllLabels(repr_labels)
-
-        // then create transition labels (we need info from representation labels)
-        await cloneAllTransLabels(trans_labels)
-
-        // fit the camera to the whole structure
-        const m = await getMolstarModules()
-        m.getMolstarStage().managers.camera.reset()
+        return result
 
     }
 
-    // Phase 7i follow-up: now `async`/awaited throughout -- undo/redo wiring for
-    // Molstar (MolstarViewport.vue, same pass) makes this a genuinely exercised
-    // path there for the first time. `deleteAllRepresentations` now returns its
-    // own promise (commonRepresentations.js, same pass) instead of firing and
-    // forgetting -- awaited here so `redrawStage` doesn't start creating the
-    // redrawn representations before the old ones actually finished being torn
-    // down, the same "zoomed"-race class of bug already fixed repeatedly
-    // elsewhere in this migration for creation, just in reverse order here.
-    const loadAndDraw = async (str) => {
+    // `onBeforeCreate`: see redrawStage. Resolves to whether something new was drawn.
+    const loadAndDraw = async (str, onBeforeCreate) => {
 
         closeModal('labels')
+
+        // what the stage shows now (the storage being left), unless an earlier redraw did not finish
+        const prev = stageInSync ? indexStage(getAllRepresentations()) : EMPTY_STAGE
+        stageInSync = false
+        // a selection change still waiting for its timer would land on what is redrawn below
+        cancelPendingSelectionUpdates()
 
         // update whole structure
         setStructureSettings(str.settings, str.timeline, str.timelineGroups)
@@ -237,17 +173,15 @@ export default function useStructureHistory() {
           str.mappedFramesC,
           str.timelineGroups,
           str.entityCounter)
+        // the drag limits come with the snapshot's timeline: rebuilt from the positions (an older version could have saved
+        // wrong ones, see structureStorage recalculateMaxMinKFGeneric)
+        recalculateAllKFBounds()
 
         //console.log(str)
 
-        // delete all representations
-        await deleteAllRepresentations()
-
-        // delete all labels
-        deleteAllLabels()
-
-        // redraw everything
-        await redrawStage()
+        let drewNew = false
+        await redrawStage(prev, { beforeCreate: () => { drewNew = true; onBeforeCreate?.() } })
+        stageInSync = true
 
         // DRAW CAPTIONS
         removeAllCaptions()
@@ -272,13 +206,13 @@ export default function useStructureHistory() {
         timeline.object.redraw()
 
         // dirty trick for updating frame actions (this is what applies the visibility of the
-        // current moment to everything just recreated); then wait until it has been drawn
+        // current moment to everything just recreated)
         var ct = timeline.object.getTime()
         timeline.object.setTime(ct + 1)
         await new Promise(resolve => setTimeout(resolve, 1))
         timeline.object.setTime(ct)
-        const m = await getMolstarModules()
-        await waitForNextDraw(m.getMolstarStage())
+
+        return drewNew
 
     }
 
@@ -289,20 +223,28 @@ export default function useStructureHistory() {
         // started on a microtask so `finally` can never run before this assignment
         // (which would leave redrawLoop stuck on an already-finished promise)
         redrawLoop = Promise.resolve().then(async () => {
-            setStageHidden(true)
+            let hidden = false
             try {
                 while(redrawAgain) {
                     redrawAgain = false
                     const item = getCurrent()
                     const str = JSON.parse(history.structure.filter(entry => entry.id === item.id)[0].obj)
                     try {
-                        await loadAndDraw(str)
+                        await loadAndDraw(str, () => {
+                            if(!hidden) setStageHidden(true)
+                            hidden = true
+                        })
                     } catch (e) {
-                        console.error(`undo/redo: failed to redraw history item "${item.id}": ${e.message}`)
+                        console.error(`undo/redo: failed to redraw history item "${item.id}":`, e)
                     }
                 }
+                // the canvas comes back once the sweep of what was drawn has been rendered
+                if(hidden) {
+                    const m = await getMolstarModules()
+                    await waitForNextDraw(m.getMolstarStage())
+                }
             } finally {
-                setStageHidden(false)
+                if(hidden) setStageHidden(false)
                 redrawLoop = null
             }
         })

@@ -235,23 +235,39 @@ body, html { scrollbar-color: #858f98 #f1f1f1; scrollbar-width: thin; }
 .p-colorpicker-overlay-panel { z-index: 50001!important; }
 
 /* toast */
-.p-toast { z-index:20; user-select: none; }
+.p-toast { z-index:20; user-select: none; opacity: 1; }
 .p-toast-top-right { right:26%;  top:1.5%; }
 .p-toast-top-left { left:calc(2% + 38px);  top:1.5%; }
 .p-toast-bottom-left { left:1%;  bottom:20%; }
 .p-toast-bottom-right { right:26%;  bottom:20%;}
 .p-toast-bottom-center { margin:0 auto;  bottom:20%;}
-.p-toast .p-toast-message.p-toast-message-info { 
-    background: #ececec!important; 
-    border: solid #6c6e71!important; 
-    border-width: 0 0 0 6px!important;
-    color: #6c6e71!important;
+/* the theme's notice colours (globals.js, --notice-*) instead of the saga-blue ones: a panel in the app's greys, colour
+   only in a thin edge, the icon and the summary (the timeline's own notices: TimelineNoticeMessage.vue) */
+.p-toast .p-toast-message {
+    background: var(--notice-panel)!important;
+    border: 1px solid var(--notice-border)!important;
+    border-radius: 5px;
+    color: var(--notice-text)!important;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .28);
+    overflow: hidden;
 }
-.p-toast .p-toast-message.p-toast-message-info .p-toast-message-icon, 
-.p-toast .p-toast-message.p-toast-message-info .p-toast-icon-close { color: #48596d!important; }
-.p-toast .p-toast-message .p-toast-icon-close:focus { box-shadow: none!important;}
-.p-toast .p-toast-message .p-toast-icon-close:hover { background:transparent!important; color:#000!important }
-.p-toast .p-toast-message .p-toast-message-content .p-toast-detail { word-break: break-word; font-size:.8rem; }
+.p-toast .p-toast-message .p-toast-message-content { padding: .7rem .8rem; border: none; align-items: flex-start; }
+.p-toast .p-toast-message .p-toast-message-content .p-toast-message-icon { font-size: 1rem; margin-top: .1rem; }
+.p-toast .p-toast-message .p-toast-message-content .p-toast-message-text { margin: 0 0 0 .7rem; }
+.p-toast .p-toast-message .p-toast-message-content .p-toast-summary { font-weight: 700; font-size: .85rem; }
+.p-toast .p-toast-message .p-toast-message-content .p-toast-detail { word-break: break-word; font-size: .8rem; margin-top: .25rem; color: var(--notice-sub); }
+.p-toast .p-toast-message .p-toast-icon-close { color: var(--notice-sub)!important; width: 1.5rem; height: 1.5rem; }
+.p-toast .p-toast-message .p-toast-icon-close .p-toast-icon-close-icon { font-size: .75rem; }
+.p-toast .p-toast-message .p-toast-icon-close:focus { box-shadow: none!important; }
+.p-toast .p-toast-message .p-toast-icon-close:hover { background: transparent!important; color: var(--notice-text)!important; }
+.p-toast .p-toast-message.p-toast-message-warn { box-shadow: inset 3px 0 0 var(--notice-warn), 0 6px 18px rgba(0, 0, 0, .28); }
+.p-toast .p-toast-message.p-toast-message-warn .p-toast-message-icon { color: var(--notice-warn)!important; }
+.p-toast .p-toast-message.p-toast-message-info,
+.p-toast .p-toast-message.p-toast-message-success { box-shadow: inset 3px 0 0 var(--notice-info), 0 6px 18px rgba(0, 0, 0, .28); }
+.p-toast .p-toast-message.p-toast-message-info .p-toast-message-icon,
+.p-toast .p-toast-message.p-toast-message-success .p-toast-message-icon { color: var(--notice-info)!important; }
+.p-toast .p-toast-message.p-toast-message-error { box-shadow: inset 3px 0 0 var(--notice-error), 0 6px 18px rgba(0, 0, 0, .28); }
+.p-toast .p-toast-message.p-toast-message-error .p-toast-message-icon { color: var(--notice-error)!important; }
 
 /* progress spinner */
 @keyframes p-progress-spinner-color {

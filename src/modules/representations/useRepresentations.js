@@ -60,6 +60,16 @@ const getMolstarModules = () => {
 // are the one operation that can make a ref disappear out from under a later call.
 let selectionUpdateTimers = new Map()
 
+// A redraw from storage (undo/redo, structure/stageDiff.js) keeps the representations that did not change: a
+// selection change still waiting for its timer would land afterwards on a representation the redraw just synced (the
+// one undone, or the same id drawn again), so the redraw drops the waiting ones first (the storage already has their
+// selection: the redraw compares against it). Their promises never resolve, like those of the updates a newer one
+// replaces, so nothing chained on them (the interactions refresh) runs.
+export const cancelPendingSelectionUpdates = () => {
+    selectionUpdateTimers.forEach(timer => clearTimeout(timer))
+    selectionUpdateTimers.clear()
+}
+
 let currentRepresentationName = ref(null)
 
 export default function useRepresentations() {
@@ -91,7 +101,15 @@ export default function useRepresentations() {
         reassociateClipTrans,
         getLabels,
         getLabelsByClip,
-        updateRepresentationListProp
+        updateRepresentationListProp,
+        getFrameOrientation,
+        setKeyframeValue,
+        moveTransOutToClip,
+        splitTrajectorySettings,
+        getJoinableClips,
+        sameClipContent,
+        joinTrajectorySettings,
+        getStoredKeyframe
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { settings, timeline, setKeyframe, getProperty, setProperty, setCurrentClip, setSaved, getTimelineRow, pushKeyframesToRow, setKeyframeBound } = structureSettings()
@@ -140,7 +158,7 @@ export default function useRepresentations() {
             severity:'warn',
             summary: 'No room before this clip',
             detail: `A new clip needs at least <strong>${globals.representations.t_gap / 1000} s</strong> free before the selected clip (a fade in or a transition attached to it takes that place). Move the clip to the right, or add the new clip after it.`,
-            group: 'bc',
+            group: 'timeline',
             life: 15000
         });
         return false;
@@ -151,6 +169,16 @@ export default function useRepresentations() {
     const setBoundsBefore = (newKeyframes, selectedKeyframes, placement) => {
         const ids = [placement.prev_keyframe, newKeyframes[0].id, newKeyframes[1].id, selectedKeyframes[0].id].filter(Boolean)
         ids.forEach(id => recalculateMaxMinKF(id))
+    }
+
+    // Selects a keyframe from code (after a new / cloned / split / joined clip) the way a click does: the current
+    // keyframe and settings.selectedKeyframe, which Fade In / Fade Out read. Only the first was set: after a join the
+    // fades then read a keyframe of the clip just deleted (the joined clip's first keyframe was already selected on
+    // screen, so clicking it again sent no selection event to update it).
+    const selectKeyframe = (kf) => {
+        setKeyframe(kf)
+        const stored = getStoredKeyframe(kf)
+        setProperty('selectedKeyframe', stored ? { ...stored, orientation: JSON.parse(JSON.stringify(stored.orientation)) } : null)
     }
 
     // `position`: 'after' the selected clip (in the gap after it, or at the end of the timeline when there is no room)
@@ -164,7 +192,7 @@ export default function useRepresentations() {
                 severity:'warn', 
                 summary: 'No clip selected', 
                 detail: `Before creating a new clip, an existing one must be selected. ${placementNote(before)}`,
-                group: 'bc',
+                group: 'timeline',
                 life: 15000
             });
             return false;
@@ -175,7 +203,7 @@ export default function useRepresentations() {
                 severity:'warn', 
                 summary: 'Keyframes must belong to the same clip', 
                 detail: `Before creating a new clip, an existing one must be selected, and the two keyframes must belong to this same clip. ${placementNote(before)}`,
-                group: 'bc',
+                group: 'timeline',
                 life: 15000
             });
             return false;
@@ -276,7 +304,7 @@ export default function useRepresentations() {
         const new_kf = timeline.object.getTime() === newKeyframes[0].val ? newKeyframes[1].id : newKeyframes[0].id
 
         // set keyframe to first frame of the new clip
-        setKeyframe(new_kf)
+        selectKeyframe(new_kf)
 
         // set current representation
         setCurrentRepresentation(new_repr_name)
@@ -311,7 +339,7 @@ export default function useRepresentations() {
                 severity:'warn', 
                 summary: 'No clip selected', 
                 detail: `Please select the clip to clone. ${placementNote(before)}`,
-                group: 'bc',
+                group: 'timeline',
                 life: 15000
             });
             return false;
@@ -322,7 +350,7 @@ export default function useRepresentations() {
                 severity:'warn', 
                 summary: 'Keyframes must belong to the same clip', 
                 detail: `Before creating a new clip, an existing one must be selected, and the two keyframes must belong to this same clip. ${placementNote(before)}`,
-                group: 'bc',
+                group: 'timeline',
                 life: 15000
             });
             return false;
@@ -412,7 +440,7 @@ export default function useRepresentations() {
         // set time timeline to first frame of the new clip
         timeline.object.setTime(new_time)
         // set keyframe to first frame of the new clip
-        setKeyframe(new_kf)
+        selectKeyframe(new_kf)
 
         // set current representation
         // Not sure if this null will work. If not, get the first representation of the new clip (repr_X.1)
@@ -425,6 +453,208 @@ export default function useRepresentations() {
         // set saved to false & update history
         setSaved(false)
         pushToHistory('timeline', { item_type: 'clip', action: 'add', item_name: new_clip_name })
+
+    }
+
+    // Splits the selected clip (a whole clip, Ctrl + click, as for removing it) in two at the timeline cursor (Ctrl +
+    // click puts it where the clip was clicked): the clip ends there, and an exact copy of it (its representations,
+    // measurements and labels) starts one step later (items on the timeline are one step apart) and ends where the clip
+    // ended. What plays does not change: the camera at the cursor (between the clip's two keyframe orientations) ends
+    // the first part and starts the second, a trajectory goes on from the frame it had reached (structureStorage
+    // splitTrajectorySettings), and a transition or fade out after the clip now follows the second part
+    // (moveTransOutToClip). Each part lasts at least globals.representations.split_min.
+    const splitClip = async () => {
+
+        const clip = currClip.value
+        const isClip = clip && getAllRepresentations().some(item => item.id === clip && item.type === 'clip')
+        if(!isClip || !checkIfKfsSameClip()) {
+            toast.add({
+                severity:'warn',
+                summary: 'No clip selected',
+                detail: `Select the clip to split with <strong>Ctrl + click</strong>, at the point where it must be cut: the cursor goes there. The clip ends at the cursor and an identical copy of it starts right after.`,
+                group: 'timeline',
+                life: 10000
+            });
+            return false;
+        }
+
+        const step = globals.timeline.step
+        const time = Math.round(timeline.object.getTime() / step) * step
+
+        const kfs = getRowKeyframes(clip)
+        const start = kfs[0].val
+        const end = kfs[1].val
+        const min = globals.representations.split_min
+        if(end - start < 2 * min + step) {
+            toast.add({
+                severity:'warn',
+                summary: 'Clip too short to split',
+                detail: `Each part of a split clip must last at least <strong>${min / 1000} s</strong>; this clip lasts ${(end - start) / 1000} s.`,
+                group: 'timeline',
+                life: 10000
+            });
+            return false;
+        }
+        if(time - start < min || end - (time + step) < min) {
+            const inside = time > start && time < end
+            toast.add({
+                severity:'warn',
+                summary: inside ? 'Too close to the end of the clip' : 'The cursor is not on the selected clip',
+                detail: inside
+                    ? `Each part of a split clip must last at least <strong>${min / 1000} s</strong>: Ctrl + click the clip further from its start and its end.`
+                    : `The clip is cut at the timeline cursor: <strong>Ctrl + click the clip</strong> where it must be cut (it selects the clip and moves the cursor there).`,
+                group: 'timeline',
+                life: 10000
+            });
+            return false;
+        }
+
+        console.log("Split clip")
+
+        const new_clip_name = `id_${nextEntityId()}`
+        // the camera at the cursor (a plain copy: the interpolation gives a Matrix4) and at the clip's end
+        const orientationAt = { elements: Array.from(getFrameOrientation(time, clip).elements) }
+        const orientationEnd = JSON.parse(JSON.stringify(kfs[1].orientation))
+
+        // storage: the copy, the transition / fade out after the clip, the trajectory frames (before the keyframes move)
+        const clonedRepr = cloneRepresentationFromClip(clip, new_clip_name)
+        moveTransOutToClip(clip, new_clip_name, clonedRepr.others, clonedRepr.labels)
+        splitTrajectorySettings(clip, new_clip_name, time, time + step)
+
+        // the first part ends at the cursor (storage and the timeline's own copy of the keyframe)
+        const row = getTimelineRow(getProperty('currentFile'))
+        setKeyframeValue(kfs[1].id, time)
+        const rowKf = row.keyframes.find(item => item.id === kfs[1].id)
+        if(rowKf) rowKf.val = time
+        setKeyframeOrientation(kfs[1].id, orientationAt)
+
+        // the second part, from one step after the cursor to the clip's old end
+        storeNewRepresentation(new_clip_name, orientationAt, [time + step, end])
+        const newKeyframes = getRowKeyframes(new_clip_name)
+        pushKeyframesToRow(getProperty('currentFile'), newKeyframes)
+        setKeyframeOrientation(newKeyframes[1].id, orientationEnd)
+
+        // drag limits of the four keyframes and of their neighbours
+        ;[kfs[0].id, kfs[1].id, newKeyframes[0].id, newKeyframes[1].id].forEach(id => recalculateMaxMinKF(id))
+
+        // draw the copy, as cloneClip does (after the storage: its own model takes its frame from it)
+        await cloneListOfRepresentations(clonedRepr.clip)
+        await cloneListOfMeasurements(clonedRepr.clip, clonedRepr.others)
+        const lbls = getLabelsByClip(clip)
+        if(lbls.length) {
+            await Promise.all(lbls.map(o => cloneLabel(o.name, clonedRepr.labels.filter(item => item.old === o.name)[0].new)))
+        }
+
+        // cursor on the first keyframe of the second part, selected (as cloneClip)
+        timeline.object.setTime(newKeyframes[0].val)
+        selectKeyframe(newKeyframes[0].id)
+        setCurrentRepresentation(new_clip_name)
+
+        setProperty('removeClipEnabled', true)
+
+        toast.add({
+            severity:'info',
+            summary: 'Clip split',
+            detail: `The clip now ends at the cursor, and an <strong>identical copy</strong> of it plays from there to where it ended.`,
+            group: 'timeline',
+            life: 8000
+        });
+
+        // set saved to false & update history
+        setSaved(false)
+        pushToHistory('timeline', { item_type: 'clip', action: 'split', item_name: new_clip_name })
+
+    }
+
+    // Joins two consecutive clips in one (the opposite of splitClip): the selection is the last keyframe of a clip and
+    // the first keyframe of the clip right after it (no transition or fade between them, structureStorage
+    // getJoinableClips). The first clip takes the place of both: it ends where the second ended, with the second's last
+    // orientation, and keeps its own representations, measurements and labels -- when the second clip shows something
+    // else, which is then lost, the user is asked first. A transition or fade out after the second clip now follows the
+    // joined one; a trajectory playing in both gets both ranges (structureStorage joinTrajectorySettings).
+    const joinClips = async () => {
+
+        const pair = getJoinableClips(getProperty('multipleKFsPush'))
+        if(!pair) {
+            toast.add({
+                severity:'warn',
+                summary: 'Select two consecutive clips',
+                detail: `Select the <strong>last keyframe of a clip</strong> and, with <strong>Shift + click</strong>, the <strong>first keyframe of the clip right after it</strong>. There can be no transition or fade between them.`,
+                group: 'timeline',
+                life: 10000
+            });
+            return false;
+        }
+
+        const { first, second } = pair
+        const same = sameClipContent(first, second)
+        if(!same && !(await window.ipcRenderer.invoke('confirm-warning', 'The two clips do not show the same representations. The joined clip keeps those of the first clip: the representations, measurements and labels of the second one will be lost.'))) return false
+
+        console.log("Join clips")
+
+        const kfsFirst = getRowKeyframes(first)
+        const kfsSecond = getRowKeyframes(second)
+        const end = kfsSecond[1].val
+        const orientationEnd = JSON.parse(JSON.stringify(kfsSecond[1].orientation))
+        const secondEntry = getAllRepresentations().find(item => item.id === second)
+        const firstEntry = getAllRepresentations().find(item => item.id === first)
+        const trans_out = secondEntry.trans_out
+
+        // trajectory, before the second clip goes
+        joinTrajectorySettings(first, second)
+
+        // the transition / fade out after the second clip now follows the first. Same content: its copies of the
+        // second clip's entities become copies of the first's (same order), nothing redrawn; otherwise new copies
+        if(trans_out) {
+            if(same) {
+                const pairs = (key) => secondEntry[key].map((item, i) => ({ old: item.id, new: firstEntry[key][i]?.id }))
+                moveTransOutToClip(second, first, pairs('others'), pairs('labels'))
+            } else {
+                await relinkTransition(trans_out, first, 'out', 'init')
+            }
+        }
+
+        // the second clip goes (storage, keyframes, frames, stage, timeline)
+        const ownIds = [...secondEntry.list.map(r => r.name), ...secondEntry.others.map(o => o.id), ...secondEntry.labels.map(l => l.id)]
+        removeClipStorage(second)
+        removeRegisteredRepresentations(ownIds)
+        const row = getTimelineRow(getProperty('currentFile'))
+        row.keyframes = row.keyframes.filter(item => item.clip !== second)
+
+        // the first clip ends where the second ended
+        setKeyframeValue(kfsFirst[1].id, end)
+        const rowKf = row.keyframes.find(item => item.id === kfsFirst[1].id)
+        if(rowKf) rowKf.val = end
+        setKeyframeOrientation(kfsFirst[1].id, orientationEnd)
+        ;[kfsFirst[0].id, kfsFirst[1].id].forEach(id => recalculateMaxMinKF(id))
+
+        // the selection held a keyframe that is gone
+        setProperty('multipleKFs', [])
+        setProperty('multipleKFsPush', [])
+        setProperty('removeClip', { status: false, name: null })
+        setProperty('kfPair', null)
+
+        // cursor on the joined clip's first keyframe, selected (setTime to the time already shown refreshes nothing)
+        const startTime = kfsFirst[0].val
+        if(timeline.object.getTime() === startTime) timeline.object.setTime(startTime + globals.timeline.step)
+        timeline.object.setTime(startTime)
+        selectKeyframe(kfsFirst[0].id)
+        setCurrentRepresentation(first)
+        timeline.object.redraw()
+
+        toast.add({
+            severity:'info',
+            summary: 'Clips joined',
+            detail: same
+                ? `The two clips are now <strong>one clip</strong>.`
+                : `The two clips are now <strong>one clip</strong>, with the representations of the first one.`,
+            group: 'timeline',
+            life: 8000
+        });
+
+        // set saved to false & update history
+        setSaved(false)
+        pushToHistory('timeline', { item_type: 'clip', action: 'join', item_name: first })
 
     }
 
@@ -509,7 +739,7 @@ export default function useRepresentations() {
                 severity:'warn', 
                 summary: 'Unable to remove clip', 
                 detail: `The last clip of the timeline can't be removed.`,
-                group: 'bc',
+                group: 'timeline',
                 life: 10000
             });
             return false;
@@ -550,7 +780,7 @@ export default function useRepresentations() {
                 severity:'warn', 
                 summary: 'Orphan transition', 
                 detail: `There is a <strong>transition with no clips associated</strong>. It's recommended to remove it from the timeline.`,
-                group: 'bc',
+                group: 'timeline',
                 life: 10000
             });
         }
@@ -585,116 +815,14 @@ export default function useRepresentations() {
         }
     }
 
-    const associateClipTrans = async (kf1, kf2) => {
-
-        const kf1Info = getKeyframeInfo(kf1.id)
-        const kf2Info = getKeyframeInfo(kf2.id)
-
-        // error when both of the kf's belong to a transition
-        if(kf1Info.parentKind === 'transition' && kf2Info.parentKind === 'transition') {
-            toast.add({
-                severity: 'warn',
-                summary: 'Two transition keyframes provided',
-                detail: `In order to <strong>associate</strong> a clip and a transition, <strong>one of the keyframes</strong> must belong to a <strong>clip</strong>.`,
-                group: 'bc',
-                life: 15000
-            });
-            return false;
-        }
-
-        // error when none of the kf's belong to a transition
-        if(kf1Info.parentKind !== 'transition' && kf2Info.parentKind !== 'transition') {
-            toast.add({
-                severity: 'warn',
-                summary: 'Two clip keyframes provided',
-                detail: `In order to <strong>associate</strong> a clip and a transition, <strong>one of the keyframes</strong> must belong to a <strong>transition</strong>.`,
-                group: 'bc',
-                life: 15000
-            });
-            return false;
-        }
-
-        //console.log(kf1, kf2)
-
-        let transition_to_associate, kf_trans, clip_to_associate, kf_clip
-
-        // get kf transition and save transition_to_associate
-        if(kf1Info.parentKind === 'transition') {
-            kf_trans = kf1.id
-            transition_to_associate = kf1Info.parentId
-        } else {
-            kf_trans = kf2.id
-            transition_to_associate = kf2Info.parentId
-        }
-
-        //console.log('transition to associate: ' + transition_to_associate)
-
-        // check type of trans kf (start: init / end: end)
-        let trans_type = getKeyframeInfo(kf_trans).position === 'start' ? 'out' : 'in'
-        //console.log('type of transition: ' + trans_type)
-
-        // get kf clip and save clip_to_associate
-        if(kf1Info.parentKind === 'clip') {
-            kf_clip = kf1.id
-            clip_to_associate = kf1Info.parentId
-        } else {
-            kf_clip = kf2.id
-            clip_to_associate = kf2Info.parentId
-        }
-
-        //console.log('clip to associate: ' + clip_to_associate)
-
-        // check type of clip kf (start: init / end: end)
-        let clip_type = getKeyframeInfo(kf_clip).position === 'start' ? 'end' : 'init'
-        //console.log('type of clip: ' + clip_type)
-
-        // the two keyframes must face each other: the START of a transition with the END of a clip (the clip goes
-        // before it) or the END of a transition with the START of a clip (after it). Any other pair linked the clip
-        // on one side of the transition and the transition on the other side of the clip (trans_out of a clip that
-        // is the transition's end), and copied the orientation onto the wrong keyframe
-        if((trans_type === 'out') !== (clip_type === 'init')) {
-            toast.add({
-                severity: 'warn',
-                summary: 'Keyframes not facing each other',
-                detail: `Select the <strong>first keyframe of the transition and the last keyframe of the clip before it</strong>, or the <strong>last keyframe of the transition and the first keyframe of the clip after it</strong>.`,
-                group: 'bc',
-                life: 15000
-            });
-            return false;
-        }
-
-        const transEntry = getAllRepresentations().find(item => item.id === transition_to_associate)
-        const clipEntry = getAllRepresentations().find(item => item.id === clip_to_associate)
-
-        // the clip already has ANOTHER transition (or fade) on this side: linking it here would leave that one still
-        // pointing to the clip while the clip points to this one
-        const current = clipEntry && clipEntry[`trans_${trans_type}`]
-        if(current && current !== transition_to_associate) {
-            toast.add({
-                severity: 'warn',
-                summary: 'Clip already has a transition',
-                detail: `This clip already has a <strong>${trans_type === 'out' ? 'transition or fade out after it' : 'transition or fade in before it'}</strong>. Remove it before associating another one.`,
-                group: 'bc',
-                life: 15000
-            });
-            return false;
-        }
-
-        // the same clip on both sides of the transition
-        const other_side = clip_type === 'init' ? 'end' : 'init'
-        if(transEntry && transEntry[other_side] === clip_to_associate) {
-            toast.add({
-                severity: 'warn',
-                summary: 'Same clip on both sides',
-                detail: `This clip is already on the <strong>other side</strong> of the transition. A transition must go between <strong>two different clips</strong>.`,
-                group: 'bc',
-                life: 15000
-            });
-            return false;
-        }
+    // Links `clip` to one side of `transition` (trans_type 'out': the transition goes after the clip, which becomes its
+    // 'init'; 'in': before it, its 'end'): the copies the transition had of the clip on that side are replaced by copies
+    // of `clip`'s representations, measurements and labels, in storage (reassociateClipTrans) and on the stage. Used by
+    // associateClipTrans and joinClips.
+    const relinkTransition = async (transition, clip, trans_type, clip_type) => {
 
         // update storage structure
-        const result_storage = reassociateClipTrans(transition_to_associate, clip_to_associate, trans_type, clip_type)
+        const result_storage = reassociateClipTrans(transition, clip, trans_type, clip_type)
         const trans_representations = result_storage.tr
 
         // CLEAN STAGE FROM DISCARDED REPRESENTATIONS
@@ -756,6 +884,118 @@ export default function useRepresentations() {
             cloneLabel(o.copy_of, o.id)
         )))
 
+    }
+
+    const associateClipTrans = async (kf1, kf2) => {
+
+        const kf1Info = getKeyframeInfo(kf1.id)
+        const kf2Info = getKeyframeInfo(kf2.id)
+
+        // error when both of the kf's belong to a transition
+        if(kf1Info.parentKind === 'transition' && kf2Info.parentKind === 'transition') {
+            toast.add({
+                severity: 'warn',
+                summary: 'Two transition keyframes provided',
+                detail: `In order to <strong>associate</strong> a clip and a transition, <strong>one of the keyframes</strong> must belong to a <strong>clip</strong>.`,
+                group: 'timeline',
+                life: 15000
+            });
+            return false;
+        }
+
+        // error when none of the kf's belong to a transition
+        if(kf1Info.parentKind !== 'transition' && kf2Info.parentKind !== 'transition') {
+            toast.add({
+                severity: 'warn',
+                summary: 'Two clip keyframes provided',
+                detail: `In order to <strong>associate</strong> a clip and a transition, <strong>one of the keyframes</strong> must belong to a <strong>transition</strong>.`,
+                group: 'timeline',
+                life: 15000
+            });
+            return false;
+        }
+
+        //console.log(kf1, kf2)
+
+        let transition_to_associate, kf_trans, clip_to_associate, kf_clip
+
+        // get kf transition and save transition_to_associate
+        if(kf1Info.parentKind === 'transition') {
+            kf_trans = kf1.id
+            transition_to_associate = kf1Info.parentId
+        } else {
+            kf_trans = kf2.id
+            transition_to_associate = kf2Info.parentId
+        }
+
+        //console.log('transition to associate: ' + transition_to_associate)
+
+        // check type of trans kf (start: init / end: end)
+        let trans_type = getKeyframeInfo(kf_trans).position === 'start' ? 'out' : 'in'
+        //console.log('type of transition: ' + trans_type)
+
+        // get kf clip and save clip_to_associate
+        if(kf1Info.parentKind === 'clip') {
+            kf_clip = kf1.id
+            clip_to_associate = kf1Info.parentId
+        } else {
+            kf_clip = kf2.id
+            clip_to_associate = kf2Info.parentId
+        }
+
+        //console.log('clip to associate: ' + clip_to_associate)
+
+        // check type of clip kf (start: init / end: end)
+        let clip_type = getKeyframeInfo(kf_clip).position === 'start' ? 'end' : 'init'
+        //console.log('type of clip: ' + clip_type)
+
+        // the two keyframes must face each other: the START of a transition with the END of a clip (the clip goes
+        // before it) or the END of a transition with the START of a clip (after it). Any other pair linked the clip
+        // on one side of the transition and the transition on the other side of the clip (trans_out of a clip that
+        // is the transition's end), and copied the orientation onto the wrong keyframe
+        if((trans_type === 'out') !== (clip_type === 'init')) {
+            toast.add({
+                severity: 'warn',
+                summary: 'Keyframes not facing each other',
+                detail: `Select the <strong>first keyframe of the transition and the last keyframe of the clip before it</strong>, or the <strong>last keyframe of the transition and the first keyframe of the clip after it</strong>.`,
+                group: 'timeline',
+                life: 15000
+            });
+            return false;
+        }
+
+        const transEntry = getAllRepresentations().find(item => item.id === transition_to_associate)
+        const clipEntry = getAllRepresentations().find(item => item.id === clip_to_associate)
+
+        // the clip already has ANOTHER transition (or fade) on this side: linking it here would leave that one still
+        // pointing to the clip while the clip points to this one
+        const current = clipEntry && clipEntry[`trans_${trans_type}`]
+        if(current && current !== transition_to_associate) {
+            toast.add({
+                severity: 'warn',
+                summary: 'Clip already has a transition',
+                detail: `This clip already has a <strong>${trans_type === 'out' ? 'transition or fade out after it' : 'transition or fade in before it'}</strong>. Remove it before associating another one.`,
+                group: 'timeline',
+                life: 15000
+            });
+            return false;
+        }
+
+        // the same clip on both sides of the transition
+        const other_side = clip_type === 'init' ? 'end' : 'init'
+        if(transEntry && transEntry[other_side] === clip_to_associate) {
+            toast.add({
+                severity: 'warn',
+                summary: 'Same clip on both sides',
+                detail: `This clip is already on the <strong>other side</strong> of the transition. A transition must go between <strong>two different clips</strong>.`,
+                group: 'timeline',
+                life: 15000
+            });
+            return false;
+        }
+
+        await relinkTransition(transition_to_associate, clip_to_associate, trans_type, clip_type)
+
         // console.log(getAllRepresentations())
 
         timeline.object.setTime(kf1.val)
@@ -764,7 +1004,7 @@ export default function useRepresentations() {
             severity:'info', 
             summary: 'Association completed', 
             detail: `The selected transition and clip have been properly associated.`,
-            group: 'bc',
+            group: 'timeline',
             life: 10000
         });
 
@@ -774,28 +1014,28 @@ export default function useRepresentations() {
     }
 
     // Aligns keyframes of the selection (multipleKFs, see getAlignableKeyframes) by copying an orientation:
-    // type 1: the last one gets the first one's; type 2: the first one gets the last one's; type 3: every other one gets
-    // the first one's; type 4: every other one gets the last one's ("first" / "last" in time); type 5: every other one
-    // gets the orientation of the one under the timeline cursor (a plain click on a keyframe puts the cursor there and
-    // shows it on the stage; Shift + click and the rectangle selection do not move it)
+    // type 3: every other one gets the first one's; type 4: every other one gets the last one's ("first" / "last" in
+    // time); type 5: every other one gets the orientation of the one under the timeline cursor (a plain click on a
+    // keyframe puts the cursor there and shows it on the stage; Shift + click and the rectangle selection do not move
+    // it). (Types 1 and 2, the last one from the first one and the other way round, were removed in 0.8.0: with two
+    // keyframes they did what 3 and 4 do.)
     const reorientFrames = (type) => {
 
         const multKfs = getProperty('multipleKFs')
 
         if(multKfs.length < 2) {
-            var submsg1 = type === 1 ? 'first one to the last one' : type === 2 ? 'last one to the first one' : type === 3 ? 'first one to all the others'
-                : type === 4 ? 'last one to all the others' : 'one under the timeline cursor to all the others'
+            var submsg1 = type === 3 ? 'first one' : type === 4 ? 'last one' : 'one under the timeline cursor'
             toast.add({ 
                 severity:'warn', 
                 summary: 'Not enough keyframes selected', 
-                detail: `Please <strong>select at least two keyframes</strong> for applying the orientation of the ${submsg1}.`,
-                group: 'bc',
+                detail: `Please <strong>select at least two keyframes</strong> for applying the orientation of the ${submsg1} to all the others.`,
+                group: 'timeline',
                 life: 10000
             });
             return false;
         }
 
-        if(type === 2 || type === 4) multKfs.sort((a,b) => b.val - a.val)
+        if(type === 4) multKfs.sort((a,b) => b.val - a.val)
         else multKfs.sort((a,b) => a.val - b.val)
 
         // get source and destination KFs
@@ -805,12 +1045,12 @@ export default function useRepresentations() {
                 severity:'warn',
                 summary: 'No selected keyframe under the cursor',
                 detail: `Put the timeline cursor on the keyframe to copy: <strong>click it first</strong>, then add the others with <strong>Shift + click</strong> (or a rectangle selection), which do not move the cursor.`,
-                group: 'bc',
+                group: 'timeline',
                 life: 10000
             });
             return false;
         }
-        const kf_dsts = type >= 3 ? multKfs.filter(kf => kf !== kf_src) : [multKfs[multKfs.length - 1]]
+        const kf_dsts = multKfs.filter(kf => kf !== kf_src)
         // set KF orientation for the other kf of the clip. The SOURCE orientation is read from
         // storage by id, not from the selection entry: `multKfs` carries the timeline model's
         // copy of the orientation, which every earlier rotation left stale (only storage was
@@ -825,17 +1065,12 @@ export default function useRepresentations() {
         timeline.object.setTime(ct + 1)
         setTimeout(() => timeline.object.setTime(ct), 1 )
 
-        var detail
-        if(type >= 3) detail = `${kf_dsts.length === 1 ? 'The <strong>other keyframe</strong>' : `The <strong>other ${kf_dsts.length} keyframes</strong>`} of the selection ${kf_dsts.length === 1 ? 'has' : 'have'} been aligned with the <strong>${type === 3 ? 'first one' : type === 4 ? 'last one' : 'one under the cursor'}</strong>.`
-        else {
-            var submsg2 = (type === 2) ? ['first', 'last'] : ['last', 'first']
-            detail = `The <strong>${submsg2[0]} keyframe</strong> of the selection has been aligned with the <strong>${submsg2[1]} one</strong>.`
-        }
+        const detail = `${kf_dsts.length === 1 ? 'The <strong>other keyframe</strong>' : `The <strong>other ${kf_dsts.length} keyframes</strong>`} of the selection ${kf_dsts.length === 1 ? 'has' : 'have'} been aligned with the <strong>${type === 3 ? 'first one' : type === 4 ? 'last one' : 'one under the cursor'}</strong>.`
         toast.add({ 
             severity:'info', 
             summary: 'Keyframes reoriented', 
             detail,
-            group: 'bc',
+            group: 'timeline',
             life: 10000
         });
 
@@ -935,6 +1170,7 @@ export default function useRepresentations() {
         clearTimeout(selectionUpdateTimers.get(repname))
         return new Promise((resolve) => {
             selectionUpdateTimers.set(repname, setTimeout(() => {
+                selectionUpdateTimers.delete(repname)
                 getMolstarModules().then(async (m) => {
                     const ref = m.getMolstarRef(repname)
                     if(!ref) { resolve(); return }
@@ -1073,6 +1309,8 @@ export default function useRepresentations() {
         setCurrentRepresentation,
         createNewClip,
         cloneClip,
+        splitClip,
+        joinClips,
         removeClip,
         reorientFrames,
         associateClipTrans,

@@ -7,6 +7,7 @@ import transitionControls from '@/modules/transitions/transitionControls'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import structureSettings from '@/modules/structure/structureSettings'
 import useCaptions from '@/modules/captions/useCaptions'
+import { fitFrameAt } from '@/modules/timeline/trajectoryFrames'
 // Phase 7f-ii: backend-resolution seam for camera-orientation playback, the same
 // dev-only flag pattern established throughout Phase 7c/7e. Lazily loaded, not
 // statically imported, for the same reason commonRepresentations.js's own
@@ -93,6 +94,7 @@ export default function useTimeline() {
         getAlignableKeyframes,
         getAllKeyframesC,
         getAllRepresentations,
+        recalculateAllKFBounds,
         //setTrajectorySettingsPropFit
     } = structureStorage()
     const { pushToHistory } = structureHistory()
@@ -126,21 +128,14 @@ export default function useTimeline() {
     const clipKeyframes = (clip) => timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0]
                         .keyframes.filter(item => item.clip === clip)
 
-    // Trajectory frame (1-based) shown by a clip at `time`, in "fit" mode: frameFit's own formula, pure (frameFit's
-    // `direction` cancels out of it). A clip whose trajectory does not play shows the first frame of its range.
+    // Trajectory frame (1-based) shown by a clip at `time`, in "fit" mode (timeline/trajectoryFrames.js). A clip whose
+    // trajectory does not play shows the first frame of its range.
     const clipFrameAt = (clip, time) => {
         const clp_settings = getTrajectoryClip(clip)?.settingsFit
         if(!clp_settings) return 1
         const clip_kfs = clipKeyframes(clip)
         if(!fitFrames.value || !getTrajectoryStatus(clip) || clip_kfs.length < 2) return clp_settings.range[0] || 1
-        const step_fit = clp_settings.step
-        const timeout_fit = clp_settings.timeout
-        const new_fr = Math.max(0, time / globals.timeline.step - clip_kfs[0].val / globals.timeline.step)
-        let frame = new_fr * step_fit + clp_settings.range[0] * timeout_fit
-        frame = Math.round(frame / timeout_fit) < clp_settings.range[1] ? Math.round(frame / timeout_fit) : clp_settings.range[1]
-        if(timeout_fit > 1 && step_fit > 1) frame = frame - frame % step_fit + 1
-        if(clp_settings.bounce) frame = clp_settings.range[1] + (clp_settings.range[1] - (frame + (clp_settings.range[1] - clp_settings.range[0])))
-        return frame
+        return fitFrameAt(clp_settings, clip_kfs[0].val, time)
     }
 
     // 0-based frame of an "owner" (molstar/useComponents.js: a clip, or a side of a transition, with its own model): a
@@ -1336,7 +1331,7 @@ export default function useTimeline() {
                     severity: 'warn', 
                     summary: 'Not enough space', 
                     detail: `There was not enough space between the selected clip and the next one for fitting the whole trajectory.`,
-                    group: 'bc',
+                    group: 'timeline',
                     life: 10000
                 });
 
@@ -1348,20 +1343,8 @@ export default function useTimeline() {
     }
 
     const recalculateAllMaxMin = () => {
-        var aks = getAllKeyframes(true)
-        var aksc = getAllKeyframesC()
-
-        Object.keys(aks).forEach(key => {
-            var kf_id = aks[key].id
-            recalculateMaxMinKF(kf_id, aks[key].val)        
-            timeline.object.redraw()
-        });
-
-        Object.keys(aksc).forEach(key => {
-            var kf_id = aksc[key].id
-            recalculateMaxMinKFC(kf_id, aksc[key].val)
-            timeline.object.redraw()
-        });
+        recalculateAllKFBounds()
+        timeline.object.redraw()
     }
 
     return {

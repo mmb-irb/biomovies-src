@@ -7,6 +7,8 @@
 
       <ButtonNew />
       <Button icon="fa-solid fa-trash-can" :disabled="!remClip.status || !remEnabled" class="p-button-rounded p-button-text toolbar-button" id="btn-remove" v-tooltip.top="remove" v-on:dblclick="deleteClip" />
+      <Button icon="fa-solid fa-scissors" :disabled="!splitEnabled" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="split" @click="splitClip" />
+      <Button icon="fa-solid fa-object-group" :disabled="!joinEnabled" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="join" @click="joinClips" />
 
       <i class="toolbar-separator"></i>
 
@@ -16,11 +18,9 @@
 
       <i class="toolbar-separator"></i>
 
-      <Button icon="fa-solid fa-copy fa-rotate-by" :disabled="multKfs.length < 2" style="--fa-rotate-angle: -135deg;" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="orient[0]" @click="sameClipReorientation(1)" />
-      <Button icon="fa-solid fa-copy fa-rotate-by" :disabled="multKfs.length < 2" style="--fa-rotate-angle: 45deg;" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="orient[1]" @click="sameClipReorientation(2)" />
-      <Button icon="fa-solid fa-layer-group fa-rotate-by" :disabled="multKfs.length < 2" style="--fa-rotate-angle: -90deg;" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="orient[2]" @click="sameClipReorientation(3)" />
-      <Button icon="fa-solid fa-layer-group fa-rotate-by" :disabled="multKfs.length < 2" style="--fa-rotate-angle: 90deg;" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="orient[3]" @click="sameClipReorientation(4)" />
-      <Button icon="fa-solid fa-arrows-to-circle" :disabled="multKfs.length < 2" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="orient[4]" @click="sameClipReorientation(5)" />
+      <Button icon="fa-solid fa-layer-group fa-rotate-by" :disabled="multKfs.length < 2" style="--fa-rotate-angle: -90deg;" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="orient[0]" @click="sameClipReorientation(3)" />
+      <Button icon="fa-solid fa-layer-group fa-rotate-by" :disabled="multKfs.length < 2" style="--fa-rotate-angle: 90deg;" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="orient[1]" @click="sameClipReorientation(4)" />
+      <Button icon="fa-solid fa-arrows-to-circle" :disabled="multKfs.length < 2" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="orient[2]" @click="sameClipReorientation(5)" />
       <Button icon="fa-solid fa-check-to-slot" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="select_all" @click="selectAllKfs()" />
       <Button icon="fa-brands fa-staylinked fa-rotate-by" style="--fa-rotate-angle: -45deg;" class="p-button-rounded p-button-text toolbar-button" :disabled="multKfsPush.length != 2" v-tooltip.top="reassociate" @click="linkTransition()" />
       <Button icon="fa-solid fa-square-arrow-up-right fa-rotate-by" :disabled="multKfsPush.length < 1 && multKfsPushC.length < 1" style="--fa-rotate-angle: -135deg;" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="push[0]" @click="pushFrames(-1)" @mousedown="initPushFrames(-1)" @mouseup="endPushFrames" />      
@@ -85,22 +85,24 @@ export default {
     const ipcRenderer = window.ipcRenderer
 
     const { convertMsToMinutesSecondsMs } = commonUtils()
-    const { /*storedRepresentations,*/ getAllKeyframes, getAlignableKeyframes, getRowKeyframes, getLastKeyframe, getKeyframeInfo, getAllRepresentations, /*mapFrames,*/ checkTimer, checkTimerC, getTrajectoryStatus, getTrajectorySettingsPropFit } = structureStorage()
+    const { /*storedRepresentations,*/ getAllKeyframes, getAlignableKeyframes, getRowKeyframes, getLastKeyframe, getKeyframeInfo, getAllRepresentations, getJoinableClips, /*mapFrames,*/ checkTimer, checkTimerC, getTrajectoryStatus, getTrajectorySettingsPropFit } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty, setSaved, getControlFrames } = structureSettings()
     const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, finishMultiDrag, createRows, moveTimelineIntoTheBounds, moveFrames, recalculateAllMaxMin, applyOrientationToMolstar, updateRemoveFromSelection/*, moveFramesC*/ } = useTimeline()
     const { setFlagStatus } = useFlags()
-    const { currentRepresentationName, removeClip, reorientFrames, associateClipTrans /*reorientClip, getRepresentationByName, setCurrentRepresentation*/ } = useRepresentations()
+    const { currentRepresentationName, removeClip, splitClip, joinClips, reorientFrames, associateClipTrans /*reorientClip, getRepresentationByName, setCurrentRepresentation*/ } = useRepresentations()
     const { removeTransition } = useTransitions()
     const { removeCaption } = useCaptions()
     //const { setComponentVisibility } = useComponents()
 
     const tooltips = reactive({
       remove: 'Click twice to remove selected clip or transition',
+      split: 'Split the selected clip in two at the timeline cursor\n(Ctrl + click the clip where it must be cut)',
+      join: 'Join two consecutive clips in one\n(select the last keyframe of a clip, then Shift + click the first keyframe of the next one)',
       reset: `Reset timeline`,
       pan: [`Enable pan mode`, `Disable pan mode`],
       zoom: [`Enable zoom`, `Disable zoom`],
-      orient: [`Align last keyframe of the selection with the first one`, `Align first keyframe of the selection with the last one`, `Align all keyframes of the selection with the first one`, `Align all keyframes of the selection with the last one`, `Align all keyframes of the selection with the one under the timeline cursor\n(click it first, then Shift + click the others)`],
+      orient: [`Align all keyframes of the selection with the first one`, `Align all keyframes of the selection with the last one`, `Align all keyframes of the selection with the one under the timeline cursor\n(click it first, then Shift + click the others)`],
       select_all: 'Select all keyframes',
       reassociate: 'Associate transition to clip',
       push: [`Move selected\nkeyframes to left`, `Move selected\nkeyframes to right`],
@@ -118,6 +120,15 @@ export default {
     //const remClip = computed(() => removeRepresentation)
     const remClip = computed(() => getProperty('removeClip'))
     const remEnabled = computed(() => getProperty('removeClipEnabled'))
+    // Split clip: a whole clip selected (Ctrl + click, which also puts the cursor where it was clicked), as for removing
+    // it; not a transition, and not two keyframes of different items (kfPair)
+    const splitEnabled = computed(() => {
+      const clip = getProperty('currentClip')
+      if(!clip || getProperty('kfPair')) return false
+      return getAllRepresentations().some(item => item.id === clip && item.type === 'clip')
+    })
+    // Join clips: the last keyframe of a clip and the first of the clip right after it (structureStorage getJoinableClips)
+    const joinEnabled = computed(() => getJoinableClips(getProperty('multipleKFsPush')) !== null)
     const multKfs = computed(() => getProperty('multipleKFs'))
     const multKfsPush = computed(() => getProperty('multipleKFsPush') ? getProperty('multipleKFsPush') : [])
     const multKfsPushC = computed(() => getProperty('multipleKFsPushC') ? getProperty('multipleKFsPushC') : [])
@@ -251,11 +262,11 @@ export default {
         case 'zoom': 
           zoomTimeline()
           break;
-        case 'align-kfs-left': 
-          sameClipReorientation(1)
+        case 'split-clip': 
+          splitClip()
           break;
-        case 'align-kfs-right': 
-          sameClipReorientation(2)
+        case 'join-clips': 
+          joinClips()
           break;
         case 'align-kfs-all': 
           sameClipReorientation(3)
@@ -338,6 +349,9 @@ export default {
 
       // if it's a project, set init orientation according to JSON input
       if(isProject.value == 'true') {
+        // the drag limits saved with the project's timeline are rebuilt from the positions: an older version could have
+        // saved wrong ones (structureStorage recalculateMaxMinKFGeneric)
+        recalculateAllMaxMin()
         var init_orientation = timelineModel.rows.filter(item => item.id === getProperty('currentFile'))[0].keyframes
                                     .filter(item => item.id === firstKFSelected)[0].orientation
         // initial camera pose of a reopened project, from the first keyframe
@@ -672,7 +686,7 @@ export default {
     return {
       ...toRefs(tooltips),
       currTrjFrame, totalTrjFrames, trjRange, currTimelineClip, trjIsActive,
-      deleteClip, remClip, remEnabled, multKfs, multKfsPush, multKfsPushC,
+      deleteClip, splitClip, splitEnabled, joinClips, joinEnabled, remClip, remEnabled, multKfs, multKfsPush, multKfsPushC,
       resetTimeline,
       panTimeline, panning, zoomTimeline, zooming,
       selectKeyframes, picking,

@@ -6,7 +6,7 @@
     aria-atomic="true"
   >
     <div class="p-toast-message-content">
-      <span :class="iconClass"></span>
+      <i :class="['p-toast-message-icon', icon]"></i>
       <div class="p-toast-message-text">
         <span class="p-toast-summary">{{ message.summary }}</span>
         <div class="p-toast-detail" v-html="message.detail"></div>
@@ -26,8 +26,16 @@
 
 <script>
 import ToastMessage from "primevue/toast/ToastMessage.vue";
+import { noticeIcon } from "@/components/custom/noticeIcons";
 
+// The notices not tied to the timeline (the timeline's are TimelineNoticeMessage.vue), styled with the theme's notice
+// colours (main.css, "toast"); Font Awesome icons like the rest of the app
 export default {
   extends: ToastMessage,
+  computed: {
+    icon() {
+      return noticeIcon(this.message.severity)
+    }
+  }
 };
 </script>

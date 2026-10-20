@@ -18,7 +18,7 @@ const { openMainWindow, resizeWindow, onWindowClose, onNewWindow } = require('..
 const { loadRoute } = require('../main-process/routing')
 const { checkVersion, getResourceDirectory } = require('../main-process/common');
 const { addRecent, getRecent } = require('../main-process/recent');
-const { downloadPdbe } = require('../main-process/pdbe');
+const { downloadStructureCode } = require('../main-process/structure-code');
 const { getMdpositInfo, downloadMdposit, cancelMdposit, isMdpositBusy } = require('../main-process/mdposit');
 const fs = require('fs');
 
@@ -27,7 +27,7 @@ const sweepOldDownloads = () => {
   const limit = Date.now() - 2 * 24 * 3600 * 1000
   try {
     for(const name of fs.readdirSync(tmp)) {
-      if(!/^biomovies-(pdbe|mdposit)-/.test(name)) continue
+      if(!/^biomovies-(code|pdbe|mdposit)-/.test(name)) continue
       const dir = path.join(tmp, name)
       try {
         if(fs.statSync(dir).mtimeMs < limit) fs.rmSync(dir, { recursive: true, force: true })
@@ -331,8 +331,9 @@ app.on('activate', async () => {
 // Some APIs can only be used after this event occurs.
 app.on('ready', async (event) => {
 
-  // downloads (New project from PDB code / MDposit) left behind by a crash or a forced quit: they are normally removed
-  // when their project is closed (removeTmpFolder); only folders two days old, in case another instance is using one
+  // downloads (New project from structure code / MDposit; "biomovies-pdbe-" before 0.8.0) left behind by a crash or a
+  // forced quit: they are normally removed when their project is closed (removeTmpFolder); only folders two days old,
+  // in case another instance is using one
   sweepOldDownloads()
 
   // global shortcuts (out of menu) for changing trajectory range via keyboard
@@ -455,11 +456,11 @@ app.on('ready', async (event) => {
     if(path !== undefined) resizeWindow(win, 1)
   })
 
-  // new project from a PDB code (start screen): download from the PDBe, then open it like 'new-project'
-  ipcMain.handle('new-project-pdbe', async (event, id) => {
+  // new project from a structure code (start screen): download it (PDB, AlphaFold DB), then open it like 'new-project'
+  ipcMain.handle('new-project-code', async (event, id) => {
     if(shared.projectStarted) return { error: 'Before creating a new project, please save and close the current one.' }
     if(isMdpositBusy()) return { error: 'An MDposit download is in progress.' }
-    const result = await downloadPdbe(id)
+    const result = await downloadStructureCode(id)
     if(result.error) return result
     const win = shared.mainWindow
     win.webContents.send('file-open', result.path)
