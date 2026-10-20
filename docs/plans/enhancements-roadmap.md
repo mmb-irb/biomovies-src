@@ -41,7 +41,9 @@ the previous release, not on every merge; each release gets an entry in `CHANGEL
 other features) · 2 this policy → patch · 3 start screen → minor · 4 PDBe → minor · 5/6 trajectories → minor (file:
 trajectory added to an existing project) · 7 updates → minor · 8 several structures → **1.0.0** · 9 assistant → minor of 1.x ·
 10 export pipeline → **0.7.0** (minor: new feature; export settings, if stored in the project, are additive) · 11 stereo → minor ·
-12 VR player → minor of 1.x (new output; no project-file change).
+12 VR player → minor of 1.x (new output; no project-file change) · 13 file container → part of **1.0.0** (old apps cannot
+read it; 1.0 still opens 0.x zips) · 14 descriptions with several structures → minor of 1.x (additive track / structure field
+with a default) · 15 animated descriptions → minor (additive per-keyframe properties with defaults).
 
 ## Recommended order
 
@@ -57,6 +59,9 @@ trajectory added to an existing project) · 7 updates → minor · 8 several str
 | 11 | Stereoscopic export (3D movies) | M | One more output of 10's compositing step (Mol* already has a stereo camera); independent of 8, so right after 10 (decided 2026-10-16) |
 | 7 | Updates | M | Independent; can be moved anywhere; needs a packaging decision |
 | 8 | Several structures in one project | XL | Data-model refactor (JSON v1.0) on top of 2's migrations and 5's trajectory per structure |
+| 13 | Project file v1: own container, as light as possible (added 2026-10-20) | M | Not readable by 0.x apps, so it goes with 8's 1.0.0 (one break, not two) |
+| 14 | Descriptions with several structures (added 2026-10-20) | M | Needs 8's rows; decides how many description rows and what they belong to |
+| 15 | Animated descriptions: fades, position and opacity per keyframe (added 2026-10-20) | M | Additive (MINOR); placed with 14 because both change the description data and its drawing, but could go before 8 |
 | 12 | VR player: the movie played live in a headset (WebXR) | L–XL | Reads the project file, so after 8; a read-only build of the app's own playback |
 | 9 | LLM authoring: in-app assistant (+ MCP adapter) | L | Its commands act on the final data model, several structures included (after 8); last (decided 2026-10-16) |
 
@@ -256,6 +261,70 @@ trajectory added to an existing project) · 7 updates → minor · 8 several str
   (rotate and zoom while it plays).
 - Testing needs a headset (Meta Quest 3 or Apple Vision Pro).
 - **Version:** minor of 1.x (new output, no project-file change).
+
+## 13. Project file v1: an own container, as light as possible — feasible, with limits (added 2026-10-20)
+- **Now:** a `.biomovies` file is a ZIP (deflate) renamed: `project.json`, the structure file and, if any, the trajectory.
+  Anyone can unzip it, and the zip itself barely compresses a trajectory.
+- **Measured on two sample projects (2026-10-20, Electron 43's zlib, Node 24):**
+
+  | Project | Saved zip | Structure (raw → compressed) | XTC trajectory (raw → compressed) |
+  |---|---|---|---|
+  | mdposit.biomovies | 2.97 MB | 0.31 MB (PDB) → 0.06 deflate / 0.04 zstd -19 | 2.90 MB → 2.90 MB with every compressor |
+  | sars-cov.biomovies | 38.6 MB | 4.05 MB (PDB) → 0.73 deflate / 0.69 brotli / 0.50 zstd -19 | 37.8 MB → 37.8 MB with every compressor |
+
+  XTC is already compressed (precision-based bit packing): deflate, brotli and zstd gain nothing on it, and it is ~98 % of
+  the file. A better general compressor saves only the structure part (~0.2 MB of 38.6 MB here). DCD / TRR / NetCDF
+  trajectories are uncompressed floats and would gain more.
+- **Where real savings are** (each one a choice for the user, not automatic):
+  - *Only the atoms any representation uses.* Strip the trajectory to the union of the project's selections (e.g. no
+    water / ions). Large for solvated systems; nothing for the two samples (MDposit downloads are protein only, and the
+    representations use `*`).
+  - *Only the frames the clips use* (their ranges and steps). Nothing for the samples (all 199-200 frames are used).
+  - *Lower coordinate precision:* re-encode the XTC at 0.01 nm (0.1 Å, invisible on screen) instead of 0.001 nm. An
+    estimated 25-35 % smaller; to measure. Lossy, so offered as "compact file" on save, with the original kept by default.
+  - Structure as BinaryCIF (Mol*'s own binary format): smaller and faster to read, but the structure is a small part.
+- **"Closed" file, to be opened only by biomovies:**
+  - *Own container* (recommended): a header (magic "BIOMOVIES", container version, flags) followed by a zstd-compressed
+    archive (Node's zlib has zstd since 22.15; Electron 43 has Node 24). Not openable by unzip or by renaming, versioned,
+    fast to stream.
+  - *Encryption:* not recommended. The key would ship inside the app (open source), so it stops only casual editing, and
+    a damaged file could no longer be recovered by hand. A checksum in the header detects corruption instead.
+  - File association, the icon and "open with" stay as they are.
+- **Compatibility:** 0.x apps cannot read the new container, so it ships with 8's **1.0.0** (a single format break).
+  1.0 still opens 0.x zips (read path kept, plus the 0.x → 1.0 migration).
+- **Before deciding:** measure precision re-encoding on real trajectories (XTC, DCD), the save and open times of zstd
+  levels on a 1-2 GB trajectory, and whether opening can stream (Mol* parses the trajectory from memory today).
+
+## 14. Descriptions with several structures — to design (added 2026-10-20)
+- Today: one Descriptions row; descriptions are stage overlays (text at one of nine positions), not tied to the
+  structure, one at a time (a row cannot overlap itself).
+- With several structures (item 8), one row is not enough: two descriptions are often wanted on stage at once (one per
+  structure, or a title and a label). Options:
+  - **A. Description tracks** (as text tracks in a video editor): N rows that belong to the movie, not to a structure. Two
+    to start with, more added on demand; descriptions on different tracks may overlap in time. Simple model (`track`
+    field, existing descriptions on track 0), and works the same with one structure or many.
+  - **B. One description row per structure**: each structure row has its descriptions under it. It reads as "this text
+    is about this structure", but a title for the whole movie belongs to none, and 3 structures mean 3 more rows.
+  - **C. One row with automatic lanes**: overlapping descriptions stack into sub-lanes of the same row. The fewest
+    rows, but dragging and selecting in stacked lanes is fiddly with the timeline library.
+- Recommended: **A**, plus an optional structure tag on a description, used only to place it near that structure later
+  if wanted. With two descriptions on stage at the same position, warn (or stack them) so they do not overlap.
+- Export: captions are drawn from the DOM (`#stage .caption`), so several at once already work.
+- **Version:** minor of 1.x (additive field with a default).
+
+## 15. Animated descriptions — feasible (added 2026-10-20)
+- Today a description appears and disappears at once, at a fixed position (nine places), with fixed opacity.
+- Options, in growing order:
+  - **Fades:** a fade in and a fade out per description (a duration each, or none), drawn as ramps at the ends of its
+    timeline bar like clip fades. The cheapest, and most of the effect.
+  - **Keyframed properties, like clips:** position (free x / y as % of the stage, dragged on the stage), opacity and size
+    at its first and last keyframe, interpolated (linear or eased) in between: slide in, grow, drift.
+  - **Presets:** slide in from a side, typewriter, highlight, built on the above.
+- Rendering: descriptions are DOM overlays updated from the timeline's time (setFrameActionsC). The export draws them from
+  the DOM frame by frame (useExport), so anything applied for a time in the editor is exported without extra work.
+- Data: per-description fade durations and per-keyframe properties, with defaults that reproduce today's behaviour.
+- Recommended order: fades first, then keyframed position / opacity / size, then presets if wanted.
+- **Version:** minor (additive, with defaults); independent of 8, though it shares the description code with 14.
 
 ## TODO (open checks)
 - **Trajectory check, warning case untested** (item 5, 2026-10-14): no topology/trajectory pair with the SAME atom count but a different system (or atom order) was at hand to test the geometric warning of `checkCoordinatesMatch`

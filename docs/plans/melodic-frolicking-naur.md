@@ -9900,3 +9900,14 @@ The timeline.png mismatch is gone with this: no colour is copied onto transition
 No import cycle: nothing that useTimeline imports imports useStructureHistory.
 **Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
 **To test:** play, then Cmd+Z: it stops, the play button shows Play, and pressing it plays from the cursor; the same with Shift+Cmd+Z; Cmd+Z at the start of the history while playing keeps playing; playback still stops by itself at the end of the timeline.
+**Committed on the user's "commit" as `c67c767` on `feature/undo-codes-split`; not merged, not pushed.**
+
+## 2026-10-20 (fourth entry): roadmap items 13-15 added (user request; not committed yet)
+- **13. Project file v1, an own container, as light as possible.** Goes with 8's 1.0.0, since 0.x cannot read it.
+  - Measured on mdposit / sars-cov: XTC is already compressed, and deflate, brotli and zstd -19 gain nothing on it (~98 % of the file). Only the structure compresses (0.73 → 0.50 MB with zstd -19 on 4 MB of PDB).
+  - Real savings need choices: only the atoms the selections use, only the frames the clips use, or a lower XTC precision (0.01 nm; estimated 25-35 %, to measure). None of the first two applies to the two samples (protein only, `*`, every frame used).
+  - "Closed": an own header plus a zstd archive (Node 24 in Electron 43 has zstd). No encryption: the key would ship in an open-source app, and a damaged file could not be recovered.
+- **14. Descriptions with several structures.** Recommended: description tracks (N rows belonging to the movie; two to start; overlap allowed across tracks), with an optional structure tag. Alternatives in the roadmap: one row per structure, or automatic lanes.
+- **15. Animated descriptions.** Fades first, then keyframed position / opacity / size between the two keyframes, then presets. The export already draws captions from the DOM per frame, so it follows.
+
+All three are also in the roadmap's order table and planned bumps.
