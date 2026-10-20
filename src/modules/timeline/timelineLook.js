@@ -1,0 +1,179 @@
+// How the timeline draws its bars and colours its keyframes (decided 2026-10-20, see
+// docs/plans/melodic-frolicking-naur.md, "timeline look"):
+// - clips: solid bars with rounded ends in their colour (clipColors.js: their structure's hue, in the tone of their place
+//   along the row); a whole selected clip (both keyframes selected, e.g. Ctrl + click) is outlined in white;
+// - keyframes: their clip's colour a little darker, no border (the `strokeThickness: 0` option, globals.js); white
+//   when selected. A transition's keyframes take the colour of the clip they touch, the outer end of a fade the
+//   colour of its clip -- read from the clips when drawing, so a split, a join or a re-association can no longer leave
+//   a transition with another clip's colour (the colours used to be copied onto it when it was made);
+// - transitions: a slimmer bar with a gradient from the outgoing clip's colour to the incoming one's; fades: a slimmer
+//   bar from nothing to the clip's colour (its keyframe signs: keyframeGlyphs.js);
+// - clips with an enabled trajectory, and transitions between two of them: diagonal stripes;
+// - descriptions (and a transition left with no clip at all): neutral grey.
+//
+// animation-timeline-js draws a group as a plain rectangle in its group colour (`_renderGroupBounds`, called for every
+// row) and offers no hook; like `_renderKeyframes` (keyframeGlyphs.js) it is a per-instance property, so it is
+// replaced here. The keyframe colours are set on the model just before every redraw (`_redrawInternal`, wrapped),
+// which the library then draws itself. Checked against animation-timeline-js 2.3.
+import structureStorage from '@/modules/structure/structureStorage'
+import structureSettings from '@/modules/structure/structureSettings'
+import { keyframeColor, withAlpha, neutralColor, JOINT_INSET } from '@/modules/timeline/clipColors'
+
+const CLIP_RADIUS = 3
+const JOINT_RADIUS = 2
+const STRIPE_STEP = 6
+const STRIPE_WIDTH = 2.2
+const STRIPE_COLOR = 'rgba(0, 0, 0, 0.2)'
+const SELECTED_OUTLINE = '#ffffff'
+
+// a rounded rectangle path (the radius limited to the box, for bars zoomed out to a few pixels)
+const roundedPath = (ctx, x, y, w, h, r) => {
+    const radius = Math.max(0, Math.min(r, w / 2, h / 2))
+    ctx.beginPath()
+    if(ctx.roundRect) ctx.roundRect(x, y, w, h, radius)
+    else ctx.rect(x, y, w, h)
+}
+
+const stripes = (ctx, x, y, w, h, r) => {
+    ctx.save()
+    roundedPath(ctx, x, y, w, h, r)
+    ctx.clip()
+    ctx.strokeStyle = STRIPE_COLOR
+    ctx.lineWidth = STRIPE_WIDTH
+    ctx.beginPath()
+    for(let sx = x - h; sx < x + w; sx += STRIPE_STEP) {
+        ctx.moveTo(sx, y + h)
+        ctx.lineTo(sx + h, y)
+    }
+    ctx.stroke()
+    ctx.restore()
+}
+
+export default function installTimelineLook(timelineObject) {
+    if(timelineObject.__withLook) return
+    timelineObject.__withLook = true
+
+    const { getClipColors, getAllRepresentations } = structureStorage()
+    const { getProperty } = structureSettings()
+
+    // worked out once per redraw
+    let look = null
+
+    // whether a clip plays its trajectory
+    const playsTrajectory = (clip) => look.trajectories && look.entries.get(clip)?.trajectory?.status === true
+
+    // the clip whose colour a keyframe takes: its own; for a transition, the clip on its side; for the outer end of a
+    // fade, the fade's clip; null for descriptions and for a transition with no clip left
+    const clipOfKeyframe = (keyframe) => {
+        if(keyframe.caption !== undefined) return null
+        const entry = look.entries.get(keyframe.clip)
+        if(!entry) return null
+        if(entry.type !== 'trans') return entry.id
+        const isStart = String(keyframe.id).endsWith('_1')
+        return (isStart ? entry.init : entry.end) ?? entry.init ?? entry.end ?? null
+    }
+
+    const prepare = () => {
+        const theme = getProperty('theme') === 'light' ? 'light' : 'dark'
+        look = {
+            colors: getClipColors(),
+            entries: new Map(getAllRepresentations().map(entry => [entry.id, entry])),
+            trajectories: !!getProperty('isTraj'),
+            neutral: neutralColor(theme)
+        }
+        ;(timelineObject._model?.rows || []).forEach(row => (row.keyframes || []).forEach(keyframe => {
+            const clip = clipOfKeyframe(keyframe)
+            const base = (clip && look.colors.get(clip)) || look.neutral
+            if(!keyframe.style) keyframe.style = {}
+            keyframe.style.fillColor = keyframeColor(base)
+        }))
+    }
+
+    const drawGroup = (ctx, group) => {
+        const size = group.size
+        const keyframes = (group.keyframesViewModels || []).map(item => item.model).filter(Boolean)
+        if(!size || !keyframes.length || !(size.width > 0)) return
+        const { x, y, width: w, height: h } = size
+        if(x + w < 0 || x > timelineObject._canvasClientWidth()) return
+
+        const first = keyframes[0]
+        const entry = first.caption === undefined ? look.entries.get(first.clip) : null
+        // descriptions
+        if(!entry) {
+            roundedPath(ctx, x, y, w, h, CLIP_RADIUS)
+            ctx.fillStyle = look.neutral
+            ctx.fill()
+            return
+        }
+
+        // clips
+        if(entry.type !== 'trans') {
+            roundedPath(ctx, x, y, w, h, CLIP_RADIUS)
+            ctx.fillStyle = look.colors.get(entry.id) || look.neutral
+            ctx.fill()
+            if(playsTrajectory(entry.id)) stripes(ctx, x, y, w, h, CLIP_RADIUS)
+            if(keyframes.length > 1 && keyframes.every(keyframe => keyframe.selected)) {
+                roundedPath(ctx, x - 1.5, y - 1.5, w + 3, h + 3, CLIP_RADIUS + 1.5)
+                ctx.strokeStyle = SELECTED_OUTLINE
+                ctx.lineWidth = 1.6
+                ctx.stroke()
+            }
+            return
+        }
+
+        // transitions and fades: slimmer, a gradient between the colours of their sides
+        const jy = y + JOINT_INSET
+        const jh = Math.max(2, h - JOINT_INSET * 2)
+        const from = entry.init ? look.colors.get(entry.init) : null
+        const to = entry.end ? look.colors.get(entry.end) : null
+        const gradient = ctx.createLinearGradient(x, 0, x + w, 0)
+        if(from && to) {
+            gradient.addColorStop(0, from)
+            gradient.addColorStop(1, to)
+        } else if(to) {
+            // fade in: from nothing to the clip after it
+            gradient.addColorStop(0, withAlpha(to, 0))
+            gradient.addColorStop(1, to)
+        } else if(from) {
+            // fade out: from the clip before it to nothing
+            gradient.addColorStop(0, from)
+            gradient.addColorStop(1, withAlpha(from, 0))
+        } else {
+            gradient.addColorStop(0, look.neutral)
+            gradient.addColorStop(1, look.neutral)
+        }
+        roundedPath(ctx, x, jy, w, jh, JOINT_RADIUS)
+        ctx.fillStyle = gradient
+        ctx.fill()
+        if(from && to && playsTrajectory(entry.init) && playsTrajectory(entry.end)) stripes(ctx, x, jy, w, jh, JOINT_RADIUS)
+    }
+
+    const originalRedraw = timelineObject._redrawInternal
+    timelineObject._redrawInternal = function() {
+        try {
+            prepare()
+        } catch (e) {
+            console.warn(`timeline look: could not work out the colours (${e.message})`)
+        }
+        return originalRedraw.apply(this, arguments)
+    }
+
+    timelineObject._renderGroupBounds = (rowViewModel) => {
+        const ctx = timelineObject._ctx
+        if(!ctx || !look || !rowViewModel?.groupsViewModels) return
+        const headerHeight = timelineObject._options?.headerHeight || 0
+        ctx.save()
+        // keep the bars out of the header when the rows scroll under it
+        ctx.beginPath()
+        ctx.rect(0, headerHeight, timelineObject._canvasClientWidth(), timelineObject._canvasClientHeight())
+        ctx.clip()
+        rowViewModel.groupsViewModels.forEach(group => {
+            try {
+                drawGroup(ctx, group)
+            } catch (e) {
+                console.warn(`timeline look: could not draw an item (${e.message})`)
+            }
+        })
+        ctx.restore()
+    }
+}

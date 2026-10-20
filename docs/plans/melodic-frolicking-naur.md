@@ -9826,3 +9826,48 @@ Fixes:
 - undo/redo, then drag;
 - reopen a project saved before this fix.
 **Committed on the user's "commit" (rounds 1-5 of this entry) as `dfb6bc7` on `feature/undo-codes-split`; not merged, not pushed.**
+
+## 2026-10-20 (second entry): timeline look -- proposal only (before merging `feature/undo-codes-split`)
+
+The user liked the clips in the notices mockup (keyframes in the clip's hue, no border) and asked for options before applying them. Their points:
+- *Colour mismatch (timeline.png).* After a split, a transition's keyframes keep the colour of the clip they were created next to. Their `fillColor` is copied from `timelineGroups[clip].color` when the transition or fade is made (structureStorage storeNewTransition / storeNewFade), and the split / re-association gives the clip a new random colour. Not fixed yet, as asked: every proposal reads transition and fade colours from the neighbouring clips when drawing.
+- *Mark clips with an enabled trajectory*, and transitions between two of them.
+- *Colours that scale to several structures* (roadmap): the clip colour is also the left border of its representation layers (DynamicRepresentation.vue / TrajectoryControls.vue `getClipGroupStyle`).
+- *Better transitions and fades* in general.
+
+What the library allows (animation-timeline-js 2.3): keyframes take `fillColor` / `strokeColor` / `strokeThickness` (default a thin black border), so borderless rhombs are just options. Group bars are a plain `fillRect` in `_renderGroupBounds`, a per-instance property like `_renderKeyframes`, so a wrapper like keyframeGlyphs.js could draw rounded bars, gradients, outlines and trajectory marks.
+
+Proposal page (artifact, SVG mockups from one model in the app's dark and light timeline tokens, with a configurator):
+- Colours, recommended: (A) a hue family per structure, five tones in creation order. Alternatives: (B) an 8-colour muted palette in order, (C) two alternating tones per structure.
+- Keyframes, recommended: flat (solid rounded bars, rhombs in the same hue darker, no border; white when selected; a white outline on a whole selected clip).
+- Transitions, recommended: (A) a slimmer bar with a crossfade gradient between the two clips' colours. Alternatives: (B) a thin neutral bridge with a crossfade sign, (C) a diagonal split.
+- Fades, recommended: (A) a gradient from nothing to the clip's colour. Alternative: (B) a ramp (wedge).
+- Trajectory, recommended: (A) film perforations on clips with an enabled trajectory and on transitions between two of them. Alternatives: (B) a frame ruler, (C) a play badge, (D) stripes.
+- Descriptions: neutral grey.
+
+Open question for the user: recolour existing projects on opening, or keep their saved colours. PATCH level (no project-file change). **Waiting for the user's choice.**
+**Chosen and implemented** (user: colours A, flat keyframes, crossfade transitions, gradient fades, stripes instead of perforations, white outline on a whole selected clip; recolour existing projects):
+- **`src/modules/timeline/clipColors.js`** (new, pure): `BASE_HUES` (one per structure row; index 0 = green 148), five tones (hue shift, saturation, lightness), lightness -6 on the light theme. Also `clipColor(structureIndex, position, theme)`, `keyframeColor` (x0.8), `withAlpha`, `neutralColor` (descriptions, and transitions with no clip left), and `JOINT_INSET` (3 px, shared with the glyphs).
+- **`getClipColors()`** (structureStorage.js): every clip's colour from its place along the row (clips sorted by start time), worked out each time, never stored. `getClipGroupStyle` now returns that colour, so the panels' left borders (DynamicRepresentation.vue, TrajectoryControls.vue) match; they also refresh on a theme switch.
+  - Deviation from the page's wording ("in the order they were made"): place along the row instead of creation order. Creation order cannot keep neighbours apart: after splits and inserted clips, two clips five places apart in creation can sit side by side. The place along the row guarantees adjacent clips differ. The cost: an inserted or removed clip shifts the tones of the clips after it.
+- **`src/modules/timeline/timelineLook.js`** (new), installed in Timeline.vue before the glyphs:
+  - It wraps `_redrawInternal` to set every keyframe's `style.fillColor` before each redraw: the clip's colour darker; a transition's keyframe takes the clip on its side, a fade's outer end its clip, descriptions neutral.
+  - It replaces `_renderGroupBounds` (the library's plain rectangle in the group colour):
+    - clips: solid, radius 3, with diagonal stripes when the trajectory is enabled (`isTraj` and the clip's `trajectory.status`), and a white outline when every keyframe of the clip is selected;
+    - transitions: 3 px slimmer at top and bottom, a gradient from the init clip's colour to the end clip's, striped when both clips play;
+    - fades: slimmer, a gradient from transparent to the clip's colour;
+    - descriptions: neutral.
+- **Keyframes:** `strokeThickness: 0` in the timeline options (globals.js; the library treats 0 as set), so there are no borders.
+- **keyframeGlyphs.js:** no border, height = the slimmer bar, and the outer end of a fade is now a small rhomb (`fade-outer`) instead of the ramp, since the gradient shows the direction.
+- **Trajectory switch:** redraws the timeline (TrajectoryControls.vue).
+
+The timeline.png mismatch is gone with this: no colour is copied onto transitions anymore. Projects saved with random colours are recoloured when drawn; the saved fields stay for older versions.
+**Checked:** the real timelineLook.js and keyframeGlyphs.js, bundled with esbuild against animation-timeline-js 2.3 (storage stubbed with the mockup's example), captured offscreen in Electron in both themes: as in the mockup. eslint, build, package, codesign OK. **Not yet tested by the user.**
+**To test:**
+- an older project (recoloured);
+- new clip, clone, split, join, insert before: the tones follow the order;
+- transitions and fades after a split (colours match);
+- trajectory switch on/off (stripes appear at once);
+- Ctrl + click a clip (outline), Shift + click keyframes;
+- the theme switch (bars and panel borders);
+- zoomed far out (radius limited to tiny bars).

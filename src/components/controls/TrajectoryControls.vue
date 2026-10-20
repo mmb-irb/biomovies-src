@@ -169,6 +169,13 @@ export default {
             ipcRenderer.removeAllListeners("traj-range")
         })
 
+        // the clip's colour is worked out when drawn (timeline/clipColors.js), a little different on the light theme
+        watch(() => getProperty('theme'), () => {
+            const clipStyle = getClipGroupStyle(props.parentName)
+            document.querySelectorAll(".trajectory-controls").forEach(item => item.style.borderTopColor = hex2rgba(clipStyle.color, 1))
+            document.querySelectorAll(".trajectory-controls").forEach(item => item.style.borderLeftColor = hex2rgba(clipStyle.color, 1))
+        })
+
         onUpdated(async () => {
             const clipStyle = getClipGroupStyle(props.parentName)
             //document.querySelectorAll(".trajectory-controls").forEach(item => item.style.background = hex2rgba(clipStyle.color, .5))
@@ -213,6 +220,8 @@ export default {
             get: () => trajSettings.value.status,
             set: val => {
                 setTrajectoryStatus(props.parentName, val)
+                // clips playing their trajectory are striped on the timeline (timeline/timelineLook.js)
+                timeline.object?.redraw()
 
                 /*if(!fitFrames.value) {
 

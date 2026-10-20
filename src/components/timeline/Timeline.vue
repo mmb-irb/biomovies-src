@@ -76,6 +76,7 @@ import useTransitions from '@/modules/representations/useTransitions'
 import useCaptions from '@/modules/captions/useCaptions'
 import ButtonNew from '@/components/timeline/ButtonNew'
 import installKeyframeGlyphs from '@/modules/timeline/keyframeGlyphs'
+import installTimelineLook from '@/modules/timeline/timelineLook'
 import installTimelineZoom from '@/modules/timeline/timelineZoom'
 export default {
   components: { ButtonNew },
@@ -229,8 +230,8 @@ export default {
       if(!info || info.parentKind !== 'transition') return null
       const entry = getAllRepresentations().find(item => item.id === info.parentId)
       if(!entry) return null
-      if(entry.init === null && info.position === 'start') return 'fade-in'
-      if(entry.end === null && info.position === 'end') return 'fade-out'
+      if(entry.init === null && info.position === 'start') return 'fade-outer'
+      if(entry.end === null && info.position === 'end') return 'fade-outer'
       return info.position === 'start' ? 'transition-start' : 'transition-end'
     }
 
@@ -325,6 +326,8 @@ export default {
 
       // init timeline with options and models
       timeline.object.initialize(customOptions)
+      // the bars and the keyframe colours (modules/timeline/timelineLook.js)
+      installTimelineLook(timeline.object)
       // transitions and fades get their own glyphs (modules/timeline/keyframeGlyphs.js)
       installKeyframeGlyphs(timeline.object, resolveKeyframeGlyph)
       // smooth Ctrl/Cmd + wheel (and pinch) zoom around the mouse, sideways swipe scrolls (modules/timeline/timelineZoom.js)

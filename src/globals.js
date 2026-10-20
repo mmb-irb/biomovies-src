@@ -52,7 +52,9 @@ export default {
         //groupFillColor: '#a6c9ba',
         keyframesStyle: { 
           //fillColor: '#fff',
-          selectedFillColor: '#ffffff'
+          selectedFillColor: '#ffffff',
+          // no border around keyframes (their colour comes from timeline/timelineLook.js)
+          strokeThickness: 0
         }
       },
       timelineStyle: {

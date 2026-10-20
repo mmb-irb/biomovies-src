@@ -4,6 +4,7 @@ import matrixUtils from '@/modules/utils/matrix'
 import structureSettings from '@/modules/structure/structureSettings'
 import commonUtils from '@/modules/utils/common'
 import { fitFrameAt } from '@/modules/timeline/trajectoryFrames'
+import { clipColor } from '@/modules/timeline/clipColors'
 
 const { settings, getProperty, setProperty, timelineModel, setSaved, setCurrentCaption, registerKeyframeKindResolver } = structureSettings()
 const timelineStep = computed(() => settings.timelineStep)
@@ -611,8 +612,22 @@ export default function structureStorage() {
 
     }
 
+    // The colour of every clip, by id (timeline/clipColors.js): its structure's hue (one structure per project for now),
+    // in the tone of its place along the row. Worked out from the clips' positions each time, never stored, so it
+    // follows splits, joins and insertions, and projects saved with the old random colours are recoloured.
+    const getClipColors = () => {
+        const theme = getProperty('theme') === 'light' ? 'light' : 'dark'
+        const clips = representations.value
+            .filter(item => item.type === 'clip')
+            .map(item => ({ id: item.id, start: storedRepresentations.find(stored => stored.id === item.id)?.keyframes[0]?.val ?? 0 }))
+            .sort((a, b) => a.start - b.start)
+        return new Map(clips.map((item, position) => [item.id, clipColor(0, position, theme)]))
+    }
+
+    // the group of a clip on the timeline, with its colour as drawn now (the left border of its panels:
+    // DynamicRepresentation.vue, TrajectoryControls.vue), not the one saved with it
     const getClipGroupStyle = (clip) => {
-        return timelineGroups[clip]
+        return { ...timelineGroups[clip], color: getClipColors().get(clip) || timelineGroups[clip]?.color }
     }
 
     const createNewClipGroup = () => {
@@ -3128,6 +3143,7 @@ export default function structureStorage() {
         setClipBounds,
         setCaptionBounds,
         getClipGroupStyle,
+        getClipColors,
         storeNewTransition,
         storeNewFade,
         storeNewRepresentation,

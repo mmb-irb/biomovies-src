@@ -205,6 +205,12 @@ export default {
             })*/
         })
 
+        // the clip's colour is worked out when drawn (timeline/clipColors.js), a little different on the light theme
+        watch(() => getProperty('theme'), () => {
+            const clipStyle = getClipGroupStyle(props.parentName)
+            document.querySelectorAll(".block-repr").forEach(item => item.style.borderColor = hex2rgba(clipStyle.color, 1))
+        })
+
         onUpdated(() => {
             const clipStyle = getClipGroupStyle(props.parentName)
             //document.querySelectorAll(".block-repr").forEach(item => item.style.background = hex2rgba(clipStyle.color, .2))
