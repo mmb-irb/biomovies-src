@@ -9871,3 +9871,4 @@ The timeline.png mismatch is gone with this: no colour is copied onto transition
 - Ctrl + click a clip (outline), Shift + click keyframes;
 - the theme switch (bars and panel borders);
 - zoomed far out (radius limited to tiny bars).
+**Committed on the user's "commit" as `71a9fc5` on `feature/undo-codes-split`; not merged, not pushed.**
