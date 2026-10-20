@@ -43,7 +43,9 @@ trajectory added to an existing project) · 7 updates → minor · 8 several str
 10 export pipeline → **0.7.0** (minor: new feature; export settings, if stored in the project, are additive) · 11 stereo → minor ·
 12 VR player → minor of 1.x (new output; no project-file change) · 13 file container → part of **1.0.0** (old apps cannot
 read it; 1.0 still opens 0.x zips) · 14 descriptions with several structures → minor of 1.x (additive track / structure field
-with a default) · 15 animated descriptions → minor (additive per-keyframe properties with defaults).
+with a default) · 15 animated descriptions → minor (additive per-keyframe properties with defaults) · 16 exploration mode, 17 editing with the
+cursor over a clip, 18 trajectory window, 19 trajectories through transitions → **all in 0.8.0** (decided by the user
+2026-10-20; none changes the project file: with 18's button, the stored `fit` flag is simply no longer read).
 
 ## Recommended order
 
@@ -57,6 +59,10 @@ with a default) · 15 animated descriptions → minor (additive per-keyframe pro
 | 6 | Trajectory from MDposit | S–M | = 5 + a download step (same network helper as 4) |
 | 10 | Export pipeline: Preview, GIF and HD without PNG files (decided 2026-10-16: next, before 7) | L | The slowest everyday step; independent of the data model; 11 builds on it |
 | 11 | Stereoscopic export (3D movies) | M | One more output of 10's compositing step (Mol* already has a stereo camera); independent of 8, so right after 10 (decided 2026-10-16) |
+| 17 | Edit a clip's representations with the cursor over it, no keyframe selection needed (added 2026-10-20) | S–M | Everyday editing; independent; 16 reuses its "clip under the cursor" as what is being edited |
+| 16 | Exploration mode: the stage detached from the timeline (added 2026-10-20) | S–M | Independent of 8 (decided by the user); after 17 |
+| 18 | Trajectory settings in a floating window; the fit switch fixed (added 2026-10-20) | M | Independent of 8; the window is where 19's transition preview goes |
+| 19 | Trajectories that keep playing through transitions (added 2026-10-20) | M | Its core (A + B) does not need 18; after it because the optional preview (C) would live in 18's window |
 | 7 | Updates | M | Independent; can be moved anywhere; needs a packaging decision |
 | 8 | Several structures in one project | XL | Data-model refactor (JSON v1.0) on top of 2's migrations and 5's trajectory per structure |
 | 13 | Project file v1: own container, as light as possible (added 2026-10-20) | M | Not readable by 0.x apps, so it goes with 8's 1.0.0 (one break, not two) |
@@ -153,6 +159,25 @@ with a default) · 15 animated descriptions → minor (additive per-keyframe pro
 - Timeline with more rows (noted 2026-10-15): the timeline can now be made taller (up to 65 % of the window), but it does not scroll vertically yet
   (`#tml` and its scroll container have `overflow-y: hidden`, and the outline column `.tml-outline-scroll-container` is not synced
   with the canvas' vertical scroll). With N structure rows that must be enabled, keeping the outline names aligned with the rows.
+
+### Brainstorm (2026-10-20): where do the structures go?
+- **What Mol\* allows.** One stage (canvas) has one camera, and Mol\* cannot draw several views into one canvas.
+  - *Shared scene:* several structures in one stage share that camera and the same 3D space. Two conformations of one protein (wild type vs mutant, two simulations) land on top of each other; unrelated PDB files land wherever their coordinates put them.
+  - *Moving a structure:* a rigid move per structure exists (`TransformStructureConformation`), as does superposition by sequence alignment. There is no drag handle: one would be built like the camera's mouse bindings.
+  - *Several cameras:* several stages, each with its own WebGL context (browsers allow ~16 per page; a 2×2 or 3×3 grid is fine).
+- **Two models:**
+  - *Matrix (panels):* the frame is split into cells (1, 1+1, 2×2, 3×3), each a stage with one structure (and optionally a trajectory), its own camera and its own timeline rows. No overlap problem, and today's semantics are kept: a panel is exactly today's project, so the 0.x → 1.0 migration is "the project becomes panel 1". Good for comparisons (WT vs mutant, two simulations, overview plus close-up). Costs N contexts, and the export renders N stages per frame and assembles them (the export already composes the frame with captions and logo).
+  - *Mixed (one scene):* all structures in one stage under one camera. Good for storytelling (docking, a complex assembling, a ligand arriving). The camera can no longer live in the clip keyframes: clips of two structures can overlap in time, and then whose keyframe drives the camera is undefined. It needs a camera row of its own (a redesign of the timeline's meaning), plus placement (side by side, superposed, or moved by hand) and structure positions per keyframe.
+- **Proposed plan: Movie → Panels → Structures.**
+  - *Phase 1, panels:* a layout fixed for the whole movie, one structure (+ trajectory) per panel, each with its own rows and camera as today, a shared time axis, descriptions over the whole frame (see 14), and an "active" panel for editing (click it; the controls show its clip). Option of linked cameras (panel B follows panel A's camera: two structures rotating together, the usual need of a comparison).
+  - *Phase 2, several structures inside a panel (shared scene):* a camera row per panel (clips keep the representations), automatic placement (next to the others or superposed), a "move structure" mode (drags move the structure instead of the camera), and structure positions per keyframe (moving during the movie: docking).
+  - *Phase 3, the layout over time:* a panel growing to full screen, picture-in-picture, a zoom into part of the frame. Drawn when the frame is assembled, so the 3D cameras and their keyframes are untouched.
+- *Looking around without changing the keyframes while editing* is not part of 8: it is item 16 (exploration mode).
+- **Open questions for the user:**
+  - which use cases come first (comparisons point to panels, docking / assembly to the mixed scene);
+  - the largest layout needed (3×3 at Full HD gives 640×360 panels);
+  - whether a panel may show the same structure as another with a different camera (overview plus close-up);
+  - whether a layout fixed for the whole movie is enough for phase 1 (the alternative is layout changes during the movie, which is phase 3).
 
 ## 9. LLM authoring: in-app assistant on the live editor, MCP as an adapter — feasible (redesigned 2026-10-16)
 - Goal (user, 2026-10-16): the user writes what the movie should show in a text box inside the app, and the app builds the
@@ -325,6 +350,125 @@ with a default) · 15 animated descriptions → minor (additive per-keyframe pro
 - Data: per-description fade durations and per-keyframe properties, with defaults that reproduce today's behaviour.
 - Recommended order: fades first, then keyframed position / opacity / size, then presets if wanted.
 - **Version:** minor (additive, with defaults); independent of 8, though it shares the description code with 14.
+
+## 16. Exploration mode: the stage detached from the timeline — feasible (added 2026-10-20)
+- **Need (user):** zoom and move freely to find something (e.g. where a residue is) without changing the keyframes'
+  camera, then go back to the timeline's view. Independent of 8.
+- **On:** a button in the Tools strip (and a shortcut). It is enabled when the timeline cursor is inside a clip; on a
+  transition, a fade or an empty part of the timeline it is disabled (tooltip says why).
+- **While on:**
+  - The timeline is greyed out under an overlay ("Exploring: the timeline is paused") with a "Back to timeline"
+    button. Playback, cursor moves, keyframe selection and New / Remove are disabled, and the status bar says so.
+  - The stage is free: rotate, zoom, pan, center on a representation, hover for residue names. Camera moves are not
+    saved to any keyframe (`bindOrientationSaving`'s autosave suspended).
+  - Labels, distances, angles and representation changes are allowed and go to the clip under the cursor (and to its
+    transitions, as today). They are normal edits, in the history.
+  - With a trajectory, the stage stays on the frame shown at the cursor.
+- **Off** (the button again, or Esc): the camera returns to the cursor's view (the keyframe orientation, or the
+  interpolated one inside the clip; `applyOrientationToMolstar`), and the timeline comes back.
+- **Optional:** "Use this view" when the cursor is on a keyframe, to copy the explored camera into it.
+- **To decide:** undo while exploring. Proposed: it leaves the mode first, then undoes.
+- **Pieces that exist:** the camera autosave to pause, `setInteractionEnabled` (stage interactive without a selected
+  keyframe), the clip under the cursor as the edited clip (shared with 17), and putting the camera back.
+- **Version:** minor (new feature, no project-file change).
+
+## 17. Edit a clip's representations with the cursor over it — feasible (added 2026-10-20)
+- **Now:** the right panel (representations, trajectory controls) shows a clip only when one of its keyframes is selected.
+- **Wanted (user):** the cursor over a clip is enough to edit its representations. On a transition, a fade or an empty
+  part of the timeline, the panel shows nothing, as today without a selected keyframe.
+- **While playing (the user's doubt):** a panel that changes with every clip would be noisy and costly (it is rebuilt
+  per clip). Proposed:
+  - while playing, or while the cursor is being dragged, the panel stays as it was (or shows a quiet "Playing…"
+    placeholder);
+  - when the cursor stops (playback paused or stopped, the drag released, a step with the arrow keys), it shows the
+    clip under the cursor after a short delay (~150 ms), so stepping frame by frame does not rebuild it each time.
+- **The stage and the camera:** a camera change still needs a keyframe (it is saved into one). With the cursor inside
+  a clip but not on a keyframe, the stage stays read-only for the camera, as today. Picking atoms for labels and
+  distances could work there (it is not a camera change). Free looking around is item 16.
+- **Details:**
+  - the "current clip" (`currentRepresentationName` / `setCurrentRepresentation`) follows the cursor's clip when the
+    cursor rests, while a selected keyframe still takes precedence;
+  - the status bar hints change ("Click a keyframe to edit it" becomes "Stop the cursor on a clip to edit it");
+  - the trajectory controls follow the same rule.
+- **Version:** minor (a visible change in how editing works; no project-file change).
+
+## 18. Trajectory settings in a floating window; the fit switch fixed — feasible (added 2026-10-20)
+- **Now:** under the clip's representations, "Play trajectory for this clip" (switch) and a collapse button. Expanded:
+  an explanation, range (inputs and slider), step, timeout, play in reverse, and "Fit clip in timeline" (switch, with a
+  note of the length the clip will take).
+- **Wanted (user):**
+  - The switch stays in the controls panel, anchored at the bottom, separated by a border.
+  - Switching it on opens a floating window with the settings (like the export window).
+  - While it is on, a button in place of the collapse one reopens the window.
+- **Proposals on top:**
+  - *Not modal:* the export window blocks the editor, but this one should not. It stays open while the timeline is
+    scrubbed and the stage is watched, follows the clip being edited (its name and colour in the title), can be moved,
+    remembers where it was, and Esc closes it.
+  - *The range shown on the stage:* while a range handle is dragged, the stage shows that frame, and goes back to the
+    cursor's frame on release, so the start and end frames are chosen by sight (no extra preview needed when the window
+    is not modal).
+  - *Numbers that matter, at a glance:* how long the clip is, how long the settings need, and the playback speed
+    (trajectory frames per second of video).
+  - *The frame range on the timeline:* a tooltip on a striped clip (the stripes of the 2026-10-20 timeline look) with
+    "frames 1–89, step 1".
+- **The fit switch bug (user) -- minimal fix DONE 2026-10-20 (0.8.0):** switched off at once, the clip unchanged, and a
+  notice of what is needed; also off when a fitted clip's keyframe is dragged by hand. The button below is still for 18.
+  When the clip cannot grow enough (the next item is too close), it grew as far as it could,
+  a notice says so, and the switch stays on. It is also saved, and keeps re-fitting the clip on every range or step change.
+  - *Minimal fix:* switch it back off at once (a 1 s delay looks like a glitch), leave the clip as it was, and say what
+    is needed: "the trajectory needs 8.0 s, there is room for 5.2 s: make room after the clip, shorten the range or raise
+    the step". The same when a later range or step change no longer fits, or when the clip's keyframes are dragged by
+    hand.
+  - *Better (recommended):* replace the switch by a button, "Fit the clip to the trajectory", that acts once, plus the
+    clip-length vs needed-length line above. An "on" switch that cannot keep its promise is the confusing part; a button
+    either fits the clip or says why it cannot.
+- **Version:** minor (UI; with the button, the stored `fit` flag is simply no longer read, so no file change).
+
+## 19. Trajectories that keep playing through transitions — feasible, with a performance check (added 2026-10-20)
+- **Now:** each side of a transition between two trajectory clips shows a fixed frame: the outgoing side the last frame
+  of the clip before, the incoming side the first frame of the clip after (molstar/useComponents.js owner chains,
+  `ownerFrame`). The trajectory stops for the transition's duration, and the cross-fade goes from one frame to the
+  other. It was made so to avoid two different moving frames cross-fading (ghosting) and rebuilding both sides on every
+  frame.
+- **Wanted (user):** the trajectory goes on during the transition, adapting by itself when a clip's range changes, and a
+  warning when the ranges do not allow it (e.g. clip 1 ends at frame 89 and clip 2 starts at 89: no frames left for the
+  transition). Otherwise, a window with both clips' settings and a preview to adjust them.
+- **Proposal (refined with the user, 2026-10-20): A and B make the item; C is optional, later.** The app never changes a
+  clip's range by itself: the transition uses the frames the two ranges leave between them, and the user is warned when
+  that will look odd.
+  - *Speed:* a clip plays step ÷ timeout trajectory frames per video frame (`fitFrameAt`). Step 1 and timeout 1 means
+    one trajectory frame per video frame (25 per second at 25 fps); timeout 2 shows each frame twice (half speed).
+    Reverse playback counts as a negative speed.
+  - *A. Both sides on the same frame, moving through the transition.* Both sides show one frame, going from the frame the
+    first clip ends on (fA) to the frame the second starts on (fB). When the ranges leave the right number of frames
+    for the speeds to join smoothly, the speed changes gradually from the first clip's to the second's (a linear ramp,
+    which covers T × (s1 + s2) / 2 frames in a transition of T video frames). Otherwise the available frames are spread
+    evenly. Worked out from the ranges each time, so it follows any range change. Since both sides show the same frame,
+    there is no double image: only the representations cross-fade on moving coordinates. With fA = fB nothing moves, as
+    today.
+  - *B. A warning on a clear mismatch, with one-click fixes.* When the transition's speed differs clearly from the
+    clips' (a full stop, about 2× slower or faster or more, or going backwards; the threshold to tune), a mark on the
+    transition and a notice offer three choices:
+    - start the second clip at fA + the matching number of frames;
+    - end the first clip at fB − that number;
+    - keep it as it is (the slow motion may be intended).
+
+    Small differences pass silently.
+  - *Examples:*
+    - Clip 1 ends at 89, clip 2 starts at 93, a 1 s transition (25 video frames), both at speed 1. A spreads 4 frames
+      over 25 video frames: slow motion at about 1/6 of the speed, then back to normal. B warns and proposes "start clip
+      2 at 114" (89 + 25), "end clip 1 at 68" (93 − 25), or keep.
+    - Clip 1 at speed 1 (timeout 1), clip 2 at speed 0.5 (timeout 2), a 1 s transition. A smooth slowdown from 1 to 0.5
+      covers 25 × 0.75 ≈ 19 frames, so B proposes clip 2 starting at 108 (89 + 19). With 108 the motion eases down
+      through the transition with no jump at either end. With 93: slow motion (~0.16), then up to 0.5, so B warns.
+  - *C. The preview window (user's idea), optional and later:* in 18's window, when a transition between two trajectory
+    clips is selected, both ranges side by side with the transition's frames between them, and a preview rendered off
+    screen (as in the export window). Only if A and B turn out not to be enough.
+- **Performance, to measure first:** both sides then change frame on every tick of a transition, and each frame change
+  rebuilds that side's representations (heavy with surfaces). The export is not affected (it waits for each frame),
+  but live playback may stutter. Since both sides show the same frame, they could share one model (one rebuild per tick
+  instead of two). Measure on sars-cov.biomovies (surfaces, 52 k atoms).
+- **Version:** minor (computed from the existing ranges, no file change).
 
 ## TODO (open checks)
 - **Trajectory check, warning case untested** (item 5, 2026-10-14): no topology/trajectory pair with the SAME atom count but a different system (or atom order) was at hand to test the geometric warning of `checkCoordinatesMatch`

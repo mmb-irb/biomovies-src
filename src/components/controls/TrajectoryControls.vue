@@ -71,6 +71,7 @@
 
 <script>
 import { ref, reactive, onUpdated, onMounted, onUnmounted, watch, computed, toRefs } from 'vue'
+import { useToast } from 'primevue/usetoast'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
 import useTimeline from '@/modules/timeline/useTimeline'
@@ -94,6 +95,7 @@ export default {
         const { timeline, getProperty, setSaved, setControlFrames } = structureSettings()
         const { hex2rgba } = commonUtils()
         const { fitToTimeline, frameFit, setFrameActions } = useTimeline()
+        const toast = useToast()
         const { pushToHistory } = structureHistory()
 
         const trajSettings = computed(() => getTrajectoryClip(props.parentName))
@@ -367,10 +369,12 @@ export default {
         const modelFitClip = computed({
             get: () => trajSettings.value.settingsFit.fit,
             set: val => {
+                // switching it on when the clip cannot fit leaves it off, and changes nothing (fitFramesTimeline says why)
+                if(val && !fitFramesTimeline()) return
+
                 setTrajectorySettingsPropFit(props.parentName, 'fit', val)
                 
                 if(val) {
-                    fitFramesTimeline()
                     //frameFit(timeline.object.getTime(), checkTimer(timeline.object.getTime()))
                     setFrameActions(checkTimer(timeline.object.getTime()), timeline.object.getTime())
                 }
@@ -381,8 +385,22 @@ export default {
             }
         })
 
+        // The clip takes the length the settings need (useTimeline.js fitToTimeline). When the next item is too close the
+        // clip is left as it was, "Fit clip in timeline" goes off at once, and a notice says what is needed -- also when
+        // a later change of range, step or timeout no longer fits. Resolves to whether it fitted.
+        const seconds = (ms) => `${Math.round(ms / 10) / 100} s`
         const fitFramesTimeline = () => {
-            fitToTimeline(props.parentName, totalTrjMS.value)
+            const result = fitToTimeline(props.parentName, totalTrjMS.value)
+            if(result.fitted) return true
+            setTrajectorySettingsPropFit(props.parentName, 'fit', false)
+            toast.add({
+                severity: 'warn',
+                summary: 'The clip cannot fit the trajectory',
+                detail: `With these settings the trajectory needs <strong>${seconds(result.needed)}</strong>, but there is room for <strong>${seconds(Math.max(0, result.room))}</strong> from the start of the clip to the next item. Make room after the clip, shorten the range, raise the step or lower the timeout. <strong>Fit clip in timeline</strong> has been switched off.`,
+                group: 'timeline',
+                life: 15000
+            })
+            return false
         }
 
         // when changing pName (new properties, show / hide depending on modelPlayer value)

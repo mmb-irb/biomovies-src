@@ -101,7 +101,7 @@ export default function useTimeline() {
         getAllKeyframesC,
         getAllRepresentations,
         recalculateAllKFBounds,
-        //setTrajectorySettingsPropFit
+        setTrajectorySettingsPropFit
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { setRepresentationsOpacity } = transitionControls()
@@ -1126,6 +1126,11 @@ export default function useTimeline() {
                 setKeyframeValue(draggedKf, obj.elements[0].val)
                 // recalculate max / min after moving keyframe
                 recalculateMaxMinKF(draggedKf, obj.elements[0].val)
+                // a clip fitted to its trajectory ("Fit clip in timeline") no longer is once its length is changed by hand
+                const draggedInfo = getKeyframeInfo(draggedKf)
+                if(draggedInfo?.parentKind === 'clip' && getTrajectoryClip(draggedInfo.parentId)?.settingsFit?.fit) {
+                    setTrajectorySettingsPropFit(draggedInfo.parentId, 'fit', false)
+                }
                 // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
                 setFrameActions(checkTimer(timeline.object.getTime()), timer.value, currRepr.value)
                 //setFrameActions(moment.value, stage, timer.value, currRepr.value)
@@ -1295,8 +1300,10 @@ export default function useTimeline() {
 
     }
 
-    let intervalToastFit
-    let allowToastFit = true
+    // "Fit clip in timeline" (TrajectoryControls.vue): the clip takes the length its trajectory settings need, all or
+    // nothing. Resolves to { fitted: true }, or, when the next item is too close, { fitted: false, needed, room } (ms)
+    // with the clip left as it was: it used to grow as far as it could, warn, and leave the switch on (and re-fitting at
+    // every change of the settings), as if it fitted.
     const fitToTimeline = (clip, new_duration) => {
 
         // get clip KFs
@@ -1312,40 +1319,21 @@ export default function useTimeline() {
         const nextTimes = Object.keys(getMapKeyFrames()).map(t => parseInt(t)).filter(t => t > clp_kfs[1].val)
         const limit = nextTimes.length ? Math.min(...nextTimes) - globals.timeline.step : Infinity
 
-        // new timeline value of the clip's second KF
-        const new_kf2_val = Math.min(ideal_kf2_val, limit)
+        if(ideal_kf2_val > limit) return { fitted: false, needed: new_duration, room: limit - clp_kfs[0].val }
 
         // set kf2 to new value in timeline
-        setKFTimeTrj(clp_kfs[1].id, new_kf2_val)
+        setKFTimeTrj(clp_kfs[1].id, ideal_kf2_val)
 
         // BEWARE: THERE IS SOMETHING WEIRD HERE, IT SEEMS THAT storedRepresentations AND timelineModel ARE LINKED BEFORE DOING SOME UNDO
         // TRY TO INVESTIGATE
         // modify storedRepresentations, mappedFrames & mamappedKeyframes
-        setKeyframeValue(clp_kfs[1].id, new_kf2_val)
-
-        //console.log(clp_kfs[1].id, new_kf2_val)
+        setKeyframeValue(clp_kfs[1].id, ideal_kf2_val)
 
         // recalculate max / min after moving keyframe
-        recalculateMaxMinKF(clp_kfs[1].id, new_kf2_val)
-
-        // warn user if not all traj
-        if(new_kf2_val < ideal_kf2_val) {
-            if(allowToastFit) {
-                allowToastFit = false
-                clearInterval(intervalToastFit)
-                toast.add({ 
-                    severity: 'warn', 
-                    summary: 'Not enough space', 
-                    detail: `There was not enough space between the selected clip and the next one for fitting the whole trajectory.`,
-                    group: 'timeline',
-                    life: 10000
-                });
-
-                intervalToastFit = setInterval(() => allowToastFit = true, 10000)
-            }            
-        }
+        recalculateMaxMinKF(clp_kfs[1].id, ideal_kf2_val)
 
         timeline.object.redraw()
+        return { fitted: true }
     }
 
     const recalculateAllMaxMin = () => {

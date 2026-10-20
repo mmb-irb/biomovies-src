@@ -9911,3 +9911,48 @@ No import cycle: nothing that useTimeline imports imports useStructureHistory.
 - **15. Animated descriptions.** Fades first, then keyframed position / opacity / size between the two keyframes, then presets. The export already draws captions from the DOM per frame, so it follows.
 
 All three are also in the roadmap's order table and planned bumps.
+**Merged** `feature/undo-codes-split` into `master` (fast-forward) on the user's "commit and merge"; master 8 commits ahead of origin, not pushed.
+
+## 2026-10-20 (fifth entry): roadmap -- item 8 brainstorm, items 16 and 17 (not committed yet)
+- **Item 8, brainstorm** (several structures: where?). Mol\* has one camera per canvas.
+  - Two models: a matrix of panels (stages with their own cameras, each today's single-structure project), or one mixed scene (one camera). The mixed scene needs the camera taken out of the clip keyframes, since clips of two structures can overlap.
+  - Proposed: Movie → Panels → Structures, in three phases:
+    1. panels with a fixed layout (and optional linked cameras);
+    2. several structures inside a panel (camera row, placement, a "move structure" mode, structure positions per keyframe);
+    3. layout changes over time.
+  - Open questions are recorded in the roadmap.
+- **16. Exploration mode** (user): a Tools button detaches the stage from the timeline (greyed, paused). The camera is free and not saved. Labels, distances and representation edits go to the clip under the cursor. Leaving restores the cursor's view. Optional "Use this view". Proposed: undo leaves the mode first. Independent of 8.
+- **17. Editing with the cursor over a clip** (user): the right panel shows the clip under the cursor without a keyframe selected, and nothing on transitions / fades / blank. While playing or dragging the cursor the panel does not follow; it updates when the cursor rests (~150 ms). Camera changes still need a keyframe. Ordered before 16, which reuses the clip under the cursor.
+- **18. Trajectory settings in a floating window** (user). The switch stays at the bottom of the controls panel and opens the window; a button reopens it.
+  - Proposed on top: a window that is not modal, follows the clip and shows the range's frames on the stage while dragging; the lengths and speed at a glance; a frame-range tooltip on striped clips.
+  - The fit-switch bug: it stays on when the clip cannot grow enough, and keeps re-fitting. Minimal fix: off at once, the clip left as it was, and a notice of what is needed. Recommended: a one-shot "Fit the clip to the trajectory" button instead of the switch.
+- **19. Trajectories through transitions** (user).
+  - A, recommended: both sides show the same frame, moving from the first clip's last frame to the second's first, computed from the ranges, so it adapts by itself and does not ghost.
+  - B, recommended: a warning plus a one-click range adjustment to keep the speed constant (the user picks which clip changes).
+  - C: the user's preview window, inside 18's window, for fine tuning.
+  - Performance to measure first: both sides change frame every tick; they could share one model.
+
+(The user asked for these as "16 and 17"; those numbers were taken by the exploration mode and cursor editing, so they are 18 and 19.)
+- **19 refined with the user:**
+  - A and B make the item; C (the preview window) is optional and later.
+  - Speed = step ÷ timeout. Ranges are never changed by the app.
+  - A: both sides on one frame from fA to fB, with a smooth speed ramp (s1 → s2) when the ranges allow it (T × (s1 + s2) / 2 frames), otherwise frames spread evenly.
+  - B: warns only on a clear mismatch (stop, ~2× slower or faster, backwards), offering to start clip 2 at the matching frame, end clip 1 earlier, or keep.
+  - Worked examples in the roadmap: 89 / 93 at speed 1 gives slow motion and proposes 114 or 68; speeds 1 → 0.5 propose 108.
+
+## 2026-10-20 (sixth entry): "Fit clip in timeline" fixed (branch `feature/0.8.0-editing-trajectories`)
+The user decided that items 17, 16, 18 and 19 all go in 0.8.0; the roadmap's planned bumps were updated (not committed yet).
+**Bug** (user): when the clip could not fit its trajectory (the next item too close), "Fit clip in timeline" grew the clip as far as it could, warned, and stayed on, re-fitting at every range / step / timeout change.
+**Fix (minimal, as proposed in item 18):**
+- `fitToTimeline` (useTimeline.js) is all or nothing. It returns `{ fitted: true }`, or `{ fitted: false, needed, room }` (ms) with the clip untouched, and no longer warns by itself (the 10 s toast throttle is gone).
+- TrajectoryControls.vue `fitFramesTimeline` switches `fit` off at once when it does not fit, with a notice: "the trajectory needs X s, there is room for Y s from the start of the clip to the next item; make room, shorten the range, raise the step or lower the timeout". The same happens when switching on (nothing changes, no history entry) and when a later range / step / timeout change no longer fits.
+- Dragging a fitted clip's keyframe by hand (useTimeline onDrag, single keyframe) switches `fit` off, since the clip no longer matches its trajectory. Moving the whole clip keeps it on.
+
+The one-shot button proposed for 18 is still to come with the window.
+**Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
+**To test:**
+- a trajectory clip with a clip right after it: switch on → off at once with the notice, the clip unchanged;
+- with room: on, the clip fits; then raise the range end past the room → off with the notice;
+- drag the fitted clip's end keyframe → off;
+- drag the whole clip → stays on;
+- undo after each.
