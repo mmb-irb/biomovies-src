@@ -62,7 +62,7 @@
 </template>
 
 <script>
-import { ref, computed, onMounted, onBeforeUnmount, reactive, toRefs } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, reactive, toRefs } from 'vue'
 import globals from '@/globals'
 //import { Timeline } from 'animation-timeline-js'
 import commonUtils from '@/modules/utils/common'
@@ -477,6 +477,14 @@ export default {
 
     // play timeline
     let interval
+    // playback stopped from elsewhere (undo / redo, useTimeline.js stopTimelinePlayback; the last keyframe reached):
+    // the interval is cleared at once, not on its next tick, which would still move the cursor one step
+    watch(() => playerStatus.playing, (isPlaying) => {
+      if(!isPlaying && playing.value) {
+        playing.value = false
+        clearInterval(interval)
+      }
+    }, { flush: 'sync' })
     const toolbarTimer = computed(() => convertMsToMinutesSecondsMs(timer.value))
     const playTimeline = () => {
       if (timeline.object) {

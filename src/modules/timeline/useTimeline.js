@@ -54,6 +54,12 @@ const playerStatus = reactive({
     playing: false
 })
 
+// stops the timeline's playback (Timeline.vue watches playerStatus and clears its interval at once): undo / redo
+// (useStructureHistory.js) redraw the project, which playing on through would keep moving under them
+export const stopTimelinePlayback = () => {
+    playerStatus.playing = false
+}
+
 // see ownerFrame below
 let ownerFrameResolverSet = false
 

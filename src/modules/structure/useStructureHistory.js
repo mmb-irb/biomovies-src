@@ -4,6 +4,7 @@ import structureStorage from '@/modules/structure/structureStorage'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
 import { cancelPendingSelectionUpdates } from '@/modules/representations/useRepresentations'
 import { indexStage, EMPTY_STAGE } from '@/modules/structure/stageDiff'
+import { stopTimelinePlayback } from '@/modules/timeline/useTimeline'
 import useModals from '@/modules/common/useModals'
 // Lazily loaded: keeps the real `molstar` package out of this always-imported module.
 
@@ -263,6 +264,7 @@ export default function useStructureHistory() {
             return false
         }
 
+        stopTimelinePlayback()
         getPrevious()
 
         await redrawToCurrent()
@@ -280,6 +282,7 @@ export default function useStructureHistory() {
             return false
         }
 
+        stopTimelinePlayback()
         getNext()
 
         await redrawToCurrent()

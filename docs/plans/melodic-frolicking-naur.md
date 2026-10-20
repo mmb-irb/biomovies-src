@@ -9890,3 +9890,13 @@ The timeline.png mismatch is gone with this: no colour is copied onto transition
 
 **Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
 **Committed on the user's "commit" (rounds 2-3) as `88a99c2` on `feature/undo-codes-split`; not merged, not pushed.**
+
+## 2026-10-20 (third entry): undo/redo while playing (branch `feature/undo-codes-split`)
+**Bug** (user): undo/redo during playback kept the timeline playing. The playback is an interval in Timeline.vue, which stops when `playerStatus.playing` (useTimeline.js, module level) goes false, but only checked that on its next tick, and undo/redo never touched it.
+**Fix:**
+- New module-level `stopTimelinePlayback()` (useTimeline.js), called by `undo` / `redo` (useStructureHistory.js) once there really is something to undo or redo (at the ends of the history, nothing changes).
+- Timeline.vue watches `playerStatus.playing` synchronously and clears the interval at once, so no extra step lands during the redraw. It also covers the existing stop at the last keyframe.
+
+No import cycle: nothing that useTimeline imports imports useStructureHistory.
+**Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
+**To test:** play, then Cmd+Z: it stops, the play button shows Play, and pressing it plays from the cursor; the same with Shift+Cmd+Z; Cmd+Z at the start of the history while playing keeps playing; playback still stops by itself at the end of the timeline.
