@@ -1,7 +1,8 @@
 // How the timeline draws its bars and colours its keyframes (decided 2026-10-20, see
 // docs/plans/melodic-frolicking-naur.md, "timeline look"):
 // - clips: solid bars with rounded ends in their colour (clipColors.js: their structure's hue, in the tone of their place
-//   along the row); a whole selected clip (both keyframes selected, e.g. Ctrl + click) is outlined in white;
+//   along the row); a whole selected item -- clip, transition, fade or description, both keyframes selected (e.g.
+//   Ctrl + click) -- is outlined in white;
 // - keyframes: their clip's colour a little darker, no border (the `strokeThickness: 0` option, globals.js); white
 //   when selected. A transition's keyframes take the colour of the clip they touch, the outer end of a fade the
 //   colour of its clip -- read from the clips when drawing, so a split, a join or a re-association can no longer leave
@@ -98,11 +99,21 @@ export default function installTimelineLook(timelineObject) {
 
         const first = keyframes[0]
         const entry = first.caption === undefined ? look.entries.get(first.clip) : null
+        // a whole item selected (both keyframes, e.g. Ctrl + click): outlined in white, around its own bar
+        const outlineIfSelected = (by = y, bh = h, radius = CLIP_RADIUS) => {
+            if(keyframes.length < 2 || !keyframes.every(keyframe => keyframe.selected)) return
+            roundedPath(ctx, x - 1.5, by - 1.5, w + 3, bh + 3, radius + 1.5)
+            ctx.strokeStyle = SELECTED_OUTLINE
+            ctx.lineWidth = 1.6
+            ctx.stroke()
+        }
+
         // descriptions
         if(!entry) {
             roundedPath(ctx, x, y, w, h, CLIP_RADIUS)
             ctx.fillStyle = look.neutral
             ctx.fill()
+            outlineIfSelected()
             return
         }
 
@@ -112,12 +123,7 @@ export default function installTimelineLook(timelineObject) {
             ctx.fillStyle = look.colors.get(entry.id) || look.neutral
             ctx.fill()
             if(playsTrajectory(entry.id)) stripes(ctx, x, y, w, h, CLIP_RADIUS)
-            if(keyframes.length > 1 && keyframes.every(keyframe => keyframe.selected)) {
-                roundedPath(ctx, x - 1.5, y - 1.5, w + 3, h + 3, CLIP_RADIUS + 1.5)
-                ctx.strokeStyle = SELECTED_OUTLINE
-                ctx.lineWidth = 1.6
-                ctx.stroke()
-            }
+            outlineIfSelected()
             return
         }
 
@@ -146,6 +152,7 @@ export default function installTimelineLook(timelineObject) {
         ctx.fillStyle = gradient
         ctx.fill()
         if(from && to && playsTrajectory(entry.init) && playsTrajectory(entry.end)) stripes(ctx, x, jy, w, jh, JOINT_RADIUS)
+        outlineIfSelected(jy, jh, JOINT_RADIUS)
     }
 
     const originalRedraw = timelineObject._redrawInternal

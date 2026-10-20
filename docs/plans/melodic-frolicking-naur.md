@@ -9872,3 +9872,20 @@ The timeline.png mismatch is gone with this: no colour is copied onto transition
 - the theme switch (bars and panel borders);
 - zoomed far out (radius limited to tiny bars).
 **Committed on the user's "commit" as `71a9fc5` on `feature/undo-codes-split`; not merged, not pushed.**
+**Round 2 (descriptions):**
+- *Description After / Before* in "+ New" (after / before carets as for clips) and Timeline > New Item > "Create New Description Before" (no shortcut; "Create New Description" keeps Shift+Cmd+D).
+  - `createNewCaption(position)` (useCaptions.js): 'before' needs a selected description and room, from the new `getPreviousTimelineGapC` (structureStorage.js, `getPreviousTimelineGap` on the descriptions row). The room is between the description before (plus one step), or time 0, and one step before the selected one; it must be at least t_gap. The new description is kf_gap long when it fits, otherwise the whole room, and a "No room before this description" notice explains when there is none.
+  - Limits: `recalculateMaxMinKFC` on the previous description's last keyframe, the two new ones and the selected one's first.
+  - The first description of a project still goes at time 0. The "No description selected" notice says after or before.
+- *White outline on a selected description* (user's question): it was not deliberate. The decision named clips and I applied it to clips only. Now any whole selected clip or description is outlined (`outlineIfSelected`, timelineLook.js). Transitions and fades are not outlined (their selected keyframe tips turn white): question to the user.
+
+**Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
+**To test:**
+- Description Before with room, without room (notice), and before the first description at 0;
+- then drag the new description (limits), and undo;
+- Ctrl + click a description (outline).
+**Round 3:**
+- *Outline on selected transitions and fades too* (user: yes). It goes around their slimmer bar (`outlineIfSelected(jy, jh, JOINT_RADIUS)`, timelineLook.js).
+- *"+ New" with no description yet:* a single "Description" entry (label as before, matching the menu's nouns), and "Description After / Before" once there is at least one. It is a computed list on `getAllCaptions().length` (reactive) in ButtonNew.vue. The Timeline main menu is unchanged, as asked.
+
+**Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**

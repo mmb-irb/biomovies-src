@@ -3,7 +3,8 @@
 </template>
 
 <script>
-import { ref } from 'vue'
+import { computed } from 'vue'
+import structureStorage from '@/modules/structure/structureStorage'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import useTransitions from '@/modules/representations/useTransitions'
 import useCaptions from '@/modules/captions/useCaptions'
@@ -15,6 +16,7 @@ export default {
         const { createNewClip, cloneClip } = useRepresentations()
         const { createTransition, createFadeIn, createFadeOut } = useTransitions()
         const { createNewCaption } = useCaptions()
+        const { getAllCaptions } = structureStorage()
 
         ipcRenderer.on("shortcut", async (type) => {
             switch(type) {
@@ -42,13 +44,42 @@ export default {
                 case 'new-description': 
                     createNewCaption()
                     break;
+                case 'new-description-before': 
+                    createNewCaption('before')
+                    break;
 
             }
         })
 
-        // clips go after the selected clip (or at the end of the timeline when there is no room) or before it (when
-        // there is room)
-        const items = ref([
+        // clips and descriptions go after the selected one (or at the end of the timeline when there is no room) or before
+        // it (when there is room). With no description yet, a single "Description" (the first one goes at the start of
+        // the timeline: after / before what would not mean anything).
+        const descriptionItems = computed(() => getAllCaptions().length ? [
+            {
+                label: `Description After`,
+                icon: 'fa-solid fa-message new-menu-icon menu-icon-after',
+                command: () => {
+                    createNewCaption()
+                }
+            },
+            {
+                label: `Description Before`,
+                icon: 'fa-solid fa-message new-menu-icon menu-icon-before',
+                command: () => {
+                    createNewCaption('before')
+                }
+            }
+        ] : [
+            {
+                label: `Description`,
+                icon: 'fa-solid fa-message new-menu-icon',
+                command: () => {
+                    createNewCaption()
+                }
+            }
+        ])
+
+        const items = computed(() => [
             {
                 label: `Clip After`,
                 icon: 'fa-solid fa-film new-menu-icon menu-icon-after',
@@ -101,13 +132,7 @@ export default {
                     createFadeOut()
                 }
             },
-            {
-                label: `Description`,
-                icon: 'fa-solid fa-message new-menu-icon',
-                command: () => {
-                    createNewCaption()
-                }
-            }
+            ...descriptionItems.value
         ]);
 
         return  { items }

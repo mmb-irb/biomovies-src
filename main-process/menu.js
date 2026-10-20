@@ -346,6 +346,13 @@ const template = [
                             const win = shared.mainWindow
                             win.webContents.send('shortcut', 'new-description')
                         }
+                    },
+                    {
+                        label: 'Create New Description Before',
+                        click: ()  => {
+                            const win = shared.mainWindow
+                            win.webContents.send('shortcut', 'new-description-before')
+                        }
                     }
                 ]
             },

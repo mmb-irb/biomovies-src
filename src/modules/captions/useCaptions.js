@@ -13,6 +13,8 @@ export default function useCaptions() {
     const { 
         storeNewCaption,
         getNextTimelineGapC,
+        getPreviousTimelineGapC,
+        recalculateMaxMinKFC,
         getMaxCaptionNames,
         nextEntityId,
         getRowKeyframesC,
@@ -26,23 +28,29 @@ export default function useCaptions() {
 
     const currCaption = computed(() => settings.currentCaption)
 
-    const warnNoCaptionSelected = () => {
+    const warnNoCaptionSelected = (before = false) => {
         toast.add({
             severity:'warn',
-            summary: 'No caption selected',
-            detail: `Before creating a new caption, an existing one must be selected. The new caption will be added <strong>after this selected caption</strong>. If there
-            is not enough space, the new caption will be added at <strong>the end of the timeline</strong>.`,
+            summary: 'No description selected',
+            detail: before
+                ? `Before creating a new description, an existing one must be selected. The new description will be added <strong>before this selected description</strong>, if there is room.`
+                : `Before creating a new description, an existing one must be selected. The new description will be added <strong>after this selected description</strong>. If there is not enough space, the new description will be added at <strong>the end of the timeline</strong>.`,
             group: 'timeline',
             life: 15000
         });
     }
 
-    const createNewCaption = () => {
+    // `position`: 'after' the selected description (in the gap after it, or at the end of the timeline when there is no
+    // room) or 'before' it (only when there is room, see getPreviousTimelineGapC), as for clips (useRepresentations.js
+    // createNewClip). The first description of a project goes at the start of the timeline either way.
+    const createNewCaption = (position = 'after') => {
+
+        const before = position === 'before'
 
         console.log(currCaption.value, getProperty('firstCaption'))
 
         if(!currCaption.value && getProperty('firstCaption')) {
-            warnNoCaptionSelected()
+            warnNoCaptionSelected(before)
             return false;
         }
 
@@ -57,6 +65,7 @@ export default function useCaptions() {
         let new_capt_kfs = [globals.representations.kf_min, globals.representations.kf_gap]
         let prevKeyframes = null
         let nxt_tml_gp = null
+        let placementBefore = null
         // avoid in the first creation
         if(!isFirstCaption) {
             const prev_capt_name = currCaption.value
@@ -66,12 +75,28 @@ export default function useCaptions() {
             // longer exists) -- fall back to the same warning instead of
             // crashing on the lookups below
             if(!prevKeyframes) {
-                warnNoCaptionSelected()
+                warnNoCaptionSelected(before)
                 return false;
             }
 
-            nxt_tml_gp = getNextTimelineGapC(prevKeyframes)
-            new_capt_kfs = nxt_tml_gp.new_keyframes
+            if(before) {
+                // checked before anything is created
+                placementBefore = getPreviousTimelineGapC(prevKeyframes)
+                if(!placementBefore) {
+                    toast.add({
+                        severity:'warn',
+                        summary: 'No room before this description',
+                        detail: `A new description needs at least <strong>${globals.representations.t_gap / 1000} s</strong> free before the selected description. Move the description to the right, or add the new one after it.`,
+                        group: 'timeline',
+                        life: 15000
+                    });
+                    return false;
+                }
+                new_capt_kfs = placementBefore.new_keyframes
+            } else {
+                nxt_tml_gp = getNextTimelineGapC(prevKeyframes)
+                new_capt_kfs = nxt_tml_gp.new_keyframes
+            }
         }
 
         // 
@@ -81,7 +106,12 @@ export default function useCaptions() {
         pushKeyframesToRow(globals.timeline.captions, new_capt.keyframes)
 
         // avoid in the first creation (only calculate limits from the second one onwards)
-        if(prevKeyframes) {
+        if(prevKeyframes && before) {
+            // the description before (its last keyframe), the new one and the selected one (structureStorage
+            // recalculateMaxMinKFGeneric sets each keyframe's limits and its neighbours')
+            const ids = [placementBefore.prev_keyframe, new_capt.keyframes[0].id, new_capt.keyframes[1].id, prevKeyframes[0].id]
+            ids.filter(Boolean).forEach(id => recalculateMaxMinKFC(id))
+        } else if(prevKeyframes) {
             // sets previous clip maximum value
             setKeyframeBound(globals.timeline.captions, prevKeyframes[1].id, 'max', prevKeyframes[1].val)
             // sets new clip minimum value

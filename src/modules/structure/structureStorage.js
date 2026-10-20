@@ -886,6 +886,25 @@ export default function structureStorage() {
         }
     }
 
+    // Room for a new description BEFORE the description with keyframes `kfs` (getPreviousTimelineGap for clips, on the
+    // descriptions row): between the description before it (one step after its last keyframe; time 0 when there is
+    // none) and one step before it. kf_gap long (as a new description after one) when it fits, otherwise the whole room;
+    // null when the room is shorter than t_gap.
+    const getPreviousTimelineGapC = (kfs) => {
+        const arrayTimes = Object.keys(mappedKeyframesC).map((item) => parseInt(item)).sort((a, b) => a - b)
+        const idx = arrayTimes.findIndex(element => element === kfs[0].val)
+        if(idx === -1) return null
+        const start = idx > 0 ? arrayTimes[idx - 1] + timelineStep.value : 0
+        const end = kfs[0].val - timelineStep.value
+        if(end - start < globals.representations.t_gap) return null
+        const length = Math.min(globals.representations.kf_gap, end - start)
+        return {
+            new_keyframes: [end - length, end],
+            // keyframe of the description before (its last one), whose bounds change
+            prev_keyframe: idx > 0 ? mappedKeyframesC[arrayTimes[idx - 1]] : null
+        }
+    }
+
     // calculates next blank gap from the provided keyframes (kfs)
     const getNextTimelineGapC = (kfs) => {
 
@@ -3161,6 +3180,7 @@ export default function structureStorage() {
         getNextTimelineGap,
         getPreviousTimelineGap,
         getNextTimelineGapC,
+        getPreviousTimelineGapC,
         getPrevTimelineGapSingle,
         getNextTimelineGapSingle,
         getFrameOrientation,
