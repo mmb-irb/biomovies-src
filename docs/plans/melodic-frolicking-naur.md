@@ -9956,3 +9956,4 @@ The one-shot button proposed for 18 is still to come with the window.
 - drag the fitted clip's end keyframe → off;
 - drag the whole clip → stays on;
 - undo after each.
+**Committed on the user's "commit" as `a6a8470` on `feature/0.8.0-editing-trajectories` (with the roadmap entries of the fifth entry); not merged, not pushed.**
