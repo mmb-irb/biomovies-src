@@ -5,6 +5,7 @@ import commonRepresentations from '@/modules/representations/commonRepresentatio
 import { cancelPendingSelectionUpdates } from '@/modules/representations/useRepresentations'
 import { indexStage, EMPTY_STAGE } from '@/modules/structure/stageDiff'
 import { stopTimelinePlayback } from '@/modules/timeline/useTimeline'
+import { isExploring, leaveExploration } from '@/modules/timeline/exploration'
 import useModals from '@/modules/common/useModals'
 // Lazily loaded: keeps the real `molstar` package out of this always-imported module.
 
@@ -265,6 +266,8 @@ export default function useStructureHistory() {
         }
 
         stopTimelinePlayback()
+        // exploration mode is left first (timeline/exploration.js); the redraw below puts the cursor's camera back
+        if(isExploring()) await leaveExploration({ restoreCamera: false })
         getPrevious()
 
         await redrawToCurrent()
@@ -283,6 +286,7 @@ export default function useStructureHistory() {
         }
 
         stopTimelinePlayback()
+        if(isExploring()) await leaveExploration({ restoreCamera: false })
         getNext()
 
         await redrawToCurrent()

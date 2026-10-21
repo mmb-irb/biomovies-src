@@ -58,6 +58,19 @@
       </div>
       <div id="tml" ></div>
     </div>
+    <!-- exploration mode (modules/timeline/exploration.js): the timeline is paused under this veil -->
+    <div v-if="exploring" class="tml-exploring" @mousedown.stop @wheel.stop.prevent>
+      <div class="tml-exploring-card">
+        <i class="fa-solid fa-binoculars tml-exploring-icon"></i>
+        <div class="tml-exploring-text">
+          <span class="tml-exploring-title">Exploring the stage</span>
+          <span>The timeline is paused and camera moves are not saved. Labels, distances and representation changes go to the clip under the cursor.</span>
+        </div>
+        <!-- no tooltip while disabled (the cursor not on a keyframe of the clip) -->
+        <Button label="Use this view" icon="fa-solid fa-camera" :disabled="!kfAtCursor" class="p-button-sm tml-exploring-btn tml-exploring-btn-outline" v-tooltip.top="{ value: useViewTip, disabled: !kfAtCursor }" @click="useView" />
+        <Button label="Back to timeline" icon="fa-solid fa-arrow-rotate-left" class="p-button-sm tml-exploring-btn" v-tooltip.top="'Back to the timeline and its camera (Esc)'" @click="leaveExploring" />
+      </div>
+    </div>
   </div>
 </template>
 
@@ -79,6 +92,8 @@ import installKeyframeGlyphs from '@/modules/timeline/keyframeGlyphs'
 import installTimelineLook from '@/modules/timeline/timelineLook'
 import installTimelineZoom from '@/modules/timeline/timelineZoom'
 import { installCursorItemRefresh, resetCursorRest } from '@/modules/timeline/cursorClip'
+import { exploration, leaveExploration, keyframeAtCursor, useExploredView, resetExploration } from '@/modules/timeline/exploration'
+import { toggleExploration } from '@/modules/timeline/useTimeline'
 export default {
   components: { ButtonNew },
   props: ["isProject", "isTraj"],
@@ -253,7 +268,32 @@ export default {
         else document.querySelector("#timeline").style.display = 'block';
     });*/
 
+    // exploration mode (modules/timeline/exploration.js): the timeline is paused, its shortcuts do nothing
+    const exploring = computed(() => exploration.on)
+    // "Use this view": only with the cursor on a keyframe of the clip (worked out when the mode starts: the cursor
+    // does not move while exploring)
+    const kfAtCursor = ref(null)
+    watch(exploring, (on) => { kfAtCursor.value = on ? keyframeAtCursor() : null })
+    const useViewTip = 'Copy this camera into the keyframe under the cursor, and go back to the timeline'
+    const useView = () => useExploredView()
+    const leaveExploring = () => leaveExploration()
+    // Esc leaves the mode, unless a dialog is open (Esc closes it first) or a field is being typed in
+    const onExploringKeys = (e) => {
+      if(e.key !== 'Escape' || !exploration.on) return
+      const tag = e.target?.tagName
+      if(tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) return
+      if(document.querySelector('.p-dialog-mask, .exp-modal')) return
+      leaveExploration()
+    }
+    document.addEventListener('keydown', onExploringKeys)
+    onBeforeUnmount(() => document.removeEventListener('keydown', onExploringKeys))
+
     ipcRenderer.on("shortcut", async (type) => {
+      if(type === 'explore') {
+        toggleExploration()
+        return
+      }
+      if(exploration.on) return
       switch(type) {
         case 'reset': 
           resetTimeline()
@@ -650,6 +690,7 @@ export default {
     // main-process/menu.js) and the keys are handled here. Windows/Linux (Ctrl) keep using the
     // menu accelerator.
     const onMoveKeys = (e) => {
+      if(exploration.on) return
       if(!e.metaKey || !e.shiftKey || e.altKey || e.ctrlKey) return
       if(e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
       const tag = e.target?.tagName
@@ -667,6 +708,7 @@ export default {
     onBeforeUnmount(() => {
       if(uninstallTimelineZoom) uninstallTimelineZoom()
       resetCursorRest()
+      resetExploration()
       clearInterval(interval)
       clearInterval(intervalStepTimeline)
       clearInterval(intervalPushFrames)
@@ -699,6 +741,7 @@ export default {
     }
 
     return {
+      exploring, kfAtCursor, useViewTip, useView, leaveExploring,
       ...toRefs(tooltips),
       currTrjFrame, totalTrjFrames, trjRange, currTimelineClip, trjIsActive,
       deleteClip, splitClip, splitEnabled, joinClips, joinEnabled, remClip, remEnabled, multKfs, multKfsPush, multKfsPushC,
@@ -744,6 +787,33 @@ export default {
   #tml > div { overflow-y: hidden!important; }
 
   #tml-content { display: flex; height: 100%; }
+
+  /* exploration mode: a veil over the whole timeline (toolbar included), the card at its top. Not centred: #timeline is
+     as tall as the window (absolute, height 100%, and #split-tml is not positioned) and only its top part is shown,
+     so a centred card fell below the window. */
+  .tml-exploring {
+    position: absolute; inset: 0; z-index: 40;
+    display: flex; align-items: flex-start; justify-content: center; padding-top: 6px;
+    background: rgba(0, 0, 0, .5);
+    backdrop-filter: grayscale(1);
+    -webkit-backdrop-filter: grayscale(1);
+  }
+  /* the exploring colour (also the Explore tool and the stage's frame, MolstarViewport.vue): the notices' info accent */
+  .tml-exploring-card {
+    display: flex; align-items: center; gap: .9rem;
+    max-width: min(820px, calc(100% - 32px));
+    padding: .75rem 1rem;
+    background: var(--notice-info); border-radius: 6px; box-shadow: 0 4px 18px rgba(0, 0, 0, .45);
+    color: var(--notice-panel); font-size: 13px; line-height: 1.4; user-select: none;
+  }
+  .tml-exploring-icon { font-size: 20px; flex: none; }
+  .tml-exploring-text { flex: 1; min-width: 0; }
+  .tml-exploring-title { font-weight: 700; margin-right: .3rem; }
+  .tml-exploring .p-button.tml-exploring-btn { flex: none; white-space: nowrap; background: var(--notice-panel); border-color: var(--notice-panel); color: var(--notice-text); }
+  .tml-exploring .p-button.tml-exploring-btn:enabled:hover { background: var(--notice-panel); border-color: var(--notice-text); color: var(--notice-text); }
+  .tml-exploring .p-button.tml-exploring-btn-outline { background: transparent; border-color: var(--notice-panel); color: var(--notice-panel); }
+  .tml-exploring .p-button.tml-exploring-btn-outline:enabled:hover { background: rgba(0, 0, 0, .08); border-color: var(--notice-panel); color: var(--notice-panel); }
+  .tml-exploring .p-button.tml-exploring-btn.p-disabled { opacity: .5; }
 
   .tml-toolbar {
     /*padding-left: 20px;*/

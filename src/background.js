@@ -1125,19 +1125,29 @@ app.on('ready', async (event) => {
     });
   })
 
+  // an item of the editor's menu template, by its id. The items were found by their position in the View menu, and
+  // adding View > Explore Stage moved them: the theme's label went to the new item.
+  const templateItem = (id, items = template_in) => {
+    for(const item of items || []) {
+      if(item.id === id) return item
+      const found = Array.isArray(item.submenu) ? templateItem(id, item.submenu) : null
+      if(found) return found
+    }
+    return null
+  }
+
   // modify menu when changing theme
   ipcMain.on('modify-menu-theme', async(event, obj) => {
     const thm = obj.theme.charAt(0).toUpperCase() + obj.theme.slice(1)
-    //template_in[0].submenu[parseInt(obj.menu_id)].label = `${thm} Theme`;
-    template_in[3].submenu[6].label = `${thm} Theme`;
+    templateItem('menu-theme').label = `${thm} Theme`;
 
     // update tools checked status in template for repopulate menu from template
     const tls = Menu.getApplicationMenu().getMenuItemById('tools').checked
-    template_in[3].submenu[3].checked = tls
+    templateItem('tools').checked = tls
 
     // update status-bar checked status in template for repopulate menu from template
     const sbst = Menu.getApplicationMenu().getMenuItemById('status-bar').checked
-    template_in[3].submenu[4].checked = sbst
+    templateItem('status-bar').checked = sbst
 
     const mn = Menu.buildFromTemplate(template_in);
     Menu.setApplicationMenu(mn);
@@ -1145,7 +1155,7 @@ app.on('ready', async (event) => {
 
   // control checked of tools in case of delay (press multiple times Alt+Shift+O)
   ipcMain.on('modify-menu-tools', async(event, obj) => {
-    template_in[3].submenu[3].checked = obj.checked;
+    templateItem('tools').checked = obj.checked;
     const mn = Menu.buildFromTemplate(template_in);
     Menu.setApplicationMenu(mn);
   })

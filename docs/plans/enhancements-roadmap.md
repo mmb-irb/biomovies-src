@@ -398,6 +398,11 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
 - **Pieces that exist:** the camera autosave to pause, `setInteractionEnabled` (stage interactive without a selected
   keyframe), the clip under the cursor as the edited clip (shared with 17), and putting the camera back.
 - **Version:** minor (new feature, no project-file change).
+- **Done 2026-10-21 (0.8.0, not yet tested by the user):** `modules/timeline/exploration.js` (state, on / off, "Use this
+  view"); the Explore tool (binoculars, first in the strip) and View > Explore Stage (Alt + Shift + E); a veil over the
+  timeline with "Back to timeline" (and Esc); camera autosave, the timeline's camera and the timeline shortcuts paused;
+  Center and Center in atom enabled (not saved); undo / redo, trajectory changes and the export window leave the mode
+  first (as proposed). See the migration log, 2026-10-21 (third entry).
 
 ## 17. Edit a clip's representations with the cursor over it â€” feasible (added 2026-10-20)
 - **Now:** the right panel (representations, trajectory controls) shows a clip only when one of its keyframes is selected.

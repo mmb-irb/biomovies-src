@@ -17,6 +17,7 @@ import useLegend from '@/modules/viewport/useLegend'
 import useCameraActions from '@/modules/molstar/useCameraActions'
 import useStage from '@/modules/molstar/useStage'
 import { getCurrentStructureRef } from '@/modules/molstar/useComponents'
+import { isExploring } from '@/modules/timeline/exploration'
 
 // Phase 7e-iii: real click-modifier creation wiring, the Molstar-side counterpart
 // of ngl/mouseObserver.js. Only ever imported by MolstarViewport.vue, which is
@@ -378,8 +379,10 @@ export default function mouseObserver() {
         setTimeout(() => {
             // see useCamera.js's restoreFullClipping: the focus leaves a tiny camera radius behind
             restoreFullClipping(plugin)
-            saveOrientation(plugin)
             setFlagStatus('selectingAtom', false)
+            // exploration mode (timeline/exploration.js): the camera is not saved
+            if(isExploring()) return
+            saveOrientation(plugin)
             setSaved(false)
             pushToHistory('stage', { item_type: 'center', action: 'modify' })
         }, 500)

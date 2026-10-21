@@ -4,6 +4,7 @@ import structureHistory from '@/modules/structure/structureHistory'
 import useCamera from '@/modules/molstar/useCamera'
 import useCameraMigration from '@/modules/molstar/useCameraMigration'
 import { Structure } from 'molstar/lib/mol-model/structure'
+import { isExploring } from '@/modules/timeline/exploration'
 
 // Camera-only actions, split out of mouseObserver.js specifically so
 // Center.vue/KFActions.vue can reach them via a lazy dynamic import (both are
@@ -37,9 +38,10 @@ export default function useCameraActions() {
     // which viewport is active, so it has to stay something NGL's own
     // decompose()-based playback can read directly, not a raw Molstar
     // Camera.Snapshot.
+    // Exploration mode (timeline/exploration.js): the camera is free and nothing is saved.
     const saveOrientation = (plugin) => {
         const kf = getKeyframe()
-        if(!kf) return
+        if(!kf || isExploring()) return
         setKeyframeOrientation(kf, snapshotToMatrix(getCameraSnapshot(plugin)))
         setSaved(false)
         pushToHistory('stage', { item_type: 'orientation', action: 'modify' })
@@ -55,6 +57,7 @@ export default function useCameraActions() {
     const centerView = (plugin) => {
         plugin.managers.camera.reset(undefined, 500)
         setTimeout(() => {
+            if(isExploring()) return
             saveOrientation(plugin)
             setSaved(false)
             pushToHistory('stage', { item_type: 'center', action: 'modify' })
@@ -106,6 +109,7 @@ export default function useCameraActions() {
             // focusLoci leaves the camera radius at the size of the focused selection, which clips
             // and fogs everything around it -- see useCamera.js's restoreFullClipping
             restoreFullClipping(plugin)
+            if(isExploring()) return
             saveOrientation(plugin)
             pushToHistory('representations', { item_type: 'center', action: 'modify' })
         }, 600)

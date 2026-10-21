@@ -267,6 +267,16 @@ const template = [
             },
             { type: 'separator' },
             {
+                // exploration mode (src/modules/timeline/exploration.js): on with the timeline cursor on a clip, off again
+                label: 'Explore Stage',
+                accelerator: 'Alt+Shift+E',
+                click() {
+                    const win = shared.mainWindow
+                    win.webContents.send('shortcut', 'explore')
+                }
+            },
+            { type: 'separator' },
+            {
                 id: 'menu-theme',
                 accelerator: 'Alt+Shift+H',
                 label: 'Light Theme',

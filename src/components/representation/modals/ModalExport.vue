@@ -66,6 +66,7 @@
 
 <script>
 import { ref, reactive, computed, watch, nextTick, onBeforeUnmount } from 'vue'
+import { leaveExploration } from '@/modules/timeline/exploration'
 import globals from '@/globals'
 import { VIDEO_SIZES, GIF_SIZES, FRAME_RATES, QUALITIES, EXPORT_PRESETS, getFrameTimes, getEncodableSizes, renderVideo, cancelExport } from '@/modules/videos/useExport'
 
@@ -128,6 +129,8 @@ export default {
 
     ipcRenderer.on('show-export', async (id) => {
       if(state.value === 'rendering') return
+      // the export drives the timeline: exploration mode (timeline/exploration.js) is left, the camera back on the cursor
+      await leaveExploration()
       clearResult()
       error.value = null
       state.value = 'settings'

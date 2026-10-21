@@ -10002,3 +10002,57 @@ Roadmap: item 7 moves to 0.10.0 with 9 (user); 0.10.0 should be the last 0.x rel
 - split, join or remove the clip under the cursor, and undo / redo, with nothing selected: the panel follows;
 - a trajectory clip: the trajectory controls follow the cursor's clip too.
 **Tested by the user (2026-10-21): all OK, the playing message included. Committed on the user's "commit" as `c973da1` on `feature/0.8.0-editing-trajectories` (with the release plan); not merged, not pushed.**
+
+## 2026-10-21 (third entry): item 16, exploration mode (branch `feature/0.8.0-editing-trajectories`)
+**Item 16** (user): look around the stage without changing the keyframes' camera, then go back to the timeline.
+- **New `src/modules/timeline/exploration.js`:** the state (`exploration.on`) and:
+  - `enterExploration`: clears the selection as a cursor move does, so the panel edits the clip under the cursor (item 17); the stage takes the mouse;
+  - `leaveExploration`: the stage stops taking the mouse; the camera goes back to the cursor's view in 400 ms (the keyframe's orientation, or the one interpolated inside the clip);
+  - `useExploredView`: with the cursor on a keyframe of the clip, the explored camera is copied into it (one history entry), then the mode is left.
+- **On:**
+  - the new **Explore** tool (binoculars, first in the tools strip, coloured while on), or **View > Explore Stage** (Alt + Shift + E);
+  - only with the cursor resting on a clip and the timeline stopped (`canExplore`, useTimeline.js);
+  - the tooltip says why when it is disabled (on a wrapper: a disabled button gets no mouse events).
+- **While on:**
+  - a grey veil over the whole timeline (Timeline.vue) with "Exploring the stage..." and two buttons: **Back to timeline** (also Esc, unless a dialog is open or a field is being typed in) and **Use this view** (only on a keyframe);
+  - the timeline shortcuts (Timeline.vue and ButtonNew.vue) and Cmd + Shift + arrows do nothing;
+  - camera moves are not saved (`saveOrientation` and the Center / Center in atom / "center in this representation" history entries skipped);
+  - the timeline does not put its camera back (`applyOrientationToMolstar` skipped), for instance when a trajectory setting redraws the moment;
+  - the stage keeps the mouse after any time change;
+  - Center and Center in atom are enabled; the keyframe editor (Rotations) is not;
+  - labels, distances, angles and representation changes go to the clip under the cursor, in the history.
+- **Leaving first:**
+  - undo and redo (the redraw puts the cursor's camera back);
+  - loading or removing a trajectory;
+  - the export window;
+  - closing the project resets the mode.
+  (The undo behaviour is the one proposed in the roadmap.)
+- **Status bar:** the timeline, stage and tools hints change while exploring; the stage hint mentions the Explore tool otherwise.
+- **EditorBackdrop.vue:** the binoculars added at the top of the still tools strip.
+
+**Implied bump:** minor (0.8.0); no project-file change.
+**Checks:** eslint, build, package, codesign OK; the veil checked in headless Chrome (static copy, both themes). **Not yet tested by the user.**
+**To test:**
+- cursor inside a clip (not on a keyframe): Explore; rotate, zoom and move; Center, Center in atom; hover names (legend on); then Back to timeline: the camera goes back to the cursor's view; the clip's keyframes are unchanged (play it);
+- while exploring: the timeline does not respond (mouse, shortcuts, Play); add a label and a distance, change a colour: they stay after leaving, and undo removes them;
+- Esc leaves; with the labels window open, Esc closes it first;
+- cursor on a clip keyframe: Explore, move the camera, Use this view: the keyframe has the new camera (undo brings the old one back);
+- undo while exploring: the mode is left, then the undo happens;
+- Explore disabled on a transition, a fade, an empty part, or while playing (its tooltip says why);
+- View > Explore Stage (Alt + Shift + E) switches it on and off;
+- a trajectory clip: the stage stays on the cursor's frame while exploring.
+
+**Item 16, first round of the user's feedback (2026-10-21):**
+- **Menu bug:** View > Explore Stage showed "Light Theme (⌥⇧E)", and the theme switch renamed it "Dark Theme". background.js updated the theme, Tools and Status Bar items by their position in the View menu (`template_in[3].submenu[6]`, `[3]`, `[4]`), which the new item moved. They are now found by id (`templateItem`).
+- **Too subtle:**
+  - the timeline card is now in the exploring colour (the notices' info accent, solid, with the panel colour for the text), its buttons in the panel colour;
+  - the stage gets a 3 px frame in the same colour and a label at the top centre, "Exploring: the camera is not saved" (the mouse goes through both; MolstarViewport.vue);
+  - with the status bar hidden, the frame, the label and the card still show the mode (the status bar only shows hints for the area under the mouse).
+- **Tooltips:** the Explore tool's tooltips no longer name shortcuts (no other tool's does).
+- **Use this view:** it was shown only with the cursor on a keyframe of the clip, so the user could not find it. It is now always on the card, disabled inside the clip, and its tooltip says how to use it (go back, put the cursor on a keyframe, explore again).
+**Checks:** eslint, build, package, codesign OK; the new look checked in headless Chrome (static copy, both themes).
+
+**Item 16, second round (2026-10-21): no card on the timeline** (user screenshot: the timeline greyed, no card, no buttons).
+- **Cause:** `#timeline` is `position: absolute; height: 100%` and `#split-tml` is not positioned, so the timeline box is as tall as the window and only its top part shows. The veil filled that box and the card was centred in it, below the window. The static check in headless Chrome used a timeline of a fixed height, so it did not show this.
+- **Fix:** the card sits at the top of the veil, over the paused toolbar and ruler. The timeline's own layout is unchanged, since it also places its scrollbars.
+- **Use this view's tooltip** (user): none while the button is disabled (PrimeVue's `{ value, disabled }` form); the wrapper that showed it on the disabled button is gone.

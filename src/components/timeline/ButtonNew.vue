@@ -4,6 +4,7 @@
 
 <script>
 import { computed } from 'vue'
+import { exploration } from '@/modules/timeline/exploration'
 import structureStorage from '@/modules/structure/structureStorage'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import useTransitions from '@/modules/representations/useTransitions'
@@ -19,6 +20,8 @@ export default {
         const { getAllCaptions } = structureStorage()
 
         ipcRenderer.on("shortcut", async (type) => {
+            // exploration mode (modules/timeline/exploration.js): the timeline is paused
+            if(exploration.on) return
             switch(type) {
                 case 'new-clip': 
                     createNewClip()

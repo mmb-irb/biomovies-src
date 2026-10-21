@@ -40,6 +40,11 @@
     <!-- the notices of timeline actions (toast group 'timeline'), docked at the bottom of the stage, just above the
          stage/timeline divider -->
     <TimelineNotice group="timeline" />
+    <!-- exploration mode (modules/timeline/exploration.js): a frame and a label in the exploring colour, so the stage
+         says it is detached from the timeline (the mouse goes through them) -->
+    <div v-if="exploring" class="stage-exploring">
+      <div class="stage-exploring-label"><i class="fa-solid fa-binoculars"></i> Exploring<span>: the camera is not saved</span></div>
+    </div>
   </div>
 </template>
 
@@ -50,6 +55,7 @@
 // Takes the same props as the real Viewport.vue so later phases can keep extending
 // this as a true drop-in candidate, even though only `path` is used so far.
 import { ref, computed, onMounted, onBeforeUnmount, inject } from 'vue'
+import { exploration, leaveExploration } from '@/modules/timeline/exploration'
 import globals from '@/globals'
 import useFlags from '@/modules/common/useFlags'
 // setCurrentRepresentation only ever touches currentRepresentation(Name) refs +
@@ -461,6 +467,8 @@ export default {
       // Project > Remove Trajectory: back to the plain structure (molstar/useComponents.js detachTrajectory), every clip
       // redrawn on it, the trajectory settings of every clip reset, history started again (same reason as above).
       ipcRenderer.on("detach-trajectory", async () => {
+        // exploration mode (timeline/exploration.js) is left first: the stage is redrawn and the cursor's moment applied
+        await leaveExploration({ restoreCamera: false })
         setLoading(true)
         let swapped = false
         try {
@@ -493,6 +501,7 @@ export default {
       })
 
       ipcRenderer.on("attach-trajectory", async () => {
+        await leaveExploration({ restoreCamera: false })
         setFlagStatus('loadingTrajectory', true)
         setLoading(true)
         let swapped = false
@@ -585,7 +594,9 @@ export default {
       window.ipcRenderer.removeAllListeners("redo")
     })
 
-    return { canvasEl, containerEl, framesEl, loadLetterBoxing, stageLoaded }
+    const exploring = computed(() => exploration.on)
+
+    return { canvasEl, containerEl, framesEl, loadLetterBoxing, stageLoaded, exploring }
   }
 }
 </script>
@@ -607,5 +618,17 @@ export default {
 #viewport div canvas {
   background: transparent !important;
 }
+.stage-exploring {
+  position: absolute; inset: 0; z-index: 15; pointer-events: none;
+  box-shadow: inset 0 0 0 3px var(--notice-info);
+}
+.stage-exploring-label {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  padding: .25rem .85rem; border-radius: 999px; white-space: nowrap;
+  background: var(--notice-info); color: var(--notice-panel);
+  font-size: 13px; font-weight: 700; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); user-select: none;
+}
+.stage-exploring-label i { margin-right: .35rem; }
+.stage-exploring-label span { font-weight: 400; }
 
 </style>

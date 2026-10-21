@@ -70,6 +70,7 @@
 <script>
 // the tool buttons of Tools.vue, in order, with their default icons
 const tools = [
+  { name: 'fa-solid fa-binoculars' },
   { name: 'fas fa-bullseye' },
   { name: 'fas fa-image' },
   { name: 'fa-solid fa-ruler' },

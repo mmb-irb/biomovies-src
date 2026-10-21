@@ -4,6 +4,7 @@
         <div>
         <Handler />
         <div id="tools-buttons">
+            <Explore />
             <Center />
             <Background />
             <Measurements />
@@ -22,6 +23,7 @@
 <script>
 import { onMounted } from 'vue'
 import Handler from '@/components/representation/tools/Handler'
+import Explore from '@/components/representation/tools/Explore'
 import Center from '@/components/representation/tools/Center'
 import Background from '@/components/representation/tools/Background'
 import Measurements from '@/components/representation/tools/Measurements'
@@ -35,6 +37,7 @@ import AmbientOcclusion from '@/components/representation/tools/AmbientOcclusion
 export default {
     components: {
         Handler,
+        Explore,
         Center,
         Background,
         Measurements,

@@ -5,6 +5,7 @@
 <script>
 import { computed } from 'vue'
 import structureSettings from '@/modules/structure/structureSettings'
+import { exploration } from '@/modules/timeline/exploration'
 import useFlags from '@/modules/common/useFlags'
 export default {
   setup() {
@@ -14,7 +15,8 @@ export default {
 
     const centering =  computed(() => flags.selectingAtom)
     const ttp = computed(() => centering.value ? 'Select atom' : 'Center view in atom')
-    const isKeyFrame = computed(() => isReprKeyframe() && getProperty('currentClip') === null)   
+    // a single clip keyframe, or exploration mode (modules/timeline/exploration.js: the camera is moved, not saved)
+    const isKeyFrame = computed(() => (isReprKeyframe() && getProperty('currentClip') === null) || exploration.on)   
 
     const handleClick = () => {
         const f = centering.value

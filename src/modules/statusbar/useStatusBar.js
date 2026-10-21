@@ -3,6 +3,7 @@ import globals from '@/globals'
 import structureSettings from '@/modules/structure/structureSettings'
 import { cursorClip } from '@/modules/timeline/cursorClip'
 import { isTimelinePlaying } from '@/modules/timeline/useTimeline'
+import { exploration } from '@/modules/timeline/exploration'
 import leftMouseImg from '@/assets/statusbar/left-mouse.png'
 import wheelMouseImg from '@/assets/statusbar/wheel-mouse.png'
 import rightMouseImg from '@/assets/statusbar/right-mouse.png'
@@ -24,6 +25,8 @@ export default function useStatusBar() {
     // not while the timeline plays
     const isClipAtCursor = computed(() => !isKeyFrame.value && !isKeyFrameCaption.value && !!cursorClip.value && !isTimelinePlaying())
     const isTraj = computed(() => getProperty('isTraj'))
+    // exploration mode (modules/timeline/exploration.js)
+    const exploring = computed(() => exploration.on)
 
     // one hint of the timeline: an icon and a short text (the first one without the left gap)
     const tmlHint = (icon, text, first = false, iconStyle = '') =>
@@ -38,7 +41,10 @@ export default function useStatusBar() {
 
     const messages = {
         timeline: computed(() => {
-            if(isKeyFrame.value || isClipAtCursor.value) {
+            if(exploring.value) {
+                return `${tmlHint('fa-solid fa-binoculars', '<strong>Exploring the stage</strong>: the timeline is paused', true)}
+                        ${tmlHint('fa-solid fa-arrow-rotate-left', '<strong>Back to timeline</strong> button or <strong>Esc</strong> to go back')}`
+            } else if(isKeyFrame.value || isClipAtCursor.value) {
                 return `${tmlHint('fa-solid fa-image', 'Right panel: <strong>clip representations</strong>', true)} ${timelineMouseHints}`
             } else if (isKeyFrameCaption.value) {
                 return `${tmlHint('fa-solid fa-text-height', 'Right panel: <strong>description properties</strong>', true)} ${timelineMouseHints}`
@@ -48,12 +54,14 @@ export default function useStatusBar() {
             }
         }),
         stage: computed(() => {
-            if(isSingleClipKeyFrame.value) {
+            if(isSingleClipKeyFrame.value || exploring.value) {
                 return `<img src="${leftMouseImg}" class="img-sbar" style="height:15px; position:relative; top:-1px; margin-right:3px; " /> <span style="position:relative; top:-5px;">Mouse left click for <strong>rotation</strong></span>
                         <img src="${wheelMouseImg}" class="img-sbar" style="height:15px; position:relative; top:-1px; margin:0 3px 0 10px;" /> <span style="position:relative; top:-5px;">Mouse wheel for <strong>zoom</strong></span>
-                        <img src="${rightMouseImg}" class="img-sbar" style="height:15px; position:relative; top:-1px; margin:0 3px 0 10px;" /> <span style="position:relative; top:-5px;">Mouse right click for <strong>translation</strong></span>`
+                        <img src="${rightMouseImg}" class="img-sbar" style="height:15px; position:relative; top:-1px; margin:0 3px 0 10px;" /> <span style="position:relative; top:-5px;">Mouse right click for <strong>translation</strong></span>
+                        ${exploring.value ? '<i class="fa-solid fa-binoculars" style="font-size:10px; position:relative; top:-5px; margin:0 3px 0 10px;"></i> <span style="position:relative; top:-5px;">Exploring: the camera is <strong>not saved</strong></span>' : ''}`
             } else {
-                return `<i class="fa-solid fa-square fa-rotate-by" style="--fa-rotate-angle: 45deg; font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> Click on a single <strong>clip keyframe</strong> for modifying Stage`
+                return `<i class="fa-solid fa-square fa-rotate-by" style="--fa-rotate-angle: 45deg; font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> Click on a single <strong>clip keyframe</strong> for modifying Stage
+                        <i class="fa-solid fa-binoculars" style="font-size:10px; position:relative; top:-1px; margin:0 3px 0 10px;"></i> <strong>Explore</strong> tool to look around without changing the keyframes`
             }
         }),
         tools: computed(() => {

@@ -8,7 +8,8 @@ import useRepresentations from '@/modules/representations/useRepresentations'
 import structureSettings from '@/modules/structure/structureSettings'
 import useCaptions from '@/modules/captions/useCaptions'
 import { fitFrameAt } from '@/modules/timeline/trajectoryFrames'
-import { cursorMoved } from '@/modules/timeline/cursorClip'
+import { cursorMoved, cursorClip } from '@/modules/timeline/cursorClip'
+import { exploration, isExploring, enterExploration, leaveExploration } from '@/modules/timeline/exploration'
 // Phase 7f-ii: backend-resolution seam for camera-orientation playback, the same
 // dev-only flag pattern established throughout Phase 7c/7e. Lazily loaded, not
 // statically imported, for the same reason commonRepresentations.js's own
@@ -63,6 +64,14 @@ export const stopTimelinePlayback = () => {
 
 // read by the right panel (Controls.vue), which does not follow the cursor while the timeline plays
 export const isTimelinePlaying = () => playerStatus.playing
+
+// exploration mode (timeline/exploration.js) starts only with the cursor resting on a clip and the timeline stopped
+export const canExplore = computed(() => !playerStatus.playing && !!cursorClip.value)
+// the Explore tool (tools/Explore.vue) and View > Explore Stage (Timeline.vue)
+export const toggleExploration = () => {
+    if(exploration.on) leaveExploration()
+    else if(canExplore.value) enterExploration()
+}
 
 // the right panel edits the clip under the cursor once it rests (cursorClip.js): every time change starts the wait
 // again, and so does the end of a playback (paused with no time change after it)
@@ -349,6 +358,8 @@ export default function useTimeline() {
     // interpolated mid-transition matrix from getFrameOrientation) to Molstar's
     // live camera, instantly (durationMs 0).
     const applyOrientationToMolstar = (orientation) => {
+        // exploration mode (timeline/exploration.js): the camera is free; leaving it puts the cursor's view back
+        if(isExploring()) return
         getMolstarModules().then((m) => {
             const plugin = m.getMolstarStage()
             if(!plugin?.canvas3d) return
@@ -563,7 +574,8 @@ export default function useTimeline() {
 
     // on time change (wether via player or ticker)
     const onTimeChanged = (event, timeline, moment, momentC, timer, currRepr) => {
-        setMolstarInteractionEnabled(false)
+        // the stage keeps the mouse in exploration mode (a trajectory setting changed there can redraw the moment)
+        setMolstarInteractionEnabled(isExploring())
         setKeyframe(null)
         setKeyframeC(null)
         timeline.object.deselectAll()

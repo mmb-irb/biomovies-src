@@ -5,6 +5,7 @@
 <script>
 import { computed } from 'vue'
 import structureSettings from '@/modules/structure/structureSettings'
+import { exploration } from '@/modules/timeline/exploration'
 
 let molstarModulesPromise = null
 const getMolstarModules = () => {
@@ -33,7 +34,8 @@ export default {
     const { isReprKeyframe, getProperty } = structureSettings()
 
     const ttp = "Center representation"
-    const isKeyFrame = computed(() => isReprKeyframe() && getProperty('currentClip') === null)
+    // a single clip keyframe, or exploration mode (modules/timeline/exploration.js: the camera is moved, not saved)
+    const isKeyFrame = computed(() => (isReprKeyframe() && getProperty('currentClip') === null) || exploration.on)
     //const multKfs = computed(() => getProperty('multipleKFs'))
 
     // Tools.vue's own Center button. Molstar's centerView (molstar/useCameraActions.js)
