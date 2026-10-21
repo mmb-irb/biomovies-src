@@ -10183,3 +10183,4 @@ Roadmap: item 7 moves to 0.10.0 with 9 (user); 0.10.0 should be the last 0.x rel
 - **cause:** clicking a keyframe puts the cursor on it (`setTime` in onSelected). The cursor move clears the timeline's selection (onTimeChanged → `deselectAll`), which calls onSelected again, nested, with nothing selected, and that emptied the move snapshots (`multipleKFsPush` / `multipleKFsPushC`). The keyframe still looked selected because `setKeyframe` marks it in the model afterwards;
 - **fix:** both single-keyframe paths of onSelected (clip and description) put the snapshots back right after the cursor move (`restoreMoveSnapshots`).
 **Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
+**Tested by the user (2026-10-21: "Perfect"). Committed on the user's "commit" as `51ce3ec`, before the merge and the 0.8.0 release.**
