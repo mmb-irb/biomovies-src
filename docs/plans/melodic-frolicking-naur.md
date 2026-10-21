@@ -10001,3 +10001,4 @@ Roadmap: item 7 moves to 0.10.0 with 9 (user); 0.10.0 should be the last 0.x rel
 - select a keyframe: same as before (camera editable); select a description keyframe: the description panel;
 - split, join or remove the clip under the cursor, and undo / redo, with nothing selected: the panel follows;
 - a trajectory clip: the trajectory controls follow the cursor's clip too.
+**Tested by the user (2026-10-21): all OK, the playing message included. Committed on the user's "commit" as `c973da1` on `feature/0.8.0-editing-trajectories` (with the release plan); not merged, not pushed.**
