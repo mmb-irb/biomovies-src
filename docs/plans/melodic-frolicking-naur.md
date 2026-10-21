@@ -10162,3 +10162,4 @@ Roadmap: item 7 moves to 0.10.0 with 9 (user); 0.10.0 should be the last 0.x rel
   - the transition gets the "!", the tooltip "frames 99 and 1 cross-fade (it starts again)", and the notice "The trajectory starts again in this transition";
   - the fixes are offered when they fit in the trajectory (50 then 30: start clip 2 at 77, or end clip 1 at 3, checked in node). Otherwise the text says how to keep it moving (99 then 1: no fix fits).
 **Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
+**Committed on the user's "commit" as `e13007c` on `feature/0.8.0-editing-trajectories` (items 17, 16, 18 and 19 of 0.8.0 are all on this branch now); not merged, not pushed.**
