@@ -503,7 +503,8 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions �
     - Clip 1 at speed 1 (timeout 1), clip 2 at speed 0.5 (timeout 2), a 1 s transition. A smooth slowdown from 1 to 0.5
       covers 25 × 0.75 ≈ 19 frames, so B proposes clip 2 starting at 108 (89 + 19). With 108 the motion eases down
       through the transition with no jump at either end. With 93: slow motion (~0.16), then up to 0.5, so B warns.
-  - *C. The preview window (user's idea), optional and later:* in 18's window, when a transition between two trajectory
+  - *C. The preview window (user's idea) -- not planned (2026-10-21: the user doubts it is useful; the trajectory window
+    already shows a transition's frames, time, speed and fixes). Kept here in case it is needed:* in 18's window, when a transition between two trajectory
     clips is selected, both ranges side by side with the transition's frames between them, and a preview rendered off
     screen (as in the export window). Only if A and B turn out not to be enough.
 - **Performance, to measure first:** both sides then change frame on every tick of a transition, and each frame change
@@ -511,6 +512,14 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions �
   but live playback may stutter. Since both sides show the same frame, they could share one model (one rebuild per tick
   instead of two). Measure on sars-cov.biomovies (surfaces, 52 k atoms).
 - **Version:** minor (computed from the existing ranges, no file change).
+- **Done 2026-10-21 (0.8.0, A and B; not yet tested by the user, performance not measured yet):**
+  `timeline/transitionFrames.js` (pure: the plan of the frames, the mismatch, the fixes; checked in node on the
+  examples above: 89 → 93 gives "start clip 2 at 116 / end clip 1 at 66" with a span of 27 steps, 1 → 0.5 gives 109);
+  both sides and the shared model follow the planned frame (useTimeline.js `ownerFrame`, `setFrameActions`); a "!" badge
+  on mismatched transitions (timelineLook.js), a notice with the fixes when the cursor stops on one, the same in the
+  trajectory window, and a tooltip. 'Backwards' (99 then 1; decided by the user 2026-10-21, option B): the old
+  cross-fade is kept (no rewind through the transition), with the "!" and a notice saying the trajectory starts again
+  (fixes offered only when they fit in the trajectory). See the migration log, 2026-10-21 (fifth entry).
 
 ## TODO (open checks)
 - **Trajectory check, warning case untested** (item 5, 2026-10-14): no topology/trajectory pair with the SAME atom count but a different system (or atom order) was at hand to test the geometric warning of `checkCoordinatesMatch`

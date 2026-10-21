@@ -5,7 +5,11 @@
        timeline/trajectoryWindow.js); moved by its title, where it was is remembered; Esc or the cross closes it. -->
   <div v-if="visible" ref="root" class="trj-window" :style="{ left: `${pos.x}px`, top: `${pos.y}px` }">
     <div class="trj-head" @mousedown="startMove">
-      <span class="trj-title">
+      <span v-if="transition" class="trj-title">
+        <span class="trj-swatch" :style="{ background: transition.colorA }"></span><span class="trj-swatch trj-swatch-to" :style="{ background: transition.colorB }"></span>
+        Trajectory<span class="trj-clip"> · Clip {{ transition.numberA }} → Clip {{ transition.numberB }}</span>
+      </span>
+      <span v-else class="trj-title">
         <span v-if="clipInfo" class="trj-swatch" :style="{ background: clipInfo.color }"></span>
         <i v-else class="fa-solid fa-film"></i>
         Trajectory<span v-if="clipInfo" class="trj-clip"> · Clip {{ clipInfo.number }}</span>
@@ -13,7 +17,20 @@
       <i class="fa-solid fa-xmark trj-close" @mousedown.stop @click="close"></i>
     </div>
 
-    <div v-if="message" class="trj-message" v-html="message"></div>
+    <!-- the cursor on a transition between two clips playing their trajectories (roadmap item 19) -->
+    <div v-if="transition" class="trj-body">
+      <div class="trj-summary">
+        <div><span>Frames</span><strong>{{ transition.frames }}</strong></div>
+        <div><span>Time</span><strong>{{ seconds(transition.ms) }}</strong></div>
+        <div><span>Speed</span><strong>{{ transition.speed }}</strong><em>{{ transition.speedNote }}</em></div>
+      </div>
+      <div :class="['trj-status', { 'trj-status-ok': !transition.mismatch }]" v-html="transition.text"></div>
+      <div v-if="transition.fixes.length" class="trj-actions trj-actions-column">
+        <button v-for="(fix, i) in transition.fixes" :key="i" type="button" @click="fix.run()">{{ fix.label }}</button>
+      </div>
+    </div>
+
+    <div v-else-if="message" class="trj-message" v-html="message"></div>
 
     <div v-else class="trj-body">
       <div class="trj-line">
@@ -69,8 +86,12 @@ import structureHistory from '@/modules/structure/structureHistory'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import useTimeline, { isTimelinePlaying, previewClipFrame } from '@/modules/timeline/useTimeline'
 import { trajectoryWindow, closeTrajectoryWindow } from '@/modules/timeline/trajectoryWindow'
-import { timelineRevision } from '@/modules/timeline/cursorClip'
+import { timelineRevision, cursorItem } from '@/modules/timeline/cursorClip'
 import { fitFrameAt } from '@/modules/timeline/trajectoryFrames'
+import { transitionFixes, lastFrameOfRange } from '@/modules/timeline/transitionFrames'
+import { transitionNoticeRequest } from '@/modules/timeline/transitionNotice'
+import { removeTimelineNotice } from '@/components/custom/timelineNoticeBus'
+import { exportState } from '@/modules/videos/useExport'
 
 const STEP_MS = globals.timeline.step
 const WIDTH = 330
@@ -82,13 +103,14 @@ export default {
 
     const ipcRenderer = window.ipcRenderer
     const toast = useToast()
-    const { checkTimer, getAllRepresentations, getTrajectoryClip, getTrajectoryStatus, setTrajectorySettingsPropFit, getClipColors } = structureStorage()
+    const { checkTimer, getAllRepresentations, getTrajectoryClip, getTrajectoryStatus, setTrajectorySettingsPropFit, getClipColors, getTransitionTrajectory } = structureStorage()
     const { timeline, timelineModel, getProperty, getKeyframeC, setSaved } = structureSettings()
     const { pushToHistory } = structureHistory()
     const { currentRepresentationName } = useRepresentations()
     const { fitToTimeline, setFrameActions } = useTimeline()
 
     const root = ref(null)
+    const seconds = (ms) => `${(Math.round(ms / 10) / 100).toFixed(2)} s`
     const visible = computed(() => trajectoryWindow.open && !!getProperty('isTraj'))
 
     // the clip the right panel edits (Controls.vue): a clip, nothing while a description is selected
@@ -127,6 +149,9 @@ export default {
       const t = timeline.object.getTime()
       setFrameActions(checkTimer(t), t)
     }
+    // the timeline shows what depends on these settings (the "!" of the transitions next to the clip, timelineLook.js,
+    // worked out when it is drawn): drawn again at once, not at the next move of the cursor
+    const redrawTimeline = () => timeline.object?.redraw()
 
     const frameCount = computed(() => settingsFit.value?.frameCount || 1)
     const range = computed(() => {
@@ -143,6 +168,7 @@ export default {
       r = [Math.max(1, Math.min(r[0], r[1])), Math.min(frameCount.value, Math.max(r[0], r[1]))]
       const prev = lastRange || range.value
       setTrajectorySettingsPropFit(clip.value, 'range', r)
+      redrawTimeline()
       lastRange = r
       if(previewing) {
         const moved = r[0] !== prev[0] ? r[0] : (r[1] !== prev[1] ? r[1] : null)
@@ -173,6 +199,7 @@ export default {
 
     const changeProp = (prop, value, itemType) => {
       setTrajectorySettingsPropFit(clip.value, prop, value)
+      redrawTimeline()
       redrawMoment()
       setSaved(false)
       pushToHistory('trajectories', { item_type: itemType, action: 'modify' })
@@ -180,6 +207,120 @@ export default {
     const stepModel = computed({ get: () => settingsFit.value?.step || 1, set: val => { if(val) changeProp('step', val, 'step') } })
     const timeoutModel = computed({ get: () => settingsFit.value?.timeout || 1, set: val => { if(val) changeProp('timeout', val, 'timeout') } })
     const bounceModel = computed({ get: () => !!settingsFit.value?.bounce, set: val => changeProp('bounce', val, 'bounce') })
+
+    // ---- a transition between two clips playing their trajectories (roadmap item 19) ----
+
+    // what the trajectory does in it (timeline/transitionFrames.js), and the one-click fixes of a clear change of speed:
+    // start the second clip, or end the first, at the frame that keeps the clips' speed. The app never changes a range
+    // by itself: these are offered, here and in a notice when the cursor stops on the transition.
+    const clipNumbers = () => {
+      const colors = getClipColors()
+      const order = [...colors.keys()]
+      return { number: (id) => order.indexOf(id) + 1, color: (id) => colors.get(id) }
+    }
+    const applyRange = (target, range) => {
+      setTrajectorySettingsPropFit(target, 'range', range)
+      redrawTimeline()
+      redrawMoment()
+      setSaved(false)
+      pushToHistory('trajectories', { item_type: 'range', action: 'modify' })
+    }
+    const describeTransition = (t) => {
+      const { number, color } = clipNumbers()
+      const nA = number(t.from)
+      const nB = number(t.to)
+      const plan = t.plan
+      const ms = t.bStart - t.aEnd
+      const ratio = plan.ratio
+      let text
+      if(plan.kind === 'backwards') {
+        text = `The trajectory starts again: Clip ${nB} starts at frame <strong>${t.fB}</strong>, before the frame Clip ${nA} ends on (<strong>${t.fA}</strong>), so the transition cross-fades the two frames instead of playing.`
+      } else if(plan.mismatch === 'stop') {
+        text = `Both clips meet at frame <strong>${t.fA}</strong>: the trajectory stands still for ${seconds(ms)}. At the clips' speed it would go through about ${Math.abs(plan.expected)} frames.`
+      } else if(plan.mismatch === 'slow') {
+        text = `The trajectory slows down to about <strong>${Math.round(ratio * 100)}%</strong> of the clips' speed: ${Math.abs(t.fB - t.fA)} frames in ${seconds(ms)}, where it would go through about ${Math.abs(plan.expected)}.`
+      } else if(plan.mismatch === 'fast') {
+        text = `The trajectory goes about <strong>${Math.round(ratio * 10) / 10}×</strong> faster than the clips: ${Math.abs(t.fB - t.fA)} frames in ${seconds(ms)}, where it would go through about ${Math.abs(plan.expected)}.`
+      } else {
+        text = t.fA === t.fB
+          ? `The trajectory stays on frame <strong>${t.fA}</strong> during the transition.`
+          : `The trajectory keeps playing through the transition, at the clips' speed.`
+      }
+      // a first clip too short for its range ends before its last frame: the transition starts from where it ended
+      const lastA = lastFrameOfRange(t.settingsA)
+      if(t.fA !== lastA) text += ` Clip ${nA} ends at frame <strong>${t.fA}</strong>, before the end of its range (${lastA}): the clip is shorter than its trajectory needs.`
+      const fixes = []
+      if(plan.mismatch) {
+        const options = transitionFixes(t, plan)
+        if(options.startB.range) fixes.push({ label: `Start Clip ${nB} at frame ${options.startB.frame}`, run: () => applyRange(t.to, options.startB.range) })
+        if(options.endA.range) fixes.push({ label: `End Clip ${nA} at frame ${options.endA.frame}`, run: () => applyRange(t.from, options.endA.range) })
+      }
+      // 'backwards' with no fix in the trajectory (99 then 1): what would keep it moving
+      if(plan.mismatch === 'backwards' && !fixes.length) text += ` To keep it moving, start Clip ${nB} at a later frame or end Clip ${nA} at an earlier one (at the clips' speed the transition goes through about ${Math.abs(plan.expected)} frames).`
+      const speedValue = ms > 0 ? Math.abs(t.fB - t.fA) / (ms / 1000) : 0
+      return {
+        id: t.trans, from: t.from, to: t.to, numberA: nA, numberB: nB, colorA: color(t.from), colorB: color(t.to),
+        frames: plan.kind === 'backwards' ? `${t.fA} | ${t.fB}` : `${t.fA} → ${t.fB}`,
+        ms,
+        speed: plan.kind === 'backwards' ? '–' : Math.round(speedValue * 10) / 10,
+        speedNote: plan.kind === 'backwards' ? 'cross-fade' : 'frames / s',
+        mismatch: plan.mismatch, text, fixes,
+        // the same situation (to tell it in a notice only once)
+        key: [t.trans, t.fA, t.fB, t.sA, t.sB, plan.span].join(':')
+      }
+    }
+    const transition = computed(() => {
+      if(playing.value) return null
+      void timelineRevision.value
+      const item = cursorItem.value
+      if(!item || item.kind !== 'transition') return null
+      const t = getTransitionTrajectory(item.id)
+      return t ? describeTransition(t) : null
+    })
+
+    // the notice: when the cursor stops on such a transition with a clear change of speed, once for each situation in
+    // a session ("Keep it" leaves it as it is); and every time the transition is clicked (transitionNotice.js)
+    const told = new Set()
+    // the transition of the notice shown last: the notice goes as soon as its change of speed is fixed (a range changed
+    // here or in the panel), also when the fix is not one of its buttons
+    const toldAbout = ref(null)
+    const tell = (t) => {
+      toldAbout.value = t.id
+      const summary = { stop: 'The trajectory stops in this transition', slow: 'The trajectory slows down in this transition', fast: 'The trajectory speeds up in this transition', backwards: 'The trajectory starts again in this transition' }[t.mismatch]
+      toast.add({
+        severity: 'warn',
+        summary,
+        detail: t.text,
+        group: 'timeline',
+        life: 20000,
+        tag: `transition:${t.id}`,
+        actions: [...t.fixes, { label: 'Keep it', plain: true, run: () => {} }]
+      })
+    }
+    const toldStillApplies = computed(() => {
+      void timelineRevision.value
+      return !!toldAbout.value && !!getTransitionTrajectory(toldAbout.value)?.plan.mismatch
+    })
+    watch(toldStillApplies, (applies) => {
+      if(applies || !toldAbout.value) return
+      removeTimelineNotice(`transition:${toldAbout.value}`)
+      toldAbout.value = null
+    })
+    watch(() => transition.value?.key, () => {
+      const t = transition.value
+      // not while a video is made (it moves the cursor through every transition)
+      if(!t || !t.mismatch || told.has(t.key) || exportState.running) return
+      told.add(t.key)
+      tell(t)
+    })
+    watch(transitionNoticeRequest, (request) => {
+      if(!request || playing.value || exportState.running) return
+      const t = getTransitionTrajectory(request.id)
+      if(!t || !t.plan.mismatch) return
+      const described = describeTransition(t)
+      told.add(described.key)
+      tell(described)
+    })
 
     // ---- the numbers ----
 
@@ -204,7 +345,6 @@ export default {
       return Math.round((1000 / STEP_MS) * (s.step / s.timeout) * 10) / 10
     })
     const fits = computed(() => Math.abs(clipMs.value - Math.max(needMs.value, STEP_MS * 2)) < STEP_MS)
-    const seconds = (ms) => `${(Math.round(ms / 10) / 100).toFixed(2)} s`
     const status = computed(() => {
       const s = settingsFit.value
       if(!s) return ''
@@ -340,7 +480,7 @@ export default {
 
     return {
       root, visible, pos, startMove, close,
-      clipInfo, message,
+      clipInfo, message, transition,
       frameCount, rangeModel, range0, range1, startPreview, endPreview,
       stepModel, timeoutModel, bounceModel,
       clipMs, needMs, frames, speed, fits, status, seconds, fit,
@@ -405,4 +545,6 @@ export default {
   }
   .trj-actions button i { margin-right: .3rem; }
   .trj-actions button:disabled { opacity: .45; cursor: default; }
+  .trj-actions.trj-actions-column { flex-direction: column; align-items: stretch; gap: .35rem; }
+  .trj-swatch.trj-swatch-to { margin-left: -.3rem; }
 </style>

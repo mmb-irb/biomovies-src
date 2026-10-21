@@ -10100,3 +10100,65 @@ Roadmap: item 7 moves to 0.10.0 with 9 (user); 0.10.0 should be the last 0.x rel
   - **fix:** the end of a playback makes the cursor rest at once (`restCursorAt`, from a `flush: 'sync'` watch on the playing state, useTimeline.js), before anything is drawn with the playing state off. Pausing in the middle of another clip no longer shows the previous one for a moment either.
 **Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
 **Committed on the user's "commit" as `e33fd04` on `feature/0.8.0-editing-trajectories`; not merged, not pushed.**
+
+## 2026-10-21 (fifth entry): item 19, trajectories through transitions, A and B (branch `feature/0.8.0-editing-trajectories`)
+**Item 19** (user, refined 2026-10-20): the trajectory goes on during a transition between two clips that both play their trajectories.
+- **New `src/modules/timeline/transitionFrames.js`** (pure, checked in node with esbuild on the roadmap's examples):
+  - `clipSpeed`: step / timeout, negative in reverse;
+  - `planTransition({ fA, fB, sA, sB, aEnd, bStart })`:
+    - `span`: the timeline steps from the first clip's last keyframe to the second's first;
+    - `expected` = span × (sA + sB) / 2;
+    - `kind`: 'ramp' (the ramp's shape, scaled to the frames there), 'even' (clips in opposite directions), 'still' (fA = fB) or 'backwards';
+    - `mismatch`: 'stop', 'slow' (< 0.5) or 'fast' (> 2), never under 2 expected frames;
+    - `frameAt(time)`;
+  - `transitionFixes`: start the second clip at fA + expected, or end the first at fB − expected. The second fix is offered only when the first clip reaches the end of its range; both as valid ranges or null;
+  - **results:** 89 → 93 at speed 1 over a 1 s transition (span 27): slow at 0.15, fixes 116 / 66. 1 → 0.5: expected 20, start at 109. 89 → 116: an exact ramp, frame by frame.
+- **structureStorage.js `getTransitionTrajectory(trans)`:** both clips' settings, times, fA (`fitFrameAt` at the first clip's end, so a clip cut short counts as cut), fB, the speeds and the plan. null for fades, a clip not playing its trajectory, or no trajectory / fit playback: those keep a fixed frame per side, as before.
+- **useTimeline.js:**
+  - `ownerFrame` gives both sides of such a transition the planned frame (clamped: fA before it, fB after it), so the chains are created on it and `resyncOwnerFrames` after an undo uses it;
+  - `setFrameActions` also moves the shared model (measurements, labels) and the toolbar's frame counter;
+  - `syncIdleClipFrames` now also places the other transitions' sides, so entering a transition does not show one stale frame.
+  - The export already waits for every seek (`seeksIdle`).
+- **B, the warning:**
+  - a round "!" badge in the warning colour on the transition (timelineLook.js);
+  - the hover tooltip: "Trajectory: frames 89 → 93 (slow motion)";
+  - when the cursor stops on such a transition, a notice in the timeline bar says what happens, with buttons "Start Clip N at frame X", "End Clip M at frame Y" and "Keep it". It comes once per situation in a session, and not while a video is made. The notice bar can now hold buttons (`message.actions`, TimelineNoticeMessage.vue);
+  - the trajectory window, with the cursor on the transition, shows "Clip 1 → Clip 2", the frames, the time, the speed, the same text and the same fixes;
+  - a fix is one history entry ('trajectories', range).
+- **Change from the plan, 'backwards'** (the second clip starts behind where the first ends, e.g. two full ranges, 99 then 1): playing those frames back through the transition would rewind the trajectory, so each side keeps its own frame and they cross-fade as before. It is not flagged (no fix fits in the trajectory: 126, −26); the window and the tooltip describe it.
+- **Not done:** C, the preview window (optional, later). Performance not measured: both sides and the shared model now seek on every tick of such a transition (3 seeks instead of 0); to check on sars-cov.biomovies (surfaces, 52 k atoms).
+
+**Implied bump:** minor (0.8.0); no project-file change.
+**Checks:** eslint, build, package, codesign OK; transitionFrames.js in node. **Not yet tested by the user.**
+**To test:**
+- two trajectory clips with a transition, where clip 2 starts at the frame clip 1 would reach at the same speed (89, then 89 + the transition's steps): smooth through the transition, no badge;
+- clip 2 starting at 93: slow motion, badge, the notice when the cursor stops there; each fix, then undo; "Keep it": the notice does not come back for the same situation;
+- clip 2 starting at 89: the trajectory stops ("stop");
+- two full ranges (99 then 1): cross-fade as before, no badge;
+- one clip not playing its trajectory, or a fade: as before;
+- playback smoothness in a heavy project (sars-cov.biomovies), and a video export across such a transition.
+
+**Item 19, first round of the user's feedback (2026-10-21):**
+- **Vue warning "Property transition was accessed during render but is not defined"**, and the window showing "Place the timeline cursor on a clip" on a transition: `transition` was missing from TrajectoryWindow.vue's returned values.
+- **Double image while dragging or stepping over a moving transition** (mdposit.biomovies, screenshots 01-05; the exported video was right):
+  - **cause:** each side has its own model, moved by its own seek. While one side showed the new frame the other still showed the old one, and the cross-fade showed both. Molstar also draws between the representations it rebuilds. The export waits for every seek before rendering a frame, so it never showed this;
+  - **fix:** `setFramesTogether` (useTrajectories.js) moves both sides and the shared model in ONE state update. With `hold`, the plugin's render loop is stopped (no drawing) while it runs and started again right after, with one frame drawn before the next update holds it. It is coalesced like the seeks, and leaves the loop alone while the export runs it (`setLoopControlledElsewhere`, useExport.js);
+  - `setFrame` now reads the frame a node shows from the state tree (its modelIndex) instead of remembering it, since a node can also be moved by a group update;
+  - checked in node against a mock plugin: coalescing (1, then the last one asked for), nothing when already there, a node removed meanwhile (no endless loop), the export's loop untouched, `setFrame` after a group update.
+- **The notice could not be seen again after the first time:** a click on a transition (pressed and released at the same place) now shows its notice again (`transitionNotice.js`, the click found by trajectoryTooltip.js's hit test), also after "Keep it". Stopping the cursor on it still shows it once per situation.
+- **trastras.biomovies explained:**
+  - its clips are 1.2 s long while a 1-99 range at step 1, timeout 1 needs 3.92 s, so every clip is cut short (it ends at frame 31);
+  - with 1-99 / 1-99, clip 2 ends at 31 and clip 3 starts at 1: "backwards", so the old cross-fade (31 and 1) plays, looking stopped, with no badge;
+  - with 1-47 / 47-99, clip 2 still ends at 31 (cut before 47), so the transition plays 31 → 47 to join clip 3;
+  - the transition's text now says when the first clip is cut short ("Clip N ends at frame 31, before the end of its range (47)...").
+- **C:** marked as not planned in the roadmap (the user doubts its use).
+- **Asked the user:** what a "backwards" transition should do (keep the cross-fade without a badge, the cross-fade with a badge and an explanation, or play the frames back with a badge), with a 99-frame example.
+**Checks:** eslint, build, package, codesign OK; node checks of `setFramesTogether`. **Not yet tested by the user.**
+
+**Item 19, second round (2026-10-21):**
+- **The "!" after a range change** (user: it only appeared once the cursor moved): the badges are worked out when the timeline is drawn, and a change in the trajectory window (range, step, timeout, reverse, a fix) only redrew the stage. The window now redraws the timeline at once, so the "!" appears, and disappears once the range is fixed. A notice still shown about a transition whose change of speed has been fixed now closes as well. The notice bar can close notices by tag (`timelineNoticeBus.js`, TimelineNotice.vue), since PrimeVue 3's toast service only clears a whole group.
+- **Decision on 'backwards' (user: option B):**
+  - the old cross-fade is kept (each side on its own frame);
+  - the transition gets the "!", the tooltip "frames 99 and 1 cross-fade (it starts again)", and the notice "The trajectory starts again in this transition";
+  - the fixes are offered when they fit in the trajectory (50 then 30: start clip 2 at 77, or end clip 1 at 3, checked in node). Otherwise the text says how to keep it moving (99 then 1: no fix fits).
+**Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**

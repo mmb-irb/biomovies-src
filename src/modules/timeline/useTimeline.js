@@ -36,6 +36,7 @@ const getMolstarModules = () => {
             // Phase 7h-ii
             getCurrentModelRef: componentsMod.getCurrentModelRef,
             setFrame: trajectoriesMod.default().setFrame,
+            setFramesTogether: trajectoriesMod.setFramesTogether,
             getOwnerModelRef: componentsMod.getOwnerModelRef,
             setOwnerFrameResolver: componentsMod.setOwnerFrameResolver,
 
@@ -143,7 +144,8 @@ export default function useTimeline() {
         getAlignableKeyframes,
         getAllKeyframesC,
         getAllRepresentations,
-        recalculateAllKFBounds
+        recalculateAllKFBounds,
+        getTransitionTrajectory
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { setRepresentationsOpacity } = transitionControls()
@@ -199,12 +201,23 @@ export default function useTimeline() {
             const now = timeline.object ? timeline.object.getTime() : kfs[0].val
             return clipFrameAt(id, Math.min(Math.max(now, kfs[0].val), kfs[1].val)) - 1
         }
+        // between two clips playing their trajectories both sides show the same frame, moving (roadmap item 19)
+        const moving = transitionFrameAt(id)
+        if(moving !== null) return moving - 1
         const trans = getAllRepresentations().find(entry => entry.id === id)
         const clip = trans && (side === 'init' ? trans.init : trans.end)
         if(!clip) return null
         const kfs = clipKeyframes(clip)
         if(kfs.length < 2) return null
         return clipFrameAt(clip, side === 'init' ? kfs[1].val : kfs[0].val) - 1
+    }
+    // the frame (1-based) both sides of a transition show at `time` when it joins two clips playing their trajectories
+    // (timeline/transitionFrames.js), else null (each side keeps its own frame)
+    const transitionFrameAt = (trans, time = null) => {
+        const t = getTransitionTrajectory(trans)
+        if(!t) return null
+        const now = time !== null ? time : (timeline.object ? timeline.object.getTime() : t.aEnd)
+        return t.plan.frameAt(now)
     }
     // the chains are created with these frames (registered once; the resolver only reads storage)
     if(!ownerFrameResolverSet) {
@@ -416,30 +429,46 @@ export default function useTimeline() {
     // the representations are shown at once, so a clip entered with its model still elsewhere (e.g. on its last frame,
     // played before) showed that frame first: one wrong frame at the start of a trajectory clip, also in HD videos.
     // No-ops for the models already there (useTrajectories.js setFrame).
+    // The sides of the other transitions too: one joining two clips that play their trajectories shows a moving frame
+    // (item 19), the one it starts from (or ends on) when the cursor enters it from before (or from after).
     let ownersSyncedFor = null
     const syncIdleClipFrames = (current) => {
         if(current === ownersSyncedFor) return
         ownersSyncedFor = current
-        const clips = (getAllRepresentations() || []).filter(entry => entry.type === 'clip' && entry.id !== current)
-        if(!clips.length) return
+        const others = (getAllRepresentations() || []).filter(entry => entry.id !== current)
+        const clips = others.filter(entry => entry.type === 'clip')
+        const sides = others.filter(entry => entry.type === 'trans' && entry.init && entry.end).flatMap(entry => [`${entry.id}:init`, `${entry.id}:end`])
+        if(!clips.length && !sides.length) return
         getMolstarModules().then(m => {
             const plugin = m.getMolstarStage()
             clips.forEach(entry => setOwnerFrame(m, plugin, entry.id, ownerFrame(entry.id)))
+            sides.forEach(key => setOwnerFrame(m, plugin, key, ownerFrame(key)))
         }).catch(() => {})
     }
 
     const setFrameActions = (moment, timer, currRepr) => {
         let orientation
         if(getProperty('isTraj') && moment.type !== 'bk' && moment.representation) syncIdleClipFrames(moment.representation)
-        // own models (molstar/useComponents.js) that do not follow frameFit: both sides of a transition, and a clip
-        // whose trajectory does not play -- normally a no-op, their chains were created on these frames; they change
-        // only when a clip's trajectory settings or keyframes did
+        // own models (molstar/useComponents.js) that do not follow frameFit: both sides of a transition (on every tick
+        // when it joins two clips playing their trajectories, item 19; else a fixed frame each), and a clip whose
+        // trajectory does not play -- a no-op when the model already shows that frame
         if(getProperty('isTraj') && moment.type !== 'bk' && moment.representation) {
             const id = moment.representation
             const keys = moment.parentKind === 'transition' ? [`${id}:init`, `${id}:end`]
                 : (!(fitFrames.value && getTrajectoryStatus(id)) ? [id] : [])
+            // a transition playing the trajectory through (item 19): the shared model (measurements, labels) and the
+            // toolbar's frame counter follow the frame too, as frameFit does for a clip
+            const through = moment.parentKind === 'transition' ? transitionFrameAt(id, timer) : null
+            if(through !== null) setControlFrames(through, 'currentTrajectoryFrame')
             if(keys.length) getMolstarModules().then(m => {
                 const plugin = m.getMolstarStage()
+                if(through !== null) {
+                    // both sides and the shared model in ONE update, the stage drawn once it is done
+                    // (useTrajectories.js setFramesTogether): moved one by one they showed two frames cross-fading
+                    const refs = [...keys.map(key => m.getOwnerModelRef(plugin, key)), m.getCurrentModelRef()]
+                    m.setFramesTogether(plugin, refs, through - 1, { hold: true }).catch(() => {})
+                    return
+                }
                 keys.forEach(key => setOwnerFrame(m, plugin, key, ownerFrame(key)))
             }).catch(() => {})
         }

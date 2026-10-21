@@ -27,7 +27,7 @@ import globals from '@/globals'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import useStage from '@/modules/molstar/useStage'
-import { seeksIdle } from '@/modules/molstar/useTrajectories'
+import { seeksIdle, setLoopControlledElsewhere } from '@/modules/molstar/useTrajectories'
 import watermarkUrl from '@/assets/watermark.png'
 
 // Output sizes (16:9) and frame rates. Frame rates divide the timeline's 25 steps per second (40 ms), so every
@@ -262,6 +262,9 @@ export const renderVideo = async (opts, onFrame = () => {}) => {
 
     let output, source, gif, pass, codec = null
     plugin.managers.interactivity.lociHighlights.clearHighlights()
+    // the render loop is the export's until it ends: a transition's frame update (useTrajectories.js
+    // setFramesTogether) must not start it again
+    setLoopControlledElsewhere(true)
     plugin.animationLoop.stop({ noDraw: true })
     try {
         const logo = await loadImage(watermarkUrl)
@@ -332,11 +335,13 @@ export const renderVideo = async (opts, onFrame = () => {}) => {
         try {
             // keep the pass, but give its render targets back (hundreds of MB of GPU memory at 4K)
             if(pass) pass.setSize(1, 1)
+            setLoopControlledElsewhere(false)
             plugin.animationLoop.start({ immediate: true })
             if(timeline.object) setTimelineTime(timeline, startTime)
         } catch(e) {
             console.warn('[export] could not restore the stage:', e)
         }
+        setLoopControlledElsewhere(false)
         exportState.running = false
         window.ipcRenderer.send('export-busy', false)
     }

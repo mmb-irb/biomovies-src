@@ -18,6 +18,7 @@
 <script>
 import Toast from "primevue/toast/Toast.vue";
 import TimelineNoticeMessage from "@/components/custom/TimelineNoticeMessage.vue";
+import ToastEventBus from "primevue/toasteventbus";
 
 let noticeIdx = 0
 
@@ -26,7 +27,17 @@ export default {
   components: {
     TimelineNoticeMessage,
   },
+  // (with Toast's own listeners, its mounted / beforeUnmount run too) the notices closed by tag (timelineNoticeBus.js)
+  mounted() {
+    ToastEventBus.on('remove-notice', this.onRemoveNotice)
+  },
+  beforeUnmount() {
+    ToastEventBus.off('remove-notice', this.onRemoveNotice)
+  },
   methods: {
+    onRemoveNotice(tag) {
+      if(tag) this.messages = this.messages.filter(item => item.tag !== tag)
+    },
     // one notice at a time: a new one replaces the one shown
     add(message) {
       if(message.id == null) message.id = `tml-notice-${noticeIdx++}`

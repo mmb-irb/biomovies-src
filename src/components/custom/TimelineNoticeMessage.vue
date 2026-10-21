@@ -12,6 +12,10 @@
       <span class="tml-notice-summary">{{ summary }}</span>
       <span class="tml-notice-detail" v-html="message.detail"></span>
     </div>
+    <!-- choices offered by the notice (message.actions: { label, run }); each closes it -->
+    <div v-if="message.actions && message.actions.length" class="tml-notice-actions">
+      <button v-for="(action, i) in message.actions" :key="i" type="button" :class="['tml-notice-action', { 'tml-notice-action-plain': action.plain }]" @click="onAction(action)">{{ action.label }}</button>
+    </div>
     <button v-if="message.closable !== false" class="tml-notice-close" type="button" aria-label="Close" @click="onCloseClick">
       <i class="fa-solid fa-xmark"></i>
     </button>
@@ -52,6 +56,13 @@ export default {
       this.lifeLeft -= Date.now() - this.lifeStart
       this.paused = true
     },
+    onAction(action) {
+      try {
+        if(typeof action.run === 'function') action.run()
+      } finally {
+        this.onCloseClick()
+      }
+    },
     resume() {
       if(!this.paused) return
       this.paused = false
@@ -72,6 +83,10 @@ export default {
   .tml-notice-text { flex: 1; min-width: 0; color: var(--notice-text); }
   .tml-notice-summary { font-weight: 700; margin-right: .3rem; }
   .tml-notice-detail strong { font-weight: 700; }
+  .tml-notice-actions { display: flex; gap: .35rem; flex: none; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .tml-notice-action { background: transparent; border: 1px solid currentColor; border-radius: 4px; padding: .05rem .5rem; font-size: 12px; line-height: 1.5; cursor: pointer; color: var(--notice-text); white-space: nowrap; }
+  .tml-notice-action:hover { background: rgba(127, 127, 127, .18); }
+  .tml-notice-action.tml-notice-action-plain { border-color: transparent; color: var(--notice-sub); }
   .tml-notice-close { flex: none; background: transparent; border: none; padding: 0 .2rem; cursor: pointer; color: var(--notice-sub); font-size: 12px; line-height: 1.4; }
   .tml-notice-close:hover { color: var(--notice-text); }
   .tml-notice-close:focus-visible { outline: 1px solid var(--notice-sub); border-radius: 2px; }

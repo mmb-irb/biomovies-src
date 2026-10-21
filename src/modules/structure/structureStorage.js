@@ -4,6 +4,7 @@ import matrixUtils from '@/modules/utils/matrix'
 import structureSettings from '@/modules/structure/structureSettings'
 import commonUtils from '@/modules/utils/common'
 import { fitFrameAt } from '@/modules/timeline/trajectoryFrames'
+import { clipSpeed, planTransition } from '@/modules/timeline/transitionFrames'
 import { clipColor } from '@/modules/timeline/clipColors'
 
 const { settings, getProperty, setProperty, timelineModel, setSaved, setCurrentCaption, registerKeyframeKindResolver } = structureSettings()
@@ -2734,6 +2735,33 @@ export default function structureStorage() {
                     .keyframes.filter(item => item.id === kf_id)[0].max
     }
 
+    // A transition between two clips that both play their trajectories (roadmap item 19): what is on its sides (the
+    // frame the first clip ends on, the one the second starts on, their speeds and times) and the plan of the frames
+    // in between (timeline/transitionFrames.js). null for a fade, next to a clip that does not play its trajectory, or
+    // without a trajectory / "fit" playback: such transitions keep a fixed frame on each side, as before.
+    const getTransitionTrajectory = (trans) => {
+        if(!getProperty('isTraj') || !getProperty('fitFrames')) return null
+        const entry = representations.value.find(item => item.id === trans)
+        if(!entry || entry.type !== 'trans' || !entry.init || !entry.end) return null
+        const a = representations.value.find(item => item.id === entry.init)
+        const b = representations.value.find(item => item.id === entry.end)
+        const settingsA = a?.trajectory?.status ? a.trajectory.settingsFit : null
+        const settingsB = b?.trajectory?.status ? b.trajectory.settingsFit : null
+        if(!settingsA || !settingsB) return null
+        const kfsA = storedRepresentations.find(item => item.id === a.id)?.keyframes
+        const kfsB = storedRepresentations.find(item => item.id === b.id)?.keyframes
+        if(!kfsA?.[1] || !kfsB?.[0]) return null
+        const t = {
+            trans, from: a.id, to: b.id, settingsA, settingsB,
+            aStart: kfsA[0].val, aEnd: kfsA[1].val, bStart: kfsB[0].val,
+            fA: fitFrameAt(settingsA, kfsA[0].val, kfsA[1].val),
+            fB: fitFrameAt(settingsB, kfsB[0].val, kfsB[0].val),
+            sA: clipSpeed(settingsA),
+            sB: clipSpeed(settingsB)
+        }
+        return { ...t, plan: planTransition(t) }
+    }
+
     const getTrajectoryClip = (clip) => {
         return representations.value.filter(item => item.id === clip)[0].trajectory
     }
@@ -3245,6 +3273,7 @@ export default function structureStorage() {
         getKFMin,
         getKFMax,
         getTrajectoryClip,
+        getTransitionTrajectory,
         setTrajectoryStatus,
         getTrajectoryStatus,
         getTransTrajectoryStatus,

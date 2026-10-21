@@ -18,6 +18,7 @@
 // which the library then draws itself. Checked against animation-timeline-js 2.3.
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
+import globals from '@/globals'
 import { keyframeColor, withAlpha, neutralColor, JOINT_INSET } from '@/modules/timeline/clipColors'
 
 const CLIP_RADIUS = 3
@@ -54,7 +55,7 @@ export default function installTimelineLook(timelineObject) {
     if(timelineObject.__withLook) return
     timelineObject.__withLook = true
 
-    const { getClipColors, getAllRepresentations } = structureStorage()
+    const { getClipColors, getAllRepresentations, getTransitionTrajectory } = structureStorage()
     const { getProperty } = structureSettings()
 
     // worked out once per redraw
@@ -76,18 +77,41 @@ export default function installTimelineLook(timelineObject) {
 
     const prepare = () => {
         const theme = getProperty('theme') === 'light' ? 'light' : 'dark'
+        const entries = getAllRepresentations()
         look = {
             colors: getClipColors(),
-            entries: new Map(getAllRepresentations().map(entry => [entry.id, entry])),
+            entries: new Map(entries.map(entry => [entry.id, entry])),
             trajectories: !!getProperty('isTraj'),
-            neutral: neutralColor(theme)
+            neutral: neutralColor(theme),
+            // transitions where the trajectory clearly changes speed (roadmap item 19, timeline/transitionFrames.js)
+            mismatches: new Set(),
+            warn: globals.themeColors.css['--notice-warn']?.[theme] || '#e0a84a'
         }
+        if(look.trajectories) entries.forEach(entry => {
+            if(entry.type === 'trans' && entry.init && entry.end && getTransitionTrajectory(entry.id)?.plan.mismatch) look.mismatches.add(entry.id)
+        })
         ;(timelineObject._model?.rows || []).forEach(row => (row.keyframes || []).forEach(keyframe => {
             const clip = clipOfKeyframe(keyframe)
             const base = (clip && look.colors.get(clip)) || look.neutral
             if(!keyframe.style) keyframe.style = {}
             keyframe.style.fillColor = keyframeColor(base)
         }))
+    }
+
+    // a round "!" badge in the warning colour (a transition where the trajectory clearly changes speed)
+    const warningBadge = (ctx, cx, cy, r) => {
+        if(r < 3) return
+        ctx.save()
+        ctx.beginPath()
+        ctx.arc(cx, cy, r, 0, Math.PI * 2)
+        ctx.fillStyle = look.warn
+        ctx.fill()
+        ctx.fillStyle = '#1b1b1b'
+        ctx.font = `700 ${Math.round(r * 1.5)}px sans-serif`
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText('!', cx, cy + r * 0.08)
+        ctx.restore()
     }
 
     const drawGroup = (ctx, group) => {
@@ -152,6 +176,7 @@ export default function installTimelineLook(timelineObject) {
         ctx.fillStyle = gradient
         ctx.fill()
         if(from && to && playsTrajectory(entry.init) && playsTrajectory(entry.end)) stripes(ctx, x, jy, w, jh, JOINT_RADIUS)
+        if(look.mismatches.has(entry.id)) warningBadge(ctx, x + w / 2, jy + jh / 2, Math.min(6.5, jh / 2, w / 2))
         outlineIfSelected(jy, jh, JOINT_RADIUS)
     }
 
