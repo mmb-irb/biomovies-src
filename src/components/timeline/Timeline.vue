@@ -677,9 +677,10 @@ export default {
     }
 
     let timeOutDrag
+    // one keyframe alone moves too (useTimeline.js moveFrames: the cursor goes along with it)
     const pushFrames = (direction) => {
-      if(multKfsPush.value.length >= 2) moveFrames(direction, 'kfs')
-      if(multKfsPushC.value.length >= 2) moveFrames(direction, 'captions')
+      if(multKfsPush.value.length >= 1) moveFrames(direction, 'kfs')
+      if(multKfsPushC.value.length >= 1) moveFrames(direction, 'captions')
 
       // set saved to false & update history
       clearTimeout(timeOutDrag)

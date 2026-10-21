@@ -616,13 +616,20 @@ export default function useTimeline() {
     // TIMELINE EVENTS
     // ********************
 
+    // a keyframe moved alone with the "move" buttons takes the cursor along and stays selected (moveFrames)
+    let keepSelectionOnNextTimeChange = false
+
     // on time change (wether via player or ticker)
     const onTimeChanged = (event, timeline, moment, momentC, timer, currRepr) => {
-        // the stage keeps the mouse in exploration mode (a trajectory setting changed there can redraw the moment)
-        setMolstarInteractionEnabled(isExploring())
-        setKeyframe(null)
-        setKeyframeC(null)
-        timeline.object.deselectAll()
+        const keepSelection = keepSelectionOnNextTimeChange
+        keepSelectionOnNextTimeChange = false
+        if(!keepSelection) {
+            // the stage keeps the mouse in exploration mode (a trajectory setting changed there can redraw the moment)
+            setMolstarInteractionEnabled(isExploring())
+            setKeyframe(null)
+            setKeyframeC(null)
+            timeline.object.deselectAll()
+        }
         //console.log(event, timeline, stage, moment, timer, currRepr);
         timer.value = event.val
         // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
@@ -693,7 +700,8 @@ export default function useTimeline() {
                             }))
                             .filter(item => getKeyframeInfo(item.id)?.parentKind !== 'caption')
 
-        if(obj.selected && obj.selected.length > 1) setProperty('multipleKFsPush', multKFsPush)
+        // what the "move selected keyframes" buttons move: one keyframe alone too (moveFrames)
+        if(obj.selected && obj.selected.length > 0) setProperty('multipleKFsPush', multKFsPush)
         else setProperty('multipleKFsPush', [])
 
         const multKFsPushC = obj.selected
@@ -704,8 +712,15 @@ export default function useTimeline() {
                             }))
                             .filter(item => getKeyframeInfo(item.id)?.parentKind === 'caption')
 
-        if(obj.selected && obj.selected.length > 1) setProperty('multipleKFsPushC', multKFsPushC)
+        if(obj.selected && obj.selected.length > 0) setProperty('multipleKFsPushC', multKFsPushC)
         else setProperty('multipleKFsPushC', [])
+        // A keyframe clicked alone puts the cursor on it below (setTime), and the cursor move clears the timeline's
+        // selection (onTimeChanged), which calls this again with nothing selected: that emptied the snapshots above,
+        // so the "move" buttons stayed disabled with one keyframe selected. They are put back after the cursor move.
+        const restoreMoveSnapshots = () => {
+            setProperty('multipleKFsPush', multKFsPush)
+            setProperty('multipleKFsPushC', multKFsPushC)
+        }
 
         if(clicking.value) {
 
@@ -746,6 +761,7 @@ export default function useTimeline() {
                     //console.log(`Selecting ${obj.selected[0].id} keyframe`)
                     timer.value = obj.selected[0].val
                     timeline.object.setTime(timer.value)
+                    restoreMoveSnapshots()
 
                     console.log("selecting caption (1 KF)!!")
 
@@ -823,6 +839,7 @@ export default function useTimeline() {
                     // WITH THIS FUNCTION DISABLED
                     // if this function is disabled, when I select a KF, what I'm visualizing does not correspond with the selected KF
                     timeline.object.setTime(timer.value)
+                    restoreMoveSnapshots()
                     // ******************************
                     // enable controls only when selected KF belongs to a clip
                     if(getKeyframeInfo(obj.selected[0].id)?.parentKind === 'clip') {
@@ -1307,6 +1324,10 @@ export default function useTimeline() {
         // keyframes to move
         const multKfs = getProperty(prop)
         const moving = new Set(multKfs.map(item => item.id))
+        // one keyframe alone (and nothing selected in the other row), with the cursor on it: the cursor goes along
+        const otherProp = type === 'kfs' ? 'multipleKFsPushC' : 'multipleKFsPush'
+        const followed = multKfs.length === 1 && !(getProperty(otherProp) || []).length && timeline.object.getTime() === multKfs[0].val
+            ? multKfs[0].id : null
         const step = getProperty('timelineStep')
 
         const times = Object.keys(mpKFs).map((item) => parseInt(item)).sort((a, b) => a - b)
@@ -1367,8 +1388,21 @@ export default function useTimeline() {
             if(kf) item.val = kf.val
         })
 
+        // the cursor follows a keyframe moved alone, which stays selected (as if clicked at its new place): the stage
+        // shows that keyframe, and a camera change still goes into it
+        if(followed) {
+            const newVal = multKfs[0].val
+            const selectedKf = getProperty('selectedKeyframe')
+            if(selectedKf && selectedKf.id === followed) setProperty('selectedKeyframe', { ...selectedKf, val: newVal })
+            if(newVal !== timeline.object.getTime()) {
+                keepSelectionOnNextTimeChange = true
+                timeline.object.setTime(newVal)
+            }
+        }
+
         timeline.object.redraw()
 
+        return true
     }
 
     // "Fit the clip to the trajectory" (TrajectoryWindow.vue): the clip takes the length its trajectory settings need,

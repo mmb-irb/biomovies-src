@@ -10163,3 +10163,23 @@ Roadmap: item 7 moves to 0.10.0 with 9 (user); 0.10.0 should be the last 0.x rel
   - the fixes are offered when they fit in the trajectory (50 then 30: start clip 2 at 77, or end clip 1 at 3, checked in node). Otherwise the text says how to keep it moving (99 then 1: no fix fits).
 **Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
 **Committed on the user's "commit" as `e13007c` on `feature/0.8.0-editing-trajectories` (items 17, 16, 18 and 19 of 0.8.0 are all on this branch now); not merged, not pushed.**
+
+## 2026-10-21 (sixth entry): before 0.8.0, a log message and moving one keyframe (branch `feature/0.8.0-editing-trajectories`)
+**"task_policy_set TASK_CATEGORY_POLICY / TASK_SUPPRESSION_POLICY: (os/kern) invalid argument (4)"** (user: in the main process console, now and then):
+- **Source:** Chromium's own logging (base/process/process_mac.cc), not biomovies. When Chromium moves a child process between the foreground and background roles (`Process::SetPriority`: the category policy, then the App Nap suppression policy, hence the pair of lines), macOS refuses the change with KERN_INVALID_ARGUMENT. Most likely, the process has just exited, or is one whose role cannot be changed.
+- **Effect:** the process keeps its role; nothing in the app depends on it.
+- **Already set:** the main window has `backgroundThrottling: false` (the export fix), so the editor's renderer is not slowed down in the background anyway.
+- **No change made:** silencing Chromium's error log (`--log-level=3`) would also hide the GPU / WebGL errors that matter for Mol*.
+
+**Moving one keyframe** (user: "move selected keyframes" to the left / right with only one keyframe selected):
+- the selection snapshot of the move buttons (`multipleKFsPush` / `multipleKFsPushC`, useTimeline.js onSelected) is now taken from one keyframe up, and Timeline.vue's `pushFrames` moves from one up. `moveFrames` already checked every moved keyframe against its neighbour (2 steps inside an item, 1 between items, not before 0) and updated the stored times;
+- a keyframe moved alone with the cursor on it takes the cursor along and stays selected (as if clicked at its new place), so the stage shows that keyframe and a camera change still goes into it. `onTimeChanged` skips its deselection once (`keepSelectionOnNextTimeChange`), and `settings.selectedKeyframe` gets the new time;
+- buttons, menu items and Cmd / Ctrl + Shift + arrows alike. Join still needs exactly two keyframes.
+
+**Implied bump:** part of 0.8.0 (minor); no project-file change.
+**Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
+
+**Moving one keyframe, second round** (user: both buttons stayed disabled with one keyframe selected, screenshot no-move.png):
+- **cause:** clicking a keyframe puts the cursor on it (`setTime` in onSelected). The cursor move clears the timeline's selection (onTimeChanged → `deselectAll`), which calls onSelected again, nested, with nothing selected, and that emptied the move snapshots (`multipleKFsPush` / `multipleKFsPushC`). The keyframe still looked selected because `setKeyframe` marks it in the model afterwards;
+- **fix:** both single-keyframe paths of onSelected (clip and description) put the snapshots back right after the cursor move (`restoreMoveSnapshots`).
+**Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
