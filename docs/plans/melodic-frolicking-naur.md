@@ -10253,3 +10253,4 @@ Next (release plan): 0.9.0 with 11 (stereoscopic export) and 15 (animated descri
   - **cause:** read from its boxes, it was VP9 (`vp09`) at 7680 × 2160. H.264 is not available here at that size, and the export took the next codec, which QuickTime and most players cannot play in an MP4;
   - **fix:** the codec is H.264 wherever this computer has it (`videoCodecFor`, also for the sizes offered); VP9 / AV1 only on a computer with no H.264 at all. 4K side by side full width is now "not available here".
 **Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
+**Committed on the user's "commit" as `1681120` on `feature/0.9.0-stereoscopic`; not merged, not pushed.**
