@@ -50,7 +50,7 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
 
 **Release plan (decided by the user 2026-10-21):** every improvement that does not need several structures ships in
 0.x releases before 8, so a complete version is out and in use while 8 (the longest item) is built.
-- **0.8.0:** 17, 16, 18, 19, plus what is on `master` since 0.7.0 (faster undo / redo, new project from a structure code,
+- **0.8.0 (released 2026-10-21, tag `v0.8.0`):** 17, 16, 18, 19, plus what is on `master` since 0.7.0 (faster undo / redo, new project from a structure code,
   split and join clips, the new timeline look, notices, descriptions before / after). 0.8.x: fixes to 0.8.0 only.
 - **0.9.0:** 11 stereoscopic export, 15 animated descriptions.
 - **0.10.0:** 9 the assistant, on the single-structure data model (see item 9 for what that implies for 8), and 7 updates.
@@ -398,7 +398,7 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
 - **Pieces that exist:** the camera autosave to pause, `setInteractionEnabled` (stage interactive without a selected
   keyframe), the clip under the cursor as the edited clip (shared with 17), and putting the camera back.
 - **Version:** minor (new feature, no project-file change).
-- **Done 2026-10-21 (0.8.0, not yet tested by the user):** `modules/timeline/exploration.js` (state, on / off, "Use this
+- **Done 2026-10-21, tested by the user, released in 0.8.0:** `modules/timeline/exploration.js` (state, on / off, "Use this
   view"); the Explore tool (binoculars, first in the strip) and View > Explore Stage (Alt + Shift + E); a veil over the
   timeline with "Back to timeline" (and Esc); camera autosave, the timeline's camera and the timeline shortcuts paused;
   Center and Center in atom enabled (not saved); undo / redo, trajectory changes and the export window leave the mode
@@ -423,7 +423,7 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
   - the status bar hints change ("Click a keyframe to edit it" becomes "Stop the cursor on a clip to edit it");
   - the trajectory controls follow the same rule.
 - **Version:** minor (a visible change in how editing works; no project-file change).
-- **Done 2026-10-21 (0.8.0, not yet tested by the user):** `modules/timeline/cursorClip.js` keeps what is under the
+- **Done 2026-10-21, tested by the user, released in 0.8.0:** `modules/timeline/cursorClip.js` keeps what is under the
   resting cursor (150 ms without a time change, not playing), worked out again on every timeline redraw; Controls.vue
   shows that clip with nothing selected (a selected keyframe still decides), shows a message while playing, and explains
   transitions / fades; status bar hints updated. The stage and the tools still need a keyframe (camera); picking for
@@ -460,7 +460,7 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
     clip-length vs needed-length line above. An "on" switch that cannot keep its promise is the confusing part; a button
     either fits the clip or says why it cannot.
 - **Version:** minor (UI; with the button, the stored `fit` flag is simply no longer read, so no file change).
-- **Done 2026-10-21 (0.8.0, not yet tested by the user):** `components/controls/TrajectoryWindow.vue` (not modal, follows
+- **Done 2026-10-21, tested by the user, released in 0.8.0:** `components/controls/TrajectoryWindow.vue` (not modal, follows
   the panel's clip, moved by its title and remembered, Esc / cross closes it; range with the dragged handle's frame on
   the stage, step, timeout, reverse; clip length, needed length and speed with a line on what happens; the one-shot
   "Fit the clip to the trajectory" button); the panel keeps only the switch and a button that opens the window;
@@ -512,7 +512,7 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
   but live playback may stutter. Since both sides show the same frame, they could share one model (one rebuild per tick
   instead of two). Measure on sars-cov.biomovies (surfaces, 52 k atoms).
 - **Version:** minor (computed from the existing ranges, no file change).
-- **Done 2026-10-21 (0.8.0, A and B; not yet tested by the user, performance not measured yet):**
+- **Done 2026-10-21 (A and B), tested by the user, released in 0.8.0** (a video of sars-cov.biomovies came out well):
   `timeline/transitionFrames.js` (pure: the plan of the frames, the mismatch, the fixes; checked in node on the
   examples above: 89 â†’ 93 gives "start clip 2 at 116 / end clip 1 at 66" with a span of 27 steps, 1 â†’ 0.5 gives 109);
   both sides and the shared model follow the planned frame (useTimeline.js `ownerFrame`, `setFrameActions`); a "!" badge

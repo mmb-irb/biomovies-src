@@ -4,6 +4,53 @@ All notable changes to biomovies. Versions follow the policy in `docs/plans/enha
 PATCH = fixes and UI, no project-file change; MINOR = features, project-file changes only additive or migrated (every 0.x
 from 0.6.0 stays compatible); MAJOR = breaking project-file change, with a one-way migration.
 
+## [0.8.0] - 2026-10-21
+
+Editing and trajectories. No change to the project file: projects open in 0.6.x, 0.7.x and 0.8.0 alike (the stored
+"Fit clip in timeline" setting is simply no longer used).
+
+### Added
+- Edit a clip by placing the timeline cursor on it: with no keyframe selected, the right panel shows the
+  representations and the trajectory settings of the clip under the cursor once it stops. On a transition, a fade, an
+  empty part of the timeline or while the timeline plays, it says so. A selected keyframe still decides what is edited,
+  and changing the camera still needs one.
+- Exploration mode (the Explore tool, or View > Explore Stage): look around the stage freely without changing any
+  keyframe's camera, while the timeline waits under a veil. Labels, distances and representation changes go to the clip
+  under the cursor. Back to timeline (or Esc) puts the timeline's camera back; Use this view copies the explored camera
+  into the keyframe under the cursor.
+- Trajectory settings in a floating window, opened by "Play trajectory for this clip" (which stays at the bottom of the
+  right panel): range (dragging a handle shows that frame on the stage), step, timeout and reverse, with the clip's
+  length, the time the trajectory needs and its speed at a glance. The window follows the clip being edited, can be
+  moved, and remembers where it was.
+- Trajectories keep playing through a transition between two clips that play them, from the frame the first clip ends
+  on to the one the second starts on, easing from one clip's speed to the other's. A "!" on the timeline marks a
+  transition where the trajectory stops, clearly slows down or speeds up, or starts again; a notice (also on a click on
+  the transition) explains it and offers one-click fixes (start the second clip, or end the first, at the frame that
+  keeps the speed).
+- New project from a structure code: a PDB ID, an AlphaFold DB ID or a UniProt accession, checked before downloading
+  (replaces New project from PDB code).
+- Split a clip in two at the cursor, and join two consecutive clips into one.
+- New description before the selected one; until the first description exists, the New button shows a single
+  Description entry.
+- The frame range of a clip that plays its trajectory, when the mouse rests on it in the timeline.
+- Move selected keyframes to the left or right also with a single keyframe (the cursor goes along with it).
+
+### Changed
+- Undo and redo redraw only what changed: much faster in projects with surfaces.
+- New timeline look: clips in tones of one colour per structure, solid rounded bars, gradient transitions and fades,
+  stripes on clips that play their trajectory, and a white outline on any whole selected item.
+- Notices: those of the timeline appear as a bar at the bottom of the stage, the others as toasts in the app's colours.
+- "Fit clip in timeline" is now the button "Fit the clip to the trajectory": it fits the clip once, or says what is
+  needed when the next item is too close (the switch stayed on and kept resizing the clip).
+- Removed: the representation name field, and Align to First / Align to Last (first or last keyframe of the selection;
+  Align All to First / Last / Cursor keyframe remain).
+
+### Fixed
+- Undo and redo while the timeline played left it playing; they now stop it.
+- Undo and redo could fail with errors in projects with labels in transitions.
+- Fade In and Fade Out could fail when the keyframe selected before had been moved or removed.
+- Keyframe drag limits are rebuilt when a project is opened: an older version could save wrong ones.
+
 ## [0.7.0] - 2026-10-19
 
 New way of making videos. No change to the project file: projects open in 0.6.x and 0.7.0 alike.

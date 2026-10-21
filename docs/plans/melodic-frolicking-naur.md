@@ -10184,3 +10184,10 @@ Roadmap: item 7 moves to 0.10.0 with 9 (user); 0.10.0 should be the last 0.x rel
 - **fix:** both single-keyframe paths of onSelected (clip and description) put the snapshots back right after the cursor move (`restoreMoveSnapshots`).
 **Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
 **Tested by the user (2026-10-21: "Perfect"). Committed on the user's "commit" as `51ce3ec`, before the merge and the 0.8.0 release.**
+
+**Release 0.8.0** (2026-10-21):
+- `feature/0.8.0-editing-trajectories` fast-forwarded into `master`;
+- version bumped with `npm version 0.8.0 --no-git-tag-version` (package.json and the two root entries of package-lock.json);
+- CHANGELOG entry: roadmap 16 to 19, plus everything since 0.7.0 (undo / redo speed, structure codes, split and join, timeline look, notices, descriptions before, single keyframe moves, fixes);
+- commit "Release 0.8.0", annotated tag `v0.8.0` ("biomovies 0.8.0", as v0.7.0); not pushed (the user pushes).
+Next (release plan): 0.9.0 with 11 (stereoscopic export) and 15 (animated descriptions).
