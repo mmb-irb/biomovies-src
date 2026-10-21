@@ -10056,3 +10056,4 @@ Roadmap: item 7 moves to 0.10.0 with 9 (user); 0.10.0 should be the last 0.x rel
 - **Cause:** `#timeline` is `position: absolute; height: 100%` and `#split-tml` is not positioned, so the timeline box is as tall as the window and only its top part shows. The veil filled that box and the card was centred in it, below the window. The static check in headless Chrome used a timeline of a fixed height, so it did not show this.
 - **Fix:** the card sits at the top of the veil, over the paused toolbar and ruler. The timeline's own layout is unchanged, since it also places its scrollbars.
 - **Use this view's tooltip** (user): none while the button is disabled (PrimeVue's `{ value, disabled }` form); the wrapper that showed it on the disabled button is gone.
+**Tested by the user (2026-10-21). Committed on the user's "commit" as `7ce12b8` on `feature/0.8.0-editing-trajectories`; not merged, not pushed.**
