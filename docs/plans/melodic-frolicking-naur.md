@@ -10191,3 +10191,8 @@ Roadmap: item 7 moves to 0.10.0 with 9 (user); 0.10.0 should be the last 0.x rel
 - CHANGELOG entry: roadmap 16 to 19, plus everything since 0.7.0 (undo / redo speed, structure codes, split and join, timeline look, notices, descriptions before, single keyframe moves, fixes);
 - commit "Release 0.8.0", annotated tag `v0.8.0` ("biomovies 0.8.0", as v0.7.0); not pushed (the user pushes).
 Next (release plan): 0.9.0 with 11 (stereoscopic export) and 15 (animated descriptions).
+
+## 2026-10-21 (seventh entry): release notes unified
+- The published GitHub releases (v0.6.0, v0.6.1, v0.7.0) had drifted apart: an H2 heading or a bold first line, different section names and bullets, small changes listed, missing standard notes. They are rewritten in one style, and the 0.8.0 text is written in it: `docs/releases/vX.Y.Z.md`, with the style guide in `docs/releases/README.md`.
+- The user pastes them into GitHub: no `gh` CLI here, and the GitHub connector failed to connect.
+- From now on every release comes with its `docs/releases/vX.Y.Z.md` (user, 2026-10-21; saved as a standing preference).
