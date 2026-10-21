@@ -709,9 +709,11 @@ app.on('ready', async (event) => {
   ipcMain.handle('export-save', async(event, obj) => {
     const ext = obj.extension === 'gif' ? 'gif' : 'mp4'
     const base = shared.currPath ? path.basename(shared.currPath, path.extname(shared.currPath)) : 'movie'
+    // a 3D video says its layout in its name (ModalExport.vue: "_3D-SBS-half"...), as 3D players expect
+    const suffix = String(obj.suffix || '').replace(/[^A-Za-z0-9_-]/g, '')
     const { canceled, filePath } = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), {
       title: ext === 'gif' ? 'Save GIF' : 'Save video',
-      defaultPath: `${base}.${ext}`,
+      defaultPath: `${base}${suffix}.${ext}`,
       filters: [{ name: ext === 'gif' ? 'Animated GIF' : 'MP4 video', extensions: [ext] }]
     })
     if(canceled || !filePath) return null

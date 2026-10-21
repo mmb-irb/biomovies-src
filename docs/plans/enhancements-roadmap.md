@@ -287,6 +287,12 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions �
   preview in the stage (Mol*'s live stereo) to tune them before rendering.
 - Depends on 10 (one more option of its compositing step); YouTube needs the 3D/VR metadata in the MP4 (or the upload setting).
 - **Version:** 0.9.0 (decided 2026-10-21, after 19; minor: export option; if the stereo settings are saved in the project, additive).
+- **Done 2026-10-21 (0.9.0, branch `feature/0.9.0-stereoscopic`, not yet tested by the user):** `modules/videos/stereo.js`
+  (own eye cameras: Mol*'s stereo camera is not usable here, see the log; the layouts; Dubois' anaglyph), each eye rendered
+  by the export's image pass (useExport.js), the 3D option with depth, screen plane and a 3D still of the current moment
+  in the export window (instead of a preview on the stage), videos only. Settings kept per session like the other export
+  settings, not in the project (no file change). No 3D metadata in the MP4: the file name says the layout. See the
+  migration log, 2026-10-21 (eighth entry).
 
 ## 12. VR player: the movie played live in a headset — feasible (discussed 2026-10-16)
 - Not a video: a headset showing a video (item 11, or a 180°/360° video) gives depth but no interaction. To walk around the

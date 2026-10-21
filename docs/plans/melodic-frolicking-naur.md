@@ -10196,3 +10196,60 @@ Next (release plan): 0.9.0 with 11 (stereoscopic export) and 15 (animated descri
 - The published GitHub releases (v0.6.0, v0.6.1, v0.7.0) had drifted apart: an H2 heading or a bold first line, different section names and bullets, small changes listed, missing standard notes. They are rewritten in one style, and the 0.8.0 text is written in it: `docs/releases/vX.Y.Z.md`, with the style guide in `docs/releases/README.md`.
 - The user pastes them into GitHub: no `gh` CLI here, and the GitHub connector failed to connect.
 - From now on every release comes with its `docs/releases/vX.Y.Z.md` (user, 2026-10-21; saved as a standing preference).
+
+## 2026-10-21 (eighth entry): item 11, stereoscopic videos (branch `feature/0.9.0-stereoscopic`, for 0.9.0)
+**Item 11** (roadmap): 3D videos.
+- **Mol*'s stereo camera not used** (mol-canvas3d/camera/stereo.js, read in full):
+  - its default eye separation (0.062) is far too small for structures tens of Å across (no visible depth);
+  - it moves the eyes along the world's x axis (`view × T`), not the camera's;
+  - its side by side image gives each eye a narrower view instead of the whole frame squeezed, which is what 3D TVs and headsets expect.
+- **New `src/modules/videos/stereo.js`** (pure, Mol*'s linear algebra only):
+  - layouts: side by side half width, side by side full width, top and bottom half height, anaglyph;
+  - `stereoGeometry`: the output size, the eye's render size and place, and the "anamorphic" factor: the half layouts render each eye directly at its squeezed size with the projection of the full frame, so they cost one normal frame;
+  - `applyEye` turns the image pass's camera, just updated, into one eye's. The screen plane (no parallax) is at the camera's target, moved by `screenPlane` × 0.8 × the scene radius. Perspective: eyes `depth` × 1/20 × the screen distance apart along the camera's right axis, off-axis frustum (P[8]), `isAsymmetricProjection` on (needed by Mol*'s sphere impostors). Orthographic: the view turns ± half of `depth` / 20 rad about the vertical axis through the screen plane's centre;
+  - `resetEye`: clears the flag and Camera.update's cached matrices, so the next update rebuilds them all;
+  - `anaglyph`: Dubois' red / cyan matrices, clamped.
+- **Checked in node on a real Mol\* Camera** (esbuild):
+  - the target has no parallax in both modes;
+  - 20 Å in front: 16 px of crossed parallax at Full HD width (13 px orthographic); 20 Å behind: 11 px the other way;
+  - a reset camera is identical to a fresh one;
+  - the half side by side squeeze keeps the full horizontal field;
+  - grey stays grey in the anaglyph.
+  First run: the clamp of the screen plane (near × 1.5) put it behind the target, since Mol*'s near plane is at the front of the scene sphere; now near × 1.05.
+- **useExport.js:**
+  - `renderEye`: the image pass's camera `update` is followed by the eye's changes, for one render only;
+  - `renderStereoFrame`: both eyes, then the layout, or the anaglyph mix. The captions and the logo are drawn in each eye at the same place (on the screen plane), squeezed with the eye in the half layouts;
+  - the output size and the encoder check follow the layout;
+  - `getEncodableSizes(layout)`;
+  - `renderStereoPreview`: the current moment in 3D at 640 px, between two frames of the stage, as Mol*'s screenshots are made;
+  - the result says its layout.
+- **ModalExport.vue** (videos only):
+  - "3D" select, and when on, *Depth* (0.25 to 2.5, default 1) and *Screen plane* (nearer / centre / farther) sliders;
+  - a 3D still of the current moment, redrawn when a setting changes (instead of a preview on the stage, since Mol*'s live stereo is not usable);
+  - a note per layout (how to watch it, how long it takes);
+  - the sizes available for the layout; the live preview while rendering is fitted (side by side full width is 32:9); the result line says "3D …";
+  - settings kept per session like the others.
+- **Saving:** the file name gets the layout (`_3D-SBS-half`, `_3D-SBS-full`, `_3D-TB-half`, `_3D-anaglyph`; background.js `export-save`). No 3D metadata is written in the MP4.
+
+**Implied bump:** minor (0.9.0); no project-file change.
+**Checks:** eslint, build, package, codesign OK; stereo.js in node. **Not yet tested by the user.**
+**To test:**
+- each layout at Full HD: the 3D still in the window (depth and screen plane change it), then a video;
+- side by side half width and top and bottom on a 3D TV or a headset, the anaglyph with red / cyan glasses, side by side full width (3840 × 1080) in a player;
+- captions readable (on the screen plane), the logo;
+- a perspective and an orthographic camera;
+- a trajectory project;
+- 4K full width is offered only if the computer can encode 7680 × 2160;
+- GIF: no 3D option.
+
+**Item 11, first round of the user's feedback (2026-10-21):**
+- **"Unhandled Promise Rejection: ERR_ABORTED (-3) loading http://localhost:5173/#/"** (first `npm run electron:serve`, gone on the second): Vite pre-bundled the new import (Mol*'s camera module) and reloaded the page while it was still loading, aborting the first load. `loadRoute` (main-process/routing.js) now catches ERR_ABORTED only (the reload shows the app) and still opens the DevTools.
+- **Screen plane slider:** its label changed length and the slider's width with it. Now "nearer" / "centered" / "farther" (user's words) in a fixed width.
+- **Blank 3D still** (the cursor at the start of a fade in, or on an empty part):
+  - the still now shows the cursor's moment when it is on a clip, else the middle of the nearest clip (`stereoPreviewTime`, useExport.js);
+  - the cursor is moved there (and the stage settled) while the window is open, and put back where it was when the window closes;
+  - stills asked for while one is being drawn are merged.
+- **SBS full width at 4K: a "corrupted" file** (blink-structure_3D-SBS-full-4K.mp4):
+  - **cause:** read from its boxes, it was VP9 (`vp09`) at 7680 × 2160. H.264 is not available here at that size, and the export took the next codec, which QuickTime and most players cannot play in an MP4;
+  - **fix:** the codec is H.264 wherever this computer has it (`videoCodecFor`, also for the sizes offered); VP9 / AV1 only on a computer with no H.264 at all. 4K side by side full width is now "not available here".
+**Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**

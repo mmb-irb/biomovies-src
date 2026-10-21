@@ -32,6 +32,28 @@
             <option v-for="q in QUALITIES" :key="q.id" :value="q.id">{{ q.label }}</option>
           </select>
         </label>
+        <!-- 3D videos (modules/videos/stereo.js) -->
+        <label v-if="format === 'mp4'">3D
+          <select v-model="settings.stereo">
+            <option v-for="l in STEREO_LAYOUTS" :key="l.id" :value="l.id">{{ l.label }}</option>
+          </select>
+        </label>
+        <template v-if="stereoOn">
+          <label>Depth
+            <span class="exp-range">
+              <input type="range" :min="DEPTH_RANGE.min" :max="DEPTH_RANGE.max" :step="DEPTH_RANGE.step" v-model.number="settings.depth" />
+              <span>{{ depthLabel }}</span>
+            </span>
+          </label>
+          <label>Screen plane
+            <span class="exp-range">
+              <input type="range" :min="SCREEN_PLANE_RANGE.min" :max="SCREEN_PLANE_RANGE.max" :step="SCREEN_PLANE_RANGE.step" v-model.number="settings.screenPlane" />
+              <span>{{ planeLabel }}</span>
+            </span>
+          </label>
+          <canvas ref="stereoPreview" class="exp-preview exp-stereo-preview" :width="PREVIEW_W * 2" :height="PREVIEW_H * 2"></canvas>
+          <div class="exp-note">{{ stereoNote }}</div>
+        </template>
         <div class="exp-note">{{ frameCount }} frames, {{ formatSeconds(videoSeconds) }} of {{ format === 'gif' ? 'animation' : 'video' }}. The frames are drawn one by one, so the result does not depend on the computer's speed, only the time it takes (projects with trajectories are the slowest).</div>
         <div class="exp-actions">
           <button type="submit" :disabled="!sizeAvailable">Create {{ format === 'gif' ? 'GIF' : 'video' }}</button>
@@ -50,7 +72,7 @@
       <div v-if="state === 'result'" class="exp-result">
         <video v-if="result.extension === 'mp4'" class="exp-preview" :src="resultUrl" controls autoplay loop muted></video>
         <img v-else class="exp-preview" :src="resultUrl" />
-        <div class="exp-meta">{{ result.width }} × {{ result.height }} · {{ formatFps(result.fps) }} · {{ formatSeconds(result.seconds) }} · {{ formatBytes(result.data.byteLength) }} · made in {{ formatSeconds(result.elapsed) }}</div>
+        <div class="exp-meta">{{ result.width }} × {{ result.height }}<span v-if="result.stereo"> · 3D {{ stereoLabel(result.stereo) }}</span> · {{ formatFps(result.fps) }} · {{ formatSeconds(result.seconds) }} · {{ formatBytes(result.data.byteLength) }} · made in {{ formatSeconds(result.elapsed) }}</div>
         <div v-if="savedPath" class="exp-saved">Saved as <span :title="savedPath">{{ savedName }}</span> <a @click="showFile">Show in folder</a></div>
         <div class="exp-actions">
           <button type="button" @click="save">{{ savedPath ? 'Save again…' : 'Save…' }}</button>
@@ -68,7 +90,9 @@
 import { ref, reactive, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { leaveExploration } from '@/modules/timeline/exploration'
 import globals from '@/globals'
-import { VIDEO_SIZES, GIF_SIZES, FRAME_RATES, QUALITIES, EXPORT_PRESETS, getFrameTimes, getEncodableSizes, renderVideo, cancelExport } from '@/modules/videos/useExport'
+import { VIDEO_SIZES, GIF_SIZES, FRAME_RATES, QUALITIES, EXPORT_PRESETS, getFrameTimes, getEncodableSizes, renderVideo, renderStereoPreview, stereoPreviewTime, moveTimelineTo, cancelExport } from '@/modules/videos/useExport'
+import structureSettings from '@/modules/structure/structureSettings'
+import { STEREO_LAYOUTS, STEREO_DEFAULTS, DEPTH_RANGE, SCREEN_PLANE_RANGE } from '@/modules/videos/stereo'
 
 const KINDS = [
   { id: 'preview', label: 'Preview', title: 'Create Preview', icon: 'video' },
@@ -91,7 +115,8 @@ export default {
     // settings | rendering | result
     const state = ref('settings')
     const kind = ref('movie')
-    const settings = reactive({ size: null, every: 1, quality: 'high' })
+    const settings = reactive({ size: null, every: 1, quality: 'high', stereo: STEREO_DEFAULTS.layout, depth: STEREO_DEFAULTS.depth, screenPlane: STEREO_DEFAULTS.screenPlane })
+    const stereoPreview = ref(null)
     const encodable = ref({})
     const error = ref(null)
     const progress = reactive({ frame: 0, total: 0, rate: 0, remaining: 0 })
@@ -118,7 +143,78 @@ export default {
       settings.size = preset.size
       settings.every = preset.every
       settings.quality = preset.quality || 'high'
+      settings.stereo = preset.stereo || STEREO_DEFAULTS.layout
+      settings.depth = preset.depth ?? STEREO_DEFAULTS.depth
+      settings.screenPlane = preset.screenPlane ?? STEREO_DEFAULTS.screenPlane
     }
+
+    // ---- 3D (modules/videos/stereo.js) ----
+    const stereoOn = computed(() => format.value === 'mp4' && settings.stereo !== 'off')
+    const stereoLabel = (id) => (STEREO_LAYOUTS.find(l => l.id === id)?.label || '').replace(/ \(.*\)$/, '').toLowerCase()
+    const depthLabel = computed(() => `${settings.depth.toFixed(2)}×`)
+    const planeLabel = computed(() => settings.screenPlane < -0.02 ? 'nearer' : settings.screenPlane > 0.02 ? 'farther' : 'centered')
+    const stereoNote = computed(() => {
+      const how = {
+        'sbs-half': 'Each eye is squeezed to half the width, as 3D TVs and VR headsets expect: set the TV or the player to side by side 3D. About as long to make as a normal video.',
+        'sbs-full': 'Each eye keeps the full size, so the video is twice as wide. About twice as long to make.',
+        'tb-half': 'Each eye is squeezed to half the height: set the TV or the player to top and bottom 3D. About as long to make as a normal video.',
+        anaglyph: 'Watch with red / cyan glasses, on any screen; colours change a little. About twice as long to make.'
+      }[settings.stereo] || ''
+      return `${how} What is in front of the screen plane comes out of the screen, what is behind it goes in; captions stay on the screen plane.`
+    })
+    // the sizes that can be encoded depend on the layout (side by side full width doubles the width)
+    const loadEncodable = async () => {
+      const layout = format.value === 'mp4' ? settings.stereo : 'off'
+      const sizesFor = await getEncodableSizes(layout)
+      if(layout !== (format.value === 'mp4' ? settings.stereo : 'off')) return
+      encodable.value = sizesFor
+      if(format.value === 'mp4' && !encodable.value[settings.size]) {
+        const ok = VIDEO_SIZES.filter(s => encodable.value[s.id])
+        if(ok.length) settings.size = ok[0].id
+      }
+    }
+    // A moment in 3D, redrawn when a setting changes: the cursor's, or the middle of the nearest clip when the cursor
+    // shows little or nothing (the start of a fade in, a transition, an empty part); the cursor is then moved there
+    // while the window is open, and put back when it closes.
+    const { timeline } = structureSettings()
+    let previewMovedFrom = null
+    let previewTimer = null
+    let previewBusy = false
+    let previewAgain = false
+    const drawStereoPreview = async () => {
+      if(!visible.value || state.value !== 'settings' || !stereoOn.value) return
+      if(previewBusy) {
+        previewAgain = true
+        return
+      }
+      previewBusy = true
+      try {
+        await nextTick()
+        const time = stereoPreviewTime()
+        const now = timeline.object?.getTime()
+        if(time !== now && previewMovedFrom === null) previewMovedFrom = now
+        await renderStereoPreview({ layout: settings.stereo, depth: settings.depth, screenPlane: settings.screenPlane }, stereoPreview.value, { time })
+      } catch(e) {
+        console.warn('[export] 3D preview:', e)
+      } finally {
+        previewBusy = false
+      }
+      if(previewAgain) {
+        previewAgain = false
+        drawStereoPreview()
+      }
+    }
+    const redrawStereoPreview = () => {
+      clearTimeout(previewTimer)
+      previewTimer = setTimeout(drawStereoPreview, 120)
+    }
+    const restoreCursor = () => {
+      if(previewMovedFrom === null) return
+      moveTimelineTo(previewMovedFrom)
+      previewMovedFrom = null
+    }
+    watch(() => [settings.stereo, settings.depth, settings.screenPlane, visible.value, state.value], redrawStereoPreview)
+    watch(() => [settings.stereo, format.value], loadEncodable)
 
     const clearResult = () => {
       if(resultUrl.value) URL.revokeObjectURL(resultUrl.value)
@@ -137,12 +233,8 @@ export default {
       setKind(id)
       visible.value = true
       nextTick(() => root.value?.focus())
-      encodable.value = await getEncodableSizes()
-      // the size of the preset may not be encodable here: take the first one that is
-      if(format.value === 'mp4' && !encodable.value[settings.size]) {
-        const ok = VIDEO_SIZES.filter(s => encodable.value[s.id])
-        if(ok.length) settings.size = ok[0].id
-      }
+      // the size of the preset may not be encodable here (or in its 3D layout): take the first one that is
+      await loadEncodable()
     })
 
     const start = async () => {
@@ -157,8 +249,16 @@ export default {
       const pctx = preview.value?.getContext('2d')
       const t0 = performance.now()
       try {
-        result.value = await renderVideo({ format: format.value, width: size.width, height: size.height, every: settings.every, quality: settings.quality }, (i, total, canvas) => {
-          if(pctx) pctx.drawImage(canvas, 0, 0, PREVIEW_W, PREVIEW_H)
+        const stereo = stereoOn.value ? { layout: settings.stereo, depth: settings.depth, screenPlane: settings.screenPlane } : null
+        result.value = await renderVideo({ format: format.value, width: size.width, height: size.height, every: settings.every, quality: settings.quality, stereo }, (i, total, canvas) => {
+          // fitted: side by side full width is twice as wide
+          if(pctx) {
+            const scale = Math.min(PREVIEW_W / canvas.width, PREVIEW_H / canvas.height)
+            const dw = canvas.width * scale
+            const dh = canvas.height * scale
+            if(dw < PREVIEW_W || dh < PREVIEW_H) pctx.clearRect(0, 0, PREVIEW_W, PREVIEW_H)
+            pctx.drawImage(canvas, (PREVIEW_W - dw) / 2, (PREVIEW_H - dh) / 2, dw, dh)
+          }
           const elapsed = (performance.now() - t0) / 1000
           progress.frame = i + 1
           progress.total = total
@@ -182,7 +282,8 @@ export default {
     const save = async () => {
       error.value = null
       try {
-        const filePath = await ipcRenderer.invoke('export-save', { data: result.value.data, extension: result.value.extension })
+        const suffix = STEREO_LAYOUTS.find(l => l.id === result.value.stereo)?.suffix || ''
+        const filePath = await ipcRenderer.invoke('export-save', { data: result.value.data, extension: result.value.extension, suffix })
         if(filePath) savedPath.value = filePath
       } catch(e) {
         error.value = `Could not save the file: ${e.message || e}`
@@ -203,6 +304,8 @@ export default {
       clearResult()
       error.value = null
       visible.value = false
+      // the 3D still moved the cursor to a fuller moment: back where it was
+      restoreCursor()
     }
 
     const onKey = (e) => {
@@ -230,6 +333,7 @@ export default {
 
     return {
       KINDS, QUALITIES, PREVIEW_W, PREVIEW_H,
+      STEREO_LAYOUTS, DEPTH_RANGE, SCREEN_PLANE_RANGE, stereoPreview, stereoOn, stereoLabel, depthLabel, planeLabel, stereoNote,
       visible, root, preview, state, kind, kindInfo, format, settings, sizes, sizeAvailable, frameRates, frameCount, videoSeconds,
       progress, percent, result, resultUrl, savedPath, savedName, error,
       setKind, start, cancel, save, showFile, backToSettings, close, onKey,
@@ -256,6 +360,10 @@ export default {
 .exp-settings select { background: #151517; border: 1px solid #3a3a3d; border-radius: 4px; color: #e6e6e6; padding: 5px 8px; font-size: 13px; min-width: 0; }
 .exp-settings select:focus { outline: none; border-color: #8aa596; }
 .exp-note { margin-top: 6px; font-size: 12px; color: #77777a; }
+.exp-range { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.exp-range input[type=range] { flex: 1; min-width: 0; accent-color: #8aa596; }
+.exp-range span { flex: none; width: 64px; font-size: 12px; color: #b9b9bc; }
+.exp-stereo-preview { margin-top: 6px; }
 .exp-actions { display: flex; gap: 6px; margin-top: 10px; }
 .exp-actions button { background: #4c6b5e; border: none; border-radius: 4px; color: #fff; padding: 5px 12px; cursor: pointer; font-size: 13px; white-space: nowrap; }
 .exp-actions button:disabled { opacity: .5; cursor: default; }

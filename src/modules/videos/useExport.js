@@ -28,6 +28,8 @@ import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import useStage from '@/modules/molstar/useStage'
 import { seeksIdle, setLoopControlledElsewhere } from '@/modules/molstar/useTrajectories'
+import { Camera } from 'molstar/lib/mol-canvas3d/camera'
+import { isStereo, stereoGeometry, applyEye, resetEye, anaglyph } from '@/modules/videos/stereo'
 import watermarkUrl from '@/assets/watermark.png'
 
 // Output sizes (16:9) and frame rates. Frame rates divide the timeline's 25 steps per second (40 ms), so every
@@ -148,6 +150,55 @@ const renderFrame = async (plugin, pass, w, h, out) => {
     }
 }
 
+// One eye of a 3D frame (stereo.js): the image pass copies the stage's camera into its own and updates it before
+// rendering, so that update is followed, for this render only, by the eye's changes.
+const renderEye = async (plugin, pass, w, h, out, eye) => {
+    const camera = pass._camera
+    camera.update = function() {
+        const changed = Camera.prototype.update.call(this)
+        applyEye(this, eye)
+        return changed
+    }
+    try {
+        await renderFrame(plugin, pass, w, h, out)
+    } finally {
+        delete camera.update
+        resetEye(camera)
+    }
+}
+
+// A 3D frame on `ctx` (stereo.js layouts): both eyes rendered, then put side by side / one above the other, or mixed
+// for red / cyan glasses; the captions and the logo drawn in each eye at the same place (on the screen plane, where
+// they stay readable), squeezed like the eye in the half-size layouts. `buffers`: { left, right, out } RGBA arrays of
+// the eye's size (out: the anaglyph's, of the frame's size) with their ImageData.
+const renderStereoFrame = async (plugin, pass, ctx, W, H, stereo, geometry, buffers, overlay) => {
+    const { width: ew, height: eh } = geometry.eye
+    const eye = (name) => ({ eye: name, depth: stereo.depth, screenPlane: stereo.screenPlane, aspectFactor: geometry.aspectFactor })
+    await renderEye(plugin, pass, ew, eh, buffers.left.pixels, eye('left'))
+    await renderEye(plugin, pass, ew, eh, buffers.right.pixels, eye('right'))
+    if(stereo.layout === 'anaglyph') {
+        anaglyph(buffers.left.pixels, buffers.right.pixels, buffers.out.image.data)
+        ctx.putImageData(buffers.out.image, 0, 0)
+        overlay(ctx)
+        return
+    }
+    for(const name of ['left', 'right']) {
+        const [x, y] = geometry.at[name]
+        ctx.putImageData(buffers[name].image, x, y)
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.scale(geometry.squeeze[0], geometry.squeeze[1])
+        overlay(ctx)
+        ctx.restore()
+    }
+}
+
+// RGBA buffers shared by WebGL (Uint8Array) and the 2D canvas (ImageData over the same memory)
+const imageBuffer = (w, h) => {
+    const pixels = new Uint8Array(w * h * 4)
+    return { pixels, image: new ImageData(new Uint8ClampedArray(pixels.buffer), w, h) }
+}
+
 // position of a caption box from its class (useCaptions.js: caption-<t|m|b><l|c|r>), relative to the frame
 const captionBox = (classes, W, H, bw, bh, margin) => {
     const pos = (classes.find(c => /^caption-(t|m|b)(l|c|r)$/.test(c)) || 'caption-bc').slice(8)
@@ -196,6 +247,73 @@ const drawLogo = (ctx, logo, W, H, relHeight) => {
     ctx.restore()
 }
 
+// The time the export window's 3D still shows: the cursor's when it is on a clip, else the middle of the nearest clip
+// (the start of a fade in, a transition or an empty part of the timeline showed little or nothing).
+export const stereoPreviewTime = () => {
+    const { timeline } = structureSettings()
+    const storage = structureStorage()
+    const now = timeline.object?.getTime() ?? 0
+    const moment = storage.checkTimer(now)
+    if(moment.type !== 'bk' && moment.parentKind === 'clip') return now
+    const step = globals.timeline.step
+    let best = null
+    for(const entry of storage.getAllRepresentations() || []) {
+        if(entry.type !== 'clip') continue
+        const kfs = storage.getRowKeyframes(entry.id)
+        if(!kfs?.[1]) continue
+        const start = kfs[0].val
+        const end = kfs[1].val
+        const distance = now < start ? start - now : now > end ? now - end : 0
+        if(!best || distance < best.distance) best = { distance, time: start + Math.round((end - start) / 2 / step) * step }
+    }
+    return best ? best.time : now
+}
+
+// moves the timeline's cursor (the export window puts it back where it was when it closes)
+export const moveTimelineTo = (time) => {
+    const { timeline } = structureSettings()
+    if(timeline.object && typeof time === 'number') setTimelineTime(timeline, time)
+}
+
+// A moment in 3D and small, for the export window: the depth and the screen plane are tuned on it before the video is
+// made. `time`: the moment to show (stereoPreviewTime), the cursor is moved there first if needed. Drawn into `target`,
+// fitted (side by side full width is twice as wide); the image pass renders between two frames of the stage, as Mol*'s
+// screenshots do.
+export const renderStereoPreview = async (stereo, target, { width = 640, time = null } = {}) => {
+    if(exportState.running || !isStereo(stereo) || !target) return
+    const plugin = useStage().getStage()
+    if(!plugin?.canvas3d) return
+    const { timeline } = structureSettings()
+    if(typeof time === 'number' && timeline.object && timeline.object.getTime() !== time) {
+        setTimelineTime(timeline, time)
+        await settle(plugin)
+    }
+    const W = width
+    const H = Math.round(W * 9 / 16 / 2) * 2
+    const geometry = stereoGeometry(stereo.layout, W, H)
+    const canvas = document.createElement('canvas')
+    canvas.width = geometry.width
+    canvas.height = geometry.height
+    const ctx = canvas.getContext('2d')
+    const buffers = {
+        left: imageBuffer(geometry.eye.width, geometry.eye.height),
+        right: imageBuffer(geometry.eye.width, geometry.eye.height),
+        out: stereo.layout === 'anaglyph' ? imageBuffer(W, H) : null
+    }
+    const pass = getImagePass(plugin)
+    await pass.updateBackground()
+    const stageH = plugin.canvas3d.webgl.gl.canvas.clientHeight || H
+    await renderStereoFrame(plugin, pass, ctx, W, H, stereo, geometry, buffers, (c) => drawCaptions(c, W, H, H / stageH))
+    pass.setSize(1, 1)
+    const tctx = target.getContext('2d')
+    const scale = Math.min(target.width / canvas.width, target.height / canvas.height)
+    const dw = canvas.width * scale
+    const dh = canvas.height * scale
+    tctx.fillStyle = '#000'
+    tctx.fillRect(0, 0, target.width, target.height)
+    tctx.drawImage(canvas, (target.width - dw) / 2, (target.height - dh) / 2, dw, dh)
+}
+
 // times (ms) of the output frames: every `every` timeline steps from 0, plus the last keyframe when the grid misses it
 export const getFrameTimes = (every) => {
     const { getLastKeyframe } = structureStorage()
@@ -207,22 +325,35 @@ export const getFrameTimes = (every) => {
     return times
 }
 
-// which video sizes can be encoded here (some codec in MP4, H.264 preferred), cached per session
-let encodableSizes = null
-export const getEncodableSizes = () => {
-    if(!encodableSizes) {
-        encodableSizes = (async () => {
+// The codec of an MP4 of width x height: H.264 wherever this computer has it. Another codec (VP9, AV1) only on one with
+// no H.264 at all: a size beyond what its H.264 encoder takes (3D side by side full width at 4K, 7680 x 2160) fell back
+// to VP9, which QuickTime and most players cannot play in an MP4 -- the file looked corrupted. That size is now "not
+// available here".
+let hasH264 = null
+const videoCodecFor = async (width, height) => {
+    if(hasH264 === null) hasH264 = !!(await getFirstEncodableVideoCodec(['avc'], { width: 1280, height: 720 }).catch(() => null))
+    return getFirstEncodableVideoCodec(hasH264 ? ['avc'] : ['vp9', 'av1'], { width, height }).catch(() => null)
+}
+
+// which video sizes can be encoded here, per 3D layout (side by side full width makes the frame twice as wide), cached
+// per session
+const encodableSizes = {}
+export const getEncodableSizes = (layout = 'off') => {
+    if(!encodableSizes[layout]) {
+        encodableSizes[layout] = (async () => {
             const out = {}
             for(const size of VIDEO_SIZES) {
-                out[size.id] = await getFirstEncodableVideoCodec(['avc', 'vp9', 'av1'], { width: size.width, height: size.height }).catch(() => null)
+                const { width, height } = stereoGeometry(layout, size.width, size.height)
+                out[size.id] = await videoCodecFor(width, height)
             }
             return out
         })()
     }
-    return encodableSizes
+    return encodableSizes[layout]
 }
 
-// Renders the whole timeline. `opts`: format 'mp4' | 'gif' | 'png', width, height, every, quality (mp4). `onFrame(index,
+// Renders the whole timeline. `opts`: format 'mp4' | 'gif' | 'png', width, height, every, quality (mp4), stereo (mp4:
+// { layout, depth, screenPlane }, stereo.js; layout 'off' or none: a normal video). `onFrame(index,
 // total, canvas)` is called after each frame is composed (progress, live preview). Resolves with
 // { data, mimeType, extension, width, height, fps, frames, seconds, elapsed, codec }; rejects with an Error whose
 // `cancelled` is true when cancelled. 'png' (kept from the old HD export, not in the UI for now): every frame is
@@ -238,6 +369,11 @@ export const renderVideo = async (opts, onFrame = () => {}) => {
     const H = Math.round(opts.height / 2) * 2
     const fps = 1000 / (globals.timeline.step * opts.every)
     const times = getFrameTimes(opts.every)
+    // a 3D video (stereo.js): the output frame of its layout, each eye rendered on its own
+    const stereo = opts.format === 'mp4' && isStereo(opts.stereo) ? opts.stereo : null
+    const geometry = stereo ? stereoGeometry(stereo.layout, W, H) : null
+    const OW = geometry ? geometry.width : W
+    const OH = geometry ? geometry.height : H
     const stageH = plugin.canvas3d.webgl.gl.canvas.clientHeight || H
     const captionScale = H / stageH
     const maxSize = plugin.canvas3d.webgl.maxRenderbufferSize
@@ -251,13 +387,18 @@ export const renderVideo = async (opts, onFrame = () => {}) => {
 
     const startTime = timeline.object.getTime()
     const canvas = document.createElement('canvas')
-    canvas.width = W
-    canvas.height = H
+    canvas.width = OW
+    canvas.height = OH
     const ctx = canvas.getContext('2d', { willReadFrequently: opts.format === 'gif' })
     const png = opts.format === 'png'
-    // one buffer for every frame: WebGL reads into it (Uint8Array), the 2D canvas puts it (ImageData over the same memory)
-    const pixels = new Uint8Array(W * H * 4)
-    const frameImage = new ImageData(new Uint8ClampedArray(pixels.buffer), W, H)
+    // one buffer for every frame: WebGL reads into it (Uint8Array), the 2D canvas puts it (ImageData over the same
+    // memory); a 3D video has one per eye instead
+    const frameBuffer = geometry ? null : imageBuffer(W, H)
+    const stereoBuffers = geometry ? {
+        left: imageBuffer(geometry.eye.width, geometry.eye.height),
+        right: imageBuffer(geometry.eye.width, geometry.eye.height),
+        out: stereo.layout === 'anaglyph' ? imageBuffer(W, H) : null
+    } : null
     const t0 = performance.now()
 
     let output, source, gif, pass, codec = null
@@ -274,8 +415,8 @@ export const renderVideo = async (opts, onFrame = () => {}) => {
         if(opts.format === 'gif') {
             gif = GIFEncoder()
         } else if(!png) {
-            codec = await getFirstEncodableVideoCodec(['avc', 'vp9', 'av1'], { width: W, height: H })
-            if(!codec) throw new Error(`No video encoder available for ${W} × ${H} on this computer.`)
+            codec = await videoCodecFor(OW, OH)
+            if(!codec) throw new Error(`No video encoder available for ${OW} × ${OH} on this computer.`)
             output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() })
             source = new CanvasSource(canvas, { codec, quality: new Quality(opts.quality || 'high') })
             output.addVideoTrack(source, { frameRate: fps })
@@ -290,10 +431,17 @@ export const renderVideo = async (opts, onFrame = () => {}) => {
             }
             setTimelineTime(timeline, times[i])
             await settle(plugin)
-            await renderFrame(plugin, pass, W, H, pixels)
-            ctx.putImageData(frameImage, 0, 0)
-            drawCaptions(ctx, W, H, captionScale)
-            drawLogo(ctx, logo, W, H, gif ? 0.2 : 0.15)
+            if(geometry) {
+                await renderStereoFrame(plugin, pass, ctx, W, H, stereo, geometry, stereoBuffers, (c) => {
+                    drawCaptions(c, W, H, captionScale)
+                    drawLogo(c, logo, W, H, 0.15)
+                })
+            } else {
+                await renderFrame(plugin, pass, W, H, frameBuffer.pixels)
+                ctx.putImageData(frameBuffer.image, 0, 0)
+                drawCaptions(ctx, W, H, captionScale)
+                drawLogo(ctx, logo, W, H, gif ? 0.2 : 0.15)
+            }
             if(gif) {
                 const rgba = ctx.getImageData(0, 0, W, H).data
                 const palette = quantize(rgba, 256)
@@ -322,7 +470,8 @@ export const renderVideo = async (opts, onFrame = () => {}) => {
             data,
             mimeType: gif ? 'image/gif' : png ? 'image/png' : 'video/mp4',
             extension: gif ? 'gif' : png ? 'png' : 'mp4',
-            width: W, height: H, fps, codec: gif ? 'gif' : png ? 'png' : codec,
+            width: OW, height: OH, fps, codec: gif ? 'gif' : png ? 'png' : codec,
+            stereo: stereo ? stereo.layout : null,
             frames: times.length,
             seconds: times.length / fps,
             elapsed: (performance.now() - t0) / 1000
