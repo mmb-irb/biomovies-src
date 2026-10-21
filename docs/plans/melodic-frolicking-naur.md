@@ -10099,3 +10099,4 @@ Roadmap: item 7 moves to 0.10.0 with 9 (user); 0.10.0 should be the last 0.x rel
   - **cause:** while the timeline plays, what is under the cursor (cursorClip.js, item 17) stays where the playback started. When the playback stopped at the last keyframe, the playing state went off, and for the 150 ms before the cursor rested, the window and the panel showed that clip's settings (Clip 2). Then the fade-out took over;
   - **fix:** the end of a playback makes the cursor rest at once (`restCursorAt`, from a `flush: 'sync'` watch on the playing state, useTimeline.js), before anything is drawn with the playing state off. Pausing in the middle of another clip no longer shows the previous one for a moment either.
 **Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
+**Committed on the user's "commit" as `e33fd04` on `feature/0.8.0-editing-trajectories`; not merged, not pushed.**
