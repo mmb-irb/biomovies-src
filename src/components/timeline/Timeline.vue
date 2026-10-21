@@ -91,6 +91,7 @@ import ButtonNew from '@/components/timeline/ButtonNew'
 import installKeyframeGlyphs from '@/modules/timeline/keyframeGlyphs'
 import installTimelineLook from '@/modules/timeline/timelineLook'
 import installTimelineZoom from '@/modules/timeline/timelineZoom'
+import installTrajectoryTooltip from '@/modules/timeline/trajectoryTooltip'
 import { installCursorItemRefresh, resetCursorRest } from '@/modules/timeline/cursorClip'
 import { exploration, leaveExploration, keyframeAtCursor, useExploredView, resetExploration } from '@/modules/timeline/exploration'
 import { toggleExploration } from '@/modules/timeline/useTimeline'
@@ -351,6 +352,7 @@ export default {
 
     // removes the wheel zoom listener (installed on mount)
     let uninstallTimelineZoom = null
+    let uninstallTrajectoryTooltip = null
 
     onMounted(() => {
 
@@ -375,6 +377,8 @@ export default {
       installKeyframeGlyphs(timeline.object, resolveKeyframeGlyph)
       // smooth Ctrl/Cmd + wheel (and pinch) zoom around the mouse, sideways swipe scrolls (modules/timeline/timelineZoom.js)
       uninstallTimelineZoom = installTimelineZoom(timeline.object, document.getElementById('tml'))
+      // the frame range of a clip playing its trajectory, on hover (modules/timeline/trajectoryTooltip.js)
+      uninstallTrajectoryTooltip = installTrajectoryTooltip(timeline.object, document.getElementById('tml'))
       //console.log(cmodel.value)
       timeline.object.setModel(cmodel.value);
 
@@ -707,6 +711,7 @@ export default {
     // stage until the timeline was reset). Stop every interval and the shared playing state when the timeline goes.
     onBeforeUnmount(() => {
       if(uninstallTimelineZoom) uninstallTimelineZoom()
+      if(uninstallTrajectoryTooltip) uninstallTrajectoryTooltip()
       resetCursorRest()
       resetExploration()
       clearInterval(interval)

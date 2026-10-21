@@ -51,12 +51,26 @@ export const cursorMoved = (readTime, blocked) => {
     }, CURSOR_REST_MS)
 }
 
+// the cursor rests now, at `time`: the end of a playback. While it played, what is under the cursor stayed where the
+// playback started (the panel and the trajectory window show a message meanwhile); waiting CURSOR_REST_MS after the end
+// showed that clip again for a moment (its panel, its trajectory settings) before the one at the end replaced it.
+export const restCursorAt = (time) => {
+    clearTimeout(restTimer)
+    if(typeof time !== 'number' || Number.isNaN(time)) return
+    restTime = time
+    refreshCursorItem()
+}
+
 // the timeline is gone (project closed)
 export const resetCursorRest = () => {
     clearTimeout(restTimer)
     restTime = null
     item.value = null
 }
+
+// counts the timeline's redraws: what is computed from the keyframe times (TrajectoryWindow.vue: the clip's length)
+// depends on it, the stored times not being reactive (see above)
+export const timelineRevision = ref(0)
 
 export const cursorItem = computed(() => item.value)
 // the clip under the resting cursor, or null (a transition, a fade, a blank part)
@@ -70,6 +84,7 @@ export const installCursorItemRefresh = (timelineObject) => {
     timelineObject._redrawInternal = function() {
         const result = originalRedraw.apply(this, arguments)
         refreshCursorItem()
+        timelineRevision.value++
         return result
     }
 }

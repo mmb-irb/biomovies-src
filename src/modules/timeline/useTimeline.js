@@ -8,7 +8,7 @@ import useRepresentations from '@/modules/representations/useRepresentations'
 import structureSettings from '@/modules/structure/structureSettings'
 import useCaptions from '@/modules/captions/useCaptions'
 import { fitFrameAt } from '@/modules/timeline/trajectoryFrames'
-import { cursorMoved, cursorClip } from '@/modules/timeline/cursorClip'
+import { cursorMoved, cursorClip, restCursorAt } from '@/modules/timeline/cursorClip'
 import { exploration, isExploring, enterExploration, leaveExploration } from '@/modules/timeline/exploration'
 // Phase 7f-ii: backend-resolution seam for camera-orientation playback, the same
 // dev-only flag pattern established throughout Phase 7c/7e. Lazily loaded, not
@@ -74,7 +74,8 @@ export const toggleExploration = () => {
 }
 
 // the right panel edits the clip under the cursor once it rests (cursorClip.js): every time change starts the wait
-// again, and so does the end of a playback (paused with no time change after it)
+// again; the end of a playback (paused, or the last keyframe reached) makes it rest at once, before anything is drawn
+// with the playing state off (flush 'sync')
 const readCursorTime = () => {
     try {
         return structureSettings().timeline.object?.getTime()
@@ -84,11 +85,26 @@ const readCursorTime = () => {
 }
 const noteCursorMoved = () => cursorMoved(readCursorTime, () => playerStatus.playing)
 watch(() => playerStatus.playing, (playing) => {
-    if(!playing) noteCursorMoved()
-})
+    if(!playing) restCursorAt(readCursorTime())
+}, { flush: 'sync' })
 
 // see ownerFrame below
 let ownerFrameResolverSet = false
+
+// Shows `frame` (1-based) of a clip's trajectory on the stage without moving the timeline: the range handle being
+// dragged in the trajectory window (TrajectoryWindow.vue). The clip's own model (its representations) and the shared one
+// (measurements, labels), as frameFit does; the next setFrameActions puts the cursor's frame back.
+export const previewClipFrame = (clip, frame) => {
+    structureSettings().setControlFrames(frame, 'currentTrajectoryFrame')
+    getMolstarModules().then(m => {
+        const plugin = m.getMolstarStage()
+        if(!plugin) return
+        const ref = m.getOwnerModelRef(plugin, clip)
+        if(ref) m.setFrame(plugin, ref, frame - 1).catch(() => {})
+        const modelRef = m.getCurrentModelRef()
+        if(modelRef) m.setFrame(plugin, modelRef, frame - 1).catch(() => {})
+    }).catch(() => {})
+}
 
 export default function useTimeline() {
 
@@ -127,8 +143,7 @@ export default function useTimeline() {
         getAlignableKeyframes,
         getAllKeyframesC,
         getAllRepresentations,
-        recalculateAllKFBounds,
-        setTrajectorySettingsPropFit
+        recalculateAllKFBounds
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { setRepresentationsOpacity } = transitionControls()
@@ -327,7 +342,7 @@ export default function useTimeline() {
 
         setControlFrames(currTrjFr, 'currentTrajectoryFrame')
         // Phase 7h-ii: this is the ONLY trajectory-playback mode with a real,
-        // exercised UI surface (TrajectoryControls.vue's "Fit clip in timeline"
+        // exercised UI surface (the trajectory settings, TrajectoryWindow.vue
         // controls) -- an explicit seek every tick, computed above purely from
         // `timer` and the clip's own settingsFit, same clock that already drives
         // camera orientation every tick (7f). Mode 2 (NGL's own free-running
@@ -1158,11 +1173,6 @@ export default function useTimeline() {
                 setKeyframeValue(draggedKf, obj.elements[0].val)
                 // recalculate max / min after moving keyframe
                 recalculateMaxMinKF(draggedKf, obj.elements[0].val)
-                // a clip fitted to its trajectory ("Fit clip in timeline") no longer is once its length is changed by hand
-                const draggedInfo = getKeyframeInfo(draggedKf)
-                if(draggedInfo?.parentKind === 'clip' && getTrajectoryClip(draggedInfo.parentId)?.settingsFit?.fit) {
-                    setTrajectorySettingsPropFit(draggedInfo.parentId, 'fit', false)
-                }
                 // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank)
                 setFrameActions(checkTimer(timeline.object.getTime()), timer.value, currRepr.value)
                 //setFrameActions(moment.value, stage, timer.value, currRepr.value)
@@ -1332,17 +1342,18 @@ export default function useTimeline() {
 
     }
 
-    // "Fit clip in timeline" (TrajectoryControls.vue): the clip takes the length its trajectory settings need, all or
-    // nothing. Resolves to { fitted: true }, or, when the next item is too close, { fitted: false, needed, room } (ms)
-    // with the clip left as it was: it used to grow as far as it could, warn, and leave the switch on (and re-fitting at
-    // every change of the settings), as if it fitted.
+    // "Fit the clip to the trajectory" (TrajectoryWindow.vue): the clip takes the length its trajectory settings need,
+    // all or nothing. Resolves to { fitted: true }, or, when the next item is too close, { fitted: false, needed, room }
+    // (ms) with the clip left as it was: it used to grow as far as it could, warn, and leave the switch on (and
+    // re-fitting at every change of the settings), as if it fitted. A clip is never made shorter than two steps (its
+    // keyframes' own distance).
     const fitToTimeline = (clip, new_duration) => {
 
         // get clip KFs
         const clp_kfs = getRowKeyframes(clip)
 
         // kf2 val if enough space after clip
-        const ideal_kf2_val = clp_kfs[0].val + new_duration
+        const ideal_kf2_val = clp_kfs[0].val + Math.max(new_duration, globals.timeline.step * 2)
 
         // The clip may grow up to one step before the next keyframe of the timeline (whatever it belongs to: the next
         // clip, or a transition / fade attached to this one), with no limit when it is the last one. This used

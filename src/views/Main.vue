@@ -8,6 +8,7 @@
     <ModalBlock />
     <ModalMdposit v-if="stageLoaded" />
     <ModalExport v-if="stageLoaded" />
+    <TrajectoryWindow v-if="stageLoaded && timelineLoaded" />
 
     <CustomToast position="top-left" group="tl" />
     <CustomToast position="top-center" group="tc" />
@@ -55,6 +56,7 @@ import ModalLabels from '@/components/representation/modals/ModalLabels'
 import ModalBlock from '@/components/representation/modals/ModalBlock'
 import ModalMdposit from '@/components/representation/modals/ModalMdposit'
 import ModalExport from '@/components/representation/modals/ModalExport'
+import TrajectoryWindow from '@/components/controls/TrajectoryWindow'
 // Lazy (async component) rather than a static import: it sidesteps the exact category
 // of dev-mode-only circular-import issue found and fixed during Phase 7c-ii-e's own
 // testing -- unrelated code elsewhere mounting MolstarViewport.vue can no longer affect
@@ -62,7 +64,7 @@ import ModalExport from '@/components/representation/modals/ModalExport'
 const MolstarViewport = defineAsyncComponent(() => import('@/components/representation/MolstarViewport'))
 
 export default {
-  components: { MolstarViewport, Tools, Controls, Timeline, StatusBar, LoaderProject, ModalMeasurements, ModalLabels, ModalBlock, ModalMdposit, ModalExport },
+  components: { MolstarViewport, Tools, Controls, Timeline, StatusBar, LoaderProject, ModalMeasurements, ModalLabels, ModalBlock, ModalMdposit, ModalExport, TrajectoryWindow },
   props: ["path", "isProject", "isTraj", "isTemplate"],
   setup(props) {
 

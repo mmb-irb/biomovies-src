@@ -10057,3 +10057,45 @@ Roadmap: item 7 moves to 0.10.0 with 9 (user); 0.10.0 should be the last 0.x rel
 - **Fix:** the card sits at the top of the veil, over the paused toolbar and ruler. The timeline's own layout is unchanged, since it also places its scrollbars.
 - **Use this view's tooltip** (user): none while the button is disabled (PrimeVue's `{ value, disabled }` form); the wrapper that showed it on the disabled button is gone.
 **Tested by the user (2026-10-21). Committed on the user's "commit" as `7ce12b8` on `feature/0.8.0-editing-trajectories`; not merged, not pushed.**
+
+## 2026-10-21 (fourth entry): item 18, trajectory settings in a floating window (branch `feature/0.8.0-editing-trajectories`)
+**Item 18** (user): the trajectory settings in a floating window; the switch stays in the panel.
+- **TrajectoryControls.vue** (bottom of the right panel) keeps only:
+  - the "Play trajectory for this clip" switch: on opens the window, off closes it;
+  - a button (sliders icon) in place of the old collapse one, which opens the window again while the switch is on.
+- **New `components/controls/TrajectoryWindow.vue`** (mounted in Main.vue; open state in `timeline/trajectoryWindow.js`):
+  - **Not modal:** the timeline and the stage stay usable. It follows the clip the right panel edits (item 17); its title says "Trajectory · Clip N", with the clip's colour.
+  - **Messages instead of the settings:** while the timeline plays; with no clip (a transition, a fade, an empty part, a description selected); for a clip that does not play its trajectory.
+  - **Moving:** moved by its title and kept inside the window; the position is remembered (`localStorage`, try / catch: a private window gets the default, at the right of the stage). Esc or the cross closes it. Its Esc runs before exploration mode's, so the first Esc closes the window.
+  - **Range:** inputs and a slider. While a slider handle is dragged, the stage (and the toolbar's frame counter) shows that handle's frame (`previewClipFrame`, useTimeline.js: the clip's own model and the shared one, as frameFit does). On release, the cursor's frame comes back.
+  - **Other settings:** step, timeout, play in reverse. They make the same history entries as before; the Ctrl / Cmd + Alt + 1..4 range shortcuts moved here.
+  - **The numbers:** the clip's length (from the keyframes as drawn; `timelineRevision`, cursorClip.js, follows the timeline's redraws, since the stored times are not reactive after an undo), the length the settings need, the speed (trajectory frames per second of video: 25 × step / timeout). A line says what happens: the whole range plays; or the last frame is reached after X s and stays for the last Y s; or the clip ends at frame N and needs Z s more.
+  - **"Fit the clip to the trajectory"** (a button, disabled when the clip already fits) replaces the "Fit clip in timeline" switch. It acts once, all or nothing (`fitToTimeline`), with the same notice when the next item is too close. A clip is never made shorter than two steps. The stored `fit` flag is no longer read or written (the drag that switched it off is gone too).
+- **New `timeline/trajectoryTooltip.js`:** on a clip that plays its trajectory (striped), a tooltip after 0.4 s: "Trajectory: frames 1–89, step 1" (", in reverse"). Uses the library's own hit test (`elementFromPoint`); hidden while dragging, on a click, a scroll or when the mouse leaves.
+
+**Implied bump:** minor (0.8.0); no project-file change (the `fit` flag stays in old files and is ignored).
+**Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
+**To test:**
+- switch "Play trajectory" on: the window opens; off: it closes; the sliders button opens it again;
+- move the cursor to another trajectory clip: the window follows it (title, colour); to a clip without a trajectory, a transition or an empty part: its message; play: the playing message;
+- drag a range handle: the stage shows that frame, and goes back to the cursor's frame on release; type a range; step, timeout, reverse;
+- the numbers and the line under them, for a clip shorter and one longer than the trajectory; "Fit the clip to the trajectory" (also with a clip right after it: the notice), then undo;
+- move the window, close it, reopen it: same place (also after restarting the app); Esc closes it; while exploring, the first Esc closes the window, the second leaves exploring;
+- hover a striped clip on the timeline: the frame range tooltip;
+- a project saved with "Fit clip in timeline" on: opens normally; nothing re-fits by itself.
+
+**Item 18, first round of the user's feedback (2026-10-21):**
+- **The switch row at the bottom of the panel, always:**
+  - Controls.vue's representations column is at least as tall as the panel (flex);
+  - a spacer (10 px at least) pushes "Play trajectory for this clip" to the bottom;
+  - the row is sticky with a z-index, so it stays over the representations when they scroll under it.
+- **Bottom border:** the same 3 px border in the clip's colour as the top one.
+- **The window's controls as in the old panel (screenshot):**
+  - the range slider uses the representations' `opacity-slider` style (colours and size);
+  - the range numbers stay editable but have no frame ("1 - 99", bold, as `slider-traj-input` was);
+  - step and timeout are 1.5 rem high, with 1.6 rem buttons;
+  - "Play in reverse" has its switch under the label.
+- **Glimpse of a clip's settings at the end of a playback** (user: the last fade-out of mdposit.biomovies and of another project; a fade-out in the middle is fine):
+  - **cause:** while the timeline plays, what is under the cursor (cursorClip.js, item 17) stays where the playback started. When the playback stopped at the last keyframe, the playing state went off, and for the 150 ms before the cursor rested, the window and the panel showed that clip's settings (Clip 2). Then the fade-out took over;
+  - **fix:** the end of a playback makes the cursor rest at once (`restCursorAt`, from a `flush: 'sync'` watch on the playing state, useTimeline.js), before anything is drawn with the playing state off. Pausing in the middle of another clip no longer shows the previous one for a moment either.
+**Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**

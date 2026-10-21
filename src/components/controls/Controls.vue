@@ -1,6 +1,8 @@
 <template>
   <div id="controls">
-    <div style="height:100%;" v-if="showRepresentations">
+    <!-- a column at least as tall as the panel: the trajectory switch (TrajectoryControls.vue) stays at its bottom, and
+         over the representations (sticky) when they need a scroll -->
+    <div class="controls-reprs" v-if="showRepresentations">
 
         <img src="@/assets/error.png" class="controls-error" />
 
@@ -25,7 +27,10 @@
           <Button icon="fa-solid fa-plus" class="p-button-rounded" @click="createNewRepresentation" v-tooltip.bottom="newr" />
         </div>-->
 
-        <TrajectoryControls v-if="isTraj == 'true'" :parentName="parentName" />
+        <template v-if="isTraj == 'true'">
+          <div class="controls-trj-spacer"></div>
+          <TrajectoryControls :parentName="parentName" />
+        </template>
 
     </div>
 
@@ -294,6 +299,9 @@ export default {
     overflow-y: auto!important;
     overflow-x: hidden;
   }
+  .controls-reprs { min-height: 100%; display: flex; flex-direction: column; }
+  /* fills the room left under the representations, 10 px at least */
+  .controls-trj-spacer { flex: 1 0 10px; }
   .controls-repr { 
     padding: .5rem;
     display: flex;

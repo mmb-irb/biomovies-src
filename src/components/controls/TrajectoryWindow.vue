@@ -1,0 +1,408 @@
+<template>
+  <!-- The trajectory settings of the clip being edited (the right panel's clip), in a floating window (roadmap item 18,
+       2026-10-21). Not modal: the timeline and the stage stay usable, and the window follows the clip the panel shows.
+       Opened by the panel's "Play trajectory for this clip" switch and the button next to it (TrajectoryControls.vue,
+       timeline/trajectoryWindow.js); moved by its title, where it was is remembered; Esc or the cross closes it. -->
+  <div v-if="visible" ref="root" class="trj-window" :style="{ left: `${pos.x}px`, top: `${pos.y}px` }">
+    <div class="trj-head" @mousedown="startMove">
+      <span class="trj-title">
+        <span v-if="clipInfo" class="trj-swatch" :style="{ background: clipInfo.color }"></span>
+        <i v-else class="fa-solid fa-film"></i>
+        Trajectory<span v-if="clipInfo" class="trj-clip"> · Clip {{ clipInfo.number }}</span>
+      </span>
+      <i class="fa-solid fa-xmark trj-close" @mousedown.stop @click="close"></i>
+    </div>
+
+    <div v-if="message" class="trj-message" v-html="message"></div>
+
+    <div v-else class="trj-body">
+      <div class="trj-line">
+        <label>Range <i class="fa-regular fa-circle-question" v-tooltip.bottom="trange"></i></label>
+        <!-- the numbers as in the panel's old settings: editable, with no frame -->
+        <div class="trj-range-inputs">
+          <InputNumber v-model="range0" :format="false" :step="1" :min="1" :max="frameCount" inputClass="trj-range-input trj-range-input-start" />
+          <span>-</span>
+          <InputNumber v-model="range1" :format="false" :step="1" :min="1" :max="frameCount" inputClass="trj-range-input" />
+        </div>
+      </div>
+      <!-- the representations' slider (opacity-slider, DynamicRepresentation.vue) -->
+      <Slider v-model="rangeModel" range :min="1" :max="frameCount" :step="1" class="opacity-slider trj-slider" @mousedown="startPreview" @slideend="endPreview" />
+      <div class="trj-hint">Drag a handle to see its frame on the stage.</div>
+
+      <div class="trj-pair">
+        <div>
+          <label>Step <i class="fa-regular fa-circle-question" v-tooltip.bottom="tstep"></i></label>
+          <InputNumber v-model="stepModel" showButtons :step="1" :min="1" :max="500" inputClass="trj-num-wide" class="trj-stepper" />
+        </div>
+        <div>
+          <label>Timeout <i class="fa-regular fa-circle-question" v-tooltip.bottom="ttimeout"></i></label>
+          <InputNumber v-model="timeoutModel" showButtons :step="1" :min="1" :max="500" inputClass="trj-num-wide" class="trj-stepper" />
+        </div>
+      </div>
+
+      <div class="trj-column">
+        <label>Play in reverse <i class="fa-regular fa-circle-question" v-tooltip.bottom="tbounce"></i></label>
+        <InputSwitch v-model="bounceModel" />
+      </div>
+
+      <div class="trj-summary">
+        <div><span>Clip</span><strong>{{ seconds(clipMs) }}</strong></div>
+        <div><span>Trajectory</span><strong>{{ seconds(needMs) }}</strong><em>{{ frames }} frames</em></div>
+        <div><span>Speed</span><strong>{{ speed }}</strong><em>frames / s</em></div>
+      </div>
+      <div :class="['trj-status', { 'trj-status-ok': fits }]" v-html="status"></div>
+
+      <div class="trj-actions">
+        <button type="button" :disabled="fits" @click="fit"><i class="fa-solid fa-arrows-left-right-to-line"></i> Fit the clip to the trajectory</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import { ref, reactive, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { useToast } from 'primevue/usetoast'
+import globals from '@/globals'
+import structureStorage from '@/modules/structure/structureStorage'
+import structureSettings from '@/modules/structure/structureSettings'
+import structureHistory from '@/modules/structure/structureHistory'
+import useRepresentations from '@/modules/representations/useRepresentations'
+import useTimeline, { isTimelinePlaying, previewClipFrame } from '@/modules/timeline/useTimeline'
+import { trajectoryWindow, closeTrajectoryWindow } from '@/modules/timeline/trajectoryWindow'
+import { timelineRevision } from '@/modules/timeline/cursorClip'
+import { fitFrameAt } from '@/modules/timeline/trajectoryFrames'
+
+const STEP_MS = globals.timeline.step
+const WIDTH = 330
+const MARGIN = 8
+const POSITION_KEY = 'biomovies.trajectoryWindow.position'
+
+export default {
+  setup() {
+
+    const ipcRenderer = window.ipcRenderer
+    const toast = useToast()
+    const { checkTimer, getAllRepresentations, getTrajectoryClip, getTrajectoryStatus, setTrajectorySettingsPropFit, getClipColors } = structureStorage()
+    const { timeline, timelineModel, getProperty, getKeyframeC, setSaved } = structureSettings()
+    const { pushToHistory } = structureHistory()
+    const { currentRepresentationName } = useRepresentations()
+    const { fitToTimeline, setFrameActions } = useTimeline()
+
+    const root = ref(null)
+    const visible = computed(() => trajectoryWindow.open && !!getProperty('isTraj'))
+
+    // the clip the right panel edits (Controls.vue): a clip, nothing while a description is selected
+    const clip = computed(() => {
+      const id = currentRepresentationName.value
+      if(!id || getKeyframeC() !== null) return null
+      return (getAllRepresentations() || []).some(entry => entry.id === id && entry.type === 'clip') ? id : null
+    })
+    const clipInfo = computed(() => {
+      if(!clip.value) return null
+      void timelineRevision.value
+      const colors = getClipColors()
+      return { number: [...colors.keys()].indexOf(clip.value) + 1, color: colors.get(clip.value) }
+    })
+    const settingsFit = computed(() => {
+      if(!clip.value) return null
+      try {
+        return getTrajectoryClip(clip.value)?.settingsFit || null
+      } catch (e) {
+        return null
+      }
+    })
+    const playing = computed(() => isTimelinePlaying())
+    const plays = computed(() => !!clip.value && !!getTrajectoryStatus(clip.value))
+
+    const message = computed(() => {
+      if(playing.value) return 'The timeline is <strong>playing</strong>: stop it to set the trajectory of a clip.'
+      if(!clip.value) return 'Place the timeline <strong>cursor</strong> on a <strong>clip</strong> to set its trajectory.'
+      if(!plays.value || !settingsFit.value) return `<strong>Clip ${clipInfo.value?.number}</strong> does not play its trajectory: switch on <strong>Play trajectory for this clip</strong> at the bottom of the right panel.`
+      return null
+    })
+
+    // ---- the settings (the history entries and the redraw of the moment as the panel did them) ----
+
+    const redrawMoment = () => {
+      const t = timeline.object.getTime()
+      setFrameActions(checkTimer(t), t)
+    }
+
+    const frameCount = computed(() => settingsFit.value?.frameCount || 1)
+    const range = computed(() => {
+      const r = settingsFit.value?.range || [1, 1]
+      return [Math.max(1, r[0] || 1), Math.min(frameCount.value, r[1] || 1)]
+    })
+
+    // the range handle being dragged shows its frame on the stage (previewClipFrame), until it is let go
+    let previewing = false
+    let lastRange = null
+    let rangeHistoryTimer
+    const changeRange = (value) => {
+      let r = [Math.round(value[0]), Math.round(value[1])]
+      r = [Math.max(1, Math.min(r[0], r[1])), Math.min(frameCount.value, Math.max(r[0], r[1]))]
+      const prev = lastRange || range.value
+      setTrajectorySettingsPropFit(clip.value, 'range', r)
+      lastRange = r
+      if(previewing) {
+        const moved = r[0] !== prev[0] ? r[0] : (r[1] !== prev[1] ? r[1] : null)
+        if(moved !== null) previewClipFrame(clip.value, moved)
+      } else {
+        redrawMoment()
+      }
+      clearTimeout(rangeHistoryTimer)
+      rangeHistoryTimer = setTimeout(() => {
+        setSaved(false)
+        pushToHistory('trajectories', { item_type: 'range', action: 'modify' })
+      }, globals.timeOutHistory)
+    }
+    const startPreview = () => {
+      previewing = true
+      lastRange = [...range.value]
+      window.addEventListener('mouseup', endPreview, { once: true })
+    }
+    const endPreview = () => {
+      if(!previewing) return
+      previewing = false
+      lastRange = null
+      redrawMoment()
+    }
+    const rangeModel = computed({ get: () => [...range.value], set: val => changeRange(val) })
+    const range0 = computed({ get: () => range.value[0], set: val => { if(typeof val === 'number') changeRange([val, range.value[1]]) } })
+    const range1 = computed({ get: () => range.value[1], set: val => { if(typeof val === 'number') changeRange([range.value[0], val]) } })
+
+    const changeProp = (prop, value, itemType) => {
+      setTrajectorySettingsPropFit(clip.value, prop, value)
+      redrawMoment()
+      setSaved(false)
+      pushToHistory('trajectories', { item_type: itemType, action: 'modify' })
+    }
+    const stepModel = computed({ get: () => settingsFit.value?.step || 1, set: val => { if(val) changeProp('step', val, 'step') } })
+    const timeoutModel = computed({ get: () => settingsFit.value?.timeout || 1, set: val => { if(val) changeProp('timeout', val, 'timeout') } })
+    const bounceModel = computed({ get: () => !!settingsFit.value?.bounce, set: val => changeProp('bounce', val, 'bounce') })
+
+    // ---- the numbers ----
+
+    // the clip's keyframes as drawn (their times change while dragged; timelineRevision follows the redraws)
+    const clipTimes = computed(() => {
+      void timelineRevision.value
+      const row = timelineModel.rows.find(item => item.id === getProperty('currentFile'))
+      const kfs = (row?.keyframes || []).filter(kf => kf.clip === clip.value).map(kf => kf.val).sort((a, b) => a - b)
+      return kfs.length >= 2 ? [kfs[0], kfs[kfs.length - 1]] : [0, 0]
+    })
+    const clipMs = computed(() => clipTimes.value[1] - clipTimes.value[0])
+    const frames = computed(() => range.value[1] - range.value[0] + 1)
+    // the time the settings need to go through the range (fitFrameAt: `step` frames every `timeout` timeline steps)
+    const needMs = computed(() => {
+      const s = settingsFit.value
+      if(!s) return 0
+      return STEP_MS * Math.round(((range.value[1] - range.value[0]) * s.timeout) / s.step)
+    })
+    const speed = computed(() => {
+      const s = settingsFit.value
+      if(!s) return 0
+      return Math.round((1000 / STEP_MS) * (s.step / s.timeout) * 10) / 10
+    })
+    const fits = computed(() => Math.abs(clipMs.value - Math.max(needMs.value, STEP_MS * 2)) < STEP_MS)
+    const seconds = (ms) => `${(Math.round(ms / 10) / 100).toFixed(2)} s`
+    const status = computed(() => {
+      const s = settingsFit.value
+      if(!s) return ''
+      const first = s.bounce ? range.value[1] : range.value[0]
+      const last = s.bounce ? range.value[0] : range.value[1]
+      if(fits.value) return `The clip plays the whole range, from frame <strong>${first}</strong> to <strong>${last}</strong>.`
+      if(clipMs.value > needMs.value) return `Frame <strong>${last}</strong> is reached after ${seconds(needMs.value)} and stays for the last <strong>${seconds(clipMs.value - needMs.value)}</strong> of the clip.`
+      const endFrame = fitFrameAt({ ...s, range: range.value }, clipTimes.value[0], clipTimes.value[1])
+      return `The clip ends at frame <strong>${endFrame}</strong>: it needs <strong>${seconds(needMs.value - clipMs.value)}</strong> more to reach frame ${last}.`
+    })
+
+    // "Fit the clip to the trajectory": once, all or nothing (useTimeline.js fitToTimeline). It replaces the "Fit clip in
+    // timeline" switch, which could not keep its promise when the next item was too close; the stored `fit` flag is no
+    // longer read.
+    const fit = () => {
+      const result = fitToTimeline(clip.value, needMs.value)
+      if(result.fitted) {
+        redrawMoment()
+        setSaved(false)
+        pushToHistory('trajectories', { item_type: 'fit', action: 'modify' })
+        return
+      }
+      toast.add({
+        severity: 'warn',
+        summary: 'The clip cannot fit the trajectory',
+        detail: `With these settings the trajectory needs <strong>${seconds(result.needed)}</strong>, but there is room for <strong>${seconds(Math.max(0, result.room))}</strong> from the start of the clip to the next item. Make room after the clip, shorten the range, raise the step or lower the timeout.`,
+        group: 'timeline',
+        life: 15000
+      })
+    }
+
+    // ---- tooltips ----
+
+    const platform = reactive({ ctrl: 'Ctrl', alt: 'Alt' })
+    ipcRenderer.invoke('platform').then(p => {
+      platform.ctrl = p?.isMac ? '⌘' : 'Ctrl'
+      platform.alt = p?.isMac ? '⌥' : 'Alt'
+    }).catch(() => {})
+    const trange = computed(() => `The frames of the trajectory the clip plays. Shortcuts:\n ${platform.ctrl}+${platform.alt}+1 / 2: first frame down / up,\n ${platform.ctrl}+${platform.alt}+3 / 4: last frame down / up`)
+    const tstep = 'Number of frames between playing steps'
+    const ttimeout = `Timeline steps (${STEP_MS} ms each) between playing steps`
+    const tbounce = 'Play the range from its last frame to its first one'
+
+    // the range shortcuts (Ctrl / Cmd + Alt + 1 to 4, background.js 'traj-range')
+    ipcRenderer.on('traj-range', (type, inc) => {
+      if(!visible.value || message.value) return
+      const r = [...range.value]
+      r[type === 'i' ? 0 : 1] += inc
+      if(r[0] <= r[1]) changeRange(r)
+    })
+
+    // ---- the window: moved by its title, kept inside the editor, where it was is remembered ----
+
+    const pos = reactive({ x: 0, y: 0 })
+    const clamp = () => {
+      const h = root.value?.offsetHeight || 300
+      pos.x = Math.max(MARGIN, Math.min(pos.x, window.innerWidth - WIDTH - MARGIN))
+      pos.y = Math.max(MARGIN, Math.min(pos.y, window.innerHeight - h - MARGIN))
+    }
+    const place = () => {
+      let saved = null
+      try {
+        saved = JSON.parse(window.localStorage.getItem(POSITION_KEY) || 'null')
+      } catch (e) {
+        saved = null
+      }
+      if(saved && typeof saved.x === 'number' && typeof saved.y === 'number') {
+        pos.x = saved.x
+        pos.y = saved.y
+      } else {
+        // by default at the right of the stage, under the tools' height
+        const stage = document.querySelector('#split-stg')?.getBoundingClientRect()
+        pos.x = stage ? stage.right - WIDTH - 16 : window.innerWidth - WIDTH - 360
+        pos.y = stage ? stage.top + 16 : 80
+      }
+      nextTick(clamp)
+    }
+    const remember = () => {
+      try {
+        window.localStorage.setItem(POSITION_KEY, JSON.stringify({ x: pos.x, y: pos.y }))
+      } catch (e) {
+        // no storage (private window): the default place next time
+      }
+    }
+    let moving = null
+    const onMove = (e) => {
+      if(!moving) return
+      pos.x = moving.x + e.clientX - moving.startX
+      pos.y = moving.y + e.clientY - moving.startY
+      clamp()
+    }
+    const endMove = () => {
+      moving = null
+      window.removeEventListener('mousemove', onMove)
+      remember()
+    }
+    const startMove = (e) => {
+      if(e.button !== 0) return
+      e.preventDefault()
+      moving = { x: pos.x, y: pos.y, startX: e.clientX, startY: e.clientY }
+      window.addEventListener('mousemove', onMove)
+      window.addEventListener('mouseup', endMove, { once: true })
+    }
+
+    const close = () => closeTrajectoryWindow()
+
+    // Esc closes it (before exploration mode's Esc, Timeline.vue), unless a dialog is open or a field outside it is
+    // being typed in
+    const onKey = (e) => {
+      if(e.key !== 'Escape' || !visible.value) return
+      if(document.querySelector('.p-dialog-mask, .exp-modal')) return
+      const tag = e.target?.tagName
+      const inField = tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable
+      if(inField && !root.value?.contains(e.target)) return
+      e.stopPropagation()
+      close()
+    }
+
+    watch(visible, (open) => { if(open) place() })
+    const onResize = () => { if(visible.value) clamp() }
+    onMounted(() => {
+      window.addEventListener('keydown', onKey, true)
+      window.addEventListener('resize', onResize)
+      if(visible.value) place()
+    })
+    onBeforeUnmount(() => {
+      window.removeEventListener('keydown', onKey, true)
+      window.removeEventListener('resize', onResize)
+      window.removeEventListener('mousemove', onMove)
+      clearTimeout(rangeHistoryTimer)
+      closeTrajectoryWindow()
+    })
+
+    return {
+      root, visible, pos, startMove, close,
+      clipInfo, message,
+      frameCount, rangeModel, range0, range1, startPreview, endPreview,
+      stepModel, timeoutModel, bounceModel,
+      clipMs, needMs, frames, speed, fits, status, seconds, fit,
+      trange, tstep, ttimeout, tbounce
+    }
+  }
+}
+</script>
+
+<style>
+  .trj-window {
+    position: fixed; z-index: 900; width: 330px;
+    background: var(--notice-panel); border: 1px solid var(--notice-border); border-radius: 6px;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, .45);
+    color: var(--notice-text); font-size: 13px; text-align: left;
+  }
+  .trj-head {
+    display: flex; justify-content: space-between; align-items: center; gap: .5rem;
+    padding: .55rem .75rem; border-bottom: 1px solid var(--notice-border);
+    cursor: move; user-select: none; font-weight: 600;
+  }
+  .trj-title { display: flex; align-items: center; gap: .45rem; min-width: 0; }
+  .trj-title i { color: var(--notice-sub); }
+  .trj-clip { font-weight: 400; color: var(--notice-sub); }
+  .trj-swatch { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+  .trj-close { color: var(--notice-sub); cursor: pointer; padding: .1rem .2rem; }
+  .trj-close:hover { color: var(--notice-text); }
+  .trj-message { padding: .9rem .9rem 1rem; color: var(--notice-sub); line-height: 1.45; }
+  .trj-message strong { color: var(--notice-text); }
+  .trj-body { padding: .7rem .9rem .85rem; display: flex; flex-direction: column; gap: .45rem; }
+  .trj-body label { color: var(--notice-sub); user-select: none; }
+  .trj-body label i { font-size: 11px; }
+  .trj-line { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+  .trj-range-inputs { display: flex; align-items: center; color: var(--notice-text); font-weight: 700; }
+  .trj-window .p-inputtext { font-size: .75rem; padding: .2rem; background: var(--input-background); border-color: var(--common-grey); color: var(--input-color); }
+  .trj-window .p-inputtext.trj-range-input { width: 2.8rem; height: 1rem; padding: .1rem; font-size: 13px; font-weight: 700; background: transparent; border-color: transparent; color: var(--notice-text); text-align: left; }
+  .trj-window .p-inputtext.trj-range-input.trj-range-input-start { text-align: right; }
+  .trj-window .p-inputtext.trj-range-input:enabled:focus { box-shadow: 0 0 0 .1rem rgba(119, 127, 136, .2); }
+  .trj-range-inputs span { margin: 0 .15rem; }
+  .trj-window .trj-num-wide { width: 100%; }
+  .trj-window .opacity-slider.trj-slider { margin: .45rem 5% .2rem; }
+  .trj-column { display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; }
+  .trj-hint { font-size: 11px; color: var(--notice-sub); }
+  .trj-pair { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: .2rem; }
+  .trj-pair > div { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+  .trj-pair .p-inputnumber.trj-stepper { width: 100%; height: 1.5rem; }
+  .trj-pair .trj-stepper .p-inputnumber-button-group .p-button.p-button-icon-only { width: 1.6rem; }
+  .trj-summary {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; margin-top: .35rem;
+    padding: .5rem .55rem; border: 1px solid var(--notice-border); border-radius: 5px;
+  }
+  .trj-summary div { display: flex; flex-direction: column; min-width: 0; }
+  .trj-summary span { font-size: 11px; color: var(--notice-sub); }
+  .trj-summary strong { font-size: 14px; }
+  .trj-summary em { font-style: normal; font-size: 11px; color: var(--notice-sub); }
+  .trj-status { font-size: 12px; line-height: 1.4; color: var(--notice-warn); }
+  .trj-status.trj-status-ok { color: var(--notice-info); }
+  .trj-actions { display: flex; justify-content: flex-end; margin-top: .2rem; }
+  .trj-actions button {
+    background: #4c6b5e; border: none; border-radius: 4px; color: #fff; padding: .35rem .8rem;
+    cursor: pointer; font-size: 13px; white-space: nowrap;
+  }
+  .trj-actions button i { margin-right: .3rem; }
+  .trj-actions button:disabled { opacity: .45; cursor: default; }
+</style>

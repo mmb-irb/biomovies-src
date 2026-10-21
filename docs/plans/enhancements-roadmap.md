@@ -460,6 +460,11 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
     clip-length vs needed-length line above. An "on" switch that cannot keep its promise is the confusing part; a button
     either fits the clip or says why it cannot.
 - **Version:** minor (UI; with the button, the stored `fit` flag is simply no longer read, so no file change).
+- **Done 2026-10-21 (0.8.0, not yet tested by the user):** `components/controls/TrajectoryWindow.vue` (not modal, follows
+  the panel's clip, moved by its title and remembered, Esc / cross closes it; range with the dragged handle's frame on
+  the stage, step, timeout, reverse; clip length, needed length and speed with a line on what happens; the one-shot
+  "Fit the clip to the trajectory" button); the panel keeps only the switch and a button that opens the window;
+  `timeline/trajectoryTooltip.js` (frame range on striped clips). See the migration log, 2026-10-21 (fourth entry).
 
 ## 19. Trajectories that keep playing through transitions â€” feasible, with a performance check (added 2026-10-20)
 - **Now:** each side of a transition between two trajectory clips shows a fixed frame: the outgoing side the last frame
