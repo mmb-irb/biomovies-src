@@ -21,7 +21,7 @@
           </div>
         </div>
         <div class="ss-gutter ss-gutter-h"></div>
-        <!-- empty: the representations panel shows nothing until the project's first keyframe is selected -->
+        <!-- empty: no project behind the start screen, so no clip under the timeline cursor for the representations panel -->
         <div class="ss-controls"></div>
       </div>
       <div class="ss-gutter ss-gutter-v"></div>

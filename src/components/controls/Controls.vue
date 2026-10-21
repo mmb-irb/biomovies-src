@@ -32,8 +32,19 @@
     <div v-if="showMessage"> <img src="@/assets/error.png" class="controls-error" /> </div>
 
     <div class="mt-3 px-4 controls-message" v-if="showMessage" style="padding: 1rem!important;" id="ctrls-err">
-      <img :src="tip_kf_img" >
-      <span>Please, select a <strong>clip</strong> keyframe in the timeline to edit representations or descriptions</span>
+      <!-- the timeline cursor on a clip (themed: the timeline's colours, the first structure's first clip colour) -->
+      <svg class="controls-tip" viewBox="0 0 75 73" width="75" height="73">
+        <rect x="0" y="0" width="75" height="16" style="fill: var(--tml-header)" />
+        <line v-for="x in [12, 37.5, 63]" :key="x" :x1="x" :x2="x" y1="10" y2="16" style="stroke: var(--tml-tick)" stroke-width="1" />
+        <rect x="0" y="16" width="75" height="57" style="fill: var(--tml-fill)" />
+        <rect x="0" y="27" width="75" height="36" style="fill: var(--tml-row)" />
+        <rect x="9" y="31" width="57" height="28" rx="3" :fill="tipClipColor" />
+        <line x1="37.5" x2="37.5" y1="4" y2="73" :stroke="tipCursorColor" stroke-width="1.5" />
+        <rect x="33.5" y="1" width="8" height="12" rx="1" :fill="tipCursorColor" />
+      </svg>
+      <span v-if="playing">The timeline is <strong>playing</strong>: stop it and place the timeline <strong>cursor</strong> on a <strong>clip</strong> to edit its representations</span>
+      <span v-else-if="cursorOnTransition">The cursor is on a <strong>transition</strong> or a <strong>fade</strong>, which show the clips next to them: place the timeline <strong>cursor</strong> on a <strong>clip</strong> to edit its representations</span>
+      <span v-else>Place the timeline <strong>cursor</strong> on a <strong>clip</strong> to edit its representations, or select a <strong>description</strong> keyframe to edit it</span>
     </div>
 
     <!--<div v-if="isKeyFrame && isTransition && !isKeyFrameCaption"> <img src="@/assets/error.png" class="controls-error" /> </div>
@@ -52,7 +63,7 @@
 </template>
 
 <script>
-import { computed, reactive, toRefs /*, onMounted*/ } from 'vue'
+import { computed, reactive, toRefs, watch /*, onMounted*/ } from 'vue'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
@@ -64,8 +75,9 @@ import globals from '@/globals'
 import DynamicRepresentation from '@/components/controls/DynamicRepresentation'
 import Caption from '@/components/controls/Caption'
 import TrajectoryControls from '@/components/controls/TrajectoryControls'
-import tipKfDarkImg from '@/assets/representations/tip_kf_dark.png'
-import tipKfLightImg from '@/assets/representations/tip_kf_light.png'
+import { cursorClip, cursorItem } from '@/modules/timeline/cursorClip'
+import { isTimelinePlaying } from '@/modules/timeline/useTimeline'
+import { clipColor } from '@/modules/timeline/clipColors'
 
 export default {
   components: { DynamicRepresentation, Caption, TrajectoryControls },
@@ -74,7 +86,7 @@ export default {
 
     //const { ipcRenderer } = window.require("electron");
 
-    const { currentRepresentationName } = useRepresentations()
+    const { currentRepresentationName, setCurrentRepresentation } = useRepresentations()
     const { timeline, getKeyframe, getKeyframeC, setLoading, getProperty, getTimeline, getSettings, setSaved } = structureSettings()
     const { /*representations,*/ addNewRepresentation, getClipRepresentations, checkTransAndInsertToRepr, getStorage, getKeyframeInfo, updateRepresentationListProp } = structureStorage()
     const { initHistory } = useStructureHistory()
@@ -127,10 +139,26 @@ export default {
     // !currCaption || !currRepr`), which is false when nothing is selected but currentCaption still holds its default
     // ('caption_1', set on every project load, see structureSettings.js), so a project opened with nothing selected
     // showed an empty panel; it is now simply "neither of the other two" (which also covers a transition keyframe)
-    const showRepresentations = computed(() => isKeyFrame.value && !!currRepr.value && !isTransition.value && !isKeyFrameCaption.value)
-    const showCaption = computed(() => isKeyFrameCaption.value && !!currCaption.value)
+    //
+    // With no keyframe selected, the panel edits the clip under the timeline cursor once the cursor rests
+    // (modules/timeline/cursorClip.js; roadmap item 17): the current clip (currentRepresentationName, which the panel's
+    // components and the measurement tools read) follows it. A selected keyframe still decides, as before; on a
+    // transition, a fade or a blank part the message is shown. Anything that sets the current clip while nothing is
+    // selected (creating or removing an item) is put back to the clip under the cursor, which is what the panel shows.
+    const nothingSelected = computed(() => !isKeyFrame.value && !isKeyFrameCaption.value)
+    watch([cursorClip, nothingSelected, currRepr], ([clip, none, curr]) => {
+      if(none && curr !== clip) setCurrentRepresentation(clip)
+    }, { immediate: true })
+    const atCursor = computed(() => nothingSelected.value && !!cursorClip.value && currRepr.value === cursorClip.value)
+    // while the timeline plays the panel shows a message: it does not follow the playback (it would be rebuilt at every
+    // clip), and the clip where the playback started is no longer the one on the stage
+    const playing = computed(() => isTimelinePlaying())
+    const showRepresentations = computed(() => !playing.value && !!currRepr.value && !isKeyFrameCaption.value && (isKeyFrame.value ? !isTransition.value : atCursor.value))
+    const showCaption = computed(() => !playing.value && isKeyFrameCaption.value && !!currCaption.value)
     const showMessage = computed(() => !showRepresentations.value && !showCaption.value)
-    const tip_kf_img = computed(() => getProperty('theme') === 'dark' ? tipKfDarkImg : tipKfLightImg)
+    const cursorOnTransition = computed(() => nothingSelected.value && cursorItem.value?.kind === 'transition')
+    const tipClipColor = computed(() => clipColor(0, 0, getProperty('theme')))
+    const tipCursorColor = computed(() => globals.themeColors.timeline.timelineStyle.strokeColor[getProperty('theme')] || '#ffffff')
 
     // parentName's only consumers (DynamicRepresentation/TrajectoryControls, above)
     // are rendered exclusively behind this file's v-if="... && currRepr && ..." guard,
@@ -242,7 +270,7 @@ export default {
       showRepresentations, showCaption, showMessage,
       ...toRefs(tooltips),
       representationsList,
-      currRepr, isKeyFrame, isKeyFrameCaption, isTransition, currCaption, tip_kf_img,
+      currRepr, isKeyFrame, isKeyFrameCaption, isTransition, currCaption, cursorOnTransition, playing, tipClipColor, tipCursorColor,
       allVisible, allShown,
       createNewRepresentation, toggleVisibility, toggleCollapsed,
       currentRepresentationName, parentName
@@ -281,7 +309,7 @@ export default {
     display: flex;
     justify-content: space-between;
   }
-  .controls-message img { height: 100%; }
+  .controls-message img, .controls-message .controls-tip { height: 100%; flex: none; border-radius: 3px; }
   .controls-message span { padding-left: 1rem; text-align: left; min-width: 0; overflow-wrap: break-word; }
   /* The panel can be dragged down to 180 px (narrower, Main.vue swaps the message for the error image): next to the
      75 px image there is no room for the text below ~300 px, so the image goes on top and the font follows the panel
@@ -290,7 +318,7 @@ export default {
   #controls { container-type: inline-size; }
   @container (max-width: 300px) {
     .controls-message { flex-direction: column; align-items: center; }
-    .controls-message img { height: auto; }
+    .controls-message img, .controls-message .controls-tip { height: auto; }
     .controls-message span { padding: .5rem 0 0 0; font-size: clamp(12px, calc((100cqi - 66px) / 8.5), 16px); }
   }
   .controls-error { width:50%; display: none; margin: 1rem auto; opacity: .5;}

@@ -1,4 +1,4 @@
-import { reactive, ref, computed } from 'vue'
+import { reactive, ref, computed, watch } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import globals from '@/globals'
 import structureStorage from '@/modules/structure/structureStorage'
@@ -8,6 +8,7 @@ import useRepresentations from '@/modules/representations/useRepresentations'
 import structureSettings from '@/modules/structure/structureSettings'
 import useCaptions from '@/modules/captions/useCaptions'
 import { fitFrameAt } from '@/modules/timeline/trajectoryFrames'
+import { cursorMoved } from '@/modules/timeline/cursorClip'
 // Phase 7f-ii: backend-resolution seam for camera-orientation playback, the same
 // dev-only flag pattern established throughout Phase 7c/7e. Lazily loaded, not
 // statically imported, for the same reason commonRepresentations.js's own
@@ -59,6 +60,23 @@ const playerStatus = reactive({
 export const stopTimelinePlayback = () => {
     playerStatus.playing = false
 }
+
+// read by the right panel (Controls.vue), which does not follow the cursor while the timeline plays
+export const isTimelinePlaying = () => playerStatus.playing
+
+// the right panel edits the clip under the cursor once it rests (cursorClip.js): every time change starts the wait
+// again, and so does the end of a playback (paused with no time change after it)
+const readCursorTime = () => {
+    try {
+        return structureSettings().timeline.object?.getTime()
+    } catch (e) {
+        return null
+    }
+}
+const noteCursorMoved = () => cursorMoved(readCursorTime, () => playerStatus.playing)
+watch(() => playerStatus.playing, (playing) => {
+    if(!playing) noteCursorMoved()
+})
 
 // see ownerFrame below
 let ownerFrameResolverSet = false
@@ -562,6 +580,8 @@ export default function useTimeline() {
         // set visibility / orientation according to current moment type (kf: keyframe, fr: frame, bk: blank) - CAPTIONS
         //setFrameActionsC(momentC.value, timer.value)
         setFrameActionsC(checkTimerC(timeline.object.getTime()), timer.value)
+
+        noteCursorMoved()
     }
 
     // variable to control if obj.preventDefault() when selecting clip

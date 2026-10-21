@@ -1,6 +1,8 @@
 import { computed } from 'vue'
 import globals from '@/globals'
 import structureSettings from '@/modules/structure/structureSettings'
+import { cursorClip } from '@/modules/timeline/cursorClip'
+import { isTimelinePlaying } from '@/modules/timeline/useTimeline'
 import leftMouseImg from '@/assets/statusbar/left-mouse.png'
 import wheelMouseImg from '@/assets/statusbar/wheel-mouse.png'
 import rightMouseImg from '@/assets/statusbar/right-mouse.png'
@@ -18,6 +20,9 @@ export default function useStatusBar() {
     // stage hint describe the mouse controls while the stage did not respond.
     const isSingleClipKeyFrame = computed(() => isReprKeyframe() && getProperty('currentClip') === null && (getProperty('multipleKFs') || []).length < 2)
     const isKeyFrameCaption = computed(() => getKeyframeC() !== null)
+    // nothing selected and the timeline cursor resting on a clip: the right panel edits that clip (Controls.vue), but
+    // not while the timeline plays
+    const isClipAtCursor = computed(() => !isKeyFrame.value && !isKeyFrameCaption.value && !!cursorClip.value && !isTimelinePlaying())
     const isTraj = computed(() => getProperty('isTraj'))
 
     // one hint of the timeline: an icon and a short text (the first one without the left gap)
@@ -33,13 +38,13 @@ export default function useStatusBar() {
 
     const messages = {
         timeline: computed(() => {
-            if(isKeyFrame.value) {
+            if(isKeyFrame.value || isClipAtCursor.value) {
                 return `${tmlHint('fa-solid fa-image', 'Right panel: <strong>clip representations</strong>', true)} ${timelineMouseHints}`
             } else if (isKeyFrameCaption.value) {
                 return `${tmlHint('fa-solid fa-text-height', 'Right panel: <strong>description properties</strong>', true)} ${timelineMouseHints}`
             } else {
                 return `${tmlHint('fa-solid fa-plus', '<strong>New</strong> button: new items', true)}
-                        ${tmlHint('fa-solid fa-square fa-rotate-by', 'Click a <strong>keyframe</strong> to edit it', false, ' --fa-rotate-angle: 45deg;')} ${timelineMouseHints}`
+                        ${tmlHint('fa-solid fa-grip-lines-vertical', 'Place the <strong>cursor</strong> on a clip to edit it')} ${timelineMouseHints}`
             }
         }),
         stage: computed(() => {
@@ -62,14 +67,14 @@ export default function useStatusBar() {
             }
         }),
         controls: computed(() => {
-            if(isKeyFrame.value) {
+            if(isKeyFrame.value || isClipAtCursor.value) {
                 return `<i class="fa-solid fa-image" style="font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> Create, modify, clone, hide / show and remove <strong>clip representations</strong>
                         <i class="fa-regular fa-object-group" style="font-size:10px; position:relative; top:-1px; margin:0 3px 0 10px;"></i> Select a <strong>set of molecules</strong> from your structure
                         <i class="fa-solid fa-palette" style="font-size:10px; position:relative; top:-1px; margin:0 3px 0 10px;"></i> Modify <strong>visualization</strong> of selected molecules ${isTraj.value ? 'and <strong>trajectory</strong> properties' : ''}`
             } else if (isKeyFrameCaption.value) {
                 return `<i class="fa-solid fa-text-height" style="font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> Modify <strong>description text and properties</strong>`
             } else {
-                return `<i class="fa-solid fa-square fa-rotate-by" style="--fa-rotate-angle: 45deg; font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> Click on a <strong>clip / description keyframe</strong> for modifying representation ${isTraj.value ? 'and <strong>trajectory</strong> ' : ''} properties`
+                return `<i class="fa-solid fa-grip-lines-vertical" style="font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> Place the timeline <strong>cursor</strong> on a <strong>clip</strong> for modifying representation ${isTraj.value ? 'and <strong>trajectory</strong> ' : ''}properties, or click a <strong>description keyframe</strong>`
             }
         }),
         gvertical: computed(() => {

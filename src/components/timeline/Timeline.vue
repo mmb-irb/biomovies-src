@@ -78,6 +78,7 @@ import ButtonNew from '@/components/timeline/ButtonNew'
 import installKeyframeGlyphs from '@/modules/timeline/keyframeGlyphs'
 import installTimelineLook from '@/modules/timeline/timelineLook'
 import installTimelineZoom from '@/modules/timeline/timelineZoom'
+import { installCursorItemRefresh, resetCursorRest } from '@/modules/timeline/cursorClip'
 export default {
   components: { ButtonNew },
   props: ["isProject", "isTraj"],
@@ -328,6 +329,8 @@ export default {
       timeline.object.initialize(customOptions)
       // the bars and the keyframe colours (modules/timeline/timelineLook.js)
       installTimelineLook(timeline.object)
+      // the clip under the resting cursor, which the right panel edits, worked out again on every redraw (cursorClip.js)
+      installCursorItemRefresh(timeline.object)
       // transitions and fades get their own glyphs (modules/timeline/keyframeGlyphs.js)
       installKeyframeGlyphs(timeline.object, resolveKeyframeGlyph)
       // smooth Ctrl/Cmd + wheel (and pinch) zoom around the mouse, sideways swipe scrolls (modules/timeline/timelineZoom.js)
@@ -663,6 +666,7 @@ export default {
     // stage until the timeline was reset). Stop every interval and the shared playing state when the timeline goes.
     onBeforeUnmount(() => {
       if(uninstallTimelineZoom) uninstallTimelineZoom()
+      resetCursorRest()
       clearInterval(interval)
       clearInterval(intervalStepTimeline)
       clearInterval(intervalPushFrames)

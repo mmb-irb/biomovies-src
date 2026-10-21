@@ -9957,3 +9957,47 @@ The one-shot button proposed for 18 is still to come with the window.
 - drag the whole clip → stays on;
 - undo after each.
 **Committed on the user's "commit" as `a6a8470` on `feature/0.8.0-editing-trajectories` (with the roadmap entries of the fifth entry); not merged, not pushed.**
+
+## 2026-10-21: release plan up to 1.0.0 (roadmap only)
+The user wants a version with every improvement but 8 out and in use as soon as possible, since 8 will take long. Decided:
+- **0.8.0:** 17, 16, 18, 19 (in that order), plus what is on `master` since 0.7.0. 0.8.x: fixes only.
+- **0.9.0:** 11 stereoscopic export, moved after 19 (it was right after 10), and 15 animated descriptions (it was placed with 14, after 8).
+- **0.10.0:** 9 the assistant, moved before 8 (it was last). Not a big problem:
+  - its commands call the same editor functions as the UI, which 8 refactors anyway, so they are updated with them;
+  - each command that acts on a structure takes an optional `structure` argument from the start, so 1.x only adds to the tool definitions;
+  - phase 0's scripts become regression tests for 8.
+- 7 updates: in 0.10.0 (user, same day), which should be the last 0.x release.
+- **1.0.0:** 8 + 13. Then minors of 1.x: 14, 12, the assistant on several structures.
+
+`0.10.0` checked: versions are compared as numbers everywhere (`compareVersions`, main-process/common.js: release check and `checkVersion`).
+Roadmap updated: a release plan under the planned bumps, a Release column in the order table (rows reordered), and the version lines of items 7, 9, 11 and 15. Not committed.
+
+## 2026-10-21 (second entry): item 17, editing a clip with the cursor over it (branch `feature/0.8.0-editing-trajectories`)
+Roadmap: item 7 moves to 0.10.0 with 9 (user); 0.10.0 should be the last 0.x release.
+**Item 17** (user): the right panel edits the clip under the timeline cursor, with no keyframe selected.
+- **New `src/modules/timeline/cursorClip.js`:**
+  - what is under the cursor once it rests: 150 ms without a time change, and not playing;
+  - `cursorItem`: `{ id, kind: 'clip' | 'transition' }` or null; `cursorClip`: the clip id or null;
+  - worked out again on every timeline redraw (`_redrawInternal` wrapped, as timelineLook.js does), so a clip moved, split, joined, removed or brought back by an undo under a still cursor is followed. The storage's keyframe maps cannot be watched: an undo replaces them with plain objects.
+- **useTimeline.js:** `onTimeChanged` starts the wait again; the end of a playback does too (module-level watch on `playerStatus.playing`); `isTimelinePlaying()` exported.
+- **Timeline.vue:** installs the refresh; resets on unmount.
+- **Controls.vue:**
+  - with nothing selected (no clip or description keyframe), the current clip (`currentRepresentationName`) follows `cursorClip`. Anything that sets it while nothing is selected is put back to the cursor's clip;
+  - a selected keyframe still decides, as before;
+  - while the timeline plays the panel shows a message instead ("The timeline is playing: stop it and place the cursor on a clip..."). First version: the panel stayed dimmed on the clip where the playback started; the user found it odd to see another clip's panel, even dimmed;
+  - the message has its own text on a transition or a fade, and the keyframe picture is replaced by a small themed drawing of the cursor on a clip.
+- **Status bar:** "Click a keyframe to edit it" becomes "Place the cursor on a clip to edit it"; the panel hints count the cursor's clip as editing (not while playing).
+- **Cleanup:** `checkIfTimerInClip` removed (structureStorage.js, DynamicRepresentation.vue). It looked for keyframe ids of the old `kf_<clip>_1` form and read the selected keyframe; its result was ignored (`setMolecularRepresentation` changes the style in place).
+- **Unchanged:** the stage and the stage tools (camera, centre, labels, distances) still need a selected clip keyframe; picking with the cursor is left to item 16. A plain click on a clip bar moves the cursor there (animation-timeline-js `_performClick`), so clicking a clip edits it.
+
+**Implied bump:** minor (0.8.0); no project-file change.
+**Checks:** eslint, build, package, codesign OK; the panel's new drawing checked in headless Chrome (static copy, both themes). **Not yet tested by the user.**
+**To test:**
+- open a project: the first clip's representations appear without clicking;
+- click in the middle of another clip (or drag the cursor there and let go): the panel switches to it after a moment; change a colour, a style, a selection, add a representation; the stage shows it at once;
+- cursor on a transition, a fade or an empty part: the message (its own text on a transition or a fade);
+- play: the panel shows the "timeline is playing" message; pause or reach the end: it shows the clip under the cursor;
+- step with the arrow buttons inside a clip: no flicker;
+- select a keyframe: same as before (camera editable); select a description keyframe: the description panel;
+- split, join or remove the clip under the cursor, and undo / redo, with nothing selected: the panel follows;
+- a trajectory clip: the trajectory controls follow the cursor's clip too.

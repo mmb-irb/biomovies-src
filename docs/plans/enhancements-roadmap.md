@@ -39,37 +39,50 @@ the previous release, not on every merge; each release gets an entry in `CHANGEL
 
 **Planned bumps for the roadmap items:** 1 glyphs → minor-level feature but no file change (ships in 0.7.0 with the
 other features) · 2 this policy → patch · 3 start screen → minor · 4 PDBe → minor · 5/6 trajectories → minor (file:
-trajectory added to an existing project) · 7 updates → minor · 8 several structures → **1.0.0** · 9 assistant → minor of 1.x ·
-10 export pipeline → **0.7.0** (minor: new feature; export settings, if stored in the project, are additive) · 11 stereo → minor ·
+trajectory added to an existing project) · 7 updates → **0.10.0** (decided 2026-10-21) · 8 several structures → **1.0.0** ·
+9 assistant → **0.10.0** (decided 2026-10-21, before 8; was a minor of 1.x) ·
+10 export pipeline → **0.7.0** (minor: new feature; export settings, if stored in the project, are additive) · 11 stereo → **0.9.0** ·
 12 VR player → minor of 1.x (new output; no project-file change) · 13 file container → part of **1.0.0** (old apps cannot
 read it; 1.0 still opens 0.x zips) · 14 descriptions with several structures → minor of 1.x (additive track / structure field
-with a default) · 15 animated descriptions → minor (additive per-keyframe properties with defaults) · 16 exploration mode, 17 editing with the
+with a default) · 15 animated descriptions → **0.9.0** (additive per-keyframe properties with defaults) · 16 exploration mode, 17 editing with the
 cursor over a clip, 18 trajectory window, 19 trajectories through transitions → **all in 0.8.0** (decided by the user
 2026-10-20; none changes the project file: with 18's button, the stored `fit` flag is simply no longer read).
 
+**Release plan (decided by the user 2026-10-21):** every improvement that does not need several structures ships in
+0.x releases before 8, so a complete version is out and in use while 8 (the longest item) is built.
+- **0.8.0:** 17, 16, 18, 19, plus what is on `master` since 0.7.0 (faster undo / redo, new project from a structure code,
+  split and join clips, the new timeline look, notices, descriptions before / after). 0.8.x: fixes to 0.8.0 only.
+- **0.9.0:** 11 stereoscopic export, 15 animated descriptions.
+- **0.10.0:** 9 the assistant, on the single-structure data model (see item 9 for what that implies for 8), and 7 updates.
+  Hopefully the last 0.x release.
+- **1.0.0:** 8 several structures + 13 the own file container (the one format break). Then minors of 1.x: 14, 12, and 9's
+  commands extended to several structures.
+- `0.10.0` is safe: versions are compared as numbers (`compareVersions`, main-process/common.js, since item 2) in the
+  release check (updates.js) and when opening a file (`checkVersion`), not as strings.
+
 ## Recommended order
 
-| # | Enhancement | Size | Why here |
-|---|---|---|---|
-| 1 | Custom keyframe glyphs (transitions/fades) | S | Isolated (timeline drawing only), warm-up |
-| 2 | Retrocompatibility of project versions | S–M | Every later change alters the JSON; the migration pipeline must exist first |
-| 3 | Start screen in the stage (Blender-like modal, no Home) | M | Rewrites the start flow that 4 plugs into |
-| 4 | New project from PDBe (download by PDB id) | S | A button of the new start modal + menu; first network feature |
-| 5 | Load a trajectory into an open project | M | Trajectory plumbing reused by 6 |
-| 6 | Trajectory from MDposit | S–M | = 5 + a download step (same network helper as 4) |
-| 10 | Export pipeline: Preview, GIF and HD without PNG files (decided 2026-10-16: next, before 7) | L | The slowest everyday step; independent of the data model; 11 builds on it |
-| 11 | Stereoscopic export (3D movies) | M | One more output of 10's compositing step (Mol* already has a stereo camera); independent of 8, so right after 10 (decided 2026-10-16) |
-| 17 | Edit a clip's representations with the cursor over it, no keyframe selection needed (added 2026-10-20) | S–M | Everyday editing; independent; 16 reuses its "clip under the cursor" as what is being edited |
-| 16 | Exploration mode: the stage detached from the timeline (added 2026-10-20) | S–M | Independent of 8 (decided by the user); after 17 |
-| 18 | Trajectory settings in a floating window; the fit switch fixed (added 2026-10-20) | M | Independent of 8; the window is where 19's transition preview goes |
-| 19 | Trajectories that keep playing through transitions (added 2026-10-20) | M | Its core (A + B) does not need 18; after it because the optional preview (C) would live in 18's window |
-| 7 | Updates | M | Independent; can be moved anywhere; needs a packaging decision |
-| 8 | Several structures in one project | XL | Data-model refactor (JSON v1.0) on top of 2's migrations and 5's trajectory per structure |
-| 13 | Project file v1: own container, as light as possible (added 2026-10-20) | M | Not readable by 0.x apps, so it goes with 8's 1.0.0 (one break, not two) |
-| 14 | Descriptions with several structures (added 2026-10-20) | M | Needs 8's rows; decides how many description rows and what they belong to |
-| 15 | Animated descriptions: fades, position and opacity per keyframe (added 2026-10-20) | M | Additive (MINOR); placed with 14 because both change the description data and its drawing, but could go before 8 |
-| 12 | VR player: the movie played live in a headset (WebXR) | L–XL | Reads the project file, so after 8; a read-only build of the app's own playback |
-| 9 | LLM authoring: in-app assistant (+ MCP adapter) | L | Its commands act on the final data model, several structures included (after 8); last (decided 2026-10-16) |
+| # | Enhancement | Size | Release | Why here |
+|---|---|---|---|---|
+| 1 | Custom keyframe glyphs (transitions/fades) | S | 0.6.0 | Isolated (timeline drawing only), warm-up |
+| 2 | Retrocompatibility of project versions | S–M | 0.6.0 | Every later change alters the JSON; the migration pipeline must exist first |
+| 3 | Start screen in the stage (Blender-like modal, no Home) | M | 0.6.0 | Rewrites the start flow that 4 plugs into |
+| 4 | New project from PDBe (download by PDB id) | S | 0.6.0 | A button of the new start modal + menu; first network feature |
+| 5 | Load a trajectory into an open project | M | 0.6.0 | Trajectory plumbing reused by 6 |
+| 6 | Trajectory from MDposit | S–M | 0.6.0 | = 5 + a download step (same network helper as 4) |
+| 10 | Export pipeline: Preview, GIF and HD without PNG files (decided 2026-10-16: next, before 7) | L | 0.7.0 | The slowest everyday step; independent of the data model; 11 builds on it |
+| 17 | Edit a clip's representations with the cursor over it, no keyframe selection needed (added 2026-10-20) | S–M | 0.8.0 | Everyday editing; independent; 16 reuses its "clip under the cursor" as what is being edited |
+| 16 | Exploration mode: the stage detached from the timeline (added 2026-10-20) | S–M | 0.8.0 | Independent of 8 (decided by the user); after 17 |
+| 18 | Trajectory settings in a floating window; the fit switch fixed (added 2026-10-20) | M | 0.8.0 | Independent of 8; the window is where 19's transition preview goes |
+| 19 | Trajectories that keep playing through transitions (added 2026-10-20) | M | 0.8.0 | Its core (A + B) does not need 18; after it because the optional preview (C) would live in 18's window |
+| 11 | Stereoscopic export (3D movies) | M | 0.9.0 | One more output of 10's compositing step (Mol* already has a stereo camera); independent of 8. Was right after 10 (decided 2026-10-16); moved after 19 (decided 2026-10-21) |
+| 15 | Animated descriptions: fades, position and opacity per keyframe (added 2026-10-20) | M | 0.9.0 | Additive (MINOR) and independent of 8, so before it (decided 2026-10-21); 14 later builds on its description data |
+| 7 | Updates | M | 0.10.0 | Independent; can be moved anywhere; needs a packaging decision |
+| 9 | LLM authoring: in-app assistant (+ MCP adapter) | L | 0.10.0 | Before 8 (decided 2026-10-21; was last): commands take an optional structure from the start, so 8 only adds to them, and phase 0's scripts become 8's regression tests |
+| 8 | Several structures in one project | XL | 1.0.0 | Data-model refactor (JSON v1.0) on top of 2's migrations and 5's trajectory per structure; after every improvement that does not need it (decided 2026-10-21) |
+| 13 | Project file v1: own container, as light as possible (added 2026-10-20) | M | 1.0.0 | Not readable by 0.x apps, so it goes with 8's 1.0.0 (one break, not two) |
+| 14 | Descriptions with several structures (added 2026-10-20) | M | 1.x | Needs 8's rows; decides how many description rows and what they belong to |
+| 12 | VR player: the movie played live in a headset (WebXR) | L–XL | 1.x | Reads the project file, so after 8; a read-only build of the app's own playback |
 
 ---
 
@@ -144,6 +157,7 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions �
   to Downloads with progress, open it (`shell.openPath`) and quit; user drags to Applications. Add `publish` config to
   electron-builder so releases carry the assets.
 - Later, if an Apple Developer ID is obtained: switch macOS to `electron-updater` auto-update.
+- **Version:** 0.10.0 (decided 2026-10-21, with 9; minor, no project-file change).
 
 ## 8. Several structures per project — feasible but the largest change
 - Single-structure assumptions everywhere: `settings.currentFile` doubles as the timeline row id (~43 refs), `globals.timeline`
@@ -215,8 +229,20 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions �
   same command layer.
 - **Phases:** 0 command layer + scripts (built and tested without any LLM) · 1 assistant panel, API loop, key storage ·
   2 screenshots / self-check · 3 MCP adapter.
-- **Last item** (decided 2026-10-16): the commands must address several structures, so it targets the 1.0 data model (after 8).
-- **Version:** minor of 1.x (the assistant writes normal projects; no project-file change).
+- **Before 8, in 0.10.0** (decided by the user 2026-10-21, so that every improvement but 8 is out soon; it was the last
+  item, decided 2026-10-16, because the commands must address several structures). What that implies:
+  - the commands are built on the single-structure data model, through the same editor functions as the UI. 8 refactors
+    those functions anyway, and the commands are updated with them: rework proportional to the number of commands (~15),
+    not a rewrite;
+  - to keep the tool definitions stable, every command that acts on a structure takes an optional `structure` argument
+    from the start (only one is accepted in 0.x), and `describeTimeline` reports the rows per structure. In 1.x the
+    argument becomes meaningful and new commands are added (panels, placement), so scripts and prompts written for 0.10
+    keep working;
+  - gain for 8: phase 0's command scripts (movies built with no LLM) become 8's regression tests: the same scripts must
+    give the same projects before and after the refactor;
+  - what cannot be done before 8: anything that needs two structures (comparisons, docking stories); the assistant says so.
+- **Version:** 0.10.0 (minor: the assistant writes normal projects; no project-file change). Extended to several
+  structures in a minor of 1.x.
 
 ## 10. Export pipeline (Preview, GIF, HD) without PNG files — feasible, planned 2026-10-15/16
 - Today: Preview records the screen of a separate recorder window (MediaRecorder, fullscreen, real-time playback: dropped frames,
@@ -260,7 +286,7 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions �
 - Settings: format, eye separation and focus (defaults scaled to the structure size, so the depth is comfortable); a
   preview in the stage (Mol*'s live stereo) to tune them before rendering.
 - Depends on 10 (one more option of its compositing step); YouTube needs the 3D/VR metadata in the MP4 (or the upload setting).
-- **Version:** minor (export option; if the stereo settings are saved in the project, additive).
+- **Version:** 0.9.0 (decided 2026-10-21, after 19; minor: export option; if the stereo settings are saved in the project, additive).
 
 ## 12. VR player: the movie played live in a headset — feasible (discussed 2026-10-16)
 - Not a video: a headset showing a video (item 11, or a 180°/360° video) gives depth but no interaction. To walk around the
@@ -349,7 +375,8 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions �
   the DOM frame by frame (useExport), so anything applied for a time in the editor is exported without extra work.
 - Data: per-description fade durations and per-keyframe properties, with defaults that reproduce today's behaviour.
 - Recommended order: fades first, then keyframed position / opacity / size, then presets if wanted.
-- **Version:** minor (additive, with defaults); independent of 8, though it shares the description code with 14.
+- **Version:** 0.9.0 (decided 2026-10-21; minor: additive, with defaults); independent of 8, though it shares the
+  description code with 14, which builds on it later.
 
 ## 16. Exploration mode: the stage detached from the timeline — feasible (added 2026-10-20)
 - **Need (user):** zoom and move freely to find something (e.g. where a residue is) without changing the keyframes'
@@ -391,6 +418,11 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions �
   - the status bar hints change ("Click a keyframe to edit it" becomes "Stop the cursor on a clip to edit it");
   - the trajectory controls follow the same rule.
 - **Version:** minor (a visible change in how editing works; no project-file change).
+- **Done 2026-10-21 (0.8.0, not yet tested by the user):** `modules/timeline/cursorClip.js` keeps what is under the
+  resting cursor (150 ms without a time change, not playing), worked out again on every timeline redraw; Controls.vue
+  shows that clip with nothing selected (a selected keyframe still decides), shows a message while playing, and explains
+  transitions / fades; status bar hints updated. The stage and the tools still need a keyframe (camera); picking for
+  labels and distances is left to 16. See the migration log, 2026-10-21.
 
 ## 18. Trajectory settings in a floating window; the fit switch fixed — feasible (added 2026-10-20)
 - **Now:** under the clip's representations, "Play trajectory for this clip" (switch) and a collapse button. Expanded:

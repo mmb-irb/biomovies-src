@@ -2705,15 +2705,6 @@ export default function structureStorage() {
         return representations.value.filter(item => item.id === clip)[0]
     }
 
-    const checkIfTimerInClip = (kf, time) => {
-        const info = getKeyframeInfo(kf)
-        if(!info) return false
-        var clip = info.parentId
-        var t1 = Object.keys(mappedKeyframes).find(key => mappedKeyframes[key] === `kf_${clip}_1`)
-        var t2 = Object.keys(mappedKeyframes).find(key => mappedKeyframes[key] === `kf_${clip}_2`)
-        return (time >= t1 && time <= t2)
-    }
-
     // update keyframe time value with direction (moveFrames function)
     const setKFTime = (kf_id, dir, type) => {
         const row = type === 'kfs' ? getProperty('currentFile') : globals.timeline.captions
@@ -3249,7 +3240,6 @@ export default function structureStorage() {
         getFirstRepresentation,
         getTransitionInitEnd,
         getClipSettings,
-        checkIfTimerInClip,
         setKFTime,
         setKFTimeTrj,
         getKFMin,

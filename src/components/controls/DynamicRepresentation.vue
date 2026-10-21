@@ -147,10 +147,9 @@ export default {
             checkTransAndDelFromRepr,
             checkTransAndModifyRepr,
             checkTransAndModifyReprProp,
-            getClipGroupStyle,
-            checkIfTimerInClip
+            getClipGroupStyle
         } = structureStorage()
-        const { setSaved, timeline, getProperty } = structureSettings()
+        const { setSaved, getProperty } = structureSettings()
         const { 
             currentRepresentationName,
             setSelectionRepresentation,
@@ -590,22 +589,20 @@ export default {
                     color: (modelColor.value.id === 'uniform') ? color.value : modelColor.value.id,
                 }
 
-                // check if current clip and timer fit
-                const newReprVisibility = checkIfTimerInClip(getProperty('currentKeyframe'), timeline.object.getTime())
-                //console.log(newReprVisibility)
-
-                setMolecularRepresentation(settings.value.id, val.id, propsCurrRepr, newReprVisibility)
+                // the style changes in place (useRepresentations.js setMolecularRepresentation): the representation keeps
+                // its visibility, whether the clip is shown at a keyframe or under the resting cursor
+                setMolecularRepresentation(settings.value.id, val.id, propsCurrRepr)
                 // update radius with default for new molecular representation
                 updateRepresentationListProp(props.parentName, settings.value.id, 'radius', newR)
 
                 // check if associated transition
                 const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'style', val)
                 if(trans.in) {
-                    setMolecularRepresentation(trans.in, val.id, propsCurrRepr, newReprVisibility)
+                    setMolecularRepresentation(trans.in, val.id, propsCurrRepr)
                     updateRepresentationListProp(props.parentName, settings.value.id, 'radius', newR)
                 }
                 if(trans.out) {
-                    setMolecularRepresentation(trans.out, val.id, propsCurrRepr, newReprVisibility)
+                    setMolecularRepresentation(trans.out, val.id, propsCurrRepr)
                     updateRepresentationListProp(props.parentName, settings.value.id, 'radius', newR)
                 }
 
