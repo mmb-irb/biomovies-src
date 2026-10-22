@@ -4,6 +4,40 @@ All notable changes to biomovies. Versions follow the policy in `docs/plans/enha
 PATCH = fixes and UI, no project-file change; MINOR = features, project-file changes only additive or migrated (every 0.x
 from 0.6.0 stays compatible); MAJOR = breaking project-file change, with a one-way migration.
 
+## [0.9.0] - 2026-10-22
+
+3D videos and animated descriptions. The project file gains optional settings for descriptions (how they appear and
+disappear, where they were dragged, their opacity and how they change between their keyframes): projects from 0.6.x to
+0.8.x open unchanged, and older versions open 0.9.0 projects with a warning, showing the descriptions without these
+settings.
+
+### Added
+- 3D videos: a 3D option in the export window (Movie and Preview, not GIF): side by side (half or full width), top and
+  bottom, or red / cyan anaglyph, with Depth and Screen plane settings and a 3D still of a moment of the timeline to
+  tune them before the video is made. Descriptions and the logo stay on the screen plane. The file name says the layout
+  (no 3D metadata is written).
+- Appear and disappear effects for descriptions, each with its own duration: Fade, Slide from / to a side, Grow /
+  Shrink, Typewriter (letters one by one) and Highlight (the background sweeps in behind the text). The description's
+  timeline bar shows them as ramps.
+- Animated descriptions: with Animate on, a description's position, size and opacity are set at its first and at its
+  last keyframe (First keyframe / Last keyframe buttons in the panel) and change in between, with an easing (Linear,
+  Ease in, Ease out, Ease in and out).
+- Descriptions dragged on the stage to any place, and an Opacity setting.
+- Cloned descriptions, after or before the selected one (New menu and Timeline > New).
+- Split a description in two at the cursor, and join two consecutive descriptions into one (the toolbar's split and
+  join buttons, as for clips): nothing changes when playing, and joining the two parts of a split gives the
+  description back.
+
+### Changed
+- The description panel: Font size moved down next to Position and Opacity; the description being edited is outlined
+  on the stage, where it can be dragged.
+- Timeline > Split Clip at Cursor and Join Clips are now Split Clip or Description at Cursor and Join Clips or
+  Descriptions.
+
+### Fixed
+- On a Retina screen, or with the app zoomed in, the stage stopped redrawing after a video was made, and the timeline
+  cursor did not go back to where it was.
+
 ## [0.8.0] - 2026-10-21
 
 Editing and trajectories. No change to the project file: projects open in 0.6.x, 0.7.x and 0.8.0 alike (the stored

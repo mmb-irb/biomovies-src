@@ -10421,3 +10421,15 @@ Next (release plan): 0.9.0 with 11 (stereoscopic export) and 15 (animated descri
 - together at most the clip's length; a fade out disabled when a transition follows the clip (and a fade in when one precedes it): the transition cross-fades from the clip at full opacity;
 - split / join / clone of clips carry them as for descriptions; the export needs nothing (frames go through the timeline).
 **To decide (asked):** what becomes of the Fade In / Fade Out items: (A) replaced -- no new ones, old projects keep theirs working, with a "make it part of the clip" conversion on a selected fade item; (B) both kept (the item as a "still" fade that adds time; the in-clip one as the default).
+
+## 2026-10-22 (sixth entry): release 0.9.0
+**User:** "note this as an enhancement to decide in a future. merge, push and 0.9.0".
+- The clip fades proposal is roadmap item 20, to decide later (commit `4d6f705`, with 0.9.0 marked released in the release plan).
+- `feature/0.9.0-animated-descriptions` (on top of `feature/0.9.0-stereoscopic`) fast-forwarded into `master`.
+- Version bumped with `npm version 0.9.0 --no-git-tag-version` (package.json and the two root entries of package-lock.json).
+- CHANGELOG entry: 3D videos (item 11), appear / disappear effects and animated, dragged descriptions with an opacity (item 15), cloned, split and joined descriptions; the panel changes; the stage that stopped redrawing after a video on Retina screens (since 0.7.0). Compatibility: optional description settings; older versions open 0.9.0 projects after their "Newer file" warning (main-process/common.js checkVersion), without these settings.
+- GitHub release text: `docs/releases/v0.9.0.md` (style of docs/releases/README.md).
+- Checked on `master` before tagging: eslint, build, package (biomovies-0.9.0-arm64.dmg and -mac.zip, bundle version 0.9.0), codesign OK.
+- Commit "Release 0.9.0", annotated tag `v0.9.0` ("biomovies 0.9.0"); `master` and the tag pushed to origin (this time on the user's request).
+- No CI runs on a push: the workflows only start by hand (workflow_dispatch).
+Next (release plan): 0.10.0 with 9 (the assistant) and 7 (updates); item 20 to decide.
