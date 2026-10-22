@@ -10440,3 +10440,4 @@ Next (release plan): 0.10.0 with 9 (the assistant) and 7 (updates); item 20 to d
 - **`CLAUDE.md`** (new, repo root; Claude Code loads it at the start of every session): start from NEXT.md and read only the roadmap section of the item at hand, never the log or the roadmap whole; the working agreement (checks, log, commits, releases, versioning, EditorBackdrop.vue, Mol* empty selections).
 - A memory note says the same, as a backup.
 - From now on NEXT.md is updated with every finished item, change of plan or release.
+**Committed on the user's "commit and push" as `3dca2e0` on `master`; pushed.**
