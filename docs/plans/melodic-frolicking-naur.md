@@ -10380,3 +10380,4 @@ Next (release plan): 0.9.0 with 11 (stereoscopic export) and 15 (animated descri
 - a project saved with fades: they play as before, shown as Fade;
 - Preview, GIF and 3D videos with each effect.
 **Tested by the user (2026-10-22): "ok" (the second part and its first round of fixes, and the effects).**
+**Committed on the user's "commit" as `cf02671` on `feature/0.9.0-animated-descriptions` (the second part and the effects together); not merged, not pushed.**
