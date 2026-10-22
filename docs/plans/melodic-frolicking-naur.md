@@ -10410,3 +10410,4 @@ Next (release plan): 0.9.0 with 11 (stereoscopic export) and 15 (animated descri
 - split near an end or inside an appear / disappear effect: the toasts;
 - join two different descriptions: the question, then the first's text with the second's disappear;
 - the split and join of clips: as before.
+**Committed on the user's "commit" as `72cb974` on `feature/0.9.0-animated-descriptions`; not merged, not pushed.**
