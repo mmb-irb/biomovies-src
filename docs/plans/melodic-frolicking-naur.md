@@ -10254,3 +10254,24 @@ Next (release plan): 0.9.0 with 11 (stereoscopic export) and 15 (animated descri
   - **fix:** the codec is H.264 wherever this computer has it (`videoCodecFor`, also for the sizes offered); VP9 / AV1 only on a computer with no H.264 at all. 4K side by side full width is now "not available here".
 **Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
 **Committed on the user's "commit" as `1681120` on `feature/0.9.0-stereoscopic`; not merged, not pushed.**
+
+**Item 11, second round of the user's feedback (2026-10-22):** anaglyph OK; a VR headset still to try; no 3D TV at hand. "The 3D still" in the test list is the small 3D picture in the export window, under the 3D settings.
+- **Black 3D still, "Error: empty textures are not allowed" at useExport.js:307** (membrillo.biomovies, once; gone after a restart; the video itself was fine):
+  - **cause:** line 307 is `pass.setSize(1, 1)`, which shrinks the image pass after the still. Mol*'s ambient occlusion pass (mol-canvas3d/passes/ssao.js `setSize`) makes its textures floor(size × min(1, 1 / devicePixelRatio)) wide, so 0 × 0 at 1 px with a pixel ratio above 1. This Mac has the external 1920 × 1080 as main screen (ratio 1) and the built-in Retina (ratio 2); with the window on the built-in screen (or the app zoomed in) it threw after the still was rendered and before it was drawn, so it stayed black;
+  - **reproduced** on Mol* 5.6.1 in headless Chrome: an image pass going from 1920 × 1080 to 1 × 1 throws at ratio 2 and not at ratio 1; to 64 × 64 it works at both;
+  - **also in 0.7.0 and 0.8.0:** every video export ends with the same shrink, in the same try as the restart of the stage's render loop and the cursor's return. On a Retina screen the shrink threw first, so after an export the stage was never drawn again (until the project was reopened) and the cursor stayed at the end. Not seen here, since the main screen has ratio 1;
+  - **fix:** `releaseImagePass` shrinks to 64 × 64 (above 0 up to a pixel ratio of 64) in its own try; after the still is drawn, and after the stage's loop is started again.
+- **Still black for about a second in some trajectory projects:** the still's canvas is made again (black) whenever 3D is switched on or the window opens, and the first still may move the cursor to a fuller moment (cursor at the start of a fade in, on a transition): the stage then loads that trajectory frame (seek and representations rebuilt, longer for big systems and surfaces) before the still is rendered. It has nothing to do with the atom count otherwise. Now "Drawing the 3D still…" shows over it until the first still ("The 3D still could not be drawn" on an error).
+- **Descriptions out of the screen: tried, then dropped** (user: captions readable but flat; the logo is fine):
+  - tried: a "Descriptions" slider in the 3D settings (their own crossed parallax, 0 to 2 % of the frame width, default 1 %). Each eye's copy was shifted by half of it; in the anaglyph the descriptions were drawn into each eye before the red / cyan mix. Checked in headless Chrome on the real functions (parallax, frame edges, 2D captions unchanged);
+  - **user, after testing: "texts look weird, worse than before. Leave them flat again."** High-contrast text with parallax gets red / cyan fringes and ghosting through the glasses, which is worse than text on the screen plane;
+  - reverted: stereo.js, the caption drawing in useExport.js and the window are back to the committed code. The descriptions stay on the screen plane, in their own colours, and so does the logo. Not to be tried again unless the user asks.
+- The still's message was checked on a static copy of the window (centred on the still).
+
+**Implied bump:** part of 0.9.0 (item 11, minor); no project-file change. The shrink fix also concerns 0.8.0 on Retina screens, but there is no 0.8.1: it ships with 0.9.0 (user, 2026-10-22).
+**Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
+**To test:**
+- the window on the MacBook's own screen: the 3D still is drawn; make a short Preview video, then rotate the stage and move the cursor: the stage responds and the cursor is back where it was (before the fix it froze);
+- the trajectory project where the still was black for about a second: Create Video, pick a 3D layout: "Drawing the 3D still…" with a spinner instead of the black, until the still appears;
+- descriptions in 3D: flat and readable again, as in the first round.
+**Tested by the user (2026-10-22): all OK.**

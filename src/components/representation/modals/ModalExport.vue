@@ -51,7 +51,15 @@
               <span>{{ planeLabel }}</span>
             </span>
           </label>
-          <canvas ref="stereoPreview" class="exp-preview exp-stereo-preview" :width="PREVIEW_W * 2" :height="PREVIEW_H * 2"></canvas>
+          <!-- the 3D still: a message instead of an empty (black) picture until it is drawn, which can take a moment in a
+               trajectory project (the cursor may be moved to a fuller moment, whose frame is loaded first) -->
+          <div class="exp-stereo-still">
+            <canvas ref="stereoPreview" class="exp-preview" :width="PREVIEW_W * 2" :height="PREVIEW_H * 2"></canvas>
+            <div v-if="!stillShown" class="exp-still-msg">
+              <span v-if="stillError">The 3D still could not be drawn</span>
+              <span v-else><i class="fa-solid fa-spinner fa-spin"></i> Drawing the 3D still…</span>
+            </div>
+          </div>
           <div class="exp-note">{{ stereoNote }}</div>
         </template>
         <div class="exp-note">{{ frameCount }} frames, {{ formatSeconds(videoSeconds) }} of {{ format === 'gif' ? 'animation' : 'video' }}. The frames are drawn one by one, so the result does not depend on the computer's speed, only the time it takes (projects with trajectories are the slowest).</div>
@@ -181,6 +189,13 @@ export default {
     let previewTimer = null
     let previewBusy = false
     let previewAgain = false
+    // the still's canvas is made again with the 3D settings (v-if): a message on it until its first still is drawn
+    const stillShown = ref(false)
+    const stillError = ref(false)
+    watch(stereoPreview, () => {
+      stillShown.value = false
+      stillError.value = false
+    })
     const drawStereoPreview = async () => {
       if(!visible.value || state.value !== 'settings' || !stereoOn.value) return
       if(previewBusy) {
@@ -193,9 +208,17 @@ export default {
         const time = stereoPreviewTime()
         const now = timeline.object?.getTime()
         if(time !== now && previewMovedFrom === null) previewMovedFrom = now
-        await renderStereoPreview({ layout: settings.stereo, depth: settings.depth, screenPlane: settings.screenPlane }, stereoPreview.value, { time })
+        const target = stereoPreview.value
+        if(await renderStereoPreview({ layout: settings.stereo, depth: settings.depth, screenPlane: settings.screenPlane }, target, { time }) && target === stereoPreview.value) {
+          stillShown.value = true
+          stillError.value = false
+        }
       } catch(e) {
         console.warn('[export] 3D preview:', e)
+        const target = stereoPreview.value
+        target?.getContext('2d')?.clearRect(0, 0, target.width, target.height)
+        stillShown.value = false
+        stillError.value = true
       } finally {
         previewBusy = false
       }
@@ -334,6 +357,7 @@ export default {
     return {
       KINDS, QUALITIES, PREVIEW_W, PREVIEW_H,
       STEREO_LAYOUTS, DEPTH_RANGE, SCREEN_PLANE_RANGE, stereoPreview, stereoOn, stereoLabel, depthLabel, planeLabel, stereoNote,
+      stillShown, stillError,
       visible, root, preview, state, kind, kindInfo, format, settings, sizes, sizeAvailable, frameRates, frameCount, videoSeconds,
       progress, percent, result, resultUrl, savedPath, savedName, error,
       setKind, start, cancel, save, showFile, backToSettings, close, onKey,
@@ -363,7 +387,9 @@ export default {
 .exp-range { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .exp-range input[type=range] { flex: 1; min-width: 0; accent-color: #8aa596; }
 .exp-range span { flex: none; width: 64px; font-size: 12px; color: #b9b9bc; }
-.exp-stereo-preview { margin-top: 6px; }
+.exp-stereo-still { position: relative; margin-top: 6px; }
+.exp-still-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #b9b9bc; pointer-events: none; }
+.exp-still-msg i { margin-right: 5px; }
 .exp-actions { display: flex; gap: 6px; margin-top: 10px; }
 .exp-actions button { background: #4c6b5e; border: none; border-radius: 4px; color: #fff; padding: 5px 12px; cursor: pointer; font-size: 13px; white-space: nowrap; }
 .exp-actions button:disabled { opacity: .5; cursor: default; }

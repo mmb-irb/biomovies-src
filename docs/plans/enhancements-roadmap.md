@@ -292,7 +292,8 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions �
   by the export's image pass (useExport.js), the 3D option with depth, screen plane and a 3D still of the current moment
   in the export window (instead of a preview on the stage), videos only. Settings kept per session like the other export
   settings, not in the project (no file change). No 3D metadata in the MP4: the file name says the layout. See the
-  migration log, 2026-10-21 (eighth entry).
+  migration log, 2026-10-21 (eighth entry). 2026-10-22: the image pass no longer shrunk to 1 × 1 (it threw on Retina
+  screens); descriptions with their own parallax tried and dropped (the user found them worse than on the screen plane).
 
 ## 12. VR player: the movie played live in a headset — feasible (discussed 2026-10-16)
 - Not a video: a headset showing a video (item 11, or a 180°/360° video) gives depth but no interaction. To walk around the

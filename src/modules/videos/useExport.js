@@ -134,6 +134,21 @@ const getImagePass = (plugin) => {
     return pass
 }
 
+// The pass is kept, but small between renders: its render targets go back (hundreds of MB of GPU memory at 4K). Not
+// 1 x 1: Mol*'s ambient occlusion pass makes its textures floor(size / devicePixelRatio) wide (mol-canvas3d/passes/
+// ssao.js setSize), so with a pixel ratio above 1 (a Retina screen, or the app zoomed in) 1 x 1 gave 0 x 0 and threw
+// "empty textures are not allowed": after the export window's 3D still was rendered (it stayed black) and after a
+// video's last frame (the stage was then never drawn again: the restart of its render loop came after). 64 stays above
+// 0 up to a pixel ratio of 64.
+const IDLE_PASS_SIZE = 64
+const releaseImagePass = (pass) => {
+    try {
+        pass.setSize(IDLE_PASS_SIZE, IDLE_PASS_SIZE)
+    } catch(e) {
+        console.warn('[export] could not shrink the image pass:', e)
+    }
+}
+
 // renders the frame at w x h and reads it into `out` (rows top to bottom; the background is opaque, so no alpha to divide by)
 const renderFrame = async (plugin, pass, w, h, out) => {
     pass.setSize(w, h)
@@ -278,11 +293,11 @@ export const moveTimelineTo = (time) => {
 // A moment in 3D and small, for the export window: the depth and the screen plane are tuned on it before the video is
 // made. `time`: the moment to show (stereoPreviewTime), the cursor is moved there first if needed. Drawn into `target`,
 // fitted (side by side full width is twice as wide); the image pass renders between two frames of the stage, as Mol*'s
-// screenshots do.
+// screenshots do. Resolves to true once drawn.
 export const renderStereoPreview = async (stereo, target, { width = 640, time = null } = {}) => {
-    if(exportState.running || !isStereo(stereo) || !target) return
+    if(exportState.running || !isStereo(stereo) || !target) return false
     const plugin = useStage().getStage()
-    if(!plugin?.canvas3d) return
+    if(!plugin?.canvas3d) return false
     const { timeline } = structureSettings()
     if(typeof time === 'number' && timeline.object && timeline.object.getTime() !== time) {
         setTimelineTime(timeline, time)
@@ -301,10 +316,13 @@ export const renderStereoPreview = async (stereo, target, { width = 640, time = 
         out: stereo.layout === 'anaglyph' ? imageBuffer(W, H) : null
     }
     const pass = getImagePass(plugin)
-    await pass.updateBackground()
-    const stageH = plugin.canvas3d.webgl.gl.canvas.clientHeight || H
-    await renderStereoFrame(plugin, pass, ctx, W, H, stereo, geometry, buffers, (c) => drawCaptions(c, W, H, H / stageH))
-    pass.setSize(1, 1)
+    try {
+        await pass.updateBackground()
+        const stageH = plugin.canvas3d.webgl.gl.canvas.clientHeight || H
+        await renderStereoFrame(plugin, pass, ctx, W, H, stereo, geometry, buffers, (c) => drawCaptions(c, W, H, H / stageH))
+    } finally {
+        releaseImagePass(pass)
+    }
     const tctx = target.getContext('2d')
     const scale = Math.min(target.width / canvas.width, target.height / canvas.height)
     const dw = canvas.width * scale
@@ -312,6 +330,7 @@ export const renderStereoPreview = async (stereo, target, { width = 640, time = 
     tctx.fillStyle = '#000'
     tctx.fillRect(0, 0, target.width, target.height)
     tctx.drawImage(canvas, (target.width - dw) / 2, (target.height - dh) / 2, dw, dh)
+    return true
 }
 
 // times (ms) of the output frames: every `every` timeline steps from 0, plus the last keyframe when the grid misses it
@@ -482,14 +501,14 @@ export const renderVideo = async (opts, onFrame = () => {}) => {
     } finally {
         // the project may have been closed meanwhile (plugin disposed): restoring is best effort
         try {
-            // keep the pass, but give its render targets back (hundreds of MB of GPU memory at 4K)
-            if(pass) pass.setSize(1, 1)
             setLoopControlledElsewhere(false)
             plugin.animationLoop.start({ immediate: true })
             if(timeline.object) setTimelineTime(timeline, startTime)
         } catch(e) {
             console.warn('[export] could not restore the stage:', e)
         }
+        // after the stage is back, and on its own: it threw on Retina screens and kept the stage from being drawn again
+        if(pass) releaseImagePass(pass)
         setLoopControlledElsewhere(false)
         exportState.running = false
         window.ipcRenderer.send('export-busy', false)
