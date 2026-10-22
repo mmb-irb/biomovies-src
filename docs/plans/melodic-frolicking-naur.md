@@ -10305,3 +10305,4 @@ Next (release plan): 0.9.0 with 11 (stereoscopic export) and 15 (animated descri
 - a Preview video, a GIF and a 3D video with fades;
 - an older project: its descriptions as before, with both fades at 0.
 **Tested by the user (2026-10-22): "all perfect".**
+**Committed on the user's "commit" as `534d22a` on `feature/0.9.0-animated-descriptions`; not merged, not pushed.**
