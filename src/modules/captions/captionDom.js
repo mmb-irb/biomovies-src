@@ -3,7 +3,7 @@
 // useCaptions.js (a new description, the timeline's moments, the panel's changes) and commonRepresentations.js (a project
 // opened, undo / redo).
 import commonUtils from '@/modules/utils/common'
-import { ANCHORS, keyframeValues, captionBoxAt } from '@/modules/captions/captionAnimation'
+import { keyframeValues, captionBoxAt } from '@/modules/captions/captionAnimation'
 import { slideOffset } from '@/modules/captions/captionEffects'
 
 const { hex2rgba } = commonUtils()
@@ -89,7 +89,6 @@ export const createCaptionElement = (id, props) => {
     el.style.fontFamily = props.font
     el.style.padding = '15px'
     const start = keyframeValues(props, 'start')
-    const [fx, fy] = ANCHORS[start.position]
-    applyCaptionState(el, { fx, fy, x: start.x, y: start.y, size: start.size, opacity: start.opacity, ...NO_EFFECTS })
+    applyCaptionState(el, { fx: start.fx, fy: start.fy, x: start.x, y: start.y, size: start.size, opacity: start.opacity, ...NO_EFFECTS })
     return el
 }

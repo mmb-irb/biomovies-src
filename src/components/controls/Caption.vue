@@ -122,7 +122,7 @@ import useCaptions from '@/modules/captions/useCaptions'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureHistory from '@/modules/structure/structureHistory'
 import { timelineRevision } from '@/modules/timeline/cursorClip'
-import { EASINGS, DEFAULT_EASING, keyframeValues, setKeyframeValues, setAnimated } from '@/modules/captions/captionAnimation'
+import { EASINGS, DEFAULT_EASING, keyframeValues, setKeyframeValues, setAnimated, isMoved } from '@/modules/captions/captionAnimation'
 import { APPEAR_EFFECTS, DISAPPEAR_EFFECTS } from '@/modules/captions/captionEffects'
 
 // px of a description kept on the stage while it is dragged (a slide in can start almost out of the frame, but it has to
@@ -265,13 +265,14 @@ export default {
             get: () => positions.value.find(item => item.id === values.value.position),
             set: val => {
                 // a place chosen: the drag from the previous one goes
-                setValues({ position: val.id, x: 0, y: 0 })
+                setValues({ position: val.id, x: 0, y: 0, fx: undefined, fy: undefined })
                 remember('position', false)
             }
         })
-        const moved = computed(() => values.value.x !== 0 || values.value.y !== 0)
+        // dragged, or between two places (a part of a description split while it moved)
+        const moved = computed(() => isMoved(values.value))
         const resetOffset = () => {
-            setValues({ x: 0, y: 0 })
+            setValues({ x: 0, y: 0, fx: undefined, fy: undefined })
             remember('position', false)
         }
 
@@ -305,6 +306,9 @@ export default {
         const modelEasing = computed({
             get: () => properties.value.easing || DEFAULT_EASING,
             set: val => {
+                // a part of a split description followed a stretch of its curve: the new one is followed whole
+                delete properties.value.easeFrom
+                delete properties.value.easeTo
                 changeCaptionProperty('easing', val)
                 timeline.object?.redraw()
                 remember('easing', false)

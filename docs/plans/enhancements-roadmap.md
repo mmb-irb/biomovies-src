@@ -397,6 +397,9 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
   choice):** `modules/captions/captionEffects.js` (was captionFades.js): the fades' durations with an effect each, Fade,
   Slide from / to a side, Grow / Shrink, Typewriter, Highlight; Appear and Disappear rows in the panel. See the
   migration log, 2026-10-22 (third entry).
+- **Also (user, 2026-10-22, same branch, not yet tested):** cloned descriptions after / before, and descriptions split at
+  the cursor and joined, as clips (what plays does not change; a join gives a split description back). See the
+  migration log, 2026-10-22 (fourth entry).
 
 ## 16. Exploration mode: the stage detached from the timeline â€” feasible (added 2026-10-20)
 - **Need (user):** zoom and move freely to find something (e.g. where a residue is) without changing the keyframes'

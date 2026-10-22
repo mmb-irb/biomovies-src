@@ -363,11 +363,25 @@ const template = [
                             const win = shared.mainWindow
                             win.webContents.send('shortcut', 'new-description-before')
                         }
+                    },
+                    {
+                        label: 'Create New Cloned Description',
+                        click: ()  => {
+                            const win = shared.mainWindow
+                            win.webContents.send('shortcut', 'new-cloned-description')
+                        }
+                    },
+                    {
+                        label: 'Create New Cloned Description Before',
+                        click: ()  => {
+                            const win = shared.mainWindow
+                            win.webContents.send('shortcut', 'new-cloned-description-before')
+                        }
                     }
                 ]
             },
             {
-                label: 'Split Clip at Cursor',
+                label: 'Split Clip or Description at Cursor',
                 accelerator: 'CommandOrControl+Shift+X',
                 click: ()  => {
                     const win = shared.mainWindow
@@ -375,7 +389,7 @@ const template = [
                 }
             },
             {
-                label: 'Join Clips',
+                label: 'Join Clips or Descriptions',
                 accelerator: 'CommandOrControl+Shift+J',
                 click: ()  => {
                     const win = shared.mainWindow

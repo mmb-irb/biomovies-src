@@ -16,7 +16,7 @@ export default {
 
         const { createNewClip, cloneClip } = useRepresentations()
         const { createTransition, createFadeIn, createFadeOut } = useTransitions()
-        const { createNewCaption } = useCaptions()
+        const { createNewCaption, cloneCaption } = useCaptions()
         const { getAllCaptions } = structureStorage()
 
         ipcRenderer.on("shortcut", async (type) => {
@@ -50,13 +50,19 @@ export default {
                 case 'new-description-before': 
                     createNewCaption('before')
                     break;
+                case 'new-cloned-description': 
+                    cloneCaption()
+                    break;
+                case 'new-cloned-description-before': 
+                    cloneCaption('before')
+                    break;
 
             }
         })
 
         // clips and descriptions go after the selected one (or at the end of the timeline when there is no room) or before
         // it (when there is room). With no description yet, a single "Description" (the first one goes at the start of
-        // the timeline: after / before what would not mean anything).
+        // the timeline: after / before what would not mean anything); a cloned description copies the selected one.
         const descriptionItems = computed(() => getAllCaptions().length ? [
             {
                 label: `Description After`,
@@ -70,6 +76,20 @@ export default {
                 icon: 'fa-solid fa-message new-menu-icon menu-icon-before',
                 command: () => {
                     createNewCaption('before')
+                }
+            },
+            {
+                label: `Cloned Description After`,
+                icon: 'fa-solid fa-comments new-menu-icon menu-icon-after',
+                command: () => {
+                    cloneCaption()
+                }
+            },
+            {
+                label: `Cloned Description Before`,
+                icon: 'fa-solid fa-comments new-menu-icon menu-icon-before',
+                command: () => {
+                    cloneCaption('before')
                 }
             }
         ] : [

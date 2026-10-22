@@ -7,8 +7,8 @@
 
       <ButtonNew />
       <Button icon="fa-solid fa-trash-can" :disabled="!remClip.status || !remEnabled" class="p-button-rounded p-button-text toolbar-button" id="btn-remove" v-tooltip.top="remove" v-on:dblclick="deleteClip" />
-      <Button icon="fa-solid fa-scissors" :disabled="!splitEnabled" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="split" @click="splitClip" />
-      <Button icon="fa-solid fa-object-group" :disabled="!joinEnabled" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="join" @click="joinClips" />
+      <Button icon="fa-solid fa-scissors" :disabled="!splitEnabled" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="split" @click="splitItem" />
+      <Button icon="fa-solid fa-object-group" :disabled="!joinEnabled" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="join" @click="joinItems" />
 
       <i class="toolbar-separator"></i>
 
@@ -104,20 +104,20 @@ export default {
     const ipcRenderer = window.ipcRenderer
 
     const { convertMsToMinutesSecondsMs } = commonUtils()
-    const { /*storedRepresentations,*/ getAllKeyframes, getAlignableKeyframes, getRowKeyframes, getLastKeyframe, getKeyframeInfo, getAllRepresentations, getJoinableClips, /*mapFrames,*/ checkTimer, checkTimerC, getTrajectoryStatus, getTrajectorySettingsPropFit } = structureStorage()
+    const { /*storedRepresentations,*/ getAllKeyframes, getAlignableKeyframes, getRowKeyframes, getLastKeyframe, getKeyframeInfo, getAllRepresentations, getJoinableClips, getJoinableCaptions, /*mapFrames,*/ checkTimer, checkTimerC, getTrajectoryStatus, getTrajectorySettingsPropFit } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty, setSaved, getControlFrames } = structureSettings()
     const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, finishMultiDrag, createRows, moveTimelineIntoTheBounds, moveFrames, recalculateAllMaxMin, applyOrientationToMolstar, updateRemoveFromSelection/*, moveFramesC*/ } = useTimeline()
     const { setFlagStatus } = useFlags()
     const { currentRepresentationName, removeClip, splitClip, joinClips, reorientFrames, associateClipTrans /*reorientClip, getRepresentationByName, setCurrentRepresentation*/ } = useRepresentations()
     const { removeTransition } = useTransitions()
-    const { removeCaption } = useCaptions()
+    const { removeCaption, splitCaption, joinCaptions, selectedWholeCaption } = useCaptions()
     //const { setComponentVisibility } = useComponents()
 
     const tooltips = reactive({
       remove: 'Click twice to remove selected clip or transition',
-      split: 'Split the selected clip in two at the timeline cursor\n(Ctrl + click the clip where it must be cut)',
-      join: 'Join two consecutive clips in one\n(select the last keyframe of a clip, then Shift + click the first keyframe of the next one)',
+      split: 'Split the selected clip or description in two at the timeline cursor\n(Ctrl + click it where it must be cut)',
+      join: 'Join two consecutive clips, or descriptions, in one\n(select the last keyframe of one, then Shift + click the first keyframe of the next one)',
       reset: `Reset timeline`,
       pan: [`Enable pan mode`, `Disable pan mode`],
       zoom: [`Enable zoom`, `Disable zoom`],
@@ -139,15 +139,21 @@ export default {
     //const remClip = computed(() => removeRepresentation)
     const remClip = computed(() => getProperty('removeClip'))
     const remEnabled = computed(() => getProperty('removeClipEnabled'))
-    // Split clip: a whole clip selected (Ctrl + click, which also puts the cursor where it was clicked), as for removing
-    // it; not a transition, and not two keyframes of different items (kfPair)
+    // Split: a whole description selected (Ctrl + click, which also puts the cursor where it was clicked;
+    // useCaptions.js splitCaption), or else a whole clip, as for removing it; not a transition, and not two keyframes of
+    // different items (kfPair)
     const splitEnabled = computed(() => {
+      if(selectedWholeCaption()) return true
       const clip = getProperty('currentClip')
       if(!clip || getProperty('kfPair')) return false
       return getAllRepresentations().some(item => item.id === clip && item.type === 'clip')
     })
-    // Join clips: the last keyframe of a clip and the first of the clip right after it (structureStorage getJoinableClips)
-    const joinEnabled = computed(() => getJoinableClips(getProperty('multipleKFsPush')) !== null)
+    const splitItem = () => selectedWholeCaption() ? splitCaption() : splitClip()
+    // Join: the last keyframe of a clip and the first of the clip right after it (structureStorage getJoinableClips), or
+    // the same with two descriptions and no clip keyframe selected (getJoinableCaptions)
+    const joinableCaptions = () => !(getProperty('multipleKFsPush') || []).length && getJoinableCaptions(getProperty('multipleKFsPushC')) !== null
+    const joinEnabled = computed(() => getJoinableClips(getProperty('multipleKFsPush')) !== null || joinableCaptions())
+    const joinItems = () => joinableCaptions() ? joinCaptions() : joinClips()
     const multKfs = computed(() => getProperty('multipleKFs'))
     const multKfsPush = computed(() => getProperty('multipleKFsPush') ? getProperty('multipleKFsPush') : [])
     const multKfsPushC = computed(() => getProperty('multipleKFsPushC') ? getProperty('multipleKFsPushC') : [])
@@ -307,10 +313,10 @@ export default {
           zoomTimeline()
           break;
         case 'split-clip': 
-          splitClip()
+          splitItem()
           break;
         case 'join-clips': 
-          joinClips()
+          joinItems()
           break;
         case 'align-kfs-all': 
           sameClipReorientation(3)
@@ -752,7 +758,7 @@ export default {
       exploring, kfAtCursor, useViewTip, useView, leaveExploring,
       ...toRefs(tooltips),
       currTrjFrame, totalTrjFrames, trjRange, currTimelineClip, trjIsActive,
-      deleteClip, splitClip, splitEnabled, joinClips, joinEnabled, remClip, remEnabled, multKfs, multKfsPush, multKfsPushC,
+      deleteClip, splitItem, splitEnabled, joinItems, joinEnabled, remClip, remEnabled, multKfs, multKfsPush, multKfsPushC,
       resetTimeline,
       panTimeline, panning, zoomTimeline, zooming,
       selectKeyframes, picking,

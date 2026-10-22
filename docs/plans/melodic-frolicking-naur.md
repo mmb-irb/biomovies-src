@@ -10381,3 +10381,32 @@ Next (release plan): 0.9.0 with 11 (stereoscopic export) and 15 (animated descri
 - Preview, GIF and 3D videos with each effect.
 **Tested by the user (2026-10-22): "ok" (the second part and its first round of fixes, and the effects).**
 **Committed on the user's "commit" as `cf02671` on `feature/0.9.0-animated-descriptions` (the second part and the effects together); not merged, not pushed.**
+
+## 2026-10-22 (fourth entry): descriptions -- cloned after / before, split and join (user request; branch `feature/0.9.0-animated-descriptions`)
+**User:** "add cloned description after/before" and "cut/join description", as clips have them.
+- **Cloned description** (useCaptions.js `cloneCaption`; New menu "Cloned Description After / Before", app menu Timeline > New "Create New Cloned Description (Before)", no shortcut key: Alt + Cmd + D is the Dock's):
+  - a copy of the selected description (its text, look, animation and effects), as long as it, after or before it where createNewCaption puts a new one: createNewCaption and cloneCaption share `placeCaption`;
+  - getNextTimelineGapC / getPreviousTimelineGapC take the length (they always used kf_gap, 1 s).
+- **Split** (`splitCaption`; the toolbar's scissors and Cmd + Shift + X, now "Split Clip or Description at Cursor"):
+  - Ctrl + click a description where it must be cut (a whole description selected: `selectedWholeCaption`, both its keyframes and no clip keyframe), then split: it ends at the cursor and a copy starts one step later, ending where it ended; each part at least split_min (0.2 s);
+  - the cut must be outside its appear and disappear effects (a toast says so);
+  - what plays does not change (captionAnimation.js `splitCaptionProps`): the first part keeps the appear effect, the second the disappear one; an animated description goes on from where it was, exactly: a keyframe can now hold its place as fractions of the frame (`fx`, `fy`, when cut between two of the nine places; `position` is then the nearest, for the panel, which shows "· moved"), and a part covers its stretch of the easing curve (`easeFrom`, `easeTo`), so an eased motion does not stop at the cut.
+- **Join** (`joinCaptions`; the toolbar's join button and Cmd + Shift + J, now "Join Clips or Descriptions"):
+  - select the last keyframe of a description and Shift + click the first keyframe of the next one (structureStorage `getJoinableCaptions`); with clip keyframes in the selection, clips are joined as before;
+  - the first takes the place of both (`joinCaptionProps`): its text and look (asked first when the second's differ), appearing as it did and disappearing as the second did, going from its own values to the second's (animated when they differ or either part was);
+  - the two parts of a split give the description back exactly (their stretches of the same curve together).
+- **Panel:** choosing a place or the undo-drag button also clears the fractions; a new easing clears the stretch of curve; turning Animate off and on as well.
+- **Status bar:** "Ctrl + click: whole clip or description".
+- **Checked in node:**
+  - split, 24 cases: every part plays as the original at every moment (largest difference 1e-14), with effects, for each easing, moving between two places, split twice; join gives the original back exactly (also three parts); unrelated descriptions joined as described;
+  - the reworked captionAnimation.js against the committed one, 7 kinds of description that exist today, 707 moments: identical (difference 0).
+- **File:** new optional values `fx` / `fy` in a description's keyframes and `easeFrom` / `easeTo` (only after a split); an older app shows such a description at the nearest place and on the whole curve.
+
+**Implied bump:** minor (0.9.0).
+**Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
+**To test:**
+- click a description keyframe, New > Cloned Description After and Before (also with no room before it: the toast); the copy is as long, looks and moves the same;
+- Ctrl + click a description in its middle, split (scissors or Cmd + Shift + X): two descriptions, nothing changes when playing; with an animated one (moving, growing, fading) too; then select the first part's last keyframe and Shift + click the second's first keyframe, join: the original back; undo / redo each;
+- split near an end or inside an appear / disappear effect: the toasts;
+- join two different descriptions: the question, then the first's text with the second's disappear;
+- the split and join of clips: as before.

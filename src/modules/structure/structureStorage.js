@@ -889,25 +889,26 @@ export default function structureStorage() {
 
     // Room for a new description BEFORE the description with keyframes `kfs` (getPreviousTimelineGap for clips, on the
     // descriptions row): between the description before it (one step after its last keyframe; time 0 when there is
-    // none) and one step before it. kf_gap long (as a new description after one) when it fits, otherwise the whole room;
-    // null when the room is shorter than t_gap.
-    const getPreviousTimelineGapC = (kfs) => {
+    // none) and one step before it. `length` long (kf_gap, as a new description after one; a cloned one: its
+    // original's) when it fits, otherwise the whole room; null when the room is shorter than t_gap.
+    const getPreviousTimelineGapC = (kfs, length = globals.representations.kf_gap) => {
         const arrayTimes = Object.keys(mappedKeyframesC).map((item) => parseInt(item)).sort((a, b) => a - b)
         const idx = arrayTimes.findIndex(element => element === kfs[0].val)
         if(idx === -1) return null
         const start = idx > 0 ? arrayTimes[idx - 1] + timelineStep.value : 0
         const end = kfs[0].val - timelineStep.value
         if(end - start < globals.representations.t_gap) return null
-        const length = Math.min(globals.representations.kf_gap, end - start)
+        const fits = Math.min(length, end - start)
         return {
-            new_keyframes: [end - length, end],
+            new_keyframes: [end - fits, end],
             // keyframe of the description before (its last one), whose bounds change
             prev_keyframe: idx > 0 ? mappedKeyframesC[arrayTimes[idx - 1]] : null
         }
     }
 
-    // calculates next blank gap from the provided keyframes (kfs)
-    const getNextTimelineGapC = (kfs) => {
+    // calculates next blank gap from the provided keyframes (kfs); `length`: of the new description (kf_gap; a cloned
+    // one: its original's)
+    const getNextTimelineGapC = (kfs, length = globals.representations.kf_gap) => {
 
         let new_keyframes = []
         let limits = {}
@@ -919,7 +920,7 @@ export default function structureStorage() {
 
         // if original kf2 > mappedKeyframesC maximum, then put new clip next to the last KF
         if(kfs[1].val >= max_kf) {
-            new_keyframes = [kfs[1].val + timelineStep.value, kfs[1].val + timelineStep.value + globals.representations.kf_gap]
+            new_keyframes = [kfs[1].val + timelineStep.value, kfs[1].val + timelineStep.value + length]
         } else {
             // else, check if there enough room between keyframes, if not, put new clip next to the last KF
             // find original kf2 in arrayTimes
@@ -931,13 +932,13 @@ export default function structureStorage() {
 
             // if diff > globals.representations.t_gap, put new clip in the gap, if not, put new clip next to the last KF
             if(diff > globals.representations.t_gap) {
-                var gap = diff <= globals.representations.kf_gap + timelineStep.value ? diff - timelineStep.value : globals.representations.kf_gap + timelineStep.value
+                var gap = diff <= length + timelineStep.value ? diff - timelineStep.value : length + timelineStep.value
                 new_keyframes = [arrayTimes[idx] + timelineStep.value, arrayTimes[idx] + gap]
                 limits.limit_new = arrayTimes[idx + 1] - timelineStep.value
                 limits.limit_next = arrayTimes[idx] + gap + timelineStep.value
                 limits.next_clip = mappedKeyframesC[arrayTimes[idx + 1]]
             } else {
-                new_keyframes = [max_kf + timelineStep.value, max_kf + timelineStep.value + globals.representations.kf_gap]
+                new_keyframes = [max_kf + timelineStep.value, max_kf + timelineStep.value + length]
             }
 
         }
@@ -2922,6 +2923,22 @@ export default function structureStorage() {
         return between ? null : { first: endInfo.parentId, second: startInfo.parentId }
     }
 
+    // Join descriptions (useCaptions.js joinCaptions): the two descriptions a selection of keyframes joins -- the last
+    // keyframe of one and the first keyframe of the next one on the row -- as { first, second }, or null
+    const getJoinableCaptions = (kfs) => {
+        if(!kfs || kfs.length !== 2) return null
+        const infos = kfs.map(kf => getKeyframeInfo(kf.id))
+        if(infos.some(info => !info || info.parentKind !== 'caption') || infos[0].parentId === infos[1].parentId) return null
+        const endInfo = infos.find(info => info.position === 'end')
+        const startInfo = infos.find(info => info.position === 'start')
+        if(!endInfo || !startInfo) return null
+        const endKf = storedCaptions.find(item => item.id === endInfo.parentId)?.keyframes[1]
+        const startKf = storedCaptions.find(item => item.id === startInfo.parentId)?.keyframes[0]
+        if(!endKf || !startKf || startKf.val <= endKf.val) return null
+        const between = Object.keys(mappedKeyframesC).map(item => parseInt(item)).some(t => t > endKf.val && t < startKf.val)
+        return between ? null : { first: endInfo.parentId, second: startInfo.parentId }
+    }
+
     // whether two clips draw the same thing: the same representations, measurements and labels in the same order, ids
     // aside (e.g. the two parts of a split clip)
     const sameClipContent = (a, b) => {
@@ -3289,6 +3306,7 @@ export default function structureStorage() {
         moveTransOutToClip,
         splitTrajectorySettings,
         getJoinableClips,
+        getJoinableCaptions,
         sameClipContent,
         joinTrajectorySettings,
         getAllKeyframes,
