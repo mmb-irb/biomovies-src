@@ -10411,3 +10411,13 @@ Next (release plan): 0.9.0 with 11 (stereoscopic export) and 15 (animated descri
 - join two different descriptions: the question, then the first's text with the second's disappear;
 - the split and join of clips: as before.
 **Committed on the user's "commit" as `72cb974` on `feature/0.9.0-animated-descriptions`; not merged, not pushed.**
+
+## 2026-10-22 (fifth entry): proposal only -- fades inside the clips (user question, nothing implemented)
+**User:** do with the clips what was done with the descriptions' fades: the fade inside the clip, drawn as a gradient on its bar, set in a new section at the bottom of the right panel (like the trajectory one). "Propose something before doing it."
+**Today:** a Fade In / Fade Out is an item of its own (a transition with one side: `trans_in` / `trans_out` on the clip, its own keyframes one step from the clip's, its own copies of the clip's representations, measurements and labels, faded by transitionControls.js getSequencedAlpha). It adds time before / after the clip; during it the camera holds the clip's first / last view (both its keyframes take that orientation, storeNewFade) and a trajectory holds a frame (item 19).
+**Proposed:**
+- `fadeIn` / `fadeOut` (ms) on the clip's entry (additive, minor); the clip's own representations (and measurements, labels) faded during its first / last seconds by the same one-sided schedule (getSequencedAlpha), back to exactly their own opacity outside; the camera and a trajectory keep playing as the clip does;
+- the clip's bar with ramps as the descriptions' (timelineLook.js); a bottom section of the panel, "Fade in (s)" / "Fade out (s)", above the trajectory switch when there is one; whole on the stage while a clip keyframe is selected (camera editing);
+- together at most the clip's length; a fade out disabled when a transition follows the clip (and a fade in when one precedes it): the transition cross-fades from the clip at full opacity;
+- split / join / clone of clips carry them as for descriptions; the export needs nothing (frames go through the timeline).
+**To decide (asked):** what becomes of the Fade In / Fade Out items: (A) replaced -- no new ones, old projects keep theirs working, with a "make it part of the clip" conversion on a selected fade item; (B) both kept (the item as a "still" fade that adds time; the in-clip one as the default).

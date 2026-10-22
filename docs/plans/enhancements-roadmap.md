@@ -52,7 +52,8 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
 0.x releases before 8, so a complete version is out and in use while 8 (the longest item) is built.
 - **0.8.0 (released 2026-10-21, tag `v0.8.0`):** 17, 16, 18, 19, plus what is on `master` since 0.7.0 (faster undo / redo, new project from a structure code,
   split and join clips, the new timeline look, notices, descriptions before / after). 0.8.x: fixes to 0.8.0 only.
-- **0.9.0:** 11 stereoscopic export, 15 animated descriptions.
+- **0.9.0 (released 2026-10-22, tag `v0.9.0`):** 11 stereoscopic export, 15 animated descriptions (appear / disappear
+  effects, position / size / opacity at the first and last keyframe), plus cloned, split and joined descriptions.
 - **0.10.0:** 9 the assistant, on the single-structure data model (see item 9 for what that implies for 8), and 7 updates.
   Hopefully the last 0.x release.
 - **1.0.0:** 8 several structures + 13 the own file container (the one format break). Then minors of 1.x: 14, 12, and 9's
@@ -83,6 +84,7 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
 | 13 | Project file v1: own container, as light as possible (added 2026-10-20) | M | 1.0.0 | Not readable by 0.x apps, so it goes with 8's 1.0.0 (one break, not two) |
 | 14 | Descriptions with several structures (added 2026-10-20) | M | 1.x | Needs 8's rows; decides how many description rows and what they belong to |
 | 12 | VR player: the movie played live in a headset (WebXR) | Lâ€“XL | 1.x | Reads the project file, so after 8; a read-only build of the app's own playback |
+| 20 | Fades inside the clips, as the descriptions' (added 2026-10-22) | M | to decide | Proposed; the user decides later what becomes of the Fade In / Fade Out items |
 
 ---
 
@@ -543,6 +545,22 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
   trajectory window, and a tooltip. 'Backwards' (99 then 1; decided by the user 2026-10-21, option B): the old
   cross-fade is kept (no rewind through the transition), with the "!" and a notice saying the trajectory starts again
   (fixes offered only when they fit in the trajectory). See the migration log, 2026-10-21 (fifth entry).
+
+## 20. Fades inside the clips â€” feasible, to decide (added 2026-10-22)
+- **Wanted (user, after the descriptions' fades of item 15):** a clip's fade in / fade out inside the clip itself,
+  drawn as a gradient on its bar, set in a new section at the bottom of the right panel (like the trajectory one).
+- **Today:** a Fade In / Fade Out is an item of its own (a transition with one side) before / after the clip: it adds
+  time, and during it the camera holds the clip's first / last view and a trajectory holds a frame.
+- **Proposed (2026-10-22):** `fadeIn` / `fadeOut` on the clip (additive: minor); the clip's own representations,
+  measurements and labels faded during its first / last seconds by the transitions' one-sided schedule, while the
+  camera and a trajectory keep playing; ramps on the clip's bar; "Fade in (s)" / "Fade out (s)" at the bottom of the
+  panel; at most the clip's length together; a fade out disabled before a transition (and a fade in after one); the
+  clip whole on the stage while one of its keyframes is selected; split / join / clone carry them; nothing to add to
+  the export.
+- **To decide:** (A, recommended) replace the Fade In / Fade Out items -- no new ones, old projects keep theirs, with
+  a "make it part of the clip" conversion; or (B) keep both (the item as a "still" fade that adds time). The user will
+  decide later ("note this as an enhancement to decide in a future", 2026-10-22). See the migration log, 2026-10-22
+  (fifth entry).
 
 ## TODO (open checks)
 - **Trajectory check, warning case untested** (item 5, 2026-10-14): no topology/trajectory pair with the SAME atom count but a different system (or atom order) was at hand to test the geometric warning of `checkCoordinatesMatch`
