@@ -10,7 +10,8 @@
 // - transitions: a slimmer bar with a gradient from the outgoing clip's colour to the incoming one's; fades: a slimmer
 //   bar from nothing to the clip's colour (its keyframe signs: keyframeGlyphs.js);
 // - clips with an enabled trajectory, and transitions between two of them: diagonal stripes;
-// - descriptions (and a transition left with no clip at all): neutral grey.
+// - descriptions (and a transition left with no clip at all): neutral grey; a description's fade in / fade out
+//   (captionFades.js) as a ramp of the bar's opacity at that end, as the gradients of the clip fades.
 //
 // animation-timeline-js draws a group as a plain rectangle in its group colour (`_renderGroupBounds`, called for every
 // row) and offers no hook; like `_renderKeyframes` (keyframeGlyphs.js) it is a per-instance property, so it is
@@ -20,8 +21,11 @@ import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
 import globals from '@/globals'
 import { keyframeColor, withAlpha, neutralColor, JOINT_INSET } from '@/modules/timeline/clipColors'
+import { fadeDurations } from '@/modules/captions/captionFades'
 
 const CLIP_RADIUS = 3
+// the opacity of a description's bar at the outer end of a fade (not 0: the bar keeps showing where the description is)
+const FADE_END_ALPHA = 0.15
 const JOINT_RADIUS = 2
 const STRIPE_STEP = 6
 const STRIPE_WIDTH = 2.2
@@ -55,7 +59,7 @@ export default function installTimelineLook(timelineObject) {
     if(timelineObject.__withLook) return
     timelineObject.__withLook = true
 
-    const { getClipColors, getAllRepresentations, getTransitionTrajectory } = structureStorage()
+    const { getClipColors, getAllRepresentations, getTransitionTrajectory, getAllCaptions } = structureStorage()
     const { getProperty } = structureSettings()
 
     // worked out once per redraw
@@ -85,7 +89,9 @@ export default function installTimelineLook(timelineObject) {
             neutral: neutralColor(theme),
             // transitions where the trajectory clearly changes speed (roadmap item 19, timeline/transitionFrames.js)
             mismatches: new Set(),
-            warn: globals.themeColors.css['--notice-warn']?.[theme] || '#e0a84a'
+            warn: globals.themeColors.css['--notice-warn']?.[theme] || '#e0a84a',
+            // the descriptions' props (their fades)
+            captions: new Map((getAllCaptions() || []).map(caption => [caption.id, caption.props]))
         }
         if(look.trajectories) entries.forEach(entry => {
             if(entry.type === 'trans' && entry.init && entry.end && getTransitionTrajectory(entry.id)?.plan.mismatch) look.mismatches.add(entry.id)
@@ -96,6 +102,23 @@ export default function installTimelineLook(timelineObject) {
             if(!keyframe.style) keyframe.style = {}
             keyframe.style.fillColor = keyframeColor(base)
         }))
+    }
+
+    // A description's bar: neutral grey, its opacity ramping up over the fade in and down over the fade out (the bar spans
+    // the description's two keyframes, so a fade takes its share of the width).
+    const descriptionFill = (ctx, caption, keyframes, x, w) => {
+        const start = keyframes[0]?.val
+        const end = keyframes[keyframes.length - 1]?.val
+        const props = look.captions.get(caption)
+        if(!props || !(end > start)) return look.neutral
+        const { fadeIn, fadeOut } = fadeDurations(props, start, end)
+        if(!fadeIn && !fadeOut) return look.neutral
+        const gradient = ctx.createLinearGradient(x, 0, x + w, 0)
+        gradient.addColorStop(0, fadeIn ? withAlpha(look.neutral, FADE_END_ALPHA) : look.neutral)
+        gradient.addColorStop(fadeIn / (end - start), look.neutral)
+        gradient.addColorStop(1 - fadeOut / (end - start), look.neutral)
+        gradient.addColorStop(1, fadeOut ? withAlpha(look.neutral, FADE_END_ALPHA) : look.neutral)
+        return gradient
     }
 
     // a round "!" badge in the warning colour (a transition where the trajectory clearly changes speed)
@@ -135,7 +158,7 @@ export default function installTimelineLook(timelineObject) {
         // descriptions
         if(!entry) {
             roundedPath(ctx, x, y, w, h, CLIP_RADIUS)
-            ctx.fillStyle = look.neutral
+            ctx.fillStyle = descriptionFill(ctx, first.caption, keyframes, x, w)
             ctx.fill()
             outlineIfSelected()
             return

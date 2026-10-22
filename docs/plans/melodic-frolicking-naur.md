@@ -10276,3 +10276,32 @@ Next (release plan): 0.9.0 with 11 (stereoscopic export) and 15 (animated descri
 - descriptions in 3D: flat and readable again, as in the first round.
 **Tested by the user (2026-10-22): all OK.**
 **Committed on the user's "commit" as `3a15879` on `feature/0.9.0-stereoscopic`; not merged, not pushed. Item 11 is done (a VR headset still to try).**
+
+## 2026-10-22: item 15, animated descriptions -- first part, fades (branch `feature/0.9.0-animated-descriptions`, for 0.9.0)
+**Item 15** (roadmap), in its recommended order: fades first (this entry), then position / opacity / size at the first and last keyframe, then presets only if the user wants them. The branch starts from `feature/0.9.0-stereoscopic` (`858ef2c`), so 0.9.0 stays one line of commits.
+- **New `src/modules/captions/captionFades.js`** (pure; checked in node, 12 cases):
+  - `fadeIn` / `fadeOut`, in ms, in the description's props; 0 or missing means none, as in every older project;
+  - `fadeDurations`: fades longer than the description together (it was made shorter afterwards) are shortened in proportion, so that they meet;
+  - `fadeOpacityAt`: linear, 0 at the first keyframe, 1 once the fade in is over, 0 at the last keyframe.
+- **Editor:**
+  - `setFrameActionsC` passes the time; `setCaptionsVisibility` sets the description's opacity for it;
+  - while the right panel edits a description, the stage shows it whole (main.css `.caption-editing`, set by Caption.vue): at its first keyframe the fade in would hide it;
+  - a position change only swaps the position class (it used to remove every class).
+- **Panel (Caption.vue):** "Fade in (s)" and "Fade out (s)", with tooltips:
+  - 0.1 s steps; each at most what the other leaves of the description's length (which follows the timeline's redraws, `timelineRevision`);
+  - one history entry per change, debounced like the other fields; the timeline is redrawn at once.
+- **Timeline (timelineLook.js):** a description's bar ramps its opacity over each fade, like the gradients of the clip fades; down to 0.15 at the outer end, so the bar keeps showing where the description is.
+- **Export (useExport.js):** each description is drawn at the opacity of its fades for the frame's time, worked out from the project's data (so the editing look never gets into a video); also on the 3D still.
+- **Checked in headless Chrome (static copies):** the bars on both timeline themes; the two inputs at panel widths of 180 px (the narrowest before the panel hides its contents: labels wrap as "Background color" does, a fade of 10 s or more is cut) and 290 px.
+- **File:** new optional props `fadeIn` / `fadeOut` on descriptions; new descriptions get 0. An older app ignores them (its descriptions just do not fade).
+
+**Implied bump:** minor (0.9.0), additive props with a default.
+**Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
+**To test:**
+- click a description keyframe: Fade in / Fade out in the panel; set 1.0 and 0.5: the bar shows the ramps at once, and the stage keeps showing the description while the panel is open;
+- click elsewhere, or play: the description fades in after its first keyframe and out before its last one; scrub through it;
+- undo / redo a fade change; save, close, reopen;
+- drag a keyframe to make the description shorter than its two fades: they shorten together (the ramps meet);
+- a Preview video, a GIF and a 3D video with fades;
+- an older project: its descriptions as before, with both fades at 0.
+**Tested by the user (2026-10-22): "all perfect".**

@@ -65,30 +65,53 @@
                     </template>
                 </Dropdown>
             </div>
+
+            <!-- fades (modules/captions/captionFades.js), in seconds; together at most the description's length -->
+            <div class="col-6 mt-1"><label class="label-repr">Fade in (s) <i class="fa-regular fa-circle-question" v-tooltip.bottom="tFadeIn"></i></label></div>
+            <div class="col-6 mt-1"><label class="label-repr">Fade out (s) <i class="fa-regular fa-circle-question" v-tooltip.bottom="tFadeOut"></i></label></div>
+            <div class="col-6">
+                <InputNumber v-model="modelFadeIn" showButtons :step="0.1" :min="0" :max="fadeInMax" :minFractionDigits="1" :maxFractionDigits="1" inputClass="p-inputtext-sm" class="cpt-fade" />
+            </div>
+            <div class="col-6">
+                <InputNumber v-model="modelFadeOut" showButtons :step="0.1" :min="0" :max="fadeOutMax" :minFractionDigits="1" :maxFractionDigits="1" inputClass="p-inputtext-sm" class="cpt-fade" />
+            </div>
         </div>
     </div>
 </template>
 
 <script>
-import { ref, computed, onUpdated, onMounted } from 'vue'
+import { ref, computed, onUpdated, onMounted, onUnmounted, watch } from 'vue'
 import globals from '@/globals'
 import structureStorage from '@/modules/structure/structureStorage'
 import useCaptions from '@/modules/captions/useCaptions'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureHistory from '@/modules/structure/structureHistory'
+import { timelineRevision } from '@/modules/timeline/cursorClip'
 export default {
     props: ["caption"],
     setup(props) {
 
-        const { 
-            getCaptionProperties, 
-            updateCaptionStorage        
+        const {
+            getCaptionProperties,
+            updateCaptionStorage,
+            getRowKeyframesC
         } = structureStorage()
-        const { 
-            updateCaption        
+        const {
+            updateCaption
         } = useCaptions()
-        const { setSaved } = structureSettings()
+        const { setSaved, timeline } = structureSettings()
         const { pushToHistory } = structureHistory()
+
+        // while the panel edits a description, the stage shows it whole (main.css .caption-editing): at its first or
+        // last keyframe its fades would hide it. Never in a video (useExport.js works the fades out from the data).
+        const markEditing = (caption, on) => {
+            if(caption) document.getElementById(caption)?.classList.toggle('caption-editing', on)
+        }
+        watch(() => props.caption, (now, before) => {
+            markEditing(before, false)
+            markEditing(now, true)
+        }, { immediate: true })
+        onUnmounted(() => markEditing(props.caption, false))
 
         const fonts = ref(globals.captions.fonts);
         const positions = ref(globals.captions.positions);
@@ -208,6 +231,37 @@ export default {
             }
         })
 
+        /* FADES (modules/captions/captionFades.js: ms in the props, seconds here) */
+
+        const tFadeIn = 'How long the description takes to appear, from its first keyframe (0: at once)'
+        const tFadeOut = 'How long it takes to disappear, until its last keyframe (0: at once)'
+        // the description's length (s); the stored times are not reactive, so this follows the timeline's redraws
+        const captionLength = computed(() => {
+            void timelineRevision.value
+            const kfs = getRowKeyframesC(props.caption)
+            return kfs?.[1] ? (kfs[1].val - kfs[0].val) / 1000 : 0
+        })
+        const fadeSeconds = (prop) => Math.round((properties.value[prop] || 0) / 100) / 10
+        const fadeInMax = computed(() => Math.max(0, Math.floor((captionLength.value - fadeSeconds('fadeOut')) * 10) / 10))
+        const fadeOutMax = computed(() => Math.max(0, Math.floor((captionLength.value - fadeSeconds('fadeIn')) * 10) / 10))
+        const fadeModel = (prop) => computed({
+            get: () => fadeSeconds(prop),
+            set: val => {
+                changeCaptionProperty(prop, Math.max(0, Math.round((Number(val) || 0) * 1000)))
+                // the ramps of the description's bar (timelineLook.js)
+                timeline.object?.redraw()
+
+                // set saved to false & update history
+                clearTimeout(timeOutCpt)
+                timeOutCpt = setTimeout(() => {
+                    setSaved(false)
+                    pushToHistory('captions', { item_type: prop, action: 'modify' })
+                }, globals.timeOutHistory)
+            }
+        })
+        const modelFadeIn = fadeModel('fadeIn')
+        const modelFadeOut = fadeModel('fadeOut')
+
         const changeCaptionProperty = (prop, val, bgcolor = null) => {
             properties.value[prop] = val
             //console.log(properties.value[prop])
@@ -222,7 +276,8 @@ export default {
         return {
             properties,
             fonts, positions,
-            modelText, modelSize, modelFont, modelFontColor, modelBGColor, modelBGOpaque, modelPosition
+            modelText, modelSize, modelFont, modelFontColor, modelBGColor, modelBGOpaque, modelPosition,
+            modelFadeIn, modelFadeOut, fadeInMax, fadeOutMax, tFadeIn, tFadeOut
         }
 
     }
@@ -234,4 +289,7 @@ export default {
     .ta-caption { resize: none; }
     .block-repr .p-colorpicker-preview { width:1.3rem; height: 1.3rem; }
     .sw-caption.p-inputswitch .p-inputswitch-slider:before { margin-top: -.5rem; }
+    .block-repr .p-inputnumber.cpt-fade { width: 100%; }
+    .block-repr .cpt-fade .p-inputnumber-input { width: 100%; min-width: 0; padding-left: .5rem; padding-right: .3rem; }
+    .block-repr .cpt-fade .p-inputnumber-button-group .p-button.p-button-icon-only { width: 1.6rem; }
 </style>

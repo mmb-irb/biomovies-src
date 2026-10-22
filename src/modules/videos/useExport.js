@@ -30,6 +30,7 @@ import useStage from '@/modules/molstar/useStage'
 import { seeksIdle, setLoopControlledElsewhere } from '@/modules/molstar/useTrajectories'
 import { Camera } from 'molstar/lib/mol-canvas3d/camera'
 import { isStereo, stereoGeometry, applyEye, resetEye, anaglyph } from '@/modules/videos/stereo'
+import { fadeOpacityAt } from '@/modules/captions/captionFades'
 import watermarkUrl from '@/assets/watermark.png'
 
 // Output sizes (16:9) and frame rates. Frame rates divide the timeline's 25 steps per second (40 ms), so every
@@ -222,14 +223,22 @@ const captionBox = (classes, W, H, bw, bh, margin) => {
     return { x, y }
 }
 
-// the captions on screen (absolutely positioned divs in #stage, shown with style.visibility), at `scale` output px per CSS px
-const drawCaptions = (ctx, W, H, scale) => {
+// The captions on screen (absolutely positioned divs in #stage, shown with style.visibility), at `scale` output px per CSS
+// px, at the opacity of their fades for `time` (captionFades.js, from the project's data: the right panel's editing look,
+// main.css's .caption-editing, never gets into a video).
+const drawCaptions = (ctx, W, H, scale, time) => {
+    const { getAllCaptions, getRowKeyframesC } = structureStorage()
     document.querySelectorAll('#stage .caption').forEach(el => {
         if(el.style.visibility === 'hidden' || !el.innerText) return
+        const kfs = getRowKeyframesC(el.id)
+        const props = (getAllCaptions() || []).find(caption => caption.id === el.id)?.props
+        const opacity = kfs?.[1] ? fadeOpacityAt(props, kfs[0].val, kfs[1].val, time) : 1
+        if(opacity <= 0) return
         const cs = getComputedStyle(el)
         const fontPx = parseFloat(cs.fontSize) * scale
         const pad = parseFloat(cs.paddingLeft) * scale
         ctx.save()
+        ctx.globalAlpha = opacity
         ctx.font = `${fontPx}px ${cs.fontFamily}`
         ctx.textBaseline = 'middle'
         const tw = Math.min(ctx.measureText(el.innerText).width, W - 2 * pad)
@@ -319,7 +328,8 @@ export const renderStereoPreview = async (stereo, target, { width = 640, time = 
     try {
         await pass.updateBackground()
         const stageH = plugin.canvas3d.webgl.gl.canvas.clientHeight || H
-        await renderStereoFrame(plugin, pass, ctx, W, H, stereo, geometry, buffers, (c) => drawCaptions(c, W, H, H / stageH))
+        const now = timeline.object?.getTime() ?? 0
+        await renderStereoFrame(plugin, pass, ctx, W, H, stereo, geometry, buffers, (c) => drawCaptions(c, W, H, H / stageH, now))
     } finally {
         releaseImagePass(pass)
     }
@@ -452,13 +462,13 @@ export const renderVideo = async (opts, onFrame = () => {}) => {
             await settle(plugin)
             if(geometry) {
                 await renderStereoFrame(plugin, pass, ctx, W, H, stereo, geometry, stereoBuffers, (c) => {
-                    drawCaptions(c, W, H, captionScale)
+                    drawCaptions(c, W, H, captionScale, times[i])
                     drawLogo(c, logo, W, H, 0.15)
                 })
             } else {
                 await renderFrame(plugin, pass, W, H, frameBuffer.pixels)
                 ctx.putImageData(frameBuffer.image, 0, 0)
-                drawCaptions(ctx, W, H, captionScale)
+                drawCaptions(ctx, W, H, captionScale, times[i])
                 drawLogo(ctx, logo, W, H, gif ? 0.2 : 0.15)
             }
             if(gif) {

@@ -591,9 +591,9 @@ export default function useTimeline() {
     const setFrameActionsC = (moment, timer) => {
         
         switch(moment.type) {
-          case 'kf': 
-          case 'fr':  // set current caption to visible
-                      setCaptionsVisibility(moment.caption, true)
+          case 'kf':
+          case 'fr':  // set current caption to visible (at the opacity of its fades for this time)
+                      setCaptionsVisibility(moment.caption, true, timer)
                       break;
           case 'bk':  // set all captions to invisible
                       setCaptionsVisibility(null, false)

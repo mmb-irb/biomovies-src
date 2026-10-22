@@ -384,6 +384,11 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
 - Recommended order: fades first, then keyframed position / opacity / size, then presets if wanted.
 - **Version:** 0.9.0 (decided 2026-10-21; minor: additive, with defaults); independent of 8, though it shares the
   description code with 14, which builds on it later.
+- **Fades done 2026-10-22 (0.9.0, branch `feature/0.9.0-animated-descriptions`, not yet tested by the user):**
+  `modules/captions/captionFades.js` (`fadeIn` / `fadeOut` in ms in the description's props, linear, shortened together
+  when longer than the description), "Fade in (s)" / "Fade out (s)" in the panel, ramps on the description's bar, the
+  export at the same opacity. Next: position / opacity / size at the first and last keyframe. See the migration log,
+  2026-10-22.
 
 ## 16. Exploration mode: the stage detached from the timeline â€” feasible (added 2026-10-20)
 - **Need (user):** zoom and move freely to find something (e.g. where a residue is) without changing the keyframes'

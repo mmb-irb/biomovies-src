@@ -316,6 +316,10 @@ body, html { scrollbar-color: #858f98 #f1f1f1; scrollbar-width: thin; }
     /*text-overflow: ellipsis;*/
 }
 
+/* a description the right panel edits (Caption.vue) is shown whole: at its first or last keyframe its fade in / out
+   (captionFades.js, set as an inline opacity for the time) would hide it */
+.caption.caption-editing { opacity: 1 !important; }
+
 .caption-arial { font-family: 'Arial'; }
 .caption-avenir { font-family: 'Avenir'; }
 .caption-merriweather { font-family: 'Merriweather'; }

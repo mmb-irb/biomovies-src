@@ -6,6 +6,7 @@ import structureHistory from '@/modules/structure/structureHistory'
 import structureStorage from '@/modules/structure/structureStorage'
 import commonUtils from '@/modules/utils/common'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
+import { FADE_DEFAULTS, fadeOpacityAt } from '@/modules/captions/captionFades'
 export default function useCaptions() {
 
     const toast = useToast()
@@ -20,7 +21,8 @@ export default function useCaptions() {
         getRowKeyframesC,
         addCaption,
         removeCaptionStorage,
-        setCaptionBounds
+        setCaptionBounds,
+        getCaptionProperties
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { hex2rgba } = commonUtils()
@@ -134,7 +136,8 @@ export default function useCaptions() {
             opaque: true,
             color: '#ffffff',
             font: 'Arial',
-            position: 'bc'
+            position: 'bc',
+            ...FADE_DEFAULTS
         }
 
         // create html element 
@@ -171,12 +174,19 @@ export default function useCaptions() {
 
     }
 
-    const setCaptionsVisibility = (caption, status) => {
+    // the description shown at `time` (the others hidden), at the opacity of its fades for that time (captionFades.js;
+    // while the right panel edits it, main.css's .caption-editing shows it whole)
+    const setCaptionsVisibility = (caption, status, time = null) => {
         document.querySelectorAll(".caption").forEach(item => item.style.visibility = 'hidden' )
 
         if(caption && status) {
             try {
-                document.querySelector(`#${caption}`).style.visibility = 'visible'
+                const el = document.querySelector(`#${caption}`)
+                el.style.visibility = 'visible'
+                const kfs = getRowKeyframesC(caption)
+                el.style.opacity = typeof time === 'number' && kfs?.[1]
+                    ? String(fadeOpacityAt(getCaptionProperties(caption), kfs[0].val, kfs[1].val, time))
+                    : ''
             } catch (e) { /* */ }
         }
 
@@ -199,9 +209,13 @@ export default function useCaptions() {
                             document.querySelector(`#${caption}`).style.backgroundColor = hex2rgba(bgcolor, 0.6) :
                             document.querySelector(`#${caption}`).style.backgroundColor = hex2rgba(bgcolor, 0)
                          break;
-            case 'position': document.querySelector(`#${caption}`).classList.remove(...document.querySelector(`#${caption}`).classList);
-                             document.querySelector(`#${caption}`).classList.add('caption', `caption-${val}`);
-                             break;
+            // only the position class is swapped: the others (caption-editing, see Caption.vue) stay
+            case 'position': {
+                                const el = document.querySelector(`#${caption}`)
+                                el.classList.remove(...[...el.classList].filter(c => /^caption-(t|m|b)(l|c|r)$/.test(c)))
+                                el.classList.add('caption', `caption-${val}`)
+                                break;
+                             }
         }
 
     }
