@@ -6,7 +6,9 @@ import structureHistory from '@/modules/structure/structureHistory'
 import structureStorage from '@/modules/structure/structureStorage'
 import commonUtils from '@/modules/utils/common'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
-import { FADE_DEFAULTS, fadeOpacityAt } from '@/modules/captions/captionFades'
+import { EFFECT_DEFAULTS } from '@/modules/captions/captionEffects'
+import { captionStateAt } from '@/modules/captions/captionAnimation'
+import { applyCaptionState, createCaptionElement } from '@/modules/captions/captionDom'
 export default function useCaptions() {
 
     const toast = useToast()
@@ -22,11 +24,22 @@ export default function useCaptions() {
         addCaption,
         removeCaptionStorage,
         setCaptionBounds,
-        getCaptionProperties
+        getAllCaptions
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { hex2rgba } = commonUtils()
     const { drawAllCaptions } = commonRepresentations()
+
+    // A description's element set for `time` (default: the timeline's cursor): place, size, opacity, appear / disappear
+    // effects (captionAnimation.js, captionEffects.js). Also after the panel changes one of them.
+    const refreshCaption = (caption, time = null) => {
+        const el = caption ? document.getElementById(caption) : null
+        const kfs = caption ? getRowKeyframesC(caption) : null
+        const props = (getAllCaptions() || []).find(item => item.id === caption)?.props
+        if(!el || !kfs?.[1] || !props) return
+        const t = typeof time === 'number' ? time : (timeline.object?.getTime() ?? kfs[0].val)
+        applyCaptionState(el, captionStateAt(props, kfs[0].val, kfs[1].val, t), props)
+    }
 
     const currCaption = computed(() => settings.currentCaption)
 
@@ -137,22 +150,16 @@ export default function useCaptions() {
             color: '#ffffff',
             font: 'Arial',
             position: 'bc',
-            ...FADE_DEFAULTS
+            // dragged from the position (frame heights), opacity, and no change between the keyframes (captionAnimation.js)
+            x: 0,
+            y: 0,
+            opacity: 1,
+            animate: false,
+            ...EFFECT_DEFAULTS
         }
 
-        // create html element 
-        const caption = document.createElement("div")
-        caption.setAttribute('id', new_capt_name)
-        caption.classList.add('caption', 'caption-bc');
-        caption.innerText = props.text
-        caption.style.color = props.color
-        caption.style.backgroundColor = hex2rgba(props.background, 0.6)
-        caption.style.fontSize = `${props.size}px`
-        caption.style.fontFamily = props.font
-        caption.style.padding = '15px'
-
-        // append html element to stage
-        document.querySelector("#stage").appendChild(caption)
+        // create html element and append it to the stage
+        document.querySelector("#stage").appendChild(createCaptionElement(new_capt_name, props))
 
         setProperty('firstCaption', true)
 
@@ -174,30 +181,24 @@ export default function useCaptions() {
 
     }
 
-    // the description shown at `time` (the others hidden), at the opacity of its fades for that time (captionFades.js;
-    // while the right panel edits it, main.css's .caption-editing shows it whole)
+    // the description shown at `time` (the others hidden), set for that time (refreshCaption)
     const setCaptionsVisibility = (caption, status, time = null) => {
         document.querySelectorAll(".caption").forEach(item => item.style.visibility = 'hidden' )
 
         if(caption && status) {
             try {
-                const el = document.querySelector(`#${caption}`)
-                el.style.visibility = 'visible'
-                const kfs = getRowKeyframesC(caption)
-                el.style.opacity = typeof time === 'number' && kfs?.[1]
-                    ? String(fadeOpacityAt(getCaptionProperties(caption), kfs[0].val, kfs[1].val, time))
-                    : ''
+                document.querySelector(`#${caption}`).style.visibility = 'visible'
+                refreshCaption(caption, time)
             } catch (e) { /* */ }
         }
 
     }
 
+    // the element after a change of the panel (Caption.vue); the props are already changed in the storage
     const updateCaption = (caption, prop, val, bgcolor = null) => {
 
         switch(prop) {
             case 'text': document.querySelector(`#${caption}`).innerText = val
-                         break;
-            case 'size': document.querySelector(`#${caption}`).style.fontSize = `${val}px`
                          break;
             case 'font': document.querySelector(`#${caption}`).style.fontFamily = val
                          break;
@@ -205,17 +206,12 @@ export default function useCaptions() {
                          break;
             case 'background': document.querySelector(`#${caption}`).style.backgroundColor = hex2rgba(val, 0.6)
                          break;
-            case 'opaque':  val ? 
+            case 'opaque':  val ?
                             document.querySelector(`#${caption}`).style.backgroundColor = hex2rgba(bgcolor, 0.6) :
                             document.querySelector(`#${caption}`).style.backgroundColor = hex2rgba(bgcolor, 0)
                          break;
-            // only the position class is swapped: the others (caption-editing, see Caption.vue) stay
-            case 'position': {
-                                const el = document.querySelector(`#${caption}`)
-                                el.classList.remove(...[...el.classList].filter(c => /^caption-(t|m|b)(l|c|r)$/.test(c)))
-                                el.classList.add('caption', `caption-${val}`)
-                                break;
-                             }
+            // size, position, drag offset, opacity, animation, fades (captionAnimation.js): set for the cursor's time
+            default: refreshCaption(caption)
         }
 
     }
@@ -264,6 +260,7 @@ export default function useCaptions() {
 
         createNewCaption,
         setCaptionsVisibility,
+        refreshCaption,
         updateCaption,
         removeCaption,
         drawCaptions

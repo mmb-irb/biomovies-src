@@ -387,8 +387,16 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
 - **Fades done 2026-10-22 (0.9.0, branch `feature/0.9.0-animated-descriptions`, not yet tested by the user):**
   `modules/captions/captionFades.js` (`fadeIn` / `fadeOut` in ms in the description's props, linear, shortened together
   when longer than the description), "Fade in (s)" / "Fade out (s)" in the panel, ramps on the description's bar, the
-  export at the same opacity. Next: position / opacity / size at the first and last keyframe. See the migration log,
-  2026-10-22.
+  export at the same opacity. See the migration log, 2026-10-22.
+- **Position / size / opacity done 2026-10-22 (0.9.0, same branch, not yet tested by the user):**
+  `modules/captions/captionAnimation.js` (values at the first keyframe, and with "Animate" at the last one too, eased
+  in between), `captionDom.js`, descriptions placed from CSS variables, dragged on the stage (offset in stage heights),
+  the panel's First / Last keyframe buttons, Opacity and Easing, the bar following the opacity, the export from the same
+  state. See the migration log, 2026-10-22 (second entry).
+- **Presets done 2026-10-22 (0.9.0, same branch, not yet tested by the user), as appear / disappear effects (the user's
+  choice):** `modules/captions/captionEffects.js` (was captionFades.js): the fades' durations with an effect each, Fade,
+  Slide from / to a side, Grow / Shrink, Typewriter, Highlight; Appear and Disappear rows in the panel. See the
+  migration log, 2026-10-22 (third entry).
 
 ## 16. Exploration mode: the stage detached from the timeline â€” feasible (added 2026-10-20)
 - **Need (user):** zoom and move freely to find something (e.g. where a residue is) without changing the keyframes'

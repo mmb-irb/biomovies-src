@@ -30,7 +30,9 @@ import useStage from '@/modules/molstar/useStage'
 import { seeksIdle, setLoopControlledElsewhere } from '@/modules/molstar/useTrajectories'
 import { Camera } from 'molstar/lib/mol-canvas3d/camera'
 import { isStereo, stereoGeometry, applyEye, resetEye, anaglyph } from '@/modules/videos/stereo'
-import { fadeOpacityAt } from '@/modules/captions/captionFades'
+import { captionStateAt, captionBoxAt } from '@/modules/captions/captionAnimation'
+import { slideOffset } from '@/modules/captions/captionEffects'
+import { captionBackground } from '@/modules/captions/captionDom'
 import watermarkUrl from '@/assets/watermark.png'
 
 // Output sizes (16:9) and frame rates. Frame rates divide the timeline's 25 steps per second (40 ms), so every
@@ -215,48 +217,61 @@ const imageBuffer = (w, h) => {
     return { pixels, image: new ImageData(new Uint8ClampedArray(pixels.buffer), w, h) }
 }
 
-// position of a caption box from its class (useCaptions.js: caption-<t|m|b><l|c|r>), relative to the frame
-const captionBox = (classes, W, H, bw, bh, margin) => {
-    const pos = (classes.find(c => /^caption-(t|m|b)(l|c|r)$/.test(c)) || 'caption-bc').slice(8)
-    const x = pos[1] === 'l' ? margin : pos[1] === 'r' ? W - bw - margin : (W - bw) / 2
-    const y = pos[0] === 't' ? margin : pos[0] === 'b' ? H - bh - margin : (H - bh) / 2
-    return { x, y }
-}
-
-// The captions on screen (absolutely positioned divs in #stage, shown with style.visibility), at `scale` output px per CSS
-// px, at the opacity of their fades for `time` (captionFades.js, from the project's data: the right panel's editing look,
-// main.css's .caption-editing, never gets into a video).
+// The captions on screen (absolutely positioned divs in #stage, shown with style.visibility) at `scale` output px per CSS
+// px, as they are at `time`, worked out from the project's data (captionAnimation.js: place, drag offset, size, opacity;
+// captionEffects.js: how they appear and disappear), so the right panel's editing look never gets into a video. Placed in
+// the frame as main.css places them on the stage (the frame is the stage's height, so the offsets in heights of it and
+// the sizes scale together).
 const drawCaptions = (ctx, W, H, scale, time) => {
     const { getAllCaptions, getRowKeyframesC } = structureStorage()
     document.querySelectorAll('#stage .caption').forEach(el => {
-        if(el.style.visibility === 'hidden' || !el.innerText) return
+        if(el.style.visibility === 'hidden') return
         const kfs = getRowKeyframesC(el.id)
         const props = (getAllCaptions() || []).find(caption => caption.id === el.id)?.props
-        const opacity = kfs?.[1] ? fadeOpacityAt(props, kfs[0].val, kfs[1].val, time) : 1
-        if(opacity <= 0) return
+        const text = props?.text || ''
+        if(!text || !kfs?.[1]) return
+        const state = captionStateAt(props, kfs[0].val, kfs[1].val, time)
+        const opacity = state.opacity * state.fade
+        if(opacity <= 0 || state.scale <= 0) return
         const cs = getComputedStyle(el)
-        const fontPx = parseFloat(cs.fontSize) * scale
+        const fontPx = state.size * scale
         const pad = parseFloat(cs.paddingLeft) * scale
         ctx.save()
         ctx.globalAlpha = opacity
         ctx.font = `${fontPx}px ${cs.fontFamily}`
         ctx.textBaseline = 'middle'
-        const tw = Math.min(ctx.measureText(el.innerText).width, W - 2 * pad)
+        const tw = Math.min(ctx.measureText(text).width, W - 2 * pad)
         const bw = tw + 2 * pad
         const bh = fontPx * 1.15 + 2 * pad
-        const { x, y } = captionBox([...el.classList], W, H, bw, bh, 10 * scale)
-        ctx.fillStyle = cs.backgroundColor
-        ctx.fillRect(x, y, bw, bh)
+        const frame = { left: 0, top: 0, width: W, height: H }
+        const box = captionBoxAt(state, frame, bw, bh, 10 * scale, H)
+        // Slide: from / to just outside the frame
+        const slide = slideOffset(state.slide, box, bw, bh, frame)
+        const x = box.x + slide.dx
+        const y = box.y + slide.dy
+        // Grow / Shrink: about the point of the description on its place
+        if(state.scale !== 1) {
+            const ax = x + state.fx * bw
+            const ay = y + state.fy * bh
+            ctx.translate(ax, ay)
+            ctx.scale(state.scale, state.scale)
+            ctx.translate(-ax, -ay)
+        }
+        // the background (Highlight: swept in from the left)
+        ctx.fillStyle = captionBackground(props)
+        ctx.fillRect(x, y, bw * state.sweep, bh)
         ctx.beginPath()
         ctx.rect(x, y, bw, bh)
         ctx.clip()
+        // Typewriter: the letters typed so far, where the whole text goes
+        const shown = state.reveal >= 1 ? text : text.slice(0, Math.floor(text.length * state.reveal))
         // the CSS text-shadow: a 1 px black outline
         ctx.lineJoin = 'round'
         ctx.lineWidth = 2 * scale
         ctx.strokeStyle = '#000'
-        ctx.strokeText(el.innerText, x + pad, y + bh / 2)
+        ctx.strokeText(shown, x + pad, y + bh / 2)
         ctx.fillStyle = cs.color
-        ctx.fillText(el.innerText, x + pad, y + bh / 2)
+        ctx.fillText(shown, x + pad, y + bh / 2)
         ctx.restore()
     })
 }

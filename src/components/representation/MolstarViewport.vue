@@ -14,7 +14,7 @@
   cascaded into corrupting the rest of Tools.vue's own mount (Handler.vue's
   unrelated #handler query then also failed) -- not two separate bugs, one root
   cause surfacing as two crashes. -->
-  <div id="stage">
+  <div id="stage" ref="stageEl">
     <LetterboxingMattes v-if="loadLetterBoxing" />
     <div id="viewport" ref="containerEl">
       <!-- Full-size wrapper, on purpose: Molstar resizes its canvas from a ResizeObserver on the
@@ -109,6 +109,11 @@ export default {
   props: ["path", "trajPath", "isProject", "isTraj", "isTemplate"],
   setup(props) {
     const canvasEl = ref(null)
+    // the stage's height as --stage-h: the descriptions' drag offsets are in stage heights (main.css .caption,
+    // captions/captionAnimation.js)
+    const stageEl = ref(null)
+    const setStageHeight = () => stageEl.value?.style.setProperty('--stage-h', `${stageEl.value.clientHeight}px`)
+    const stageResizeObserver = new ResizeObserver(setStageHeight)
     const containerEl = ref(null)
     const framesEl = ref(null)
     const loadLetterBoxing = ref(false)
@@ -328,6 +333,8 @@ export default {
     }
 
     onMounted(async () => {
+      setStageHeight()
+      stageResizeObserver.observe(stageEl.value)
       // Phase 7c-i-a -- mirrors real Viewport.vue's own onMounted reset, so
       // Main.vue's sibling components (Tools/Controls/Timeline/StatusBar, all gated
       // on flags.stageLoaded) behave the same regardless of which viewport is
@@ -568,6 +575,7 @@ export default {
     })
 
     onBeforeUnmount(() => {
+      stageResizeObserver.disconnect()
       clickSub?.unsubscribe()
       orientationSub?.unsubscribe()
       hoverLegendSub?.unsubscribe()
@@ -596,7 +604,7 @@ export default {
 
     const exploring = computed(() => exploration.on)
 
-    return { canvasEl, containerEl, framesEl, loadLetterBoxing, stageLoaded, exploring }
+    return { canvasEl, stageEl, containerEl, framesEl, loadLetterBoxing, stageLoaded, exploring }
   }
 }
 </script>

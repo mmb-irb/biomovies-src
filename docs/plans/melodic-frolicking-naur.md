@@ -10306,3 +10306,77 @@ Next (release plan): 0.9.0 with 11 (stereoscopic export) and 15 (animated descri
 - an older project: its descriptions as before, with both fades at 0.
 **Tested by the user (2026-10-22): "all perfect".**
 **Committed on the user's "commit" as `534d22a` on `feature/0.9.0-animated-descriptions`; not merged, not pushed.**
+
+## 2026-10-22 (second entry): item 15, animated descriptions -- second part, position / size / opacity at the first and last keyframe (branch `feature/0.9.0-animated-descriptions`)
+**Item 15**, second part (roadmap: "keyframed properties, like clips ... slide in, grow, drift").
+- **Model (new `src/modules/captions/captionAnimation.js`, pure; checked in node, 16 cases):**
+  - in the description's props: `position` (one of the nine places, as before), `x`, `y` (dragged from there, in heights of the frame: a video keeps the stage's height, so a description dragged next to a part of the structure stays next to it), `size`, `opacity`: its values at the first keyframe, and all along when `animate` is off;
+  - `animate` (off by default): its values at the last keyframe are in `end` ({ position, x, y, size, opacity }) and it changes from one to the other along the description, eased by `easing` (linear, ease in, ease out, ease in and out; default in and out). Turning it on copies the first keyframe's values to the last, so nothing moves until one is changed; off drops `end`;
+  - the place is interpolated as fractions of the frame (0, .5, 1) for both the point of the frame and the point of the description on it, so a description moving from one place to another stays inside the frame all the way;
+  - the fades (first part) multiply the opacity.
+- **Stage:**
+  - main.css's `.caption` places every description from variables (`--fx`, `--fy`, `--dx`, `--dy`) instead of the nine fixed rules: the point of the description at those fractions on the same point of the stage, 10 px in from its edges and from the side mattes, moved by the offset in stage heights (`--stage-h`, set by MolstarViewport.vue from a ResizeObserver on `#stage`). A size container (container units) was not used: it would have made `#stage` a stacking context;
+  - new `captionDom.js`: the element made from the props (useCaptions.js and commonRepresentations.js made it each on their own) and set for a state (variables, font size, opacity);
+  - useCaptions.js `refreshCaption`: a description set for a time (the cursor's by default), from each moment of the timeline and after each change of the panel.
+- **Panel (Caption.vue):**
+  - "Animate" switch, with a tooltip;
+  - when animated, "First keyframe" / "Last keyframe" buttons: lit for the keyframe the cursor is on, which is the one the panel sets (and how the stage shows it); a click puts the cursor on that keyframe and selects it, as a click in the timeline does. Between them, a hint, and Position / Font size / Opacity are disabled;
+  - Position (as before, now per keyframe; choosing a place clears the drag), "· moved" and a button to undo the drag; Font size moved down here (per keyframe); Opacity (new, 0 to 100 %); Easing when animated;
+  - narrow panel: the keyframe buttons and the Position label shorten with an ellipsis (they had widened the grid by 44 px at 200 px; the committed panel does not overflow there either); the undo-drag button in the panel's text colour.
+- **Drag on the stage:** the description the panel edits is outlined (dashed, the exploring colour) and can be dragged (move cursor) where it can be set; the drag sets the offset of that keyframe and keeps 24 px of it on the stage (a slide in can start almost out of the frame). While edited it shows at least 35 % opaque and without its fades (it was fully opaque in the first part), so a description set to 0 % at a keyframe can still be seen and dragged there.
+- **Timeline:** a description's bar is as opaque as the description along it (0.15 to 1): the fades as before, and its own opacity when it changes between the keyframes (stops along the eased curve).
+- **Export:** each description drawn from its state at the frame's time (place, offset, size, opacity, fades) with the same placement as the CSS.
+- **Status bar:** the stage hint says the description can be dragged while a description keyframe is selected.
+- **Checked in headless Chrome:**
+  - the nine places with the new CSS exactly where the old rules put them, with and without side mattes;
+  - the CSS and the export's formula agree, offsets and in-between moments included (within 0.2 px);
+  - the export of descriptions that do not change pixel-identical to the previous one (with a fade, without a background);
+  - the panel at 200 and 290 px, both themes (static copies).
+- **File:** new optional props `x`, `y`, `opacity`, `animate`, `end`, `easing`; old projects unchanged (defaults). An older app shows a description with its first keyframe's place and size, without the drag, the opacity or the change.
+
+**Implied bump:** minor (0.9.0), additive props with defaults.
+**Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
+**To test:**
+- an older project: every description where it was, as in a video made before;
+- click a description keyframe: the description is outlined; drag it on the stage; Position "· moved", the undo button; choose another place; Font size, Opacity; undo / redo each;
+- Animate on: First / Last keyframe buttons; set the last keyframe somewhere else, bigger, more or less opaque; play and scrub; try each easing; the bar follows the opacity;
+- a slide in: first keyframe almost out of the frame (24 px left on the stage), last one in place, with a fade in;
+- a description at 0 % opacity at a keyframe: still seen (35 %) and draggable while edited, invisible when playing;
+- the side mattes on (Tools): the descriptions keep their place relative to the video frame;
+- resize the stage (dividers, window): dragged descriptions stay next to the same part of the structure;
+- Preview, GIF and 3D videos of an animated description: as on the stage;
+- save, close, reopen; a template.
+
+**Item 15, second part, first round of the user's feedback (2026-10-22):** both the fades and the opacity change at once "a bit confusing, but it adds more options": kept.
+- **Undo-drag button:** when the description is animated its tooltip says it changes the keyframe the cursor is on only, naming it, and that the other keyframe keeps its own position (a tooltip, not a confirmation: the action is undone with Cmd + Z like the others).
+- **Help icons:** a space between each label and its (?) (`&nbsp;`, as the representations' panel does: "Selection ?").
+- **Fade fields:** as high as the panel's other inputs (24 px instead of 36): the two arrow buttons share the height (12 px each, smaller arrows).
+- **Animate row:** the same gap above it as the other rows (`mt-1`, was `mt-2`).
+- **Question, "the bar follows its opacity":** the bar is as see-through as the description at each moment; the Opacity slider shows on it only below 100 % (an animated 20 % to 100 % goes from faint to solid; a constant 50 % is a paler bar), so with 100 % only the fades' gradients show.
+- Checked on a static copy of the panel (both themes): heights measured (text field 24, dropdown 23.4, fade fields 24).
+**Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
+
+## 2026-10-22 (third entry): item 15, animated descriptions -- third part, appear / disappear effects (the presets) (branch `feature/0.9.0-animated-descriptions`)
+**Presets** (roadmap: "slide in from a side, typewriter, highlight"). Asked the user (two options): presets that only fill the second part's settings (a slide lasting the whole description, no typewriter or highlight), or appear / disappear effects generalising the fades. **User: appear / disappear effects.** The second part is not committed yet; this goes on top of it.
+- **New `src/modules/captions/captionEffects.js`** (was captionFades.js, renamed; pure; checked in node, 18 cases):
+  - `fadeIn` / `fadeOut` stay the durations (their names come from the first part), and `appear` / `disappear` say which effect (missing: 'fade', so every saved fade works as before);
+  - Appear: Fade, Slide from the left / right / top / bottom (from just outside the frame, decelerating), Grow (scaled up from 0 about the description's point on its place), Typewriter (letters at a steady pace, the box at its full size from the start), Highlight (the background sweeps in from the left behind the text; without a background it fades, and the menu disables it);
+  - Disappear: Fade, Slide to a side (accelerating away), Shrink;
+  - `effectsAt` gives fade, presence (a linear 0 to 1 at the ends, whatever the effect: the timeline's ramps), slide, scale, reveal, sweep; `slideOffset` the px to just outside the frame; `effectDurations` (was fadeDurations): the two shortened together when longer than the description.
+- **Stage (captionDom.js, main.css):** the slide as `--sx` / `--sy` px (measured on the box after its size and text are set; the frame is the stage less the side mattes), the scale as `--scale` about the description's point (`transform-origin` at its fractions), the typewriter as a hidden span keeping the letters' room, the highlight as a background gradient; all left aside while the panel edits the description, as the fades were.
+- **Export:** the same, from the data: the box placed and slid by the same formula, scaled about the same point, the letters typed so far where the whole text goes, the background swept; the text from the props (no longer the element's text, which the typewriter cuts).
+- **Timeline:** the ramps at the ends of a description's bar show every effect's duration (they showed the fades').
+- **Panel (Caption.vue):** "Fade in (s)" / "Fade out (s)" became **Appear** and **Disappear**, each an effect menu and its duration on one row ("None" for instant = a duration of 0; choosing an effect with none gives it half a second, or what the other end leaves).
+- **Checked in headless Chrome:** descriptions without the new effects exported pixel-identical to the committed ones (plain, mid fade in, mid fade out, no background); a slide from each side and a grow, mid effect, placed on the stage where the export's formula puts them (within 0.2 px; the grow keeps its corner); typewriter (half typed, the box as wide as the whole text), highlight (sweeping gradient, then the plain background); the export of each effect mid way. The panel's rows (static copy): fit at 290 and 200 px (the effect name shortens at 200), fields 24 px high.
+- **File:** new optional props `appear`, `disappear`; an older app shows them as fades of the same durations.
+
+**Implied bump:** minor (0.9.0), additive props with defaults.
+**Checks:** eslint, build, package, codesign OK. **Not yet tested by the user.**
+**To test:**
+- a description with each Appear effect (0.5 to 1 s) and each Disappear effect; play, scrub, and look at the timeline ramps;
+- Typewriter and Highlight on a description with a background; Highlight disabled (and "needs a background") without one;
+- None and a duration: choosing an effect with None gives 0.5 s; typing 0 shows None;
+- effects together with Animate (a slide in, then a drift to another place) and with the side mattes on;
+- a project saved with fades: they play as before, shown as Fade;
+- Preview, GIF and 3D videos with each effect.
+**Tested by the user (2026-10-22): "ok" (the second part and its first round of fixes, and the effects).**

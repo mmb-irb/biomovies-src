@@ -316,9 +316,32 @@ body, html { scrollbar-color: #858f98 #f1f1f1; scrollbar-width: thin; }
     /*text-overflow: ellipsis;*/
 }
 
-/* a description the right panel edits (Caption.vue) is shown whole: at its first or last keyframe its fade in / out
-   (captionFades.js, set as an inline opacity for the time) would hide it */
-.caption.caption-editing { opacity: 1 !important; }
+/* Where a description sits (captions/captionAnimation.js; the variables are set for each moment by captionDom.js):
+   the point of the description at fractions --fx, --fy of its size (0 left / top, .5 centre, 1 right / bottom) on the
+   point of the stage at the same fractions, 10 px in from its edges and from the side mattes (--video-side-matte,
+   LetterboxingMattes.vue: the captions sit where they will be in the video), moved by --dx, --dy stage heights
+   (--stage-h, MolstarViewport.vue). Appearing and disappearing (captionEffects.js): moved by --sx, --sy px (Slide) and
+   scaled by --scale about that same point (Grow, Shrink). useExport.js places them in the video frame the same way. */
+.caption {
+    --fx: .5;
+    --fy: 1;
+    --dx: 0;
+    --dy: 0;
+    --sx: 0px;
+    --sy: 0px;
+    --scale: 1;
+    left: calc(var(--video-side-matte, 0px) + 10px + var(--fx) * (100% - 2 * var(--video-side-matte, 0px) - 20px) + var(--dx) * var(--stage-h, 0px) + var(--sx));
+    top: calc(10px + var(--fy) * (100% - 20px) + var(--dy) * 100% + var(--sy));
+    translate: calc(var(--fx) * -100%) calc(var(--fy) * -100%);
+    scale: var(--scale);
+    transform-origin: calc(var(--fx) * 100%) calc(var(--fy) * 100%);
+}
+/* Typewriter: the letters not typed yet keep their room */
+.caption .caption-unrevealed { visibility: hidden; }
+
+/* the description the right panel edits (Caption.vue): outlined, and dragged with the mouse when it can be */
+.caption.caption-editing { outline: 1.5px dashed var(--notice-info, #8fb3a2); outline-offset: 3px; }
+.caption.caption-draggable { cursor: move; }
 
 .caption-arial { font-family: 'Arial'; }
 .caption-avenir { font-family: 'Avenir'; }
@@ -326,15 +349,3 @@ body, html { scrollbar-color: #858f98 #f1f1f1; scrollbar-width: thin; }
 .caption-anton { font-family: 'Anton'; }
 .caption-quicksand { font-family: 'Quicksand'; }
 .caption-caveat { font-family: 'Caveat'; }
-
-/* --video-side-matte: width of each side matte (LetterboxingMattes.vue) when the stage is wider than the video, so that
-   the captions sit where they will be in the video (useExport.js places them relative to the video frame) */
-.caption-bc { bottom: 10px; left: 0; right: 0; margin-left: auto; margin-right: auto; }
-.caption-bl { bottom: 10px; left: calc(10px + var(--video-side-matte, 0px)); }
-.caption-br { bottom: 10px; right: calc(10px + var(--video-side-matte, 0px)); }
-.caption-mc { top:50%; left:50%; transform: translate(-50%, -50%); }
-.caption-ml { top:50%; left: calc(10px + var(--video-side-matte, 0px)); transform: translate(0, -50%); }
-.caption-mr { top:50%; right: calc(10px + var(--video-side-matte, 0px)); transform: translate(0, -50%); }
-.caption-tc { top: 10px; left: 0; right: 0; margin-left: auto; margin-right: auto; }
-.caption-tl { top: 10px; left: calc(10px + var(--video-side-matte, 0px)); }
-.caption-tr { top: 10px; right: calc(10px + var(--video-side-matte, 0px)); }

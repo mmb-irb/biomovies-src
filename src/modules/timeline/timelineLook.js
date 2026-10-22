@@ -10,8 +10,10 @@
 // - transitions: a slimmer bar with a gradient from the outgoing clip's colour to the incoming one's; fades: a slimmer
 //   bar from nothing to the clip's colour (its keyframe signs: keyframeGlyphs.js);
 // - clips with an enabled trajectory, and transitions between two of them: diagonal stripes;
-// - descriptions (and a transition left with no clip at all): neutral grey; a description's fade in / fade out
-//   (captionFades.js) as a ramp of the bar's opacity at that end, as the gradients of the clip fades.
+// - descriptions (and a transition left with no clip at all): neutral grey; a description's bar is as opaque as the
+//   description along it (from 0.15 for none to 1): its appear / disappear effects (captionEffects.js, whichever they
+//   are) as ramps at its ends, as the gradients of the clip fades, and its own opacity when it changes between its
+//   keyframes (captionAnimation.js).
 //
 // animation-timeline-js draws a group as a plain rectangle in its group colour (`_renderGroupBounds`, called for every
 // row) and offers no hook; like `_renderKeyframes` (keyframeGlyphs.js) it is a per-instance property, so it is
@@ -21,11 +23,14 @@ import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
 import globals from '@/globals'
 import { keyframeColor, withAlpha, neutralColor, JOINT_INSET } from '@/modules/timeline/clipColors'
-import { fadeDurations } from '@/modules/captions/captionFades'
+import { effectDurations } from '@/modules/captions/captionEffects'
+import { captionStateAt, keyframeValues } from '@/modules/captions/captionAnimation'
 
 const CLIP_RADIUS = 3
-// the opacity of a description's bar at the outer end of a fade (not 0: the bar keeps showing where the description is)
+// the opacity of a description's bar where the description cannot be seen (not 0: the bar keeps showing where it is)
 const FADE_END_ALPHA = 0.15
+// stops of a description's bar along an eased change of its opacity
+const DESCRIPTION_SAMPLES = 16
 const JOINT_RADIUS = 2
 const STRIPE_STEP = 6
 const STRIPE_WIDTH = 2.2
@@ -104,20 +109,25 @@ export default function installTimelineLook(timelineObject) {
         }))
     }
 
-    // A description's bar: neutral grey, its opacity ramping up over the fade in and down over the fade out (the bar spans
-    // the description's two keyframes, so a fade takes its share of the width).
+    // A description's bar: neutral grey, as opaque as the description along it (the bar spans its two keyframes): ramping
+    // up over the fade in and down over the fade out, and following its own opacity when that changes between its
+    // keyframes. Stops where the slope changes (the ends of the fades), and along an eased change.
     const descriptionFill = (ctx, caption, keyframes, x, w) => {
         const start = keyframes[0]?.val
         const end = keyframes[keyframes.length - 1]?.val
         const props = look.captions.get(caption)
         if(!props || !(end > start)) return look.neutral
-        const { fadeIn, fadeOut } = fadeDurations(props, start, end)
-        if(!fadeIn && !fadeOut) return look.neutral
+        const { fadeIn, fadeOut } = effectDurations(props, start, end)
+        const first = keyframeValues(props, 'start').opacity
+        const last = keyframeValues(props, 'end').opacity
+        if(!fadeIn && !fadeOut && first === 1 && last === 1) return look.neutral
+        const stops = new Set([0, 1, fadeIn / (end - start), 1 - fadeOut / (end - start)])
+        if(first !== last) for(let i = 1; i < DESCRIPTION_SAMPLES; i++) stops.add(i / DESCRIPTION_SAMPLES)
         const gradient = ctx.createLinearGradient(x, 0, x + w, 0)
-        gradient.addColorStop(0, fadeIn ? withAlpha(look.neutral, FADE_END_ALPHA) : look.neutral)
-        gradient.addColorStop(fadeIn / (end - start), look.neutral)
-        gradient.addColorStop(1 - fadeOut / (end - start), look.neutral)
-        gradient.addColorStop(1, fadeOut ? withAlpha(look.neutral, FADE_END_ALPHA) : look.neutral)
+        ;[...stops].sort((p, q) => p - q).forEach(p => {
+            const state = captionStateAt(props, start, end, start + p * (end - start))
+            gradient.addColorStop(p, withAlpha(look.neutral, FADE_END_ALPHA + (1 - FADE_END_ALPHA) * state.opacity * state.presence))
+        })
         return gradient
     }
 

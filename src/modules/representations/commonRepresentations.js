@@ -1,7 +1,7 @@
 import globals from '@/globals'
 import structureStorage from '@/modules/structure/structureStorage'
 import { reprDrawProps, planStageUpdate } from '@/modules/structure/stageDiff'
-import commonUtils from '@/modules/utils/common'
+import { createCaptionElement } from '@/modules/captions/captionDom'
 // Phase 7c-iii-c: backend-resolution seam for clone/remove, the same dev-only flag
 // pattern representations/useRepresentations.js already established. Lazily loaded
 // (not statically imported) for the same reason that module's own getMolstarModules()
@@ -58,7 +58,6 @@ const getMolstarModules = () => {
 export default function commonRepresentations() {
 
     const { getLabelById, getRepresentationOwnerKey } = structureStorage()
-    const { hex2rgba } = commonUtils()
 
     // change name to cloneStageRepresentation????
     // Phase 7c-iii-c: `props.sele` is whatever biomovies selection string the source
@@ -491,20 +490,11 @@ export default function commonRepresentations() {
         return { removed: plan.remove.length, created, updated: plan.updateReprs.length }
     }
 
+    // the descriptions' elements (captions/captionDom.js), at their first keyframe's values until the timeline sets them
+    // for its time
     const drawAllCaptions = (captions) => {
         captions.forEach(caption => {
-            const elm = document.createElement("div")
-            elm.setAttribute('id', caption.id)
-            elm.classList.add('caption', `caption-${caption.props.position}`);
-            elm.innerText = caption.props.text
-            elm.style.color = caption.props.color
-            var opacity = caption.props.opaque ? 0.6 : 0
-            elm.style.backgroundColor = hex2rgba(caption.props.background, opacity)
-            elm.style.fontSize = `${caption.props.size}px`
-            elm.style.fontFamily = caption.props.font
-            elm.style.padding = '15px'
-
-            document.querySelector("#stage").appendChild(elm)
+            document.querySelector("#stage").appendChild(createCaptionElement(caption.id, caption.props))
         })
     }
 

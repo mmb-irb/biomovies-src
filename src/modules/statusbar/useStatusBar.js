@@ -59,6 +59,10 @@ export default function useStatusBar() {
                         <img src="${wheelMouseImg}" class="img-sbar" style="height:15px; position:relative; top:-1px; margin:0 3px 0 10px;" /> <span style="position:relative; top:-5px;">Mouse wheel for <strong>zoom</strong></span>
                         <img src="${rightMouseImg}" class="img-sbar" style="height:15px; position:relative; top:-1px; margin:0 3px 0 10px;" /> <span style="position:relative; top:-5px;">Mouse right click for <strong>translation</strong></span>
                         ${exploring.value ? '<i class="fa-solid fa-binoculars" style="font-size:10px; position:relative; top:-5px; margin:0 3px 0 10px;"></i> <span style="position:relative; top:-5px;">Exploring: the camera is <strong>not saved</strong></span>' : ''}`
+            } else if (isKeyFrameCaption.value) {
+                // the description the right panel edits can be dragged (Caption.vue)
+                return `<i class="fa-solid fa-up-down-left-right" style="font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> <strong>Drag</strong> the <strong>description</strong> to move it (animated: at the keyframe the cursor is on)
+                        <i class="fa-solid fa-square fa-rotate-by" style="--fa-rotate-angle: 45deg; font-size:10px; position:relative; top:-1px; margin:0 3px 0 10px;"></i> Click on a single <strong>clip keyframe</strong> for modifying Stage`
             } else {
                 return `<i class="fa-solid fa-square fa-rotate-by" style="--fa-rotate-angle: 45deg; font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> Click on a single <strong>clip keyframe</strong> for modifying Stage
                         <i class="fa-solid fa-binoculars" style="font-size:10px; position:relative; top:-1px; margin:0 3px 0 10px;"></i> <strong>Explore</strong> tool to look around without changing the keyframes`
