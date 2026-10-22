@@ -10433,3 +10433,10 @@ Next (release plan): 0.9.0 with 11 (stereoscopic export) and 15 (animated descri
 - Commit "Release 0.9.0", annotated tag `v0.9.0` ("biomovies 0.9.0"); `master` and the tag pushed to origin (this time on the user's request).
 - No CI runs on a push: the workflows only start by hand (workflow_dispatch).
 Next (release plan): 0.10.0 with 9 (the assistant) and 7 (updates); item 20 to decide.
+
+## 2026-10-22 (seventh entry): session handoff -- CLAUDE.md and docs/plans/NEXT.md
+**User:** a fresh session (after `/clear`) took long re-reading the whole plan; how to start with only the roadmap's remaining items?
+- **`docs/plans/NEXT.md`** (new, short): where things are (`master` = v0.9.0), the roadmap items left in order (9, 7, 8, 13, 14, 12; 20 to decide) with one line each and the roadmap heading to read, the open checks, pointers to the 0.9.0 code.
+- **`CLAUDE.md`** (new, repo root; Claude Code loads it at the start of every session): start from NEXT.md and read only the roadmap section of the item at hand, never the log or the roadmap whole; the working agreement (checks, log, commits, releases, versioning, EditorBackdrop.vue, Mol* empty selections).
+- A memory note says the same, as a backup.
+- From now on NEXT.md is updated with every finished item, change of plan or release.

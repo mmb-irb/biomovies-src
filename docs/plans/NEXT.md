@@ -1,0 +1,40 @@
+# biomovies — start here
+
+Short on purpose: read this at the start of a session instead of the plan files. The roadmap
+(`docs/plans/enhancements-roadmap.md`, ~120 KB) and the log (`docs/plans/melodic-frolicking-naur.md`, ~790 KB) are
+references: read only the section you need (grep its heading), never whole.
+
+**Last updated:** 2026-10-22, after the 0.9.0 release. Update this file when an item is done, the plan changes or a
+release is made.
+
+## Where things are
+- `master` = **v0.9.0** (`b5e47c6`), pushed to origin (`git@github.com:gbayarri/biomovies-src.git`) with its tag. No
+  feature branch in progress.
+- GitHub releases (binaries and notes) are published by the user on `github.com/gbayarri/biomovies-app`; the text of
+  each is `docs/releases/vX.Y.Z.md`.
+- Release plan (roadmap, "Release plan"): **0.10.0** = items 9 and 7, hopefully the last 0.x; **1.0.0** = 8 + 13 (the one
+  break of the project file); then 1.x minors: 14, 12, and 9 on several structures.
+
+## Left to do (in this order)
+| # | What | Release | Read in the roadmap |
+|---|---|---|---|
+| 9 | **LLM assistant in the app.** Phase 0: a command layer in the renderer (createProject, describeStructure, describeTimeline, addClip, setRepresentation, addTransition, addFadeIn/Out, addCaption, frameSelection, orbit, zoom, setTrajectory, screenshot) calling the editor's own functions, each validated, JSON-schema definitions, an optional `structure` argument from the start; scripts of commands build movies (and become item 8's regression tests). Phase 1: assistant panel, Anthropic Messages API in the main process, the API key in `safeStorage`. Phase 2: screenshots for self-checks. Phase 3: MCP adapter. | 0.10.0 | `## 9.` |
+| 7 | **Updates.** In-app check of the GitHub releases (public API, no token), download the asset, open it, quit; no macOS auto-update without an Apple Developer ID. Also: revoke the GitHub token in `.env` (used by `main-process/updates.js`). | 0.10.0 | `## 7.` and "Separate finding (security)" |
+| 8 | **Several structures per project.** Data-model refactor (per-structure rows, `structureId` on entities, one Mol* model per structure), project JSON v1.0 with a one-way migration from 0.x. The largest item. | 1.0.0 | `## 8.` (and its brainstorm) |
+| 13 | **Project file v1:** an own container, as light as possible. | 1.0.0 | `## 13.` |
+| 14 | **Descriptions with several structures** (description tracks recommended). | 1.x | `## 14.` |
+| 12 | **VR player:** the movie played live in a headset (WebXR, Mol*'s xr-manager). | 1.x | `## 12.` |
+| 20 | **Fades inside the clips**, as the descriptions' (proposal written 2026-10-22). The user decides later: (A) replace the Fade In / Fade Out items, or (B) keep both. | to decide | `## 20.` |
+
+## Open checks and known issues
+- Item 11: 3D videos not yet watched on a VR headset (anaglyph checked; no 3D TV at hand).
+- Item 5: the warning for a trajectory with the same atom count but another system is untested (roadmap "TODO").
+- From the Mol* migration (2026-10-09, may be stale; check before relying on them): the "Show interactions" overlay does
+  not fade when two clips differ only in that switch; free-running trajectory playback (without fitting the clip) is not
+  supported; the `keepHaze` transition mode is untested.
+
+## Recent work worth knowing (0.9.0)
+- 3D videos: `src/modules/videos/stereo.js`, `useExport.js` (eyes rendered by the export's image pass).
+- Descriptions: `src/modules/captions/` — `captionAnimation.js` (place, size, opacity per keyframe, easing, split / join),
+  `captionEffects.js` (appear / disappear effects), `captionDom.js` (the stage), `useCaptions.js`; placed by CSS
+  variables (`main.css` `.caption`); the export draws them from the same state.
