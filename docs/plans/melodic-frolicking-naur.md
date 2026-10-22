@@ -10275,3 +10275,4 @@ Next (release plan): 0.9.0 with 11 (stereoscopic export) and 15 (animated descri
 - the trajectory project where the still was black for about a second: Create Video, pick a 3D layout: "Drawing the 3D still…" with a spinner instead of the black, until the still appears;
 - descriptions in 3D: flat and readable again, as in the first round.
 **Tested by the user (2026-10-22): all OK.**
+**Committed on the user's "commit" as `3a15879` on `feature/0.9.0-stereoscopic`; not merged, not pushed. Item 11 is done (a VR headset still to try).**
