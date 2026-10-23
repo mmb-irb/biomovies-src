@@ -10518,3 +10518,4 @@ Next (release plan): 0.10.0 with 9 (the assistant) and 7 (updates); item 20 to d
 - pick one atom for a distance on clip 1, move the cursor to clip 2, pick two atoms: the distance joins those two, in clip 2;
 - Center in atom on with a keyframe selected, then move the cursor: it is cancelled (no spinning icon);
 - exploration mode as before (camera free; labels and distances added to the clip).
+**Committed on the user's "commit" as `c90aa17` on `feature/0.10.0-assistant`; not merged, not pushed.**
