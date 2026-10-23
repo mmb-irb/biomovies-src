@@ -10441,3 +10441,54 @@ Next (release plan): 0.10.0 with 9 (the assistant) and 7 (updates); item 20 to d
 - A memory note says the same, as a backup.
 - From now on NEXT.md is updated with every finished item, change of plan or release.
 **Committed on the user's "commit and push" as `3dca2e0` on `master`; pushed.**
+
+## 2026-10-23: item 9 started -- phase 0 proposal and decisions (branch `feature/0.10.0-assistant`)
+**User:** "start item 9". Branch `feature/0.10.0-assistant` from `master` (`9319e83`).
+- **Explored** the editor paths the commands would call (project creation, timeline and undo, representations and selections, camera and image capture, descriptions and trajectories). What shapes the design:
+  - many UI functions read the timeline selection (`currentClip`, `kfPair`, `selectedKeyframe`) instead of taking arguments, report errors only as toasts and return nothing (a new clip's id is only in its history entry);
+  - useRepresentations, useTransitions, useCaptions, useTimeline and mouseObserver call PrimeVue's `useToast()` and so only work in a component's setup(); its `add()` only emits on `primevue/toasteventbus`, which works anywhere (`src/modules/common/notify.js`, next entry);
+  - the history cannot be paused: every `pushToHistory` snapshots the whole project and cuts the redo tail;
+  - a keyframe's camera is an NGL-style matrix (T = -target, R, S = distance), lerped / slerped between a clip's two keyframes: a clip turns less than 180 degrees; orbit and zoom can be computed on the stored matrices;
+  - no placement of a description at a given time, no helper listing chains / residues / ligands, no "project ready" signal; a structure that fails to load leaves the loader on.
+- **Proposal** (commands): `createProject`, `describeStructure`, `describeTimeline`, `addClip`, `addTransition`, `addFade`, `setDuration`, `removeItem`, `addRepresentation` / `updateRepresentation` / `removeRepresentation`, `frameSelection`, `orbit`, `zoom`, `addDescription` / `updateDescription`, `setTrajectory`, `setScene`, `screenshot`. Conventions: seconds on the 0.04 s grid; clips, representations and descriptions by id or by number; an optional `structure` on every command that acts on one; errors naming what was asked; the camera computed on the stored matrices (the same script gives the same project, for item 8's regression tests); a script (later an assistant request) is one undo step; scripts `{ "biomoviesScript": 1, "commands": [ { "name", "input" } ] }` (the API's tool-call shape). Labels and distances later.
+- **Decisions (user, 2026-10-23):**
+  - editor path: each UI function that reads the selection becomes a core with explicit arguments that returns a result or an error, plus a thin UI wrapper (one implementation for both; the editor paths touched are re-tested by hand);
+  - timing: ripple (lengthening or inserting pushes everything after it later, descriptions included; shortening or removing pulls it earlier);
+  - scripts: Debugging > Run Script... on the start screen and in the editor, plus a console handle;
+  - bugs found while exploring: 2, 3, 4 and 6 first (next entry); 1, 5, 7 and 10 after phase 0 on this branch; 8 and 9 come with the command work.
+- **Bugs found while exploring** (checked in the code):
+  1. Rotations tool: each +/- click stores the camera from before the click (useCameraActions.js `spinCamera` / `translateCamera` read the camera before the requested reset is applied): the keyframe is always one click behind;
+  2. distance-based selections dropped on every redraw from the storage (reopening, undo / redo, cloned clips and representations, transitions);
+  3. a selection that matches no atoms only warned in the console; storage and stage then disagreed, and the representation was lost at the next redraw;
+  4. the uniform-colour watcher of the representation panel set the colour again on clip switches and undo: extra history entries, the redo history lost after an undo;
+  5. Hide all / Show all changes only the storage;
+  6. the transition copies of a representation added to a clip had no `copy_of_parent` and shared the clip's properties;
+  7. label copies share `DEFAULT_LABEL_PROPS` (mouseObserver.js); removing a label pushes no history and sets nothing unsaved;
+  8. New Clip after a Ctrl+click on a transition bar throws (`adjustTrajectorySettings`);
+  9. a structure that fails to load leaves the loader on screen;
+  10. Close Project > Save: the project is reset before the renderer's save request arrives.
+**Implied bump:** none (proposal); item 9 is 0.10.0 (minor, no project-file change).
+
+## 2026-10-23 (second entry): selection fixes before the command layer -- bugs 2, 3, 4 and 6 (branch `feature/0.10.0-assistant`)
+- **One resolver for a representation's selection (bug 2), `useSelections.js` `resolveRepresentationSelection`:**
+  - a keyword id, custom text, or the descriptor of a distance-based selection `{ distBased, base, distance, wholeRes }`;
+  - used by the live change (`setSelectionRepresentation`) and by the redraw from storage (`commonRepresentations.js cloneRepresentation`), which used to give the descriptor to the text parser (".trim is not a function"): the pocket disappeared on reopening, undo / redo, cloned clips and representations, transitions;
+  - `stageDiff.js reprSelection(properties)` is the one place the drawn selection is worked out (the panel's clone and style change and the clip clone had copies of it); `selectionOfProperties` makes the selection that changed properties ask for.
+- **Selections checked before they are stored (bug 3):**
+  - `useSelections.js checkSelection(plugin, structureRef, selection)` counts the atoms on the shared structure and throws a `SelectionError` that names what was asked: `No atoms match "Nucleic" in this structure.`; `No atoms match "10-20:Z" in this structure. Its chains: I.`; `"10-" is not a valid selection.` with the syntax; `No atoms are within 0 Å of "30-35" in this structure.` (the parser's old messages pointed at the migration plan);
+  - `useRepresentations.js changeSelectionRepresentation(clip, repr, changes)`: the one selection change (the panel now, the `updateRepresentation` command next): it checks, then stores (with the distance descriptor), updates the transition copies and draws; `{ ok, atoms }` or `{ ok: false, error }` with nothing changed. It reads the stored properties after its only await, so two changes in a row (a blur, then a click) each start from what the other stored;
+  - the panel (DynamicRepresentation.vue): a keyword with no atoms leaves the list as it was, with a toast "Selection not changed"; the custom text is checked a moment (0.3 s) after typing stops and stored only when valid, the field red while it is not and the reason in a toast when the field is left (blur, Enter; not when going to the field's own buttons); picking Custom only opens the field (nothing stored until a valid text: the representation keeps its keyword, instead of an empty custom selection that a redraw showed as All); back to the list re-applies the keyword (now with a history entry); the distance slider (now from 1 Å: 0 never matches) applies a moment after it stops and goes back on an empty pocket; whole residues and the distance-based switch are checked too;
+  - representations that still cannot be drawn from a project saved before (redraw path) are reported in one toast ("A representation could not be drawn" and the reason) instead of only a console warning. `src/modules/common/notify.js`: toasts from code outside a component's setup().
+- **Colour watcher removed (bug 4):** `watch(color)` set the colour again whenever the shown colour changed (another clip, undo): Mol* rewritten, the project marked unsaved and a history entry pushed, which after an undo cut the redo history. The ColorPicker's v-model and the scheme list already apply the colour.
+- **Transition copies (bug 6), `structureStorage.js checkTransAndInsertToRepr`:** the copies of a representation added to a clip with a transition or a fade (the panel's + and clone buttons) get `copy_of_parent` (removing the clip or relinking the transition found them by a substring test of the ids, `id_12` containing `id_1`, until the project was saved and reopened) and their own copy of the properties, as `insertTransitionToRepresentations` makes them.
+**Implied bump:** fixes, shipping in 0.10.0; no project-file change (the distance descriptor and `copy_of_parent` were already in the format).
+**Checks:** eslint, build, package, codesign OK. In node (esbuild, alias `@` -> `src`) on `tests/files/2ci2.pdb` (chain I, 585 atoms in model 1): 25 cases of `checkSelection`, `resolveRepresentationSelection`, `reprSelection`, `selectionOfProperties` and `reprDrawProps` (keywords with and without atoms, ranges, a missing chain, "not", empty text, unfinished and unsupported terms, distance-based with and without whole residues, around nothing, at 0 Å, the redraw resolving the descriptor): all pass. **Not yet tested by the user.**
+**To test:**
+- distance-based: a custom selection (e.g. `30-35`, or a ligand as `<residue>:<chain>`), distance-based on, 5 Å; save, close, reopen: the pocket is there (before: gone); undo / redo a distance change; the clone button; Cloned Clip After; a transition next to that clip: the pocket in all of them;
+- a keyword with no atoms (Nucleic on a protein): a toast "Selection not changed", the list and the stage as before;
+- custom text: type `10-` and pause: red field, the stage keeps the last valid selection; finish `10-20`: the stage follows; `10-20:Z` (no chain Z) then click elsewhere or Enter: a toast naming it and listing the chains; another clip and back: the field shows the stored text;
+- pick Custom, type nothing, go back to the list: the representation keeps its keyword; save and reopen: still that keyword;
+- the distance slider starts at 1 Å; the pocket follows a moment after the slider stops; whole residues;
+- uniform colour: colours on two clips, switch between them, undo, switch again, redo: redo still works, and switching clips adds no undo steps;
+- a clip with a transition: add a representation (+) and clone one, change their opacity (the transition copy follows), then remove the clip: the transition keeps only the other clip's copies;
+- "Show interactions" on a custom selection: change the selection, the overlay follows.

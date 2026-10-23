@@ -5,6 +5,7 @@ import structureHistory from '@/modules/structure/structureHistory'
 import structureSettings from '@/modules/structure/structureSettings'
 import useLabels from '@/modules/structure/useLabels'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
+import { reprSelection, selectionOfProperties } from '@/modules/structure/stageDiff'
 import globals from '@/globals'
 // The molstar/* modules this file needs all transitively pull in the real `molstar`
 // package, which Main.vue's `defineAsyncComponent(() => import(MolstarViewport))`
@@ -102,6 +103,7 @@ export default function useRepresentations() {
         getLabels,
         getLabelsByClip,
         updateRepresentationListProp,
+        checkTransAndModifyReprProp,
         getFrameOrientation,
         setKeyframeValue,
         moveTransOutToClip,
@@ -845,15 +847,8 @@ export default function useRepresentations() {
         const clip_to_clone = result_storage.nc
         const clip_trans_relation = result_storage.rel
         await Promise.all(clip_to_clone.list.map(o => {
-            let sele = ''
-            if(o.properties.selection.id === 'custom') {
-                sele = (o.properties.distBased) ? o.properties.distSelection : o.properties.selectionText
-            } else {
-                sele = o.properties.selection.id
-            }
-
             var newProps = {
-                sele: sele,
+                sele: reprSelection(o.properties),
                 radius: o.properties.radius / 10,
                 opacity: o.properties.opacity,
                 visible: o.visible,
@@ -1175,9 +1170,7 @@ export default function useRepresentations() {
                     const ref = m.getMolstarRef(repname)
                     if(!ref) { resolve(); return }
                     try {
-                        const query = (selection && selection.distBased)
-                            ? m.createDistanceBasedSelection(m.resolveSelectionQuery(selection.base), selection.distance, selection.wholeRes)
-                            : m.resolveSelectionQuery(selection)
+                        const query = m.resolveRepresentationSelection(selection)
                         // same parent as the component it replaces (its owner's structure), see molstar/useComponents.js
                         const plugin = m.getMolstarStage()
                         const parentRef = await m.getComponentParentRef(plugin, m.getCurrentStructureRef(), repname, getRepresentationOwnerKey(repname))
@@ -1297,6 +1290,43 @@ export default function useRepresentations() {
         })
     }
 
+    // One change of a representation's selection, from the panel's selection controls (DynamicRepresentation.vue) or a
+    // command: `changes` holds any of selection ({ name, id } of globals.selection), selectionText, distBased, distance
+    // and wholeRes. The selection they ask for is checked against the structure first (useSelections.js
+    // checkSelection), and only a valid one that matches atoms is stored, given to the transition copies and drawn:
+    // { ok: true, atoms }. Otherwise nothing changes: { ok: false, error }, the message naming what was asked. The panel
+    // used to store whatever was asked while the stage kept the old atoms (a console warning only), and the
+    // representation was then lost at the next redraw. History and the saved mark are the caller's.
+    const changeSelectionRepresentation = async (clip, repr, changes) => {
+        const m = await getMolstarModules()
+        // from here on nothing waits: two changes in a row (a blur and a click) each start from what the other stored
+        const item = getAllRepresentations().find(entry => entry.id === clip)?.list.find(o => o.id === repr)
+        if(!item) return { ok: false, error: `There is no representation ${repr} in ${clip}.` }
+        const next = { ...item.properties, ...changes }
+        const selection = selectionOfProperties(next)
+        let atoms
+        try {
+            atoms = m.checkSelection(m.getMolstarStage(), m.getCurrentStructureRef(), selection)
+        } catch (e) {
+            if(e.name !== 'SelectionError') throw e
+            return { ok: false, error: e.message }
+        }
+        // the descriptor of a distance-based selection is stored with it (what the redraw draws, stageDiff.js reprSelection)
+        const stored = { ...changes, distSelection: (typeof selection === 'object') ? selection : '' }
+        let copies = { in: null, out: null }
+        Object.entries(stored).forEach(([prop, value]) => {
+            updateRepresentationListProp(clip, repr, prop, value)
+            copies = checkTransAndModifyReprProp(clip, repr, prop, value)
+        })
+        // the "Show interactions" overlay follows the new atoms once they are drawn
+        setSelectionRepresentation(repr, selection).then(() => {
+            if(next.showInteractions) setInteractionsRepresentation(repr, true)
+        })
+        if(copies.in) setSelectionRepresentation(copies.in, selection)
+        if(copies.out) setSelectionRepresentation(copies.out, selection)
+        return { ok: true, atoms }
+    }
+
     const setVisibilityRepresentation = (repname, status) => {
         getMolstarModules().then(m => {
             const ref = m.getMolstarRef(repname)
@@ -1317,6 +1347,7 @@ export default function useRepresentations() {
         setRepresentationsVisibility,
         setLabelsVisibility,
         setSelectionRepresentation,
+        changeSelectionRepresentation,
         setOpacityRepresentation,
         setInteractionsRepresentation,
         setRadiusRepresentation,

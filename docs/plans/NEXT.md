@@ -4,12 +4,17 @@ Short on purpose: read this at the start of a session instead of the plan files.
 (`docs/plans/enhancements-roadmap.md`, ~120 KB) and the log (`docs/plans/melodic-frolicking-naur.md`, ~790 KB) are
 references: read only the section you need (grep its heading), never whole.
 
-**Last updated:** 2026-10-22, after the 0.9.0 release. Update this file when an item is done, the plan changes or a
+**Last updated:** 2026-10-23, item 9 started. Update this file when an item is done, the plan changes or a
 release is made.
 
 ## Where things are
-- `master` = **v0.9.0** (`b5e47c6`), pushed to origin (`git@github.com:gbayarri/biomovies-src.git`) with its tag. No
-  feature branch in progress.
+- `master` = **v0.9.0** (`b5e47c6`), pushed to origin (`git@github.com:gbayarri/biomovies-src.git`) with its tag.
+- **In progress: item 9 on `feature/0.10.0-assistant`.** Phase 0 decided (roadmap `## 9.`, "Phase 0 as decided"; log
+  2026-10-23). Done so far: the selection fixes found while exploring (bugs 2, 3, 4, 6 of the log's list; not yet
+  tested by the user). Next: the command layer (cores with explicit arguments, history batch, ripple, the commands,
+  the script runner, example scripts). After phase 0, on the same branch: bugs 1 (Rotations tool one click behind),
+  5 (Hide all / Show all), 7 (label copies share defaults; label removal without history) and 10 (Close Project >
+  Save race).
 - GitHub releases (binaries and notes) are published by the user on `github.com/gbayarri/biomovies-app`; the text of
   each is `docs/releases/vX.Y.Z.md`.
 - Release plan (roadmap, "Release plan"): **0.10.0** = items 9 and 7, hopefully the last 0.x; **1.0.0** = 8 + 13 (the one

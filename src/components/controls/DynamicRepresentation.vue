@@ -20,7 +20,6 @@
             v-model="modelSelection" 
             :options="listSelection" 
             optionLabel="name"
-            @change="selectSelection"
             inputClass="p-inputtext-sm"
             >
                 <template #option="slotProps">
@@ -33,7 +32,7 @@
             <div v-else class="cust-sel">
                 <div class="p-inputgroup">
                     <Button icon="fa-regular fa-rectangle-list" class="switch-sel *p-button-secondary" @click="switchSelection" v-tooltip.bottom="ssel" />
-                    <InputText type="text" v-model="modelCustomSelection" placeholder="Custom selection" class="text-selection p-inputtext-sm" />
+                    <InputText type="text" v-model="modelCustomSelection" placeholder="Custom selection" class="text-selection p-inputtext-sm" :class="{ 'p-invalid': selectionError }" @blur="leaveCustomText" @keyup.enter="leaveCustomText" />
                     <Button :icon="distBased ? 'fa-solid fa-circle' : 'fa-regular fa-circle-dot'" :class="`p-button-sm switch-sel ${distBased ? 'sm-bullet' : 'big-bullet'}`" @click="toggleDistSelection" v-tooltip.left="distBased ? dsel[1] : dsel[0]"/>
                 </div>
             </div>
@@ -47,7 +46,7 @@
             <InputSwitch v-model="modelResidues" style="margin-top: -1rem;" />
         </div>
         <div class="col-8" v-if="distBased && customSelection">
-            <Slider v-model="distance" class="opacity-slider" :min="0" :max="50" :step="1" />
+            <Slider v-model="distance" class="opacity-slider" :min="1" :max="50" :step="1" />
         </div>
         <!-- only for distance-based selection -->
 
@@ -99,8 +98,10 @@
 </template>
 
 <script>
-import { reactive, computed, watch, onUpdated, onMounted, toRefs } from 'vue'
+import { reactive, ref, computed, watch, onUpdated, onMounted, toRefs } from 'vue'
+import { useToast } from 'primevue/usetoast'
 import globals from '@/globals'
+import { reprSelection } from '@/modules/structure/stageDiff'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
 import useRepresentations from '@/modules/representations/useRepresentations'
@@ -153,6 +154,7 @@ export default {
         const { 
             currentRepresentationName,
             setSelectionRepresentation,
+            changeSelectionRepresentation,
             setOpacityRepresentation,
             setInteractionsRepresentation,
             setRadiusRepresentation,
@@ -165,6 +167,7 @@ export default {
         const { hex2rgba } = commonUtils()
         const { cloneRepresentation, deleteRepresentation } = commonRepresentations()
         const { pushToHistory } = structureHistory()
+        const toast = useToast()
 
 
         const tooltips = reactive({
@@ -253,18 +256,9 @@ export default {
 
         const cloneCurrentRepresentation = async () => {
             var o = cloneRepresentationFromList(props.parentName, settings.value.id)
-            //console.log(o.props)
-
-            let sele = ''
-            if(o.props.selection.id === 'custom') {
-                sele = (o.props.distBased) ? o.props.distSelection : o.props.selectionText
-            } else {
-                sele = o.props.selection.id
-            }
 
             const newProps = {
-                //sele: (o.props.selection.id === 'custom') ? o.props.selectionText : o.props.selection.id,
-                sele: sele,
+                sele: reprSelection(o.props),
                 radius: o.props.radius / 10,
                 opacity: o.props.opacity,
                 visible: true,
@@ -322,247 +316,182 @@ export default {
 
         /* SELECTION */
 
-        // wehther or not custom is selected
-        const customSelection = computed({
-            get: () => settings.value.properties.selection.id === 'custom',
-            set: val => {
-                /*if(val) {
-                    if(distBased.value) 
-                }*/
+        // Every selection control ends in applySelection: the change is checked against the structure first, and only a
+        // selection that is valid and matches atoms is stored, given to the transition copies and drawn
+        // (useRepresentations.js changeSelectionRepresentation). Otherwise nothing changes and the reason is shown: a
+        // toast, or for the custom text a red field, the reason shown when the field is left. The controls used to store
+        // whatever was asked while the stage kept the old atoms (a console warning only), and the representation was lost
+        // at the next redraw.
+        const CUSTOM = globals.selection.find(item => item.id === 'custom')
+        // a moment after the typing or the dragging stops, the custom text or the distance is checked and applied
+        const SELECTION_DELAY = 300
+        const showSelectionError = (error) => toast.add({ severity: 'warn', summary: 'Selection not changed', detail: error, group: 'bc', life: 8000 })
+        const applySelection = async (clip, repr, changes, itemType, { debounced = false } = {}) => {
+            const result = await changeSelectionRepresentation(clip, repr, changes)
+            if(!result.ok) return result
+            // set saved to false & update history
+            if(debounced) {
+                clearTimeout(timeOutDR)
+                timeOutDR = setTimeout(() => {
+                    setSaved(false)
+                    pushToHistory('representations', { item_type: itemType, action: 'modify' })
+                }, globals.timeOutHistory)
+            } else {
+                setSaved(false)
+                pushToHistory('representations', { item_type: itemType, action: 'modify' })
             }
+            return result
+        }
+
+        // The custom field is open: the stored selection is custom, or Custom was just picked in the list (nothing is
+        // stored until a valid text is typed; the representation keeps its atoms meanwhile).
+        const editingCustom = ref(false)
+        const customSelection = computed(() => editingCustom.value || settings.value.properties.selection.id === 'custom')
+        const storedCustomText = () => settings.value.properties.selection.id === 'custom' ? settings.value.properties.selectionText : ''
+        // the text in the custom field (stored once it is valid) and, while it is not, why
+        const customText = ref(storedCustomText())
+        const selectionError = ref(null)
+        // the keyword to go back to from the custom field
+        let lastSel = settings.value.properties.selection.id
+        let typingTimer = null
+        let pendingText = null
+        // the distance of a distance-based selection: the slider moves at once, the selection follows
+        const distanceValue = ref(settings.value.properties.distance)
+        let distanceTimer = null
+
+        // The panel shows another representation (it is reused, Controls.vue keys the panels by index) or the stored
+        // selection changed (a stored custom text, undo / redo): the field and the slider follow, unless they are being
+        // edited. A custom field opened from the list closes when the stored selection changes (it is custom now, or
+        // an undo went back to a keyword).
+        watch(() => [settings.value.id, settings.value.properties.selection.id, settings.value.properties.selectionText], ([id, selId], [prevId, prevSelId]) => {
+            if(id !== prevId) {
+                clearTimeout(typingTimer)
+                typingTimer = null
+                pendingText = null
+                lastSel = settings.value.properties.selection.id
+            }
+            if(id !== prevId || selId !== prevSelId) editingCustom.value = false
+            if(typingTimer) return
+            customText.value = storedCustomText()
+            selectionError.value = null
         })
-        // value of selection dropdown
+        watch(() => [settings.value.id, settings.value.properties.distance], ([id], [prevId]) => {
+            if(id !== prevId) {
+                clearTimeout(distanceTimer)
+                distanceTimer = null
+            }
+            if(!distanceTimer) distanceValue.value = settings.value.properties.distance
+        })
+
+        // value of the selection list (Custom only opens the custom field)
         const modelSelection = computed({
             get: () => settings.value.properties.selection,
-            set: val => {
-                updateRepresentationListProp(props.parentName, settings.value.id, 'selection', val)
-                // check if associated transition
-                const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'selection', val)
-                if(trans.in) setSelectionRepresentation(trans.in, val.id)
-                if(trans.out) setSelectionRepresentation(trans.out, val.id)
-
-                if(val.id !== 'custom') {
-                    // set saved to false & update history
-                    setSaved(false)
-                    pushToHistory('representations', { item_type: 'selection', action: 'modify' })
+            set: async val => {
+                if(val.id === 'custom') {
+                    editingCustom.value = true
+                    customText.value = storedCustomText()
+                    selectionError.value = null
+                    return
                 }
+                const result = await applySelection(props.parentName, settings.value.id, { selection: val }, 'selection')
+                if(result.ok) lastSel = val.id
+                else showSelectionError(result.error)
             }
         })
         // list of all possible selections
         // Phase 7c-iii-b: the 14 keyword ids with a confirmed Molstar mapping are
         // useSelections.js's own KEYWORD_TO_QUERY keys -- duplicated here rather than
         // imported for the same eager-Molstar-bundle reason UNMAPPED_MOLSTAR_STYLES
-        // is duplicated above (keep in sync by hand). 'custom' is deliberately kept,
-        // unlike those 16 keywords and the unmapped style/color options -- per the
-        // user's own instruction, since NGL's selection grammar is plausibly
-        // translatable to MolQL later (an open real-work gap, not a structural
-        // absence like the removed style/color options), the entry point should stay
-        // visible even though it silently no-ops under the Molstar backend today
-        // (setSelectionRepresentation's try/catch already covers that gracefully).
+        // is duplicated above (keep in sync by hand), plus 'custom' (the custom text, useSelections.js
+        // parseCustomSelection).
         const MAPPED_MOLSTAR_SELECTIONS = ['*', 'custom', 'backbone', 'sidechain', 'sidechainAttached', 'protein', 'nucleic', 'water', 'ion', 'ligand', 'sugar', 'polymer', 'helix', 'sheet', 'ring']
         const listSelection = computed(() => globals.selection.filter(item => MAPPED_MOLSTAR_SELECTIONS.includes(item.id)))
-        // custom selection string
-        /*const selection = computed({
-            get: () => {
-                console.log(settings.value.properties.selection.id )
-                if(settings.value.properties.selection.id === 'custom'){
-                    return settings.value.properties.selectionText
-                } else return ''
-            },
-            set: val => {
-                console.log(val)
-                updateRepresentationListProp(props.parentName, settings.value.id, 'selectionText', val)
-                // check if associated transition
-                const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'selectionText', val)
-                if(trans.in) setSelectionRepresentation(trans.in, val)
-                if(trans.out) setSelectionRepresentation(trans.out, val)
-            }
-        })*/
-        const selection = computed(() => {
-            if(settings.value.properties.selection.id === 'custom'){
-                return settings.value.properties.selectionText
-            } else return ''
-        })
-        // not working yet, make it computed!!
-        let lastSel = settings.value.properties.selection.id
 
-        const selectSelection = (e) => {
-            if(e.value.id === 'custom') {
-                console.log(settings.value.properties)
-                if(modelCustomSelection.value !== '') {
-                    if(distBased.value) {
-                        const sele = getDistBasedSel()
-                        setSelectionRepresentation(settings.value.id, sele).then(refreshInteractionsIfShown)
-                    } else setSelectionRepresentation(settings.value.id, modelCustomSelection.value).then(refreshInteractionsIfShown)
-                }
-                //customSelection.value = true
-            } else {
-                lastSel = e.value.id
-
-                // update representation selection
-                setSelectionRepresentation(settings.value.id, modelSelection.value.id).then(refreshInteractionsIfShown)
-
-            }
+        // the custom text: checked and applied a moment after the typing stops, so each pause on a valid selection
+        // changes the stage, as before
+        const commitCustomText = async (clip, repr, text) => {
+            const result = await applySelection(clip, repr, { selection: CUSTOM, selectionText: text }, 'selection', { debounced: true })
+            if(settings.value.id === repr) selectionError.value = result.ok ? null : result.error
+            return result
         }
-
-        const switchSelection = () => {
-            lastSel = lastSel === 'custom' ? '*' : lastSel
-            //customSelection.value = false
-            // back to last selection before custom
-            modelSelection.value = globals.selection.filter(item => item.id === lastSel)[0]
-
-            //console.log(modelSelection.value, modelSelection.value.id)
-
-            setSelectionRepresentation(settings.value.id, modelSelection.value.id).then(refreshInteractionsIfShown)
-            updateRepresentationListProp(props.parentName, settings.value.id, 'selection', modelSelection.value)
-            // check if associated transition
-            const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'selection', modelSelection.value)
-            if(trans.in) setSelectionRepresentation(trans.in, modelSelection.value.id)
-            if(trans.out) setSelectionRepresentation(trans.out, modelSelection.value.id)
-
-        }
-
-        // Phase 7d: NGL's own path computes the pocket eagerly (against the live
-        // NGL atom set) and returns it as an NGL-syntax selection *string*, which
-        // then flows into setSelectionRepresentation like any other selection.
-        // Molstar has no equivalent "selection string" to hand back the same way --
-        // the pocket has to be computed as a live MolQL query against the Molstar
-        // structure, which setSelectionRepresentation's own Molstar branch is what
-        // actually has plugin/structure access to do. So this returns a plain
-        // descriptor object instead when the Molstar backend is active, and
-        // setSelectionRepresentation resolves `base` (the same range+chain custom
-        // text either backend already accepts) and builds the real query itself.
-        const getDistBasedSel = () => {
-            return { distBased: true, base: modelCustomSelection.value, distance: distance.value, wholeRes: modelResidues.value }
-        }
-
         const modelCustomSelection = computed({
-            get: () => selection.value,
+            get: () => customText.value,
             set: val => {
-
-                //console.log('typing custom!!', globals.selection.filter(item => item.id === 'custom')[0])
-                updateRepresentationListProp(props.parentName, settings.value.id, 'selectionText', val)
-
-                let trans
-                if(distBased.value) {
-                    const sele = getDistBasedSel()
-
-                    updateRepresentationListProp(props.parentName, settings.value.id, 'distSelection', sele)
-                    setSelectionRepresentation(settings.value.id, sele).then(refreshInteractionsIfShown)
-
-                    // check if associated transition
-                    trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'distSelection', sele)
-                    if(trans.in) setSelectionRepresentation(trans.in, sele)
-                    if(trans.out) setSelectionRepresentation(trans.out, sele)
-
-                } else {
-
-                    setSelectionRepresentation(settings.value.id, val).then(refreshInteractionsIfShown)
-
-                    // check if associated transition
-                    trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'selectionText', val)
-                    if(trans.in) setSelectionRepresentation(trans.in, val)
-                    if(trans.out) setSelectionRepresentation(trans.out, val)
-                }
-
-                // set saved to false & update history
-                clearTimeout(timeOutDR)
-                timeOutDR = setTimeout(() => {
-                    setSaved(false)
-                    pushToHistory('representations', { item_type: 'selection', action: 'modify' })
-                }, globals.timeOutHistory)
+                customText.value = val
+                clearTimeout(typingTimer)
+                const clip = props.parentName
+                const repr = settings.value.id
+                pendingText = () => commitCustomText(clip, repr, val)
+                typingTimer = setTimeout(() => {
+                    typingTimer = null
+                    const commit = pendingText
+                    pendingText = null
+                    commit()
+                }, SELECTION_DELAY)
             }
         })
-
-        const distBased = computed(() => settings.value.properties.distBased )
-        const toggleDistSelection = () => {
-
-            updateRepresentationListProp(props.parentName, settings.value.id, 'distBased', !distBased.value)
-
-            if(modelCustomSelection.value !== '' && distBased.value) {
-                const sele = getDistBasedSel()
-
-                updateRepresentationListProp(props.parentName, settings.value.id, 'distSelection', sele)
-                setSelectionRepresentation(settings.value.id, sele).then(refreshInteractionsIfShown)
-
-                // check if associated transition
-                checkTransAndModifyReprProp(props.parentName, settings.value.id, 'distBased', distBased.value)
-                checkTransAndModifyReprProp(props.parentName, settings.value.id, 'distSelection', sele)
-                const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'selectionText', modelCustomSelection.value)
-                if(trans.in) setSelectionRepresentation(trans.in, sele)
-                if(trans.out) setSelectionRepresentation(trans.out, sele)
+        // Leaving the custom field (blur, Enter): a text still waiting is checked at once, and a text that is not stored
+        // says why. Not when the focus goes to the field's own buttons (back to the list, distance-based): they take over.
+        const leaveCustomText = async (e) => {
+            const toOwnButton = !!e?.relatedTarget?.classList?.contains('switch-sel')
+            if(typingTimer) {
+                clearTimeout(typingTimer)
+                typingTimer = null
+                const commit = pendingText
+                pendingText = null
+                const result = await commit()
+                if(!result.ok && !toOwnButton) showSelectionError(result.error)
+                return
             }
-
-            if(modelCustomSelection.value !== '' && !distBased.value) {
-                updateRepresentationListProp(props.parentName, settings.value.id, 'selectionText', modelCustomSelection.value)
-                setSelectionRepresentation(settings.value.id, modelCustomSelection.value).then(refreshInteractionsIfShown)
-
-                // check if associated transition
-                checkTransAndModifyReprProp(props.parentName, settings.value.id, 'distBased', distBased.value)
-                checkTransAndModifyReprProp(props.parentName, settings.value.id, 'distSelection', '')
-                const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'selectionText', modelCustomSelection.value)
-                if(trans.in) setSelectionRepresentation(trans.in, modelCustomSelection.value)
-                if(trans.out) setSelectionRepresentation(trans.out, modelCustomSelection.value)
-            }
-
-            // set saved to false & update history
-            setSaved(false)
-            pushToHistory('representations', { item_type: 'distBased', action: 'modify' })
-            
+            if(selectionError.value && !toOwnButton) showSelectionError(selectionError.value)
         }
 
+        // back from the custom field to the list: the keyword chosen before (or All) is applied again, unless no custom
+        // text was ever stored (the representation still has its keyword: the field just closes)
+        const switchSelection = async () => {
+            clearTimeout(typingTimer)
+            typingTimer = null
+            pendingText = null
+            selectionError.value = null
+            editingCustom.value = false
+            if(settings.value.properties.selection.id !== 'custom') return
+            const keyword = globals.selection.find(item => item.id === lastSel && item.id !== 'custom') || globals.selection.find(item => item.id === '*')
+            const result = await applySelection(props.parentName, settings.value.id, { selection: keyword }, 'selection')
+            if(result.ok) lastSel = keyword.id
+            else showSelectionError(result.error)
+        }
+
+        // distance-based selection: the atoms within a distance of the custom text's (useSelections.js
+        // createDistanceBasedSelection), stored with its descriptor (structure/stageDiff.js selectionOfProperties)
+        const distBased = computed(() => settings.value.properties.distBased)
+        const toggleDistSelection = async () => {
+            const result = await applySelection(props.parentName, settings.value.id, { distBased: !distBased.value }, 'distBased')
+            if(!result.ok) showSelectionError(result.error)
+        }
+
+        // a distance with no atoms around the selection puts the slider back
         const distance = computed({
-            get: () => settings.value.properties.distance,
+            get: () => distanceValue.value,
             set: val => {
-
-                updateRepresentationListProp(props.parentName, settings.value.id, 'distance', val)
-
-                if(modelCustomSelection.value !== '') {
-                    const sele = getDistBasedSel()
-                    
-                    updateRepresentationListProp(props.parentName, settings.value.id, 'distSelection', sele)
-                    setSelectionRepresentation(settings.value.id, sele).then(refreshInteractionsIfShown)
-
-                    // check if associated transition
-                    checkTransAndModifyReprProp(props.parentName, settings.value.id, 'distance', val)
-                    const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'distSelection', sele)
-                    if(trans.in) setSelectionRepresentation(trans.in, sele)
-                    if(trans.out) setSelectionRepresentation(trans.out, sele)
-                }
-
-                // set saved to false & update history
-                clearTimeout(timeOutDR)
-                timeOutDR = setTimeout(() => {
-                    setSaved(false)
-                    pushToHistory('representations', { item_type: 'distance', action: 'modify' })
-                }, globals.timeOutHistory)
-
+                distanceValue.value = val
+                clearTimeout(distanceTimer)
+                const clip = props.parentName
+                const repr = settings.value.id
+                distanceTimer = setTimeout(async () => {
+                    distanceTimer = null
+                    const result = await applySelection(clip, repr, { distance: val }, 'distance', { debounced: true })
+                    if(result.ok) return
+                    showSelectionError(result.error)
+                    if(settings.value.id === repr) distanceValue.value = settings.value.properties.distance
+                }, SELECTION_DELAY)
             }
         })
 
         const modelResidues = computed({
             get: () => settings.value.properties.wholeRes,
-            set: val => {
-
-                updateRepresentationListProp(props.parentName, settings.value.id, 'wholeRes', val)
-
-                if(modelCustomSelection.value !== '') {
-                    const sele = getDistBasedSel()
-                    updateRepresentationListProp(props.parentName, settings.value.id, 'distSelection', sele)
-                    setSelectionRepresentation(settings.value.id, sele).then(refreshInteractionsIfShown)
-
-                    // check if associated transition
-                    checkTransAndModifyReprProp(props.parentName, settings.value.id, 'wholeRes', val)
-                    const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'distSelection', sele)
-                    if(trans.in) setSelectionRepresentation(trans.in, sele)
-                    if(trans.out) setSelectionRepresentation(trans.out, sele)
-
-                    // set saved to false & update history
-                    setSaved(false)
-                    pushToHistory('representations', { item_type: 'residues', action: 'modify' })
-
-                }
-
+            set: async val => {
+                const result = await applySelection(props.parentName, settings.value.id, { wholeRes: val }, 'residues')
+                if(!result.ok) showSelectionError(result.error)
             }
         })
 
@@ -574,15 +503,8 @@ export default {
                 updateRepresentationListProp(props.parentName, settings.value.id, 'style', val)
                 // get defalt radius for the current molecular representation
                 var newR = globals.style.filter(item => item.id === val.id)[0].radius ? globals.style.filter(item => item.id === val.id)[0].radius.def : null
-                let sele
-                if(modelSelection.value.id === 'custom') {
-                    sele = (distBased.value) ? getDistBasedSel() : selection.value
-                } else {
-                    sele = modelSelection.value.id
-                }
                 const propsCurrRepr = {
-                    //sele: (modelSelection.value.id === 'custom') ? selection.value : modelSelection.value.id,
-                    sele: sele,
+                    sele: reprSelection(settings.value.properties),
                     radius: newR / 10,
                     opacity: opacity.value / 100,
                     visible: visible.value,
@@ -683,10 +605,6 @@ export default {
             //colorUniform.value = e.value.id === 'uniform'
         }
 
-        watch(color, (col, prevColor) => {
-            if (color.value !== undefined && colorUniform.value) color.value = col
-        })
-
         /* OPACITY */
 
         const opacity = computed({
@@ -782,7 +700,7 @@ export default {
             ...toRefs(tooltips),
             show, settings, canRemove,
             toggleVisibility, visible, removeRepresentation, cloneCurrentRepresentation, centerInRepresentation,
-            selection, customSelection, modelSelection, listSelection, selectSelection, switchSelection, modelCustomSelection, distBased, toggleDistSelection, distance, modelResidues,
+            customSelection, modelSelection, listSelection, switchSelection, modelCustomSelection, leaveCustomText, selectionError, distBased, toggleDistSelection, distance, modelResidues,
             modelStyle, listStyle, //selectStyle,
             modelColor, listColor, selectColor, colorUniform, color,
             opacity,

@@ -1453,6 +1453,11 @@ export default function structureStorage() {
 
     // check if given representation has associated transition(s),
     // then, update representations structure
+    // A representation added to a clip (new or cloned, the panel's + and clone buttons) gets its copy in the transition or
+    // fade on each side of the clip. Like the copies a new transition makes (insertTransitionToRepresentations), each
+    // knows its source clip (copy_of_parent: removing the clip or relinking the transition finds them by it; without it
+    // they fell back to a substring test of the ids, 'id_12' containing 'id_1') and has its own copy of the properties
+    // (they used to share the clip's object until the project was saved and reopened).
     const checkTransAndInsertToRepr = (clip, name, props) => {
         const trans_in = representations.value.filter(item => item.id === clip)[0].trans_in
         const trans_out = representations.value.filter(item => item.id === clip)[0].trans_out
@@ -1463,10 +1468,11 @@ export default function structureStorage() {
             .push({
                 id: name_in,
                 copy_of: name,
+                copy_of_parent: clip,
                 name: name_in,
                 show: true,
                 visible: true,
-                properties: props,
+                properties: JSON.parse(JSON.stringify(props)),
                 initial: false
             })
             t_in = {
@@ -1481,10 +1487,11 @@ export default function structureStorage() {
             .push({
                 id: name_out,
                 copy_of: name,
+                copy_of_parent: clip,
                 name: name_out,
                 show: true,
                 visible: true,
-                properties: props,
+                properties: JSON.parse(JSON.stringify(props)),
                 initial: true
             })
             t_out = {

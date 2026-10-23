@@ -2,6 +2,29 @@ import globals from '@/globals'
 import structureStorage from '@/modules/structure/structureStorage'
 import { reprDrawProps, planStageUpdate } from '@/modules/structure/stageDiff'
 import { createCaptionElement } from '@/modules/captions/captionDom'
+import { notify } from '@/modules/common/notify'
+
+// Representations whose selection could not be drawn from the storage (reopening, undo / redo, a cloned clip or
+// representation, a transition): one notice for those of the same moment, with the first reason. They used to be only
+// warned in the console, the representation simply missing from the stage. Selections are checked before they are
+// stored (useRepresentations.js changeSelectionRepresentation), so this is for projects saved before that.
+let drawFailures = []
+let drawFailureTimer = null
+const reportDrawFailure = (message) => {
+    drawFailures.push(message)
+    clearTimeout(drawFailureTimer)
+    drawFailureTimer = setTimeout(() => {
+        const n = drawFailures.length
+        notify({
+            severity: 'warn',
+            summary: n === 1 ? 'A representation could not be drawn' : `${n} representations could not be drawn`,
+            detail: drawFailures[0],
+            group: 'bc',
+            life: 10000
+        })
+        drawFailures = []
+    }, 300)
+}
 // Phase 7c-iii-c: backend-resolution seam for clone/remove, the same dev-only flag
 // pattern representations/useRepresentations.js already established. Lazily loaded
 // (not statically imported) for the same reason that module's own getMolstarModules()
@@ -104,7 +127,8 @@ export default function commonRepresentations() {
             // `resolveSelectionQuery` (useSelections.js) is that same
             // fallback logic, lifted so this reopen/clone path uses the
             // identical resolution instead of a second, narrower copy.
-            const query = m.resolveSelectionQuery(props.sele)
+            // the stored selection, a distance-based one included (useSelections.js resolveRepresentationSelection)
+            const query = m.resolveRepresentationSelection(props.sele)
             // in its clip's (or transition side's) own model + structure, see molstar/useComponents.js
             const parentRef = await m.getComponentParentRef(plugin, structureRef, repname, getRepresentationOwnerKey(repname))
             const selectionRef = await m.createComponentFromSelection(plugin, parentRef, query, repname)
@@ -122,6 +146,7 @@ export default function commonRepresentations() {
             if(props.showInteractions) await m.setInteractionsVisible(plugin, ref, true)
         } catch (e) {
             console.warn(e.message)
+            if(e.name === 'SelectionError') reportDrawFailure(e.message)
         }
     }
 

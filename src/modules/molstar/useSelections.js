@@ -1,6 +1,19 @@
 import { MolScriptBuilder as MS } from 'molstar/lib/mol-script/language/builder'
 import { StructureSelectionQuery, StructureSelectionQueries } from 'molstar/lib/mol-plugin-state/helpers/structure-selection-query'
-import { QueryContext, StructureSelection } from 'molstar/lib/mol-model/structure'
+import { QueryContext, StructureSelection, StructureElement, StructureProperties, Unit } from 'molstar/lib/mol-model/structure'
+import globals from '@/globals'
+
+// A selection that is not valid or matches no atoms. Its message names what was asked, as the user wrote or chose it
+// (the project's rule), so it can be shown as it is; errors of any other kind are not selection errors.
+export class SelectionError extends Error {
+    constructor(message) {
+        super(message)
+        this.name = 'SelectionError'
+    }
+}
+
+// the syntax of a custom selection, said in the errors (the panel's tooltip says the same, DynamicRepresentation.vue)
+const CUSTOM_SYNTAX = 'Use a residue (10), a range (10-20), a chain (:A), residues in a chain (10-20:A) or one atom (10:A.C2); separate terms with commas and start with "not" to invert the selection.'
 
 // Only the 14 biomovies selection keywords (globals.js) with a confirmed 1:1 match in
 // Molstar's built-in StructureSelectionQueries registry. The other 16 (mostly
@@ -113,7 +126,7 @@ export default function useSelections() {
         }
         const match = term.match(RANGE_CHAIN_PATTERN)
         if(!match || (match[1] === undefined && match[3] === undefined)) {
-            throw new Error(`"${term}" is not a supported custom selection term -- a residue number/range with an optional chain ("10-20:A"), a chain on its own (":A"), or one atom ("10:A.C2") is supported, see the molstar-migration plan, Phase 7d`)
+            throw new SelectionError(`"${term}" is not a valid selection. ${CUSTOM_SYNTAX}`)
         }
         const [, resiStart, resiEnd, chain] = match
         if(resiStart === undefined) return createAtomGroupSelection({ chain })
@@ -136,7 +149,7 @@ export default function useSelections() {
         const body = trimmed.replace(NOT_PREFIX_PATTERN, '')
         const terms = body.split(',').map(t => t.trim()).filter(t => t.length > 0)
         if(!terms.length) {
-            throw new Error(`"${text}" is not a supported custom selection yet -- a residue number/range with an optional chain ("10-20:A"), a chain on its own (":A"), or one atom ("10:A.C2") is supported, see the molstar-migration plan, Phase 7d`)
+            throw new SelectionError(`"${trimmed}" is not a valid selection. ${CUSTOM_SYNTAX}`)
         }
         const queries = terms.map(parseSelectionTerm)
         const merged = queries.length === 1 ? queries[0] : StructureSelectionQuery(
@@ -203,12 +216,12 @@ export default function useSelections() {
         const structureData = plugin.state.data.cells.get(structureRef)?.obj?.data
         if(structureData) {
             const result = query.query(new QueryContext(structureData))
-            if(StructureSelection.isEmpty(result)) throw new Error(`Selection "${query.label}" matched 0 atoms in this structure`)
+            if(StructureSelection.isEmpty(result)) throw new SelectionError(`Selection "${query.label}" matched 0 atoms in this structure`)
         }
         const component = await plugin.builders.structure.tryCreateComponentFromSelection(structureRef, query, key)
         // structureData unavailable (shouldn't happen for any reachable caller) falls
         // through to Molstar's own post-hoc empty check as a fallback safety net.
-        if(!component) throw new Error(`Selection "${query.label}" matched 0 atoms in this structure`)
+        if(!component) throw new SelectionError(`Selection "${query.label}" matched 0 atoms in this structure`)
         return component.ref
     }
 
@@ -354,11 +367,63 @@ export default function useSelections() {
         }
     }
 
+    // A representation's selection as stored and drawn (structure/stageDiff.js reprSelection): a keyword id ('*',
+    // 'ligand', ...), custom text ('10-20:A', ...) or, for a distance-based selection, the descriptor
+    // { distBased: true, base: <custom text>, distance: <Å>, wholeRes } (DynamicRepresentation.vue). The live change
+    // (useRepresentations.js setSelectionRepresentation) and the redraw from storage (commonRepresentations.js
+    // cloneRepresentation: reopening, undo / redo, cloned clips, transitions) both resolve through here. The redraw used
+    // to hand the descriptor to the text parser, which failed on it: a distance-based selection disappeared every time.
+    const isDistanceSelection = (selection) => !!selection && typeof selection === 'object' && !!selection.distBased
+    const resolveRepresentationSelection = (selection) => isDistanceSelection(selection)
+        ? createDistanceBasedSelection(resolveSelectionQuery(selection.base), selection.distance, selection.wholeRes)
+        : resolveSelectionQuery(selection)
+
+    // the chains of a structure as a custom selection names them (auth_asym_id), in order
+    const chainIds = (structure) => {
+        const ids = []
+        const location = StructureElement.Location.create(structure)
+        for(const unit of structure.units) {
+            if(!Unit.isAtomic(unit)) continue
+            location.unit = unit
+            location.element = unit.elements[0]
+            const id = StructureProperties.chain.auth_asym_id(location)
+            if(!ids.includes(id)) ids.push(id)
+        }
+        return ids
+    }
+
+    // Checks a selection (any shape resolveRepresentationSelection takes) against a structure before it is stored or
+    // drawn. Throws a SelectionError naming what was asked when it is not valid or matches no atoms (the project's rule:
+    // a keyword by its name in the panel, custom text as typed, with the structure's chains); otherwise returns the
+    // number of atoms it matches (null when there is no structure to count them in).
+    const checkSelection = (plugin, structureRef, selection) => {
+        const structure = plugin?.state?.data?.cells?.get(structureRef)?.obj?.data
+        const count = (query) => structure ? StructureSelection.unionStructure(query.query(new QueryContext(structure))).elementCount : null
+        const noAtoms = (asked) => {
+            const keyword = KEYWORD_TO_QUERY[asked] ? globals.selection.find(item => item.id === asked) : null
+            if(keyword) return new SelectionError(`No atoms match "${keyword.name}" in this structure.`)
+            const chains = chainIds(structure).map(id => id || '(no name)')
+            return new SelectionError(`No atoms match "${(asked || '').trim()}" in this structure. Its chains: ${chains.join(', ')}.`)
+        }
+        if(isDistanceSelection(selection)) {
+            const base = resolveSelectionQuery(selection.base)
+            if(count(base) === 0) throw noAtoms(selection.base)
+            const atoms = count(createDistanceBasedSelection(base, selection.distance, selection.wholeRes))
+            if(atoms === 0) throw new SelectionError(`No atoms are within ${selection.distance} Å of "${(selection.base || '').trim() || 'All'}" in this structure.`)
+            return atoms
+        }
+        const atoms = count(resolveSelectionQuery(selection))
+        if(atoms === 0) throw noAtoms(selection)
+        return atoms
+    }
+
     return {
         getKeywordSelection,
         createAtomGroupSelection,
         parseCustomSelection,
         resolveSelectionQuery,
+        resolveRepresentationSelection,
+        checkSelection,
         createDistanceBasedSelection,
         createComponentFromSelection,
         getLociForAtomSelector

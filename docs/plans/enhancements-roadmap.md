@@ -245,6 +245,23 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
   - what cannot be done before 8: anything that needs two structures (comparisons, docking stories); the assistant says so.
 - **Version:** 0.10.0 (minor: the assistant writes normal projects; no project-file change). Extended to several
   structures in a minor of 1.x.
+- **Phase 0 as decided (2026-10-23, log of that day):**
+  - commands: `createProject`, `describeStructure`, `describeTimeline`, `addClip`, `addTransition`, `addFade`,
+    `setDuration`, `removeItem`, `addRepresentation` / `updateRepresentation` / `removeRepresentation`,
+    `frameSelection`, `orbit`, `zoom`, `addDescription` / `updateDescription`, `setTrajectory`, `setScene`,
+    `screenshot` (labels and distances later);
+  - conventions: seconds on the 0.04 s grid; clips, representations, descriptions by id or number; optional
+    `structure`; errors naming what was asked; orbit / zoom computed on the stored keyframe matrices and
+    frameSelection from the selection's sphere for the 16:9 frame (the same script gives the same project); a script
+    is one undo step (a batch mode in the history);
+  - each UI function that reads the timeline selection becomes a core with explicit arguments returning a result or
+    an error, plus a thin UI wrapper (one implementation for the UI and the commands);
+  - timing by ripple: lengthening or inserting pushes everything after it later (descriptions too), shortening or
+    removing pulls it earlier;
+  - scripts `{ "biomoviesScript": 1, "commands": [ { "name", "input" } ] }` (the API's tool-call shape), run from
+    Debugging > Run Script... (start screen and editor) and a console handle; example scripts on `tests/files`
+    structures, later item 8's regression tests;
+  - code in `src/modules/commands/` (definitions with no imports, so the main process and node load them).
 
 ## 10. Export pipeline (Preview, GIF, HD) without PNG files â€” feasible, planned 2026-10-15/16
 - Today: Preview records the screen of a separate recorder window (MediaRecorder, fullscreen, real-time playback: dropped frames,

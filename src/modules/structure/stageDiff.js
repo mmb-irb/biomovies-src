@@ -13,16 +13,30 @@
 //   also when its source label changed (it is cloned from it);
 // - everything else stays on the stage as it is.
 
+// The selection a stored representation is drawn with (molstar/useSelections.js resolveRepresentationSelection): its
+// keyword id, its custom text or, for a distance-based selection, the stored descriptor
+// { distBased: true, base, distance, wholeRes }. The one place this is worked out (the panel's clone and style change and
+// the clip clone had copies of it).
+export const reprSelection = (properties) => {
+    if(properties.selection.id !== 'custom') return properties.selection.id
+    const descriptor = properties.distSelection
+    return (properties.distBased && descriptor && typeof descriptor === 'object') ? descriptor : properties.selectionText
+}
+
+// The selection that changed properties ask for (representations/useRepresentations.js changeSelectionRepresentation):
+// the same shapes, with the descriptor of a distance-based selection made from the custom text, the distance and the
+// whole residues switch. An empty custom text is the whole structure (as reprSelection draws it), never a distance.
+export const selectionOfProperties = (properties) => {
+    if(properties.selection.id !== 'custom') return properties.selection.id
+    const text = properties.selectionText || ''
+    if(properties.distBased && text.trim()) return { distBased: true, base: text, distance: properties.distance, wholeRes: properties.wholeRes }
+    return text
+}
+
 // the props cloneRepresentation (commonRepresentations.js) draws a representation of the storage with
 export const reprDrawProps = (o) => {
-    let sele = ''
-    if(o.properties.selection.id === 'custom') {
-        sele = (o.properties.distBased) ? o.properties.distSelection : o.properties.selectionText
-    } else {
-        sele = o.properties.selection.id
-    }
     return {
-        sele: sele,
+        sele: reprSelection(o.properties),
         radius: o.properties.radius / 10,
         opacity: o.properties.opacity,
         visible: o.visible,
