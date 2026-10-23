@@ -10492,3 +10492,4 @@ Next (release plan): 0.10.0 with 9 (the assistant) and 7 (updates); item 20 to d
 - uniform colour: colours on two clips, switch between them, undo, switch again, redo: redo still works, and switching clips adds no undo steps;
 - a clip with a transition: add a representation (+) and clone one, change their opacity (the transition copy follows), then remove the clip: the transition keeps only the other clip's copies;
 - "Show interactions" on a custom selection: change the selection, the overlay follows.
+**Committed on the user's "commit" as `488afd7` on `feature/0.10.0-assistant`, with the first entry of the day and the roadmap / NEXT.md updates; not merged, not pushed.**
