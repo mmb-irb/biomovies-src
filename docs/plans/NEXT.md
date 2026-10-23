@@ -15,7 +15,7 @@ plan changes or a release is made.
   - labels and measurements with the cursor over a clip, labels following the cursor (user request; committed);
   - phase 0, first part: definitions of the 19 commands (`src/modules/commands/definitions.js`), validator, history
     batch, script runner (Debugging > Run Script..., results next to the script; `tests/scripts/`), console handle
-    `biomovies`, describeStructure and describeTimeline (not yet tested by the user).
+    `biomovies`, describeStructure and describeTimeline (tested by the user; committed).
   Next: the editing commands, a group at a time, each on cores with explicit arguments split from the UI functions:
   timeline (addClip, addTransition, addFade, setDuration, removeItem, with ripple), representations, camera
   (frameSelection, orbit, zoom), descriptions, trajectory and scene, createProject, screenshot; example scripts.

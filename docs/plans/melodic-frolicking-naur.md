@@ -10552,3 +10552,4 @@ Next (release plan): 0.10.0 with 9 (the assistant) and 7 (updates); item 20 to d
 - DevTools console: `await biomovies.run('describeTimeline')`; `await biomovies.run('addClip', {})` (not available yet); `biomovies.commands`;
 - Edit > Undo after running it: nothing to undo from the script (it changed nothing).
 **Tested by the user (2026-10-23):** the script in a project (the toast) and on the start screen (the dialog: "Command 1 of 2 failed. describeStructure: No project is open...", the results file written); `biomovies.run('describeTimeline')` in the console on both; describeTimeline on a trajectory project (5 clips, a transition, a fade in and a fade out, 5 descriptions with effects, clips holding or playing frames, a clip with `:C` and `not :C`): as expected.
+**Committed on the user's "commit" as `370b643` on `feature/0.10.0-assistant` (with `tests/scripts/*.results.json` in .gitignore: the outputs of a run); not merged, not pushed.**
