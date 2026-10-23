@@ -4,7 +4,7 @@ Short on purpose: read this at the start of a session instead of the plan files.
 (`docs/plans/enhancements-roadmap.md`, ~120 KB) and the log (`docs/plans/melodic-frolicking-naur.md`, ~790 KB) are
 references: read only the section you need (grep its heading), never whole.
 
-**Last updated:** 2026-10-23, item 9 in progress (phase 0, first part). Update this file when an item is done, the
+**Last updated:** 2026-10-23, item 9 in progress (phase 0, second part). Update this file when an item is done, the
 plan changes or a release is made.
 
 ## Where things are
@@ -15,9 +15,12 @@ plan changes or a release is made.
   - labels and measurements with the cursor over a clip, labels following the cursor (user request; committed);
   - phase 0, first part: definitions of the 19 commands (`src/modules/commands/definitions.js`), validator, history
     batch, script runner (Debugging > Run Script..., results next to the script; `tests/scripts/`), console handle
-    `biomovies`, describeStructure and describeTimeline (tested by the user; committed).
-  Next: the editing commands, a group at a time, each on cores with explicit arguments split from the UI functions:
-  timeline (addClip, addTransition, addFade, setDuration, removeItem, with ripple), representations, camera
+    `biomovies`, describeStructure and describeTimeline (tested by the user; committed);
+  - phase 0, second part: the timeline commands (addClip, addTransition, addFade, setDuration, removeItem) with
+    ripple (`src/modules/timeline/ripple.js`), on cores split from the buttons (insertClip, insertTransition,
+    insertFade); `tests/scripts/timeline.json` (tested by the user; committed; the `moved` fix of the end of that day
+    not re-tested).
+  Next: the other editing commands, a group at a time, each on cores split from the UI: representations, camera
   (frameSelection, orbit, zoom), descriptions, trajectory and scene, createProject, screenshot; example scripts.
   After phase 0, on the same branch: bugs 1 (Rotations tool one click behind), 5 (Hide all / Show all), 7 (label
   copies share defaults; label removal without history) and 10 (Close Project > Save race).

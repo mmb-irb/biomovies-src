@@ -10553,3 +10553,71 @@ Next (release plan): 0.10.0 with 9 (the assistant) and 7 (updates); item 20 to d
 - Edit > Undo after running it: nothing to undo from the script (it changed nothing).
 **Tested by the user (2026-10-23):** the script in a project (the toast) and on the start screen (the dialog: "Command 1 of 2 failed. describeStructure: No project is open...", the results file written); `biomovies.run('describeTimeline')` in the console on both; describeTimeline on a trajectory project (5 clips, a transition, a fade in and a fade out, 5 descriptions with effects, clips holding or playing frames, a clip with `:C` and `not :C`): as expected.
 **Committed on the user's "commit" as `370b643` on `feature/0.10.0-assistant` (with `tests/scripts/*.results.json` in .gitignore: the outputs of a run); not merged, not pushed.**
+
+## 2026-10-23 (fifth entry): item 9, phase 0, second part -- the timeline commands, with ripple (branch `feature/0.10.0-assistant`)
+- **Ripple (`src/modules/timeline/ripple.js`, pure):** a warp of time around a point.
+  - Opening `delta` ms: everything from the point on moves later.
+  - Taking out the span before the point: everything from the point on moves earlier, and a time inside the span goes to its start.
+  - Descriptions go through the warp. One left shorter than two steps (0.08 s) is removed. Two that the cut makes meet keep a step between them: the one that lost its start to the cut gives way, else the one that lost its end.
+- **Storage (`structureStorage.js`):**
+  - `shiftTimeline(point, delta, descriptionTimes)`: every clip, transition and fade keyframe goes through the warp, and the descriptions to their planned times;
+  - `setKeyframeTimes`: moves the stored keyframes and the timeline's copies together, then rebuilds all four keyframe maps from the stored times (`rebuildKeyframeMaps`; one by one, setKeyframeValue only works far end first) and every drag limit;
+  - `storeNewFade` takes a length; `getStoredCaptionsList` (the exported array goes stale when a description is removed).
+- **Cores split from the UI functions (one implementation for both, as decided):**
+  - **`useRepresentations.js insertClip(anchor, times, { copy, before })`** does what New Clip and Cloned Clip did once they had found the room: the content (a copy, or the default ball+stick representation), the keyframes with the anchor's camera, the drag limits, the trajectory settings, the cursor and the selection, and the history.
+    - The drag limits are now worked out from the neighbours (recalculateMaxMinKF on the new keyframes), not set by hand.
+    - `createNewClip` and `cloneClip` keep their checks and their placement next to the selected clip (`addClipNextToSelected`).
+    - The New Clip button now leaves the new clip's first keyframe selected, as Cloned Clip did: it used to select before moving the cursor, which cleared the selection.
+    - A transition or fade selected as a whole (Ctrl + click on its bar) is refused with a notice instead of throwing (bug 8 of the day's first entry).
+  - **`useTransitions.js insertTransition(from, to)` and `insertFade(clip, side, { length })`** do what the Transition, Fade In and Fade Out buttons did after their checks: the copies, the keyframes with the clips' cameras, drag limits from the neighbours, the cursor, the history. The buttons keep their checks and call them, the fades with 400 ms.
+  - **Toasts:** the toasts of useRepresentations, useTransitions, useCaptions and useTimeline go through PrimeVue's toast bus (`notify.js appToast`), not `useToast()`, which only works in a component's setup. The commands can call these modules from anywhere; the toasts are the same.
+- **The commands (`commands/timelineCommands.js`; the shared references and checks in `commands/context.js`):**
+  - **`addClip { after | before, duration, copy }`**:
+    - goes after the anchor (by default the last clip), beyond its fade out, or before it, before its fade in;
+    - is refused where a transition joins two clips (it would split it);
+    - room by ripple: the duration plus one step.
+  - **`addTransition { from, duration = 1 }`**:
+    - goes to the next clip;
+    - is refused when either clip has a fade on that side, or there already is a transition;
+    - the second clip and what follows move, later or earlier, so that the transition has its length.
+  - **`addFade { clip, side, duration = 0.4 }`**: refused on a side with a transition or a fade; it ripples only when there is not enough room.
+  - **`setDuration { item, duration }`**:
+    - a clip, transition or fade: its end moves, and everything after it with it;
+    - a description: only its own end moves, at most to a step before the next description.
+  - **`removeItem { item }`**:
+    - a clip goes with its transitions and fades (never the last clip), as does a transition or a fade on its own;
+    - what follows then moves to a step after what comes before;
+    - a description just goes.
+  - **References:**
+    - numbers in time order (as describeTimeline gives them), ids, "clip 2", "transition 1", "fade 1", "description 3";
+    - an unknown reference lists what there is.
+  - **Results:** the new item's id, number and times, how much moved and from where, and the descriptions removed.
+  - **Around each change:** before it, playback stops and exploration mode is left. After it, the timeline's stale selection (pairs, several keyframes, the remove button's target) is cleared and the stage redrawn at the cursor.
+  - The definitions' descriptions now say these rules.
+- **`tests/scripts/timeline.json`** (on a new project): a 3 s clip 1, a copy, a third clip, a transition, two fades, a clip before the third, a longer transition, then the fourth clip removed. The expected times are in its description.
+**Implied bump:** part of 0.10.0; no project-file change.
+**Checks:** eslint, build (one chunk, no warnings), package, codesign OK. In node: the ripple (the warp, 10 cases, monotonic; seconds to steps; descriptions when opening, removing, across the cut, both cut, at the point, squeezed, kept apart): all pass. No static import cycle in src. **Not yet tested by the user.**
+**To test:**
+- a new project (New Project, `tests/files/2ci2.pdb`), then Run Script... `tests/scripts/timeline.json`:
+  - the toast, and the timeline as the script's description says (fade in 0-0.4, clip 1 0.44-3.44, transition 3.48-4.98, clip 2 5.02-7.02, clip 3 7.06-9.56, fade out 9.6-10.4);
+  - clip 2 is a copy of clip 1, clip 3 a new clip;
+  - play it; drag keyframes: the limits hold;
+- Edit > Undo once: back to the new project (one step); Redo;
+- the buttons as before:
+  - New Clip and Cloned Clip, after and before the selected clip, with and without room;
+  - Transition (two keyframes selected), Fade In, Fade Out;
+  - New Clip with a transition selected by Ctrl + click: a notice, no error;
+- on a project with descriptions, in the console, `await biomovies.run('setDuration', { item: 1, duration: 5 })`:
+  - everything after clip 1 moves, descriptions included, and one over clips 1 and 2 stretches;
+  - then undo;
+- errors in the console:
+  - `await biomovies.run('addClip', { after: 1 })` when clip 1 has a transition after it;
+  - `await biomovies.run('addTransition', { from: 99 })`: it lists the clips;
+  - `await biomovies.run('removeItem', { item: 1 })` on a project with one clip.
+**User's test (2026-10-23):**
+- **timeline.json gave** fade in 0-0.4, clip 1 0.44-3.44, transition 3.48-5.00, clip 2 5.04-7.04, clip 3 7.08-9.6, fade out 9.64-10.44, not the times expected above. The commands were right; the expected times were not. 2.5 s and 1.5 s are not on the 0.04 s step (62.5 and 37.5 steps): `toSteps` rounds them to 2.52 s and 1.52 s, and the sequence worked out again with those gives exactly the user's times. Now:
+  - the commands that take a duration say when it was rounded (`"rounded": "1.5 s is 1.52 s on the timeline's step of 0.04 s"`);
+  - the script's description gives the right times and says why.
+- **`setDuration { item: 1, duration: 5 }`** on a project of the user's: clip 1 went from 0.48-1.48 to 0.48-5.48, "moved later by 4 s: everything from 1.48 s on". Right.
+- **`addTransition { from: 99 }`:** "There is no clip 99. The clips: clip 1 (id_1, 0.48-5.48 s)." Right.
+- **No rounded note shown:** it is in the results file, `timeline.results.json` (commands 3 and 8), not in the toast, which only gives the count and the file. That file also showed a wrong `moved` on the clips appended at the end ("later by 2.56 s: everything from 5.08 s on", with nothing there to move). Now `shiftTimeline` returns how many keyframes moved, and `moved` is only said when something did.

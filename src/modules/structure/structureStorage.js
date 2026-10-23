@@ -6,6 +6,7 @@ import commonUtils from '@/modules/utils/common'
 import { fitFrameAt } from '@/modules/timeline/trajectoryFrames'
 import { clipSpeed, planTransition } from '@/modules/timeline/transitionFrames'
 import { clipColor } from '@/modules/timeline/clipColors'
+import { warpTime } from '@/modules/timeline/ripple'
 
 const { settings, getProperty, setProperty, timelineModel, setSaved, setCurrentCaption, registerKeyframeKindResolver } = structureSettings()
 const timelineStep = computed(() => settings.timelineStep)
@@ -533,17 +534,18 @@ export default function structureStorage() {
 
     }
 
-    const storeNewFade = (name, kf, type, min = null, max = null) => {
+    // `length`: how long the fade is (ms); the UI's fades take t_gap, the commands' any (modules/commands)
+    const storeNewFade = (name, kf, type, min = null, max = null, length = globals.representations.t_gap) => {
         
         const time = type === 'in'?
         [
-            kf.val - timelineStep.value - globals.representations.t_gap,
+            kf.val - timelineStep.value - length,
             kf.val - timelineStep.value,
             
         ] :
         [
             kf.val + timelineStep.value,
-            kf.val + timelineStep.value + globals.representations.t_gap,
+            kf.val + timelineStep.value + length,
             
         ]
 
@@ -780,6 +782,12 @@ export default function structureStorage() {
 
     const getAllCaptions = () => {
         return captions.value
+    }
+
+    // the descriptions' keyframes ({ id, keyframes }): `storedCaptions` is reassigned when one is removed, so the array
+    // exported below can be an old one
+    const getStoredCaptionsList = () => {
+        return storedCaptions
     }
 
     const getRowKeyframes = (repr_id) => {
@@ -1156,6 +1164,60 @@ export default function structureStorage() {
     const recalculateAllKFBounds = () => {
         storedRepresentations.forEach(entry => entry.keyframes.forEach(item => recalculateMaxMinKF(item.id)))
         storedCaptions.forEach(entry => entry.keyframes.forEach(item => recalculateMaxMinKFC(item.id)))
+    }
+
+    // Every keyframe map worked out again from the stored keyframe times, after many of them moved at once
+    // (setKeyframeTimes): the clips' row (mappedKeyframes, mappedFrames) and the descriptions' (mappedKeyframesC,
+    // mappedFramesC). Moving them one by one (setKeyframeValue) moves what is in the way, which works for one keyframe
+    // or the far end first, not for a whole timeline.
+    const rebuildKeyframeMaps = () => {
+        const step = timelineStep.value
+        const rebuild = (items, keyframesMap, framesMap) => {
+            for(const key of Object.keys(keyframesMap)) delete keyframesMap[key]
+            for(const key of Object.keys(framesMap)) delete framesMap[key]
+            items.forEach(item => {
+                const [kf1, kf2] = item.keyframes
+                if(!kf1 || !kf2) return
+                keyframesMap[kf1.val] = kf1.id
+                keyframesMap[kf2.val] = kf2.id
+                for(let t = kf1.val + step; t < kf2.val; t += step) framesMap[t] = `${item.id}_${t}`
+            })
+        }
+        rebuild(storedRepresentations, mappedKeyframes, mappedFrames)
+        rebuild(storedCaptions, mappedKeyframesC, mappedFramesC)
+    }
+
+    // Moves keyframes of both rows at once (`times`: Map of keyframe id -> ms): the stored keyframes and the timeline's
+    // copies of them (the same objects in a new project, copies after reopening or an undo), then the maps and every
+    // drag limit. The callers keep items apart and on the timeline's step.
+    const setKeyframeTimes = (times) => {
+        if(!times.size) return
+        const move = (kf) => { if(times.has(kf.id)) kf.val = times.get(kf.id) }
+        storedRepresentations.forEach(item => item.keyframes.forEach(move))
+        storedCaptions.forEach(item => item.keyframes.forEach(move))
+        timelineModel.rows.forEach(row => row.keyframes.forEach(move))
+        rebuildKeyframeMaps()
+        recalculateAllKFBounds()
+    }
+
+    // Ripple (timeline/ripple.js; the commands, roadmap item 9): every clip, transition and fade keyframe through the
+    // warp around `point` (`delta` ms opened there, or taken out before it), and the descriptions at the times planned
+    // for them (planDescriptionsWarp: [{ id, start, end }]; the caller has removed those it removes). Returns how many
+    // keyframes moved (none when nothing was after the point).
+    const shiftTimeline = (point, delta, descriptionTimes = []) => {
+        const times = new Map()
+        storedRepresentations.forEach(item => item.keyframes.forEach(kf => {
+            const t = warpTime(kf.val, point, delta)
+            if(t !== kf.val) times.set(kf.id, t)
+        }))
+        descriptionTimes.forEach(({ id, start, end }) => {
+            const kfs = storedCaptions.find(item => item.id === id)?.keyframes
+            if(!kfs) return
+            if(kfs[0].val !== start) times.set(kfs[0].id, start)
+            if(kfs[1].val !== end) times.set(kfs[1].id, end)
+        })
+        setKeyframeTimes(times)
+        return times.size
     }
 
     // calculate percentage of the interpolation according to current timer
@@ -3235,6 +3297,10 @@ export default function structureStorage() {
         recalculateMaxMinKF,
         recalculateMaxMinKFC,
         recalculateAllKFBounds,
+        rebuildKeyframeMaps,
+        setKeyframeTimes,
+        shiftTimeline,
+        getStoredCaptionsList,
         removeRepresentationFromList,
         removeMeasurementFromClip,
         addFirstRepresentation,

@@ -1,5 +1,5 @@
 import { ref, computed } from 'vue'
-import { useToast } from 'primevue/usetoast'
+import { appToast } from '@/modules/common/notify'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureHistory from '@/modules/structure/structureHistory'
 import structureSettings from '@/modules/structure/structureSettings'
@@ -75,7 +75,9 @@ let currentRepresentationName = ref(null)
 
 export default function useRepresentations() {
 
-    const toast = useToast()
+    // the toasts through their bus, not PrimeVue's useToast(): the commands (modules/commands) call this module outside
+    // a component's setup(), where useToast() throws
+    const toast = appToast
     const { 
         //representationNames, 
         setClipBounds,
@@ -166,13 +168,6 @@ export default function useRepresentations() {
         return false;
     }
 
-    // bounds of a clip inserted before the selected one: the new clip's keyframes, the selected clip's first one and the
-    // last one of the item before (recalculateMaxMinKF sets each keyframe's own bound and its neighbour's)
-    const setBoundsBefore = (newKeyframes, selectedKeyframes, placement) => {
-        const ids = [placement.prev_keyframe, newKeyframes[0].id, newKeyframes[1].id, selectedKeyframes[0].id].filter(Boolean)
-        ids.forEach(id => recalculateMaxMinKF(id))
-    }
-
     // Selects a keyframe from code (after a new / cloned / split / joined clip) the way a click does: the current
     // keyframe and settings.selectedKeyframe, which Fade In / Fade Out read. Only the first was set: after a join the
     // fades then read a keyframe of the clip just deleted (the joined clip's first keyframe was already selected on
@@ -183,9 +178,77 @@ export default function useRepresentations() {
         setProperty('selectedKeyframe', stored ? { ...stored, orientation: JSON.parse(JSON.stringify(stored.orientation)) } : null)
     }
 
-    // `position`: 'after' the selected clip (in the gap after it, or at the end of the timeline when there is no room)
-    // or 'before' it (only when there is room, see getPreviousTimelineGap)
-    const createNewClip = async (position = 'after') => {
+    // Adds a clip next to clip `anchor` at `times` ([start, end], ms), room the caller found or made on the timeline:
+    // a copy of the anchor (its representations, measurements, labels and trajectory settings; `copy`) or a new clip
+    // with the default representation (every atom in ball+stick, the trajectory settings reset). Both its keyframes
+    // take the anchor's last camera, or its first when it goes `before` it. Then, as a click on it would: the cursor
+    // on its first keyframe, selected, and the panel on it; one history entry (none with `skipHistory`). Returns its id.
+    // The New Clip / Cloned Clip buttons (createNewClip, cloneClip) find the room next to the selected clip; the
+    // editor's commands (modules/commands) make it by moving what follows (timeline/ripple.js).
+    const insertClip = async (anchor, times, { copy = false, before = false, skipHistory = false } = {}) => {
+
+        const name = `id_${nextEntityId()}`
+
+        // Every Mol* creation below is awaited before the cursor goes to the clip: what appears moments after the
+        // camera is set could still disturb it (the new clip first showed "zoomed" instead of at the anchor's
+        // orientation, until the cursor moved again).
+        if(copy) {
+            // the anchor's content with new ids (and the pairs old id -> new id of its labels and measurements)
+            const cloned = cloneRepresentationFromClip(anchor, name)
+            await cloneListOfRepresentations(cloned.clip)
+            await cloneListOfMeasurements(cloned.clip, cloned.others)
+            const labels = getLabelsByClip(anchor)
+            await Promise.all(labels.map(o => cloneLabel(o.name, cloned.labels.filter(item => item.old === o.name)[0].new)))
+        } else {
+            // The default representation (globals.representations.initSettings) is stored with style 'licorice', which
+            // Mol* has no mapping for: it is drawn and stored as ball+stick, so the panel does not show "Licorice" for
+            // what the stage draws (as the project's first clip and the panel's + button do).
+            const first_repr_id = `id_${nextEntityId()}`
+            addFirstRepresentation(name, first_repr_id)
+            const ballStickStyle = globals.style.find(item => item.id === 'ball+stick')
+            updateRepresentationListProp(name, first_repr_id, 'style', ballStickStyle)
+            updateRepresentationListProp(name, first_repr_id, 'radius', ballStickStyle.radius.def)
+            await cloneRepresentation(first_repr_id, ballStickStyle.id, {
+                sele: globals.representations.initRepresentation.properties.sele,
+                radius: ballStickStyle.radius.def / 10,
+                opacity: 1,
+                visible: true,
+                color: globals.representations.initRepresentation.properties.color
+            })
+        }
+
+        // the camera: where the anchor ends, or where it starts when the new clip goes before it
+        const anchorKeyframes = getRowKeyframes(anchor)
+        storeNewRepresentation(name, before ? anchorKeyframes[0].orientation : anchorKeyframes[1].orientation, times)
+        const newKeyframes = getRowKeyframes(name)
+        pushKeyframesToRow(getProperty('currentFile'), newKeyframes)
+        // the drag limits of its keyframes and of its neighbours' towards them
+        newKeyframes.forEach(kf => recalculateMaxMinKF(kf.id))
+
+        // a new clip's trajectory settings start again (a copy keeps the anchor's)
+        if(!copy) adjustTrajectorySettings(anchor, name)
+
+        // The cursor on its first keyframe (on its last one if the cursor is already there: setTime only redraws on a
+        // change), then the keyframe selected: a time change clears the selection, so the selection comes second.
+        // (The New Clip button used to select first, which left nothing selected.)
+        const onFirst = timeline.object.getTime() !== newKeyframes[0].val
+        timeline.object.setTime(onFirst ? newKeyframes[0].val : newKeyframes[1].val)
+        selectKeyframe(onFirst ? newKeyframes[0].id : newKeyframes[1].id)
+        setCurrentRepresentation(name)
+
+        setProperty('removeClipEnabled', true)
+
+        if(!skipHistory) {
+            setSaved(false)
+            pushToHistory('timeline', { item_type: 'clip', action: 'add', item_name: name })
+        }
+        return name
+    }
+
+    // The New Clip / Cloned Clip buttons and menu items: the selected clip (a whole clip, or one of its keyframes) is
+    // the anchor; the new one goes in the room after it (in the gap after it, or at the end of the timeline when there
+    // is none) or before it (only when there is room, getPreviousTimelineGap). `copy`: cloned.
+    const addClipNextToSelected = async (position, copy) => {
 
         const before = position === 'before'
 
@@ -193,7 +256,7 @@ export default function useRepresentations() {
             toast.add({
                 severity:'warn', 
                 summary: 'No clip selected', 
-                detail: `Before creating a new clip, an existing one must be selected. ${placementNote(before)}`,
+                detail: copy ? `Please select the clip to clone. ${placementNote(before)}` : `Before creating a new clip, an existing one must be selected. ${placementNote(before)}`,
                 group: 'timeline',
                 life: 15000
             });
@@ -211,147 +274,13 @@ export default function useRepresentations() {
             return false;
         }
 
-        // checked before anything is created
-        const placementBefore = before ? getPreviousTimelineGap(getRowKeyframes(currClip.value)) : null
-        if(before && !placementBefore) return noRoomBefore()
-
-        console.log("New clip")
-
-        // new clip name
-        const new_repr_name = `id_${nextEntityId()}`
-        // id of the new clip's first (and only, at creation time) representation
-        const first_repr_id = `id_${nextEntityId()}`
-        // previous clip name (the new one will be exactly after this one)
-        const prev_repr_name = currClip.value
-
-        // Phase 7g-i follow-up: a real gap found by the user's own manual
-        // testing -- this used to call currComp.addRepresentation(...) directly,
-        // a raw NGL call with no Molstar branch at all, so a brand-new clip's
-        // first representation was never created under the Molstar backend at
-        // all (the clip's own metadata/keyframes were still stored correctly,
-        // it just had nothing to show). Fixed by routing through the same
-        // backend-resolution seam Controls.vue's own createNewRepresentation
-        // already established for adding a representation to an *existing*
-        // clip -- moved addFirstRepresentation (persists the entry) earlier so
-        // its own style/radius can be patched first, exactly mirroring that
-        // precedent: globals.representations.initSettings.style is 'licorice'
-        // (Phase 2, no confirmed Molstar mapping), substituted for ball+stick
-        // and the persisted entry patched to match, so the dropdown doesn't
-        // show "Licorice" for something rendering as ball-and-stick (the same
-        // latent bug 7c-i-a's own bootstrap and 7c-iii-d's createNewRepresentation
-        // already fixed for their own creation paths).
-        addFirstRepresentation(new_repr_name, first_repr_id)
-        const props = {
-            sele: globals.representations.initRepresentation.properties.sele,
-            radius: globals.representations.initRepresentation.properties.radius,
-            opacity: 1,
-            visible: true,
-            color: globals.representations.initRepresentation.properties.color
-        }
-        const ballStickStyle = globals.style.find(item => item.id === 'ball+stick')
-        const style = ballStickStyle.id
-        props.radius = ballStickStyle.radius.def / 10
-        updateRepresentationListProp(new_repr_name, first_repr_id, 'style', ballStickStyle)
-        updateRepresentationListProp(new_repr_name, first_repr_id, 'radius', ballStickStyle.radius.def)
-        // create new representation (first one of new clip)
-        // Awaited (cloneRepresentation now returns a Promise, Phase 7g-i
-        // follow-up) -- a real bug found by the user's own manual testing: the
-        // new clip's representation appeared "zoomed" instead of at the
-        // previous clip's own last-keyframe orientation on the very first
-        // render, only correcting itself once the timeline cursor moved again.
-        // Root cause was a race, not a wrong orientation value -- setKeyframe/
-        // timeline.object.setTime below (which triggers useTimeline.js's own
-        // applyOrientationToMolstar, setting the camera to exactly this
-        // orientation) used to fire while this function's own Molstar-side
-        // representation creation was still in flight (fire-and-forget); this
-        // now completes first, so nothing created moments later can visibly
-        // disturb the camera position after it's already been set correctly.
-        await cloneRepresentation(first_repr_id, style, props)
-        // get keyframes from selected clip
-        const prevKeyframes = getRowKeyframes(prev_repr_name)
-        //console.log(prevKeyframes)
-        //set new keyframes time according to selected clip (either next to selected clip or at the end of the timeline)
-        // *******************
-        const nxt_tml_gp = before ? null : getNextTimelineGap(prevKeyframes)
-        const new_repr_kfs = before ? placementBefore.new_keyframes : nxt_tml_gp.new_keyframes
-        //const kfs_time = [prevKeyframes[1].val + timelineStep.value, prevKeyframes[1].val + timelineStep.value + globals.representations.kf_gap]
-        //console.log(kfs_time)
-        // *******************
-        // store clip: it starts where the selected clip ends, or (before it) ends where the selected clip starts
-        storeNewRepresentation(new_repr_name/*, newRepr*/, before ? prevKeyframes[0].orientation : prevKeyframes[1].orientation, new_repr_kfs)
-
-        // get keyframes from new clip
-        const newKeyframes = getRowKeyframes(new_repr_name)
-        // update timeline model
-        pushKeyframesToRow(getProperty('currentFile'), newKeyframes)
-
-        if(before) {
-            setBoundsBefore(newKeyframes, prevKeyframes, placementBefore)
-        } else {
-            // sets previous clip maximum value
-            setKeyframeBound(getProperty('currentFile'), prevKeyframes[1].id, 'max', prevKeyframes[1].val)
-            // sets new clip minimum value
-            setKeyframeBound(getProperty('currentFile'), newKeyframes[0].id, 'min', newKeyframes[0].val)
-            // if new clip between clips, set max value for new and min for next clip
-            if(nxt_tml_gp.limits.limit_new) {
-                setKeyframeBound(getProperty('currentFile'), newKeyframes[1].id, 'max', nxt_tml_gp.limits.limit_new)
-                setKeyframeBound(getProperty('currentFile'), nxt_tml_gp.limits.next_clip, 'min', nxt_tml_gp.limits.limit_next)
-            }
-        }
-
-        // if setTime is set to the current time, the timeline does not refreshes, so this little trick compares
-        // the current time with the first frame of the transition and if the crash, moves the ticker to the last frame of the transition
-        const new_time = timeline.object.getTime() === newKeyframes[0].val ? newKeyframes[1].val : newKeyframes[0].val
-        // same of new_time =)
-        const new_kf = timeline.object.getTime() === newKeyframes[0].val ? newKeyframes[1].id : newKeyframes[0].id
-
-        // set keyframe to first frame of the new clip
-        selectKeyframe(new_kf)
-
-        // set current representation
-        setCurrentRepresentation(new_repr_name)
-
-        // (representation entry already persisted earlier, before it needed
-        // patching for the Molstar ball+stick substitution -- see above)
-
-        // adjust trajectories (tricky)
-        adjustTrajectorySettings(prev_repr_name, new_repr_name)
-
-        // set time timeline to first frame of the new clip
-        timeline.object.setTime(new_time)
-
-        /*
-        * think of how to recalculate the gaps between representations when frame rate is changed
-        */
-
-        setProperty('removeClipEnabled', true)
-
-        // set saved to false & update history
-        setSaved(false)
-        pushToHistory('timeline', { item_type: 'clip', action: 'add', item_name: new_repr_name })
-    }
-
-    // `position`: as createNewClip
-    const cloneClip = async (position = 'after') => {
-
-        const before = position === 'before'
-
-        if(!currClip.value) {
+        // a Ctrl + click on a transition or fade bar selects it as a whole too: a new clip used to throw then (its
+        // trajectory settings were read from the transition, which has none)
+        if(getAllRepresentations().find(item => item.id === currClip.value)?.type !== 'clip') {
             toast.add({ 
                 severity:'warn', 
-                summary: 'No clip selected', 
-                detail: `Please select the clip to clone. ${placementNote(before)}`,
-                group: 'timeline',
-                life: 15000
-            });
-            return false;
-        }
-
-        if(!checkIfKfsSameClip()) {
-            toast.add({ 
-                severity:'warn', 
-                summary: 'Keyframes must belong to the same clip', 
-                detail: `Before creating a new clip, an existing one must be selected, and the two keyframes must belong to this same clip. ${placementNote(before)}`,
+                summary: 'Not a clip', 
+                detail: `A transition or a fade is selected: select a <strong>clip</strong> to add the new clip next to it. ${placementNote(before)}`,
                 group: 'timeline',
                 life: 15000
             });
@@ -359,104 +288,18 @@ export default function useRepresentations() {
         }
 
         // checked before anything is created
-        const placementBefore = before ? getPreviousTimelineGap(getRowKeyframes(currClip.value)) : null
+        const anchorKeyframes = getRowKeyframes(currClip.value)
+        const placementBefore = before ? getPreviousTimelineGap(anchorKeyframes) : null
         if(before && !placementBefore) return noRoomBefore()
+        const times = before ? placementBefore.new_keyframes : getNextTimelineGap(anchorKeyframes).new_keyframes
 
-        console.log("Clone current clip")
-
-        // new clip name
-        const new_clip_name = `id_${nextEntityId()}`
-        // previous clip name (the new one will be exactly after this one)
-        const prev_clip_name = currClip.value
-        
-        // get current component
-
-        // get new clip (cloned from old one)
-        const clonedRepr = cloneRepresentationFromClip(prev_clip_name, new_clip_name)
-        const new_clip = clonedRepr.clip
-        // get array of equivalences between original label id and cloned label id
-        const labelsOldNew = clonedRepr.labels
-        // get array of equivalences between original measurement id and cloned measurement id (Phase 7g-ii)
-        const othersOldNew = clonedRepr.others
-
-        // clone all representations of the old_clip to stage
-        //
-        // Awaited (Phase 7g-ii, same reason `createNewClip` above already awaits its
-        // own `cloneRepresentation` call, 7g-i follow-up): the orientation-setting
-        // code below (`timeline.object.setTime`) needs every Molstar-side creation
-        // this function triggers to have already finished, or whatever appears
-        // moments later can still visibly disturb the camera after it's been set.
-        await cloneListOfRepresentations(new_clip)
-
-        // clone all measurements of the old_clip to stage
-        await cloneListOfMeasurements(new_clip, othersOldNew)
-
-        // labels
-        // check if there are labels for the original clip
-        var lbls = getLabelsByClip(prev_clip_name)
-        if(lbls.length) {
-            await Promise.all(lbls.map(o => {
-                // pass new label id (previously created in representations)
-                const newFullId = labelsOldNew.filter(item => item.old === o.name)[0].new
-                return cloneLabel(o.name, newFullId)
-            }))
-        }
-
-        // create useLabels.cloneLabel
-
-        //console.log(currComp)
-
-        // get keyframes from selected clip
-        const prevKeyframes = getRowKeyframes(prev_clip_name)
-        //console.log(prevKeyframes)
-        //set new keyframes time according to selected clip (either next to selected clip or at the end of the timeline)
-        const nxt_tml_gp = before ? null : getNextTimelineGap(prevKeyframes)
-        const new_repr_kfs = before ? placementBefore.new_keyframes : nxt_tml_gp.new_keyframes
-        // store clip: it starts where the selected clip ends, or (before it) ends where the selected clip starts
-        storeNewRepresentation(new_clip_name, /*newRepr,*/ before ? prevKeyframes[0].orientation : prevKeyframes[1].orientation, new_repr_kfs)
-
-        // get keyframes from new clip
-        const newKeyframes = getRowKeyframes(new_clip_name)
-        // update timeline model
-        pushKeyframesToRow(getProperty('currentFile'), newKeyframes)
-
-        if(before) {
-            setBoundsBefore(newKeyframes, prevKeyframes, placementBefore)
-        } else {
-            // sets previous clip maximum value
-            setKeyframeBound(getProperty('currentFile'), prevKeyframes[1].id, 'max', prevKeyframes[1].val)
-            // sets new clip minimum value
-            setKeyframeBound(getProperty('currentFile'), newKeyframes[0].id, 'min', newKeyframes[0].val)
-            // if new clip between clips, set max value for new and min for next clip
-            if(nxt_tml_gp.limits.limit_new) {
-                setKeyframeBound(getProperty('currentFile'), newKeyframes[1].id, 'max', nxt_tml_gp.limits.limit_new)
-                setKeyframeBound(getProperty('currentFile'), nxt_tml_gp.limits.next_clip, 'min', nxt_tml_gp.limits.limit_next)
-            }
-        }
-
-        // if setTime is set to the current time, the timeline does not refreshes, so this little trick compares
-        // the current time with the first frame of the transition and if the crash, moves the ticker to the last frame of the transition
-        const new_time = timeline.object.getTime() === newKeyframes[0].val ? newKeyframes[1].val : newKeyframes[0].val
-        // same of new_time =)
-        const new_kf = timeline.object.getTime() === newKeyframes[0].val ? newKeyframes[1].id : newKeyframes[0].id
-        // set time timeline to first frame of the new clip
-        timeline.object.setTime(new_time)
-        // set keyframe to first frame of the new clip
-        selectKeyframe(new_kf)
-
-        // set current representation
-        // Not sure if this null will work. If not, get the first representation of the new clip (repr_X.1)
-        // ????????????????
-        setCurrentRepresentation(new_clip_name)
-        // ????????????????
-
-        setProperty('removeClipEnabled', true)
-
-        // set saved to false & update history
-        setSaved(false)
-        pushToHistory('timeline', { item_type: 'clip', action: 'add', item_name: new_clip_name })
-
+        console.log(copy ? 'Clone current clip' : 'New clip')
+        return insertClip(currClip.value, times, { copy, before })
     }
+
+    // `position`: 'after' or 'before' the selected clip (addClipNextToSelected)
+    const createNewClip = (position = 'after') => addClipNextToSelected(position, false)
+    const cloneClip = (position = 'after') => addClipNextToSelected(position, true)
 
     // Splits the selected clip (a whole clip, Ctrl + click, as for removing it) in two at the timeline cursor (Ctrl +
     // click puts it where the clip was clicked): the clip ends there, and an exact copy of it (its representations,
@@ -1339,6 +1182,7 @@ export default function useRepresentations() {
         setCurrentRepresentation,
         createNewClip,
         cloneClip,
+        insertClip,
         splitClip,
         joinClips,
         removeClip,

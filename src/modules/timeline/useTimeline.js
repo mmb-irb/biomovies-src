@@ -1,5 +1,5 @@
 import { reactive, ref, computed, watch } from 'vue'
-import { useToast } from 'primevue/usetoast'
+import { appToast } from '@/modules/common/notify'
 import globals from '@/globals'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureHistory from '@/modules/structure/structureHistory'
@@ -163,7 +163,9 @@ export default function useTimeline() {
         }
     }
 
-    const toast = useToast()
+    // the toasts through their bus, not PrimeVue's useToast(): the commands (modules/commands) call this module outside
+    // a component's setup(), where useToast() throws
+    const toast = appToast
     const clicking = ref(false)
     const selectingGroupWithMouse = ref(false)
     const fitFrames = computed(() => getProperty('fitFrames'))

@@ -1,6 +1,6 @@
 import { ref, computed } from 'vue'
 import globals from '@/globals'
-import { useToast } from 'primevue/usetoast'
+import { appToast } from '@/modules/common/notify'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureHistory from '@/modules/structure/structureHistory'
 import structureSettings from '@/modules/structure/structureSettings'
@@ -10,7 +10,9 @@ import commonRepresentations from '@/modules/representations/commonRepresentatio
 
 export default function useTransitions() {
 
-    const toast = useToast()
+    // the toasts through their bus, not PrimeVue's useToast(): the commands (modules/commands) call this module outside
+    // a component's setup(), where useToast() throws
+    const toast = appToast
 
     const {
         getRowKeyframes,
@@ -30,7 +32,8 @@ export default function useTransitions() {
         getStoredKeyframe,
         getKeyframeOrientation,
         getAllRepresentations,
-        getLabelsByClip
+        getLabelsByClip,
+        recalculateMaxMinKF
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { settings, timeline, setKeyframe, getProperty, setProperty, setCurrentClip, setSaved, getTimelineRow, pushKeyframesToRow, setKeyframeBound } = structureSettings()
@@ -93,107 +96,91 @@ export default function useTransitions() {
 
         console.log("Create transition")
 
-        // new transition name
-        const new_trans_name = `id_${nextEntityId()}`
-        
-        // get current component
+        return insertTransition(kfPair.value.kfs[0].clip, kfPair.value.kfs[1].clip)
 
-        const new_trans = insertTransitionToRepresentations(new_trans_name, kfPair.value)
+    }
 
-        // Phase 7g-iii follow-up: all three clone steps below are now awaited, same
-        // reason `cloneClip`/`createNewClip` already are (7g-i/7g-ii) -- the
-        // orientation-setting code further down (`timeline.object.setTime`) needs
-        // every Molstar-side creation this function triggers to have already
-        // finished, or whatever appears moments later can still visibly disturb the
-        // camera after it's been set.
-        //
-        // clone all representations of the new_trans to stage
-        await cloneListOfRepresentations(new_trans)
-
-        // clone all measurements of the new_trans to stage: `new_trans.others` carries
-        // `copy_of` (`insertTransitionToRepresentations`, `structureStorage.js`), which
-        // `cloneListOfMeasurements` resolves the source ref through. Without live nodes
-        // for the transition's own measurements the per-tick visibility/opacity sweeps
-        // would have nothing to act on and they would stay invisible for the whole
-        // transition.
-        await cloneListOfMeasurements(new_trans)
-
-        // labels
-        // check if there are labels for the two clips
-        var lbls1 = getLabelsByClip(kfPair.value.kfs[0].clip)
-        var lbls2 = getLabelsByClip(kfPair.value.kfs[1].clip)
-
-        // generate new labels if they exist in the two original clips
-        await Promise.all([...lbls1, ...lbls2].map(o => {
-            var trs = new_trans.labels.filter(item => item.copy_of === o.name)[0]
-            return cloneLabel(o.name, trs.id)
-        }))
-
-        //console.log(currComp)
-
-        // Real bug found by the user's own manual testing (reported for
-        // createFadeOut below, but this is the identical pattern): `kfPair.value`
-        // is a snapshot captured once, back when the two keyframes were first
-        // recognized as a suitable pair (`useTimeline.js`'s own
-        // `setProperty('kfPair', { kfs: suitable.kfs, ... })`) -- its own
-        // `.orientation` field is never refreshed after that. Any camera move
-        // made afterward while one of these keyframes is selected (a plain
-        // mouse-drag orbit already autosaves to the real keyframe via
-        // `mouseObserver.js`'s own `bindOrientationSaving` -> `saveOrientation` ->
-        // `setKeyframeOrientation`, no dedicated "confirm" step needed) updates
-        // the REAL stored orientation but leaves this cached snapshot stale --
-        // so a transition created right after rotating the view silently seeded
-        // itself from whatever orientation the keyframe had *before* that
-        // rotation, not the one actually visible on screen. `storeNewTransition`
-        // only reads `.orientation` off `kfs[0]`/`kfs[1]`, so refreshing just
-        // that field from the authoritative source (`getKeyframeOrientation`,
-        // keyed by the stable `.id`) before this one call is enough.
-        const freshKfPair = {
-            ...kfPair.value,
-            kfs: [
-                { ...kfPair.value.kfs[0], orientation: getKeyframeOrientation(kfPair.value.kfs[0].id) },
-                { ...kfPair.value.kfs[1], orientation: getKeyframeOrientation(kfPair.value.kfs[1].id) }
-            ]
-        }
-        storeNewTransition(new_trans_name, freshKfPair)
-
-        // get keyframes from new clip
-        const newKeyframes = getRowKeyframes(new_trans_name)
-        // update timeline model
-        pushKeyframesToRow(getProperty('currentFile'), newKeyframes)
-
-        // sets previous clip maximum value
-        setKeyframeBound(getProperty('currentFile'), kfPair.value.kfs[0].id, 'max', kfPair.value.kfs[0].val)
-        // sets next clip minimum value
-        setKeyframeBound(getProperty('currentFile'), kfPair.value.kfs[1].id, 'min', kfPair.value.kfs[1].val)
-
-        //console.log(newKeyframes)
-
-        // if setTime is set to the current time, the timeline does not refreshes, so this little trick compares
-        // the current time with the first frame of the transition and if the crash, moves the ticker to the last frame of the transition
-        const new_time = timeline.object.getTime() === newKeyframes[0].val ? newKeyframes[1].val : newKeyframes[0].val
-        // same of new_time =)
-        const new_kf = timeline.object.getTime() === newKeyframes[0].val ? newKeyframes[1].id : newKeyframes[0].id
-        // set time timeline to first frame of the new transition
-        timeline.object.setTime(new_time)
-        // set keyframe to first frame of the new transition
-        setKeyframe(new_kf)
-
-        // not enable mouse controls becaus it's a transition
-        // enableControls(stage)
-
-        // set current representation
-        // Not sure if this null will work. If not, get the first representation of the new clip (repr_X.1)
-        // ????????????????
-        setCurrentRepresentation(new_trans_name)
-        // ????????????????
-
+    // Puts the cursor on an item just made, on its first keyframe (on its last one when the cursor is already there:
+    // setTime only redraws on a change), that keyframe selected (after: a time change clears the selection), and the
+    // panel on it (the message of a transition)
+    const showNewItem = (name) => {
+        const newKeyframes = getRowKeyframes(name)
+        const onFirst = timeline.object.getTime() !== newKeyframes[0].val
+        timeline.object.setTime(onFirst ? newKeyframes[0].val : newKeyframes[1].val)
+        setKeyframe(onFirst ? newKeyframes[0].id : newKeyframes[1].id)
+        setCurrentRepresentation(name)
         setProperty('removeClipEnabled', true)
+    }
 
-        // set saved to false & update history
-        setSaved(false)
-        pushToHistory('timeline', { item_type: 'transition', action: 'add', item_name: new_trans_name })
+    // Adds a transition from clip `from` to clip `to`, the next one, on the timeline between them: from one step after
+    // the first ends to one step before the second starts (the caller made sure there is room and that neither has a
+    // transition or a fade on that side). It holds copies of both clips' representations, measurements and labels,
+    // drawn here; its keyframes take the cameras where the first clip ends and the second starts. The cursor goes to
+    // it; one history entry (none with `skipHistory`). Returns its id. The Transition button (createTransition) gives
+    // the selected pair of keyframes; the editor's commands (modules/commands) make the room first.
+    const insertTransition = async (from, to, { skipHistory = false } = {}) => {
 
+        // the last keyframe of the first clip and the first of the second, as stored now (their cameras included: a
+        // snapshot taken when they were selected would miss a camera move made since)
+        const pair = { kfs: [getStoredKeyframe(getRowKeyframes(from)[1].id), getStoredKeyframe(getRowKeyframes(to)[0].id)], gap: true }
+
+        const name = `id_${nextEntityId()}`
+        const new_trans = insertTransitionToRepresentations(name, pair)
+
+        // Every Mol* creation is awaited before the cursor goes to the transition (what appears moments after the
+        // camera is set could disturb it). The measurements too: without live nodes the transition's per-tick
+        // visibility and opacity sweeps have nothing to act on, and they stayed invisible for the whole transition.
+        await cloneListOfRepresentations(new_trans)
+        await cloneListOfMeasurements(new_trans)
+        const labels = [...getLabelsByClip(from), ...getLabelsByClip(to)]
+        await Promise.all(labels.map(o => cloneLabel(o.name, new_trans.labels.filter(item => item.copy_of === o.name)[0].id)))
+
+        storeNewTransition(name, pair)
+        pushKeyframesToRow(getProperty('currentFile'), getRowKeyframes(name))
+        // the drag limits of its keyframes and of the clips' towards them
+        getRowKeyframes(name).forEach(kf => recalculateMaxMinKF(kf.id))
+
+        showNewItem(name)
+
+        if(!skipHistory) {
+            setSaved(false)
+            pushToHistory('timeline', { item_type: 'transition', action: 'add', item_name: name })
+        }
+        return name
+    }
+
+    // Adds a fade in before clip `clip` or a fade out after it (`side` 'in' / 'out'), `length` ms long, one step from it
+    // (the caller made sure there is room and no transition or fade on that side). It holds copies of the clip's
+    // representations, measurements and labels, drawn here; both its keyframes take the clip's camera at that end. The
+    // cursor goes to it; one history entry (none with `skipHistory`). Returns its id. The Fade In / Fade Out buttons
+    // (createFadeIn, createFadeOut) give the selected keyframe and 400 ms (t_gap); the commands any length.
+    const insertFade = async (clip, side, { length = globals.representations.t_gap, skipHistory = false } = {}) => {
+
+        // the clip's keyframe at that end, as stored now (its camera included, see insertTransition)
+        const kf = getStoredKeyframe(getRowKeyframes(clip)[side === 'in' ? 0 : 1].id)
+
+        const name = `id_${nextEntityId()}`
+        const new_trans = insertFadeToRepresentations(name, clip, side)
+
+        // awaited, and the measurements too: see insertTransition
+        await cloneListOfRepresentations(new_trans)
+        await cloneListOfMeasurements(new_trans)
+        const labels = getLabelsByClip(clip)
+        await Promise.all(labels.map(o => cloneLabel(o.name, new_trans.labels.filter(item => item.copy_of === o.name)[0].id)))
+
+        // the drag limits are worked out below from the neighbours
+        storeNewFade(name, kf, side, side === 'in' ? 0 : null, side === 'out' ? 0 : null, length)
+        pushKeyframesToRow(getProperty('currentFile'), getRowKeyframes(name))
+        getRowKeyframes(name).forEach(item => recalculateMaxMinKF(item.id))
+        recalculateMaxMinKF(kf.id)
+
+        showNewItem(name)
+
+        if(!skipHistory) {
+            setSaved(false)
+            pushToHistory('timeline', { item_type: 'transition', action: 'add', item_name: name })
+        }
+        return name
     }
 
     // `skipHistory`: the caller removes several items at once and pushes a single history entry itself
@@ -320,69 +307,7 @@ export default function useTransitions() {
 
         console.log('fade in')
 
-        // new transition name
-        const new_trans_name = `id_${nextEntityId()}`
-        
-        // get current component
-
-        const new_trans = insertFadeToRepresentations(new_trans_name, cKF.clip, 'in')
-
-        console.log(new_trans)
-
-        // clone all representations of the new_trans to stage (7g-iii follow-up:
-        // awaited -- see createTransition's own comment above for why)
-        await cloneListOfRepresentations(new_trans)
-
-        // clone all measurements of the new_trans to stage: `new_trans.others` carries
-        // `copy_of` (`insertTransitionToRepresentations`, `structureStorage.js`), which
-        // `cloneListOfMeasurements` resolves the source ref through. Without live nodes
-        // for the transition's own measurements the per-tick visibility/opacity sweeps
-        // would have nothing to act on and they would stay invisible for the whole
-        // transition.
-        await cloneListOfMeasurements(new_trans)
-
-        // labels
-        // check if there are labels for the clip
-        var lbls1 = getLabelsByClip(cKF.clip)
-        // generate new labels if they exist in the clip
-        await Promise.all(lbls1.map(o => {
-            var trs = new_trans.labels.filter(item => item.copy_of === o.name)[0]
-            return cloneLabel(o.name, trs.id)
-        }))
-
-        // See createTransition's own comment above for the full explanation --
-        // `cKF` (`settings.selectedKeyframe`) is a snapshot taken at selection
-        // time; refresh its `.orientation` from the live source right before
-        // this, the only call that reads it, so a camera move made after
-        // selecting this keyframe isn't silently dropped.
-        storeNewFade(new_trans_name, { ...cKF, orientation: getKeyframeOrientation(cKF.id) }, 'in', prev_tml.prev_val)
-
-        // get keyframes from new clip
-        const newKeyframes = getRowKeyframes(new_trans_name)
-        // update timeline model
-        pushKeyframesToRow(getProperty('currentFile'), newKeyframes)
-
-        // sets next clip maximum value
-        setKeyframeBound(getProperty('currentFile'), cKF.id, 'min', cKF.val)
-
-        // if setTime is set to the current time, the timeline does not refreshes, so this little trick compares
-        // the current time with the first frame of the transition and if the crash, moves the ticker to the last frame of the transition
-        const new_time = timeline.object.getTime() === newKeyframes[0].val ? newKeyframes[1].val : newKeyframes[0].val
-        // same of new_time =)
-        const new_kf = timeline.object.getTime() === newKeyframes[0].val ? newKeyframes[1].id : newKeyframes[0].id
-        // set time timeline to first frame of the new transition
-        timeline.object.setTime(new_time)
-        // set keyframe to first frame of the new transition
-        setKeyframe(new_kf)
-
-        // set current representation
-        setCurrentRepresentation(new_trans_name)
-
-        setProperty('removeClipEnabled', true)
-
-        // set saved to false & update history
-        setSaved(false)
-        pushToHistory('timeline', { item_type: 'transition', action: 'add', item_name: new_trans_name })
+        return insertFade(cKF.clip, 'in')
     }
 
     const createFadeOut = async () => {
@@ -462,88 +387,17 @@ export default function useTransitions() {
 
         console.log('fade out')
 
-        // new transition name
-        const new_trans_name = `id_${nextEntityId()}`
-        
-        // get current component
-
-        const new_trans = insertFadeToRepresentations(new_trans_name, cKF.clip, 'out')
-
-        console.log(new_trans)
-
-        // clone all representations of the new_trans to stage (7g-iii follow-up:
-        // awaited -- see createTransition's own comment above for why)
-        await cloneListOfRepresentations(new_trans)
-
-        // clone all measurements of the new_trans to stage: `new_trans.others` carries
-        // `copy_of` (`insertTransitionToRepresentations`, `structureStorage.js`), which
-        // `cloneListOfMeasurements` resolves the source ref through. Without live nodes
-        // for the transition's own measurements the per-tick visibility/opacity sweeps
-        // would have nothing to act on and they would stay invisible for the whole
-        // transition.
-        await cloneListOfMeasurements(new_trans)
-
-        // labels
-        // check if there are labels for the clip
-        var lbls1 = getLabelsByClip(cKF.clip)
-        // generate new labels if they exist in the clip
-        await Promise.all(lbls1.map(o => {
-            var trs = new_trans.labels.filter(item => item.copy_of === o.name)[0]
-            return cloneLabel(o.name, trs.id)
-        }))
-
-        // Real bug found by the user's own manual testing: `cKF`
-        // (`settings.selectedKeyframe`) is a snapshot taken back when this
-        // keyframe was selected in the timeline (`useTimeline.js`'s own
-        // `setProperty('selectedKeyframe', { ..., orientation: ... })`) -- its
-        // `.orientation` field is never refreshed after that. A plain mouse-drag
-        // orbit already autosaves to the REAL keyframe (`mouseObserver.js`'s own
-        // `bindOrientationSaving` -> `saveOrientation` -> `setKeyframeOrientation`,
-        // no separate "confirm" step), so rotating the view after selecting this
-        // keyframe and before clicking Fade Out updated the real, live-visible
-        // orientation but left this cached snapshot on the OLD one -- observed by
-        // the user as the fade silently using some earlier ("default"/original
-        // load) orientation instead of the one actually on screen. `storeNewFade`
-        // only reads `.orientation` off the `kf` it's given, so refreshing just
-        // that field from the authoritative source (`getKeyframeOrientation`,
-        // keyed by the stable `.id`) right before this, the only call that reads
-        // it, is enough.
-        storeNewFade(new_trans_name, { ...cKF, orientation: getKeyframeOrientation(cKF.id) }, 'out', null, next_tml.next_val)
-
-        // get keyframes from new clip
-        const newKeyframes = getRowKeyframes(new_trans_name)
-        // update timeline model
-        pushKeyframesToRow(getProperty('currentFile'), newKeyframes)
-
-        // sets next clip maximum value
-        setKeyframeBound(getProperty('currentFile'), cKF.id, 'max', cKF.val)
-
-        // if setTime is set to the current time, the timeline does not refreshes, so this little trick compares
-        // the current time with the first frame of the transition and if the crash, moves the ticker to the last frame of the transition
-        const new_time = timeline.object.getTime() === newKeyframes[0].val ? newKeyframes[1].val : newKeyframes[0].val
-        // same of new_time =)
-        const new_kf = timeline.object.getTime() === newKeyframes[0].val ? newKeyframes[1].id : newKeyframes[0].id
-        // set time timeline to first frame of the new transition
-        timeline.object.setTime(new_time)
-        // set keyframe to first frame of the new transition
-        setKeyframe(new_kf)
-
-        // set current representation
-        setCurrentRepresentation(new_trans_name)
-
-        setProperty('removeClipEnabled', true)
-
-        // set saved to false & update history
-        setSaved(false)
-        pushToHistory('timeline', { item_type: 'transition', action: 'add', item_name: new_trans_name })
+        return insertFade(cKF.clip, 'out')
 
     }
 
     return {
         createTransition,
+        insertTransition,
         removeTransition,
         createFadeIn,
-        createFadeOut
+        createFadeOut,
+        insertFade
     }
 
 }

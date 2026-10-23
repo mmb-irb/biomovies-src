@@ -1,5 +1,5 @@
 import { computed } from 'vue'
-import { useToast } from 'primevue/usetoast'
+import { appToast } from '@/modules/common/notify'
 import globals from '@/globals'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureHistory from '@/modules/structure/structureHistory'
@@ -11,7 +11,9 @@ import { captionStateAt, splitCaptionProps, joinCaptionProps } from '@/modules/c
 import { applyCaptionState, createCaptionElement } from '@/modules/captions/captionDom'
 export default function useCaptions() {
 
-    const toast = useToast()
+    // the toasts through their bus, not PrimeVue's useToast(): the commands (modules/commands) call this module outside
+    // a component's setup(), where useToast() throws
+    const toast = appToast
     const { settings, timeline, setKeyframeC, setProperty, getProperty, setCurrentCaption, setSaved, getTimelineRow, pushKeyframesToRow, setKeyframeBound } = structureSettings()
     const { 
         storeNewCaption,

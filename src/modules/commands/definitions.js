@@ -150,7 +150,7 @@ export const COMMANDS = [
     },
     {
         name: 'addClip',
-        description: 'Adds a clip after a given clip (by default after the last one) or before one. A new clip shows every atom in ball+stick; a copy (copy: true) has the representations, labels, measurements and trajectory settings of the clip it is placed next to. Both start with the camera where that clip ends (after) or starts (before). Everything after it moves later. Returns its id, number, start and end.',
+        description: 'Adds a clip after a given clip (by default after the last one) or before one, one step (0.04 s) from it, beyond its fade if it has one; not between two clips joined by a transition. A new clip shows every atom in ball+stick; a copy (copy: true) has the representations, labels, measurements and trajectory settings of the clip it is placed next to. Its camera is where that clip ends (after) or starts (before), at both its keyframes. Everything after it moves later, descriptions included. Returns its id, number, start and end.',
         input_schema: {
             type: 'object',
             additionalProperties: false,
@@ -165,7 +165,7 @@ export const COMMANDS = [
     },
     {
         name: 'addTransition',
-        description: 'Adds a transition from a clip to the next one: the first clip\'s representations fade into the second\'s while the camera moves from where the first ends to where the second starts. Everything after it moves to make room. Returns its id, start and end.',
+        description: 'Adds a transition from a clip to the next one: the first clip\'s representations fade into the second\'s while the camera moves from where the first ends to where the second starts. Neither may have a fade on that side. The second clip and everything after it move so that the transition has its length. Returns its id, start and end.',
         input_schema: {
             type: 'object',
             additionalProperties: false,
@@ -179,7 +179,7 @@ export const COMMANDS = [
     },
     {
         name: 'addFade',
-        description: 'Adds a fade in before a clip (from an empty stage) or a fade out after it (to an empty stage). The camera holds the clip\'s first (or last) view meanwhile. Everything after it moves to make room. Returns its id, start and end.',
+        description: 'Adds a fade in before a clip (from an empty stage) or a fade out after it (to an empty stage), on a side with no transition. The camera holds the clip\'s first (or last) view meanwhile. When there is no room for it, everything after it moves later. Returns its id, start and end.',
         input_schema: {
             type: 'object',
             additionalProperties: false,
@@ -194,7 +194,7 @@ export const COMMANDS = [
     },
     {
         name: 'setDuration',
-        description: 'Changes how long a clip, transition, fade or description lasts. Everything after it moves later (longer) or earlier (shorter); for a description, only the descriptions after it.',
+        description: 'Changes how long a clip, transition or fade lasts: its end moves, and everything after it moves later (longer) or earlier (shorter), descriptions included (one that would be left shorter than 0.08 s goes). For a description, only its own end moves, at most to one step before the next description.',
         input_schema: {
             type: 'object',
             additionalProperties: false,
@@ -208,7 +208,7 @@ export const COMMANDS = [
     },
     {
         name: 'removeItem',
-        description: 'Removes a clip (with its transitions and fades), a transition, a fade or a description. Everything after it moves earlier to close the gap. The last clip cannot be removed.',
+        description: 'Removes a clip (with its transitions and fades), a transition or a fade, and everything after it moves earlier to close the gap, descriptions included (those shown only in the time removed go). Or removes a description, which leaves its time empty. The last clip cannot be removed.',
         input_schema: {
             type: 'object',
             additionalProperties: false,
