@@ -4,8 +4,8 @@ Short on purpose: read this at the start of a session instead of the plan files.
 (`docs/plans/enhancements-roadmap.md`, ~120 KB) and the log (`docs/plans/melodic-frolicking-naur.md`, ~790 KB) are
 references: read only the section you need (grep its heading), never whole.
 
-**Last updated:** 2026-10-23, item 9 in progress (phase 0, second part). Update this file when an item is done, the
-plan changes or a release is made.
+**Last updated:** 2026-10-23, end of the day: item 9 in progress (phase 0, two parts of it committed). Update this
+file when an item is done, the plan changes or a release is made.
 
 ## Where things are
 - `master` = **v0.9.0** (`b5e47c6`), pushed to origin (`git@github.com:gbayarri/biomovies-src.git`) with its tag.
