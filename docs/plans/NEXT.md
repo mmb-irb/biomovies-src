@@ -10,8 +10,9 @@ release is made.
 ## Where things are
 - `master` = **v0.9.0** (`b5e47c6`), pushed to origin (`git@github.com:gbayarri/biomovies-src.git`) with its tag.
 - **In progress: item 9 on `feature/0.10.0-assistant`.** Phase 0 decided (roadmap `## 9.`, "Phase 0 as decided"; log
-  2026-10-23). Done so far: the selection fixes found while exploring (bugs 2, 3, 4, 6 of the log's list; not yet
-  tested by the user). Next: the command layer (cores with explicit arguments, history batch, ripple, the commands,
+  2026-10-23). Done so far: the selection fixes found while exploring (bugs 2, 3, 4, 6 of the log's list; committed);
+  labels and measurements with the cursor over a clip, labels following the cursor (user request; not yet tested by
+  the user). Next: the command layer (cores with explicit arguments, history batch, ripple, the commands,
   the script runner, example scripts). After phase 0, on the same branch: bugs 1 (Rotations tool one click behind),
   5 (Hide all / Show all), 7 (label copies share defaults; label removal without history) and 10 (Close Project >
   Save race).

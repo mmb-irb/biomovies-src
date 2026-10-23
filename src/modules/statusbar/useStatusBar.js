@@ -1,29 +1,28 @@
 import { computed } from 'vue'
 import globals from '@/globals'
 import structureSettings from '@/modules/structure/structureSettings'
-import { cursorClip } from '@/modules/timeline/cursorClip'
-import { isTimelinePlaying } from '@/modules/timeline/useTimeline'
 import { exploration } from '@/modules/timeline/exploration'
+import { singleClipKeyframe, clipAtCursor, stageInteraction } from '@/modules/timeline/stageInteraction'
 import leftMouseImg from '@/assets/statusbar/left-mouse.png'
 import wheelMouseImg from '@/assets/statusbar/wheel-mouse.png'
 import rightMouseImg from '@/assets/statusbar/right-mouse.png'
 
 export default function useStatusBar() {
 
-    const { timeline, getKeyframe, getKeyframeC, getProperty, setProperty, isReprKeyframe } = structureSettings()
+    const { timeline, getKeyframe, getKeyframeC, getProperty, setProperty } = structureSettings()
 
     const ipcRenderer = window.ipcRenderer
     const themeColors = globals.themeColors
 
     const isKeyFrame = computed(() => getKeyframe() !== null)
-    // one clip keyframe alone: what makes the stage interactive and the tools available (useTimeline.js onSelected,
+    // one clip keyframe alone: what makes the stage move the camera and the tools available (timeline/stageInteraction.js,
     // tools/Center.vue). A whole clip or several keyframes selected still leave a current keyframe, which made the
     // stage hint describe the mouse controls while the stage did not respond.
-    const isSingleClipKeyFrame = computed(() => isReprKeyframe() && getProperty('currentClip') === null && (getProperty('multipleKFs') || []).length < 2)
+    const isSingleClipKeyFrame = singleClipKeyframe
     const isKeyFrameCaption = computed(() => getKeyframeC() !== null)
     // nothing selected and the timeline cursor resting on a clip: the right panel edits that clip (Controls.vue), but
-    // not while the timeline plays
-    const isClipAtCursor = computed(() => !isKeyFrame.value && !isKeyFrameCaption.value && !!cursorClip.value && !isTimelinePlaying())
+    // not while the timeline plays; the stage takes clicks for it (its labels, distances and angles)
+    const isClipAtCursor = clipAtCursor
     const isTraj = computed(() => getProperty('isTraj'))
     // exploration mode (modules/timeline/exploration.js)
     const exploring = computed(() => exploration.on)
@@ -59,6 +58,12 @@ export default function useStatusBar() {
                         <img src="${wheelMouseImg}" class="img-sbar" style="height:15px; position:relative; top:-1px; margin:0 3px 0 10px;" /> <span style="position:relative; top:-5px;">Mouse wheel for <strong>zoom</strong></span>
                         <img src="${rightMouseImg}" class="img-sbar" style="height:15px; position:relative; top:-1px; margin:0 3px 0 10px;" /> <span style="position:relative; top:-5px;">Mouse right click for <strong>translation</strong></span>
                         ${exploring.value ? '<i class="fa-solid fa-binoculars" style="font-size:10px; position:relative; top:-5px; margin:0 3px 0 10px;"></i> <span style="position:relative; top:-5px;">Exploring: the camera is <strong>not saved</strong></span>' : ''}`
+            } else if (stageInteraction.value === 'pick') {
+                // the clip under the cursor: only clicks (timeline/stageInteraction.js, molstar/mouseObserver.js)
+                return `<i class="fa-solid fa-ruler" style="font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> <strong>Alt / ⌥ + click</strong> two atoms: <strong>distance</strong>
+                        <i class="fa-solid fa-ruler-combined" style="font-size:10px; position:relative; top:-1px; margin:0 3px 0 10px;"></i> <strong>Alt / ⌥ + right click</strong> three: <strong>angle</strong>
+                        <i class="fa-solid fa-tags" style="font-size:10px; position:relative; top:-1px; margin:0 3px 0 10px;"></i> <strong>Alt / ⌥ + Shift + click</strong> one: <strong>label</strong>
+                        <i class="fa-solid fa-square fa-rotate-by" style="--fa-rotate-angle: 45deg; font-size:10px; position:relative; top:-1px; margin:0 3px 0 10px;"></i> A single <strong>clip keyframe</strong> to move the camera`
             } else if (isKeyFrameCaption.value) {
                 // the description the right panel edits can be dragged (Caption.vue)
                 return `<i class="fa-solid fa-up-down-left-right" style="font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> <strong>Drag</strong> the <strong>description</strong> to move it (animated: at the keyframe the cursor is on)

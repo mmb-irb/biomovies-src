@@ -44,16 +44,29 @@ const disableNativeFocusLoci = (spec) => {
     return spec
 }
 
+// The trackball's bindings for the two ways the stage takes the mouse (useStage().setInteractionMode), made with the
+// plugin (disableTrackballKeys below): the mouse gestures move the camera ('camera'), or none does ('pick': clicks and
+// hover only).
+const CAMERA_GESTURES = ['dragRotate', 'dragRotateZ', 'dragPan', 'dragZoom', 'dragFocus', 'dragFocusZoom', 'scrollZoom', 'scrollFocus', 'scrollFocusZoom']
+let cameraBindings = null
+let pickBindings = null
+let appliedBindings = null
+
 // The trackball's own keyboard bindings (W/A/S/D/R/F move, Q/E roll, Shift+arrows pitch/yaw, Shift boost,
 // Ctrl+Space pointer lock), which Molstar matches regardless of extra modifiers: Ctrl+W zoomed the
 // structure, and Shift+Left/Right (this app's "previous/next frame") rotated it. The mouse bindings
-// are left as they are. Applied through `canvas3d.setAttribs` because bindings are attribs, not props.
+// are left as they are, except while the stage only takes clicks (the 'pick' bindings, setInteractionMode).
+// Applied through `canvas3d.setAttribs` because bindings are attribs, not props.
 const disableTrackballKeys = (plugin) => {
     const bindings = { ...DefaultTrackballBindings }
     for(const name of Object.keys(bindings)) {
         if(name.startsWith('key') || name === 'boostMove' || name === 'enablePointerLock') bindings[name] = Binding.Empty
     }
+    cameraBindings = bindings
+    pickBindings = { ...bindings }
+    for(const name of CAMERA_GESTURES) pickBindings[name] = Binding.Empty
     plugin.canvas3d.setAttribs({ trackball: { bindings } })
+    appliedBindings = 'camera'
 }
 
 // Stage interactions -- mirrors src/modules/ngl/useStage.js's shape
@@ -287,8 +300,18 @@ export default function useStage() {
     // same real <canvas> element MolstarViewport.vue's own canvasEl ref points
     // to (a WebGL context always exposes its own backing canvas via the
     // standard gl.canvas property).
-    const setInteractionEnabled = (plugin, enabled) => {
-        plugin.canvas3d.webgl.gl.canvas.style.pointerEvents = enabled ? 'auto' : 'none'
+    //
+    // Three ways now (timeline/stageInteraction.js decides which): 'camera', all of it (a single clip keyframe selected, or
+    // exploration mode); 'pick', clicks and hover with every camera gesture off, the trackball's mouse bindings emptied
+    // (the cursor resting on a clip with nothing selected: Alt + clicks add that clip's distances, angles and labels);
+    // 'none', nothing. Clicks reach Molstar's interaction events (mouseObserver.js bindClickPicking) whatever the
+    // trackball's bindings are.
+    const setInteractionMode = (plugin, mode) => {
+        plugin.canvas3d.webgl.gl.canvas.style.pointerEvents = mode === 'none' ? 'none' : 'auto'
+        const bindings = mode === 'pick' ? 'pick' : 'camera'
+        if(!cameraBindings || bindings === appliedBindings) return
+        plugin.canvas3d.setAttribs({ trackball: { bindings: bindings === 'pick' ? pickBindings : cameraBindings } })
+        appliedBindings = bindings
     }
 
     // User-facing on/off switch for ambient occlusion (the soft contact shading
@@ -340,7 +363,7 @@ export default function useStage() {
         stage,
         createStage,
         getStage,
-        setInteractionEnabled,
+        setInteractionMode,
         setAmbientOcclusion
     }
 

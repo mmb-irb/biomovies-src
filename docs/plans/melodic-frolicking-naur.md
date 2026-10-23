@@ -10493,3 +10493,28 @@ Next (release plan): 0.10.0 with 9 (the assistant) and 7 (updates); item 20 to d
 - a clip with a transition: add a representation (+) and clone one, change their opacity (the transition copy follows), then remove the clip: the transition keeps only the other clip's copies;
 - "Show interactions" on a custom selection: change the selection, the overlay follows.
 **Committed on the user's "commit" as `488afd7` on `feature/0.10.0-assistant`, with the first entry of the day and the roadmap / NEXT.md updates; not merged, not pushed.**
+
+## 2026-10-23 (third entry): labels and measurements with the cursor over a clip; labels follow the cursor (user request; branch `feature/0.10.0-assistant`)
+**User:** "as we do now with representations, allow create labels and measurements when the cursor is on the clip (currently a kf must be selected). Check that the labels shown are always the ones belonging to the clip where the cursor is positioned in the timeline."
+- **Why a keyframe was needed:** the stage took the mouse only with a single clip keyframe selected (the canvas's pointer-events, switched in useTimeline.js `onSelected` and on every time change) or in exploration mode. The Alt + clicks (mouseObserver.js) already went to the current clip (`currentRepresentationName`, which follows the clip under the cursor since item 17). Item 17 had left this out ("picking with the cursor is left to item 16").
+- **New `src/modules/timeline/stageInteraction.js`:** how the stage takes the mouse, worked out from the editor's state:
+  - 'camera': a single clip keyframe selected (whose camera the mouse edits), or exploration mode;
+  - 'pick': nothing selected, the timeline stopped and its cursor resting on a clip (the clip the right panel edits);
+  - 'none': anything else (playing, the cursor moving, a transition, a fade or an empty part, a description keyframe, a whole clip or several keyframes selected).
+  MolstarViewport.vue applies it (a watch); useTimeline.js and exploration.js no longer switch it themselves. `cursorClip.js` gains `cursorResting` (false while the cursor moves or plays).
+- **`useStage.js setInteractionMode`:** 'pick' empties the trackball's mouse bindings (rotate, roll, pan, zoom, focus, clip): clicks and hover still reach Mol* (its interaction events come from the input observer, not the trackball), but no drag or wheel moves a camera that nothing would keep (only a selected keyframe saves it). 'camera' puts them back (the keys stay off).
+- **Center in atom:** its waiting click is cancelled once the camera is no longer edited (a click would have moved the camera with no keyframe to keep it).
+- **Pending picks:** an atom picked for a distance (or two for an angle) is dropped when the clip changes; they used to be joined to atoms picked on another clip.
+- **Labels follow the cursor (checked):** the label sweep (`setLabelsVisibility`) ran only at keyframes, while representations and measurements are swept on every frame: a cursor moved into the middle of another clip (a click on the ruler, a drag) kept the labels of the clip it came from and did not show its own. They are now swept on frames too. After a label, distance or angle is added, the current clip's visibility is swept again: their copies in the clip's transitions were drawn visible (on top of it) until the next time change.
+- **Status bar:** while the stage takes clicks, its hint gives the chords (Alt / ⌥ + click two atoms: distance; Alt / ⌥ + right click three: angle; Alt / ⌥ + Shift + click one: label; a single clip keyframe to move the camera). The stage and timeline hints read their two conditions from stageInteraction.js.
+**Implied bump:** feature, part of 0.10.0; no project-file change.
+**Checks:** eslint, build, package, codesign OK; no import cycle through the new module (static import graph; the build reports none). **Not yet tested by the user.**
+**To test:**
+- cursor inside a clip, nothing selected: hovering highlights atoms; Alt + click two atoms (distance), Alt + right click three (angle), Alt + Shift + click one (label); dragging and the wheel do not move the camera; they are in the clip's measurement and label windows; undo removes them;
+- click a clip keyframe: the camera moves with the mouse as before, and the Alt + clicks still work; click on the ruler elsewhere in the clip: the camera no longer moves;
+- cursor on a transition, a fade or an empty part, a description keyframe selected, or the timeline playing: the stage does not respond;
+- two clips with different labels: click on the ruler in the middle of one, then of the other: each shows only its own labels; play across them; a transition between them shows its copies;
+- a clip with a transition: add a label with the cursor on the clip: one label shows; the transition's copy appears in the transition;
+- pick one atom for a distance on clip 1, move the cursor to clip 2, pick two atoms: the distance joins those two, in clip 2;
+- Center in atom on with a keyframe selected, then move the cursor: it is cancelled (no spinning icon);
+- exploration mode as before (camera free; labels and distances added to the clip).

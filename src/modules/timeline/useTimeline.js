@@ -30,7 +30,6 @@ const getMolstarModules = () => {
             import('@/modules/molstar/useRepresentations')
         ]).then(([stageMod, cameraMod, migrationMod, componentsMod, trajectoriesMod, entityRefsMod, reprMod]) => ({
             getMolstarStage: stageMod.default().getStage,
-            setInteractionEnabled: stageMod.default().setInteractionEnabled,
             setCameraSnapshot: cameraMod.default().setCameraSnapshot,
             matrixToSnapshot: migrationMod.default().matrixToSnapshot,
             // Phase 7h-ii
@@ -396,17 +395,10 @@ export default function useTimeline() {
         })
     }
 
-    // The viewport is only interactive while a clip keyframe is selected (it stayed interactive with no
-    // keyframe selected before this existed -- a real gap found by manual testing). See
-    // molstar/useStage.js's own setInteractionEnabled for why this gates the canvas's own
-    // pointer-events rather than a per-gesture Molstar API (none exists).
-    const setMolstarInteractionEnabled = (enabled) => {
-        getMolstarModules().then((m) => {
-            const plugin = m.getMolstarStage()
-            if(!plugin?.canvas3d) return
-            m.setInteractionEnabled(plugin, enabled)
-        })
-    }
+    // How the stage takes the mouse (the camera with a single clip keyframe selected, only clicks for the clip under the
+    // resting cursor, or nothing) follows the selection, the cursor and the playback: timeline/stageInteraction.js,
+    // applied by MolstarViewport.vue. This file used to switch it on and off itself (on a keyframe click, on every time
+    // change).
 
     // The 'bk' case (blank timeline region, no clip/transition active) hides every
     // registered ref (representations, measurements and labels alike, one shared
@@ -530,11 +522,10 @@ export default function useTimeline() {
                       }
                       break;
           case 'fr':  // makes clip associated to this KF visible and invisible the rest
-                      // **************
-                      // **************
                       setRepresentationsVisibility(moment.representation, true)
-                      // **************
-                      // **************
+                      // and its labels, as at a keyframe: they were only swept there, so a cursor moved straight
+                      // into another clip (a click on the ruler, a drag) kept the labels of the clip it came from
+                      setLabelsVisibility(moment.representation, true)
                       // set frame to orientation according to I don't know what :___(
                       orientation = getFrameOrientation(timer, moment.representation)
                       applyOrientationToMolstar(orientation)
@@ -624,8 +615,6 @@ export default function useTimeline() {
         const keepSelection = keepSelectionOnNextTimeChange
         keepSelectionOnNextTimeChange = false
         if(!keepSelection) {
-            // the stage keeps the mouse in exploration mode (a trajectory setting changed there can redraw the moment)
-            setMolstarInteractionEnabled(isExploring())
             setKeyframe(null)
             setKeyframeC(null)
             timeline.object.deselectAll()
@@ -840,11 +829,8 @@ export default function useTimeline() {
                     // if this function is disabled, when I select a KF, what I'm visualizing does not correspond with the selected KF
                     timeline.object.setTime(timer.value)
                     restoreMoveSnapshots()
-                    // ******************************
-                    // enable controls only when selected KF belongs to a clip
-                    if(getKeyframeInfo(obj.selected[0].id)?.parentKind === 'clip') {
-                        setMolstarInteractionEnabled(true)
-                    }
+                    // the stage takes the mouse (the camera) once the keyframe is set, if it is a clip's
+                    // (timeline/stageInteraction.js)
                     // AIXÒ DEIXA DE FUNCIONAR EN ALGUN MOMENT!!!!!!!
                     setKeyframe(moment.value.frame)
                     // UNDEFINED SOME TIMES AFTER UNDO & TRAJECTORIES :_________(

@@ -1,4 +1,4 @@
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import { Loci } from 'molstar/lib/mol-model/loci'
 import { StructureElement, StructureProperties } from 'molstar/lib/mol-model/structure/structure'
@@ -190,7 +190,7 @@ const legendInfoForLoci = (loci) => {
 export default function mouseObserver() {
 
     const { flags, setFlagStatus } = useFlags()
-    const { currentRepresentationName } = useRepresentations()
+    const { currentRepresentationName, setRepresentationsVisibility, setLabelsVisibility } = useRepresentations()
     const { setSaved } = structureSettings()
     const { pushToHistory } = structureHistory()
     const { updateLegend } = useLegend()
@@ -204,6 +204,12 @@ export default function mouseObserver() {
 
     let atomPair = []
     let atomTriple = []
+    // atoms picked for a distance or an angle not finished yet are dropped when the clip they would go to changes (the
+    // selected keyframe's, or the one under the resting cursor): they would end up joined to atoms of another clip
+    watch(currReprName, () => {
+        atomPair = []
+        atomTriple = []
+    })
 
     // Loci.getCenter (mol-model/loci.js) gives a single-atom Loci's own position as
     // a Vec3 -- confirmed safe under useStage.js's own `granularity: 'element'`
@@ -288,6 +294,8 @@ export default function mouseObserver() {
             reportFailure('distance', e)
             return
         }
+        // the copies in the clip's transitions are drawn visible: only the clip on the stage keeps its measurements shown
+        setRepresentationsVisibility(repr, true)
         setSaved(false)
         pushToHistory('stage', { item_type: 'dist', action: 'add', item_name: id, clip: repr })
     }
@@ -324,6 +332,7 @@ export default function mouseObserver() {
             reportFailure('angle', e)
             return
         }
+        setRepresentationsVisibility(repr, true)
         setSaved(false)
         pushToHistory('stage', { item_type: 'angle', action: 'add', item_name: id })
     }
@@ -354,6 +363,8 @@ export default function mouseObserver() {
             reportFailure('label', e)
             return
         }
+        // the copies in the clip's transitions are drawn visible: only the clip on the stage keeps its labels shown
+        setLabelsVisibility(repr, true)
         setSaved(false)
         pushToHistory('stage', { item_type: 'label', action: 'add', item_name: id })
     }

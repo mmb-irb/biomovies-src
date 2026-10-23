@@ -54,8 +54,9 @@
 // docs/molstar-migration-scoping.md and the molstar-migration plan for context.
 // Takes the same props as the real Viewport.vue so later phases can keep extending
 // this as a true drop-in candidate, even though only `path` is used so far.
-import { ref, computed, onMounted, onBeforeUnmount, inject } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, inject } from 'vue'
 import { exploration, leaveExploration } from '@/modules/timeline/exploration'
+import { stageInteraction } from '@/modules/timeline/stageInteraction'
 import globals from '@/globals'
 import useFlags from '@/modules/common/useFlags'
 // setCurrentRepresentation only ever touches currentRepresentation(Name) refs +
@@ -131,7 +132,7 @@ export default {
     // a yes/no warning shown by the main process ('confirm-warning'), resolves true to go on
     const confirmWarning = (message) => window.ipcRenderer.invoke('confirm-warning', message)
     const { drawCaptions } = useCaptions()
-    const { createStage } = useStage()
+    const { createStage, setInteractionMode } = useStage()
     const { clearRefs: clearMolstarRefs } = useMolstarEntityRefs()
     const { loadFileToStage, loadTrajectoryToStage, attachTrajectory, detachTrajectory } = useComponents()
     const { drawNewRepresentation, cloneRepresentation } = drawRepresentation()
@@ -332,6 +333,16 @@ export default {
       getFrameCount: () => getFrameCount(stage, trajectoryRef)
     }
 
+    // How the stage takes the mouse follows the editor (timeline/stageInteraction.js): the camera with a single clip
+    // keyframe selected (or exploring), only clicks for the clip under the resting cursor (its labels, distances and
+    // angles), or nothing. "Center in atom" (tools/CenterAtom.vue) waits for its click only while the camera is edited.
+    const applyStageInteraction = (mode) => {
+      if(!stage?.canvas3d) return
+      setInteractionMode(stage, mode)
+      if(mode !== 'camera' && flags.selectingAtom) setFlagStatus('selectingAtom', false)
+    }
+    watch(stageInteraction, applyStageInteraction)
+
     onMounted(async () => {
       setStageHeight()
       stageResizeObserver.observe(stageEl.value)
@@ -445,6 +456,7 @@ export default {
       // hover-driven legend updates, closing the gap the comment above used to
       // leave open -- see mouseObserver.js's own bindHoverLegend.
       hoverLegendSub = bindHoverLegend(stage)
+      applyStageInteraction(stageInteraction.value)
 
       // Tools.vue's own Letterboxing button: real Viewport.vue's own onMounted
       // sets this only once the initial representation has actually loaded

@@ -10,7 +10,8 @@
 //   setFrameActions). Labels, distances, angles and representation changes are normal edits of the clip under the
 //   cursor, in the history.
 // - Off (the button again, the overlay's button, Esc): the camera goes back to the cursor's view (the keyframe's, or
-//   the one interpolated inside the clip) and the stage stops taking the mouse. Undo / redo, a trajectory loaded or
+//   the one interpolated inside the clip) and the stage stops moving the camera (it only takes clicks for the clip
+//   under the cursor, timeline/stageInteraction.js). Undo / redo, a trajectory loaded or
 //   removed and the export window leave the mode first (their redraw puts the timeline's camera back).
 // - "Use this view": with the cursor on a keyframe of the clip, the explored camera is copied into it (one history
 //   entry) and the mode is left.
@@ -33,7 +34,6 @@ const getMolstar = () => {
             import('@/modules/molstar/useCameraMigration')
         ]).then(([stageMod, cameraMod, migrationMod]) => ({
             getStage: stageMod.default().getStage,
-            setInteractionEnabled: stageMod.default().setInteractionEnabled,
             getCameraSnapshot: cameraMod.default().getCameraSnapshot,
             setCameraSnapshot: cameraMod.default().setCameraSnapshot,
             matrixToSnapshot: migrationMod.default().matrixToSnapshot,
@@ -70,20 +70,19 @@ export const enterExploration = async () => {
     timeline.object?.deselectAll()
     setKeyframe(null)
     setKeyframeC(null)
+    // the stage takes the mouse while exploring (timeline/stageInteraction.js)
     state.on = true
-    const m = await getMolstar()
-    const plugin = m.getStage()
-    if(state.on && plugin?.canvas3d) m.setInteractionEnabled(plugin, true)
 }
 
 // `restoreCamera: false` when the caller redraws the timeline's moment itself (undo / redo, trajectory changes)
 export const leaveExploration = async ({ restoreCamera = true } = {}) => {
     if(!state.on) return
+    // the stage stops moving the camera (timeline/stageInteraction.js: it only takes clicks for the clip under the
+    // cursor)
     state.on = false
     const m = await getMolstar()
     const plugin = m.getStage()
     if(!plugin?.canvas3d) return
-    m.setInteractionEnabled(plugin, false)
     if(!restoreCamera) return
     const moment = momentAtCursor()
     if(!moment) return

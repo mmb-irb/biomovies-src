@@ -15,6 +15,8 @@ export const CURSOR_REST_MS = 150
 let restTime = null
 // what is there: { id, kind: 'clip' | 'transition' } (fades are transitions), or null on a blank part
 const item = ref(null)
+// whether the cursor rests now; while it moves (or the timeline plays) `item` is still where it last rested
+const resting = ref(false)
 let restTimer = null
 let storage = null
 
@@ -42,11 +44,13 @@ export const refreshCursorItem = () => {
 // CURSOR_REST_MS, unless `blocked()` then (playing)
 export const cursorMoved = (readTime, blocked) => {
     clearTimeout(restTimer)
+    resting.value = false
     restTimer = setTimeout(() => {
         if(blocked()) return
         const time = readTime()
         if(typeof time !== 'number' || Number.isNaN(time)) return
         restTime = time
+        resting.value = true
         refreshCursorItem()
     }, CURSOR_REST_MS)
 }
@@ -58,6 +62,7 @@ export const restCursorAt = (time) => {
     clearTimeout(restTimer)
     if(typeof time !== 'number' || Number.isNaN(time)) return
     restTime = time
+    resting.value = true
     refreshCursorItem()
 }
 
@@ -65,6 +70,7 @@ export const restCursorAt = (time) => {
 export const resetCursorRest = () => {
     clearTimeout(restTimer)
     restTime = null
+    resting.value = false
     item.value = null
 }
 
@@ -73,6 +79,8 @@ export const resetCursorRest = () => {
 export const timelineRevision = ref(0)
 
 export const cursorItem = computed(() => item.value)
+// the stage takes clicks for the clip under the cursor only while it rests (timeline/stageInteraction.js)
+export const cursorResting = computed(() => resting.value)
 // the clip under the resting cursor, or null (a transition, a fade, a blank part)
 export const cursorClip = computed(() => item.value?.kind === 'clip' ? item.value.id : null)
 
