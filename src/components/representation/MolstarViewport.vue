@@ -57,6 +57,7 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount, inject } from 'vue'
 import { exploration, leaveExploration } from '@/modules/timeline/exploration'
 import { stageInteraction } from '@/modules/timeline/stageInteraction'
+import { isRunningCommands } from '@/modules/commands/runner'
 import globals from '@/globals'
 import useFlags from '@/modules/common/useFlags'
 // setCurrentRepresentation only ever touches currentRepresentation(Name) refs +
@@ -475,8 +476,9 @@ export default {
       // entirely, the same "harmless to pass, only the NGL branch reads it"
       // convention already established throughout this migration (redrawStage/
       // cloneListOfRepresentations/deleteAllRepresentations).
-      ipcRenderer.on("undo", () => undo())
-      ipcRenderer.on("redo", () => redo())
+      // not while commands run (a script, modules/commands/runner.js): their changes become one step when they end
+      ipcRenderer.on("undo", () => { if(!isRunningCommands()) undo() })
+      ipcRenderer.on("redo", () => { if(!isRunningCommands()) redo() })
 
       // Project > Load Trajectory: the main process has set the trajectory path (shared.trajPath) after the file
       // dialog. Attach it to the loaded structure (molstar/useComponents.js attachTrajectory, which checks it belongs

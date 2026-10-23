@@ -43,3 +43,6 @@ tests/base.test.js-snapshots/*-darwin.*
 tests/local.test.js-snapshots
 # video export check results (scripts/export-codecs/run.js)
 scripts/export-codecs/out/
+
+# outputs of the command scripts (Debugging > Run Script..., roadmap item 9)
+tests/scripts/*.results.json

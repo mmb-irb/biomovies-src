@@ -1,0 +1,102 @@
+// Runs the editor's commands (roadmap item 9): one at a time (the console handle; the assistant in phase 1) or a script
+// of them (Debugging > Run Script..., main-process/scripts.js). A command's input is checked against its definition
+// first (commands/validate.js); it then runs through the editor's own functions (commands/commands.js) and gives back
+// { ok: true, result } or { ok: false, error } with a message that says why.
+//
+// A script is a JSON file: { "biomoviesScript": 1, "commands": [ { "name": "addClip", "input": { ... } }, ... ] }, the
+// shape of the API's tool calls (so a conversation with the assistant can be saved as one). It stops at the first error.
+// Its changes make one undo step (structureHistory.js batch); after a createProject in it, that step follows the new
+// project's first state. Its results are written next to it, as <script>.results.json.
+import { validateCommand } from '@/modules/commands/validate'
+import { COMMANDS } from '@/modules/commands/definitions'
+import { COMMAND_HANDLERS } from '@/modules/commands/commands'
+import structureHistory from '@/modules/structure/structureHistory'
+import useFlags from '@/modules/common/useFlags'
+import { notify } from '@/modules/common/notify'
+import { parseScript } from '@/modules/commands/scriptFormat'
+
+let running = false
+// undo and redo wait while commands run (MolstarViewport.vue)
+export const isRunningCommands = () => running
+
+// one command, its changes left to the caller's history batch
+const execute = async (name, input, context) => {
+    const invalid = validateCommand(name, input)
+    if(invalid) return { ok: false, error: invalid }
+    const handler = COMMAND_HANDLERS[name]
+    if(!handler) return { ok: false, error: `${name} is not available yet (roadmap item 9, phase 0 is being built).` }
+    try {
+        return { ok: true, result: await handler(input === undefined ? {} : input, context) }
+    } catch (e) {
+        if(e.name === 'CommandError' || e.name === 'SelectionError') return { ok: false, error: `${name}: ${e.message}` }
+        console.error(e)
+        return { ok: false, error: `${name} failed: ${e.message}` }
+    }
+}
+
+// one command: one undo step (if it changed anything)
+export const runCommand = async (name, input = {}, context = {}) => {
+    if(running) return { ok: false, error: 'Commands are already running: wait until they finish.' }
+    running = true
+    const { beginHistoryBatch, endHistoryBatch } = structureHistory()
+    beginHistoryBatch()
+    try {
+        return await execute(name, input, context)
+    } finally {
+        endHistoryBatch('command', { item_type: 'command', action: name })
+        running = false
+    }
+}
+
+// runs a parsed script: { ok, results: [{ name, ok, result | error }], failedAt? (index), error? }
+export const runScript = async (script, { context = {}, onProgress = null } = {}) => {
+    if(running) return { ok: false, error: 'Commands are already running: wait until they finish.', results: [] }
+    running = true
+    const results = []
+    const { beginHistoryBatch, endHistoryBatch } = structureHistory()
+    beginHistoryBatch()
+    try {
+        for(const [i, command] of script.commands.entries()) {
+            if(onProgress) onProgress(i, command)
+            const outcome = await execute(command.name, command.input, context)
+            results.push({ name: command.name, ...outcome })
+            if(!outcome.ok) return { ok: false, failedAt: i, error: `Command ${i + 1} of ${script.commands.length} failed. ${outcome.error}`, results }
+        }
+        return { ok: true, results }
+    } finally {
+        endHistoryBatch('script', { item_type: 'script', action: 'run' })
+        running = false
+    }
+}
+
+// Debugging > Run Script... (main-process/scripts.js sends the file): runs it, writes its results next to it and says
+// how it went: a toast in the editor when it went well, else a dialog (the start screen has no toasts)
+export const runScriptFile = async ({ name, dir, content }) => {
+    const parsed = parseScript(content)
+    const outcome = parsed.error ? { ok: false, error: parsed.error, results: [] } : await runScript(parsed.script, { context: { baseDir: dir } })
+    const done = outcome.results.filter(item => item.ok).length
+    const message = outcome.ok ? `Script ${name}: ${done} command${done === 1 ? '' : 's'} run.` : outcome.error
+    const { flags } = useFlags()
+    const inEditor = flags.stageLoaded && flags.timelineLoaded
+    const file = await window.ipcRenderer.invoke('script-finished', {
+        name,
+        ok: outcome.ok,
+        message,
+        results: { script: name, ok: outcome.ok, error: outcome.error || null, results: outcome.results },
+        showDialog: !outcome.ok || !inEditor
+    })
+    if(outcome.ok && inEditor) {
+        notify({ severity: 'success', summary: 'Script run', detail: `${message} Results in ${file ? file.split(/[\\/]/).pop() : 'the script\'s folder'}.`, group: 'bc', life: 6000 })
+    }
+    return outcome
+}
+
+// In the DevTools console: biomovies.run('describeTimeline'), biomovies.run('addClip', { duration: 3 }),
+// biomovies.script({ biomoviesScript: 1, commands: [...] }), biomovies.commands (the definitions)
+export const installConsoleHandle = () => {
+    window.biomovies = {
+        run: (name, input = {}) => runCommand(name, input),
+        script: (script) => runScript(script),
+        commands: COMMANDS
+    }
+}

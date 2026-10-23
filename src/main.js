@@ -30,6 +30,7 @@ import CustomToast from '@/components/custom/CustomToast'
 
 import App from '@/App.vue'
 import router from '@/router'
+import { installConsoleHandle } from '@/modules/commands/runner'
 
 // import PrimeVue resources
 import 'primevue/resources/themes/saga-blue/theme.css'      
@@ -73,6 +74,9 @@ app.component('CustomToast', CustomToast)
 
 // create directives
 app.directive('tooltip', Tooltip)
+
+// the editor's commands in the DevTools console: biomovies.run(name, input) (roadmap item 9, modules/commands/runner.js)
+installConsoleHandle()
 
 //mount app
 app.mount('#app')

@@ -4,6 +4,7 @@ const { /*openMainWindow,*/ resizeWindow } = require('./windows-module');
 const { checkVersion  } = require('./common');
 const { addRecent } = require('./recent');
 const { isMdpositBusy } = require('./mdposit');
+const { runScriptFromMenu } = require('./scripts');
 
 // an MDposit download is preparing a new project: nothing else may start one meanwhile
 const downloadInProgress = () => {
@@ -649,6 +650,11 @@ const template = [
                     role: 'toggledevtools'
                 },
                 {
+                    // a script of the editor's commands (roadmap item 9, main-process/scripts.js)
+                    label: 'Run Script…',
+                    click() { runScriptFromMenu() }
+                },
+                {
                     label: 'Throw error',
                     click() {
                         throw new Error('THIS IS AN ERROR IN THE BG');
@@ -995,6 +1001,11 @@ const template2 = [
             submenu: [
                 {
                     role: 'toggledevtools'
+                },
+                {
+                    // a script of the editor's commands (roadmap item 9, main-process/scripts.js)
+                    label: 'Run Script…',
+                    click() { runScriptFromMenu() }
                 },
                 {
                     label: 'Throw error',

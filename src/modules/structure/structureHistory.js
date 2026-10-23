@@ -14,6 +14,11 @@ let history = reactive({
     structure: []
 })
 
+// A batch of changes that makes one undo step (a script of commands, later an assistant's request; roadmap item 9):
+// while it is open, pushToHistory only notes that something changed, and closing it pushes one entry with the state
+// the batch ended on. Batches nest (only the outermost one pushes).
+let batch = null
+
 export default function structureHistory() {
 
     const getIndex = () => {
@@ -82,6 +87,11 @@ export default function structureHistory() {
 
     const pushToHistory = (action, properties) => {
 
+        if(batch) {
+            batch.changed = true
+            return
+        }
+
         //console.log(getIndex(), history.stack.length)
 
         if(getIndex() < history.stack.length - 1) cleanStack()
@@ -106,8 +116,27 @@ export default function structureHistory() {
         index.value = 0
         history.stack = []
         history.structure = []
+        batch = null
 
     }
+
+    const beginHistoryBatch = () => {
+        if(!batch) batch = { depth: 0, changed: false }
+        batch.depth++
+    }
+
+    // `action` / `properties`: the entry pushed when anything changed in the batch; returns whether one was
+    const endHistoryBatch = (action, properties) => {
+        if(!batch) return false
+        batch.depth--
+        if(batch.depth > 0) return false
+        const changed = batch.changed
+        batch = null
+        if(changed) pushToHistory(action, properties)
+        return changed
+    }
+
+    const isHistoryBatchOpen = () => !!batch
 
 
     return { 
@@ -115,7 +144,8 @@ export default function structureHistory() {
         getIndex, setIndex, incIndex, decIndex,
         addItemToHistory,
         pushToHistory,
-        resetStructureHistory
+        resetStructureHistory,
+        beginHistoryBatch, endHistoryBatch, isHistoryBatchOpen
     }
 
 }

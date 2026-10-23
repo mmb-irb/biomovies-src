@@ -10519,3 +10519,36 @@ Next (release plan): 0.10.0 with 9 (the assistant) and 7 (updates); item 20 to d
 - Center in atom on with a keyframe selected, then move the cursor: it is cancelled (no spinning icon);
 - exploration mode as before (camera free; labels and distances added to the clip).
 **Committed on the user's "commit" as `c90aa17` on `feature/0.10.0-assistant`; not merged, not pushed.**
+
+## 2026-10-23 (fourth entry): item 9, phase 0, first part -- definitions, validation, history batch, script runner, the two describe commands (branch `feature/0.10.0-assistant`)
+- **`src/modules/commands/definitions.js`** (no imports: the main process and node load it): the 19 commands with their descriptions and JSON-schema inputs, the contract of phase 0 (`createProject`, `describeStructure`, `describeTimeline`, `addClip`, `addTransition`, `addFade`, `setDuration`, `removeItem`, `addRepresentation`, `updateRepresentation`, `removeRepresentation`, `frameSelection`, `orbit`, `zoom`, `addDescription`, `updateDescription`, `setTrajectory`, `setScene`, `screenshot`). The descriptions are the tool descriptions phase 1 sends. Every object is closed (`additionalProperties: false`), as the API's strict tool use needs; bounds and the colour pattern are checked by the validator. The lists of values (selection keywords, styles, colour schemes, fonts, positions, effects) are those of the panel.
+- **`validate.js`:** the part of JSON schema the definitions use. One message per input, naming the property, what it has to be and what was given: `addRepresentation: "style" must be one of "cartoon", "ball+stick", ... (got "licorice")`, `Unknown property "colour" (it can have: ...)`, `"within.distance" is required`.
+- **History batch (`structureHistory.js`):** `beginHistoryBatch` / `endHistoryBatch(action, properties)`. While a batch is open, `pushToHistory` only notes a change; closing it pushes one entry if anything changed. Batches nest; a project reset drops an open one.
+- **`runner.js` and `scriptFormat.js`:**
+  - `runCommand(name, input)`: checked, run, `{ ok, result }` or `{ ok: false, error }`; one undo step;
+  - `runScript`: `{ "biomoviesScript": 1, "title"?, "description"?, "commands": [ { "name", "input" } ] }`, stops at the first error ("Command 3 of 12 failed. ..."), one undo step;
+  - a command defined but not built yet answers "not available yet";
+  - undo and redo wait while commands run (MolstarViewport.vue);
+  - DevTools console: `biomovies.run(name, input)`, `biomovies.script(script)`, `biomovies.commands`.
+- **Debugging > Run Script...** (both menus, `main-process/scripts.js`; disabled during an export like the other items): picks a `.json` script, which the renderer runs (App.vue listens, so it works on the start screen too). The results go next to it as `<script>.results.json` (written by the main process, only into the script's folder). A toast in the editor when it went well; a dialog when it stopped, or on the start screen (no toasts there).
+- **`describeTimeline`** (`describeTimeline.js`, pure, on the project's saved state):
+  - the length;
+  - the clips in time order: number, id, times, representations as the commands take them (selection, within, style, colour scheme, colour, opacity, radius, visible, interactions), the camera's move (degrees turned, zoom ratio, how far the point looked at moves; from the keyframe matrices), the trajectory settings, measurement and label counts;
+  - transitions (from and to clip numbers), fades (clip, side), descriptions (text, time, look, effects), scene (background, camera, ambient occlusion).
+- **`describeStructure`** (`molstar/structureSummary.js`, on a Mol* Structure):
+  - title (mmCIF; for a PDB file, Mol* keeps only the HEADER's keywords), atoms, residues, radius and extent;
+  - the chains: protein / DNA / RNA, the entity's name, residue numbers and where they jump, helices and strands as selections ("10-15:A"; the file's secondary structure, else DSSP, as the cartoons);
+  - the ligands: residues joined by bonds make one ligand, e.g. the N3 inhibitor of tests/files/test.pdb is `02J-ALA-VAL-LEU-PJE-010`, `1-6:C`;
+  - ions grouped by name, water, the atoms each selection keyword matches, the trajectory's frames;
+  - lists capped (100 ligands, 20 selections per ion).
+  It is imported statically by commands.js: imported lazily it became a chunk of its own, and Rollup warned that Mol*'s own re-exports (`mol-model/structure`) were split between two chunks.
+- **`tests/scripts/`:** `describe.json` and a README (the format; structures from `tests/files`; meant to become item 8's regression tests).
+**Implied bump:** part of 0.10.0 (minor); no project-file change.
+**Checks:** eslint, build (one renderer chunk, no new warnings), package, codesign OK. In node (esbuild): the definitions (unique names fitting the API, closed objects, required properties listed, the value lists equal to the editor's: globals.js, captionEffects.js, every keyword resolved by useSelections.js, the radius ranges in the description equal to globals.style); the validator, 19 cases; the script format, 6 cases; describeTimeline on a built project state (clip order and times, a distance-based uniform representation, a hidden surface, camera 90 degrees / twice as close / 5 Å, transition, fade in and out, descriptions in time order, scene) and on a 0.5.1 file (no error); describeStructure on tests/files/test.pdb (chain A: 306 residues, 9 helices, 13 strands; the inhibitor as one ligand; 84 waters of model 1; keyword counts) and 2ci2.pdb. All pass. **Not yet tested by the user.**
+**To test:**
+- a project open: Debugging > Run Script..., `tests/scripts/describe.json`: a toast "Script describe.json: 2 commands run. Results in describe.results.json"; open that file: the structure and the timeline as they are (chains, ligands, helices; clips, representations, camera moves, transitions, fades, descriptions, scene);
+- the same on the start screen: a dialog saying it stopped at command 1, no project open (the results file says it too);
+- a mistake in the script (a wrong name, `"input": { "x": 1 }`, broken JSON): a dialog with the message;
+- DevTools console: `await biomovies.run('describeTimeline')`; `await biomovies.run('addClip', {})` (not available yet); `biomovies.commands`;
+- Edit > Undo after running it: nothing to undo from the script (it changed nothing).
+**Tested by the user (2026-10-23):** the script in a project (the toast) and on the start screen (the dialog: "Command 1 of 2 failed. describeStructure: No project is open...", the results file written); `biomovies.run('describeTimeline')` in the console on both; describeTimeline on a trajectory project (5 clips, a transition, a fade in and a fade out, 5 descriptions with effects, clips holding or playing frames, a clip with `:C` and `not :C`): as expected.

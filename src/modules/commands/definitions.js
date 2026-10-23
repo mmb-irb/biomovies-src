@@ -1,0 +1,399 @@
+// The editor's commands (roadmap item 9, phase 0): their names, what they do and the JSON schema of their input. The
+// same definitions are the assistant's tools (phase 1: the Messages API's `tools`, name / description / input_schema)
+// and the MCP adapter's (phase 3); the script runner checks every command against them (commands/validate.js). No
+// imports: the main process and node load this file as it is.
+//
+// Conventions (the descriptions say them too):
+// - times and durations in seconds, rounded to the timeline's step of 0.04 s (25 frames per second);
+// - a clip is named by its number in time order (1 = the first) or by its id ("id_7", which every command that makes
+//   one returns); a representation by its number in its clip or its id; a description by its number in time order or
+//   its id; any item (setDuration, removeItem) by its id or as "clip 2", "transition 1", "fade 1", "description 3";
+// - `structure`, optional on every command that acts on one, is the structure's name (describeTimeline). A project has
+//   one structure for now; with several (roadmap item 8) the argument becomes meaningful and scripts written now keep
+//   working;
+// - selections are those of the representation panel: a keyword or custom text (SELECTION below);
+// - every object lists its properties (additionalProperties: false), as the API's strict tool use needs. Numeric bounds
+//   and patterns are checked by commands/validate.js; strict tool use does not take them (phase 1 leaves them out of
+//   what it sends).
+
+// the keywords of the representation panel's selection list (molstar/useSelections.js KEYWORD_TO_QUERY)
+export const SELECTION_KEYWORDS = ['*', 'protein', 'nucleic', 'ligand', 'ion', 'water', 'sugar', 'polymer', 'backbone', 'sidechain', 'sidechainAttached', 'helix', 'sheet', 'ring']
+// the panel's styles drawn by Mol* (molstar/drawRepresentation.js), and their Radius slider (globals.js style)
+export const STYLES = ['cartoon', 'ball+stick', 'spacefill', 'surface', 'backbone', 'line']
+// the panel's colour schemes drawn by Mol* (molstar/useRepresentations.js COLOR_SCHEME_BY_ID)
+export const COLOR_SCHEMES = ['sstruc', 'chainid', 'chainindex', 'element', 'resname', 'residueindex', 'hydrophobicity', 'bfactor', 'atomindex', 'modelindex', 'uniform']
+// descriptions (globals.js captions, captions/captionEffects.js)
+export const FONTS = ['Arial', 'Avenir', 'Anton', 'Caveat', 'Merriweather', 'Quicksand']
+export const POSITIONS = ['tl', 'tc', 'tr', 'ml', 'mc', 'mr', 'bl', 'bc', 'br']
+export const APPEAR_EFFECTS = ['fade', 'slide-left', 'slide-right', 'slide-top', 'slide-bottom', 'grow', 'typewriter', 'highlight']
+export const DISAPPEAR_EFFECTS = ['fade', 'slide-left', 'slide-right', 'slide-top', 'slide-bottom', 'shrink']
+
+const STRUCTURE = {
+    type: 'string',
+    description: 'The structure to act on, by its name (as describeTimeline gives it). Optional: a project has a single structure for now.'
+}
+const ref = (description) => ({ anyOf: [{ type: 'integer', minimum: 1 }, { type: 'string' }], description })
+const CLIP = ref('A clip: its number in time order (1 = the first) or its id.')
+const SELECTION = {
+    type: 'string',
+    description: 'Atoms, as in the representation panel: a keyword (* all atoms, protein, nucleic, ligand, ion, water, sugar, polymer, backbone, sidechain, sidechainAttached, helix, sheet, ring) or custom text: a residue "10", a range "10-20", a chain ":A", residues in a chain "10-20:A", one atom "10:A.CA", several separated by commas, "not " in front to invert. Residue numbers and chain names are the file\'s; describeStructure gives ready selections (chains, ligands).'
+}
+const COLOR = { type: 'string', pattern: '^#[0-9a-fA-F]{6}$' }
+const KEYFRAME = {
+    type: 'string',
+    enum: ['start', 'end', 'both'],
+    description: 'Which camera of the clip: at its first keyframe ("start"), at its last ("end") or both. During the clip the camera moves from the first to the last.'
+}
+
+// what a representation can be given (addRepresentation, updateRepresentation)
+const REPRESENTATION_PROPERTIES = {
+    selection: SELECTION,
+    within: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+            distance: { type: 'number', minimum: 1, maximum: 50, description: 'In Ångströms.' },
+            wholeResidues: { type: 'boolean', description: 'Whole residues instead of single atoms (false by default).' }
+        },
+        required: ['distance'],
+        description: 'Instead of the selection itself, the atoms within this distance of it, the selection excluded: the pocket around a ligand, the residues near a site.'
+    },
+    style: {
+        type: 'string',
+        enum: STYLES,
+        description: 'cartoon (secondary structure of proteins and nucleic acids), ball+stick (atoms and bonds), spacefill (atoms as spheres), surface (molecular surface), backbone (a trace through the backbone), line (bonds as lines).'
+    },
+    colorScheme: {
+        type: 'string',
+        enum: COLOR_SCHEMES,
+        description: 'sstruc: secondary structure; chainid: by chain name; chainindex: by chain; element: by element (grey carbons); resname: by residue name; residueindex: a rainbow along the sequence; hydrophobicity; bfactor: B-factor (uncertainty); atomindex; modelindex; uniform: one colour (see color).'
+    },
+    color: { ...COLOR, description: 'One colour for the whole representation ("#rrggbb"); the colour scheme becomes uniform.' },
+    opacity: { type: 'number', minimum: 0, maximum: 1, description: 'From 0 (invisible) to 1 (opaque).' },
+    radius: {
+        type: 'number',
+        description: 'The panel\'s Radius: backbone 1-10 (4 by default), ball+stick 1-6 (3), cartoon 1-10 (4), spacefill 10-30 (15). line and surface have none.'
+    },
+    visible: { type: 'boolean', description: 'Shown on the stage (true by default).' },
+    interactions: {
+        type: 'boolean',
+        description: 'Shows the non-covalent interactions of these atoms (hydrogen bonds, salt bridges, pi-stacking, ...) as dashed lines, with the residues involved in ball+stick.'
+    }
+}
+
+// what a description can be given (addDescription, updateDescription)
+const DESCRIPTION_PROPERTIES = {
+    text: { type: 'string', description: 'The text shown on the stage.' },
+    position: {
+        type: 'string',
+        enum: POSITIONS,
+        description: 'Where on the frame: tl top left, tc top centre, tr top right, ml, mc, mr (middle), bl, bc, br (bottom). bc by default.'
+    },
+    size: { type: 'number', minimum: 20, maximum: 80, description: 'Font size (50 by default).' },
+    font: { type: 'string', enum: FONTS, description: 'Arial by default.' },
+    color: { ...COLOR, description: 'Text colour, "#rrggbb" (white by default).' },
+    background: { ...COLOR, description: 'Background colour, "#rrggbb" (black by default, drawn at 60 % opacity).' },
+    backgroundVisible: { type: 'boolean', description: 'Whether the background is drawn (true by default).' },
+    opacity: { type: 'number', minimum: 0, maximum: 1, description: 'Of the whole description (1 by default).' },
+    appear: {
+        type: 'string',
+        enum: APPEAR_EFFECTS,
+        description: 'How it appears, over fadeIn seconds: fade, slide-left / -right / -top / -bottom (from that side), grow, typewriter, highlight (the background sweeps in; needs a visible background).'
+    },
+    fadeIn: { type: 'number', minimum: 0, description: 'Seconds the appear effect takes (0 by default: it is there at once).' },
+    disappear: {
+        type: 'string',
+        enum: DISAPPEAR_EFFECTS,
+        description: 'How it disappears, over fadeOut seconds: fade, slide-left / -right / -top / -bottom (to that side), shrink.'
+    },
+    fadeOut: { type: 'number', minimum: 0, description: 'Seconds the disappear effect takes (0 by default).' }
+}
+
+export const COMMANDS = [
+    {
+        name: 'createProject',
+        description: 'Starts a new project from a structure: a code downloaded from the PDB ("1CRN"), the AlphaFold DB ("AF-P69905-F1") or a UniProt accession ("P69905"); an MDposit simulation, with its trajectory; or a file on this computer, with an optional trajectory. Give exactly one of code, mdposit or file. Only from the start screen: a project open in the editor has to be closed first. The project starts with one clip of 1 s showing every atom in ball+stick.',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+                code: { type: 'string', description: 'A PDB ID, an AlphaFold DB ID or a UniProt accession.' },
+                mdposit: {
+                    type: 'object',
+                    additionalProperties: false,
+                    properties: {
+                        accession: { type: 'string', description: 'E.g. "MD-A00001".' },
+                        replica: { type: 'integer', minimum: 1, description: 'Which replica (1 by default).' },
+                        frames: { type: 'string', description: '1-based frames: ranges "1-100", steps "1:5000:25", several separated by commas. By default all frames, or about 200 evenly spaced for longer simulations.' },
+                        atoms: { type: 'string', description: 'An NGL selection of the atoms to download, e.g. "protein and not hydrogen" (all by default).' }
+                    },
+                    required: ['accession']
+                },
+                file: { type: 'string', description: 'A structure file on this computer (.pdb, .cif, .mmcif, .mcif); relative to the script\'s folder when it is not absolute.' },
+                trajectory: { type: 'string', description: 'With file: a trajectory of that structure (.xtc, .dcd, .nc, .netcdf).' }
+            }
+        }
+    },
+    {
+        name: 'describeStructure',
+        description: 'Describes the structure of the open project: its title, size, chains (with what they are and their residue numbers), ligands, ions, water, secondary structure, how many atoms each selection keyword matches, and the trajectory\'s frames. Each chain and ligand comes with a selection to use in the other commands. Call it before choosing what to show.',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: { structure: STRUCTURE }
+        }
+    },
+    {
+        name: 'describeTimeline',
+        description: 'Describes the movie as it is: its length, its clips in time order (number, id, start, end, representations, how the camera turns and zooms, trajectory), the transitions and fades between them, the descriptions (texts) and the scene settings. Ids and numbers are those the other commands take.',
+        input_schema: { type: 'object', additionalProperties: false, properties: {} }
+    },
+    {
+        name: 'addClip',
+        description: 'Adds a clip after a given clip (by default after the last one) or before one. A new clip shows every atom in ball+stick; a copy (copy: true) has the representations, labels, measurements and trajectory settings of the clip it is placed next to. Both start with the camera where that clip ends (after) or starts (before). Everything after it moves later. Returns its id, number, start and end.',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+                structure: STRUCTURE,
+                after: { ...CLIP, description: 'The clip to place it after (by default the last one).' },
+                before: { ...CLIP, description: 'Or the clip to place it before.' },
+                duration: { type: 'number', minimum: 0.2, description: 'Seconds (by default as long as the clip it is placed next to).' },
+                copy: { type: 'boolean', description: 'A copy of the clip it is placed next to (false by default).' }
+            }
+        }
+    },
+    {
+        name: 'addTransition',
+        description: 'Adds a transition from a clip to the next one: the first clip\'s representations fade into the second\'s while the camera moves from where the first ends to where the second starts. Everything after it moves to make room. Returns its id, start and end.',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+                structure: STRUCTURE,
+                from: { ...CLIP, description: 'The clip it starts from; it goes to the next clip.' },
+                duration: { type: 'number', minimum: 0.36, description: 'Seconds (1 by default).' }
+            },
+            required: ['from']
+        }
+    },
+    {
+        name: 'addFade',
+        description: 'Adds a fade in before a clip (from an empty stage) or a fade out after it (to an empty stage). The camera holds the clip\'s first (or last) view meanwhile. Everything after it moves to make room. Returns its id, start and end.',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+                structure: STRUCTURE,
+                clip: CLIP,
+                side: { type: 'string', enum: ['in', 'out'], description: 'in: before the clip; out: after it.' },
+                duration: { type: 'number', minimum: 0.36, description: 'Seconds (0.4 by default).' }
+            },
+            required: ['clip', 'side']
+        }
+    },
+    {
+        name: 'setDuration',
+        description: 'Changes how long a clip, transition, fade or description lasts. Everything after it moves later (longer) or earlier (shorter); for a description, only the descriptions after it.',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+                structure: STRUCTURE,
+                item: ref('The item: its id, or "clip 2", "transition 1", "fade 1", "description 3" (numbers in time order); a bare number is a clip.'),
+                duration: { type: 'number', minimum: 0.08, description: 'Seconds.' }
+            },
+            required: ['item', 'duration']
+        }
+    },
+    {
+        name: 'removeItem',
+        description: 'Removes a clip (with its transitions and fades), a transition, a fade or a description. Everything after it moves earlier to close the gap. The last clip cannot be removed.',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+                structure: STRUCTURE,
+                item: ref('The item: its id, or "clip 2", "transition 1", "fade 1", "description 3" (numbers in time order); a bare number is a clip.')
+            },
+            required: ['item']
+        }
+    },
+    {
+        name: 'addRepresentation',
+        description: 'Adds a representation to a clip: some atoms in a style and colour. A clip shows all of its representations at once (e.g. the protein in cartoon and a ligand in ball+stick). Returns its id, number and how many atoms it shows.',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+                structure: STRUCTURE,
+                clip: CLIP,
+                ...REPRESENTATION_PROPERTIES,
+                selection: { ...SELECTION, description: `${SELECTION.description} All atoms by default.` }
+            },
+            required: ['clip', 'style']
+        }
+    },
+    {
+        name: 'updateRepresentation',
+        description: 'Changes a representation of a clip: only what is given changes.',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+                structure: STRUCTURE,
+                clip: CLIP,
+                representation: ref('A representation of the clip: its number in the clip (1 = the first) or its id.'),
+                ...REPRESENTATION_PROPERTIES,
+                within: {
+                    anyOf: [REPRESENTATION_PROPERTIES.within, { type: 'null' }],
+                    description: `${REPRESENTATION_PROPERTIES.within.description} null makes it the selection itself again.`
+                }
+            },
+            required: ['clip', 'representation']
+        }
+    },
+    {
+        name: 'removeRepresentation',
+        description: 'Removes a representation from a clip. A clip keeps at least one.',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+                structure: STRUCTURE,
+                clip: CLIP,
+                representation: ref('A representation of the clip: its number in the clip (1 = the first) or its id.')
+            },
+            required: ['clip', 'representation']
+        }
+    },
+    {
+        name: 'frameSelection',
+        description: 'Points a clip\'s camera at some atoms and brings it to the distance that fits them in the frame, keeping the direction it looks from. With keyframe "end" only, the camera travels to them during the clip.',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+                structure: STRUCTURE,
+                clip: CLIP,
+                selection: { ...SELECTION, description: `${SELECTION.description} All atoms by default.` },
+                keyframe: { ...KEYFRAME, description: `${KEYFRAME.description} Both by default.` },
+                margin: { type: 'number', minimum: 0, description: 'Ångströms of room around the atoms (4 by default).' }
+            },
+            required: ['clip']
+        }
+    },
+    {
+        name: 'orbit',
+        description: 'Turns a clip\'s camera around the point it looks at, about an axis of the view: "vertical" turns it left or right, "horizontal" over or under, "view" rolls the picture. Turning the last keyframe makes the camera orbit during the clip; turning both changes the view of the whole clip. Between its first and last keyframe a clip turns less than 180 degrees (the camera takes the shortest way): a longer orbit needs several clips.',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+                structure: STRUCTURE,
+                clip: CLIP,
+                degrees: { type: 'number', minimum: -179, maximum: 179, description: 'Positive: to the right (vertical), downwards (horizontal), clockwise (view).' },
+                axis: { type: 'string', enum: ['vertical', 'horizontal', 'view'], description: 'vertical by default.' },
+                keyframe: { ...KEYFRAME, description: `${KEYFRAME.description} The last ("end") by default.` }
+            },
+            required: ['clip', 'degrees']
+        }
+    },
+    {
+        name: 'zoom',
+        description: 'Brings a clip\'s camera closer (factor above 1) or further (below 1) from the point it looks at. Zooming the last keyframe makes the camera zoom during the clip.',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+                structure: STRUCTURE,
+                clip: CLIP,
+                factor: { type: 'number', minimum: 0.05, maximum: 20, description: '2: twice as close; 0.5: twice as far.' },
+                keyframe: { ...KEYFRAME, description: `${KEYFRAME.description} The last ("end") by default.` }
+            },
+            required: ['clip', 'factor']
+        }
+    },
+    {
+        name: 'addDescription',
+        description: 'Adds a description: a text over the movie, shown during a clip or from a start time for a duration. Descriptions do not overlap each other. Returns its id, number, start and end.',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+                clip: { ...CLIP, description: 'Shown while this clip is (instead of start and duration).' },
+                start: { type: 'number', minimum: 0, description: 'Seconds from the beginning of the movie.' },
+                duration: { type: 'number', minimum: 0.08, description: 'Seconds (1 by default).' },
+                ...DESCRIPTION_PROPERTIES
+            },
+            required: ['text']
+        }
+    },
+    {
+        name: 'updateDescription',
+        description: 'Changes a description: only what is given changes (its time: setDuration).',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+                description: ref('A description: its number in time order (1 = the first) or its id.'),
+                ...DESCRIPTION_PROPERTIES
+            },
+            required: ['description']
+        }
+    },
+    {
+        name: 'setTrajectory',
+        description: 'Plays the trajectory during a clip (projects with a trajectory only): from a first to a last frame, every step frames. With fit, the clip gets the length that plays those frames at the clip\'s speed (everything after it moves).',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+                structure: STRUCTURE,
+                clip: CLIP,
+                play: { type: 'boolean', description: 'Whether the clip plays the trajectory (false: it shows its first frame).' },
+                range: {
+                    type: 'array',
+                    items: { type: 'integer', minimum: 1 },
+                    minItems: 2,
+                    maxItems: 2,
+                    description: '[first, last] frame, 1-based (all frames by default).'
+                },
+                step: { type: 'integer', minimum: 1, maximum: 500, description: 'Frames advanced at each step (1 by default).' },
+                timeout: { type: 'integer', minimum: 1, maximum: 500, description: 'Timeline steps (0.04 s) each frame lasts (1 by default): the speed is 25 x step / timeout frames per second.' },
+                reverse: { type: 'boolean', description: 'Plays from the last frame to the first.' },
+                fit: { type: 'boolean', description: 'Gives the clip the length that plays the frames (false by default: the frames are spread over the clip).' }
+            },
+            required: ['clip']
+        }
+    },
+    {
+        name: 'setScene',
+        description: 'Changes the settings of the whole movie: the background colour, a perspective or orthographic camera, ambient occlusion (soft shadows in crevices).',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+                background: { ...COLOR, description: '"#rrggbb".' },
+                camera: { type: 'string', enum: ['perspective', 'orthographic'] },
+                ambientOcclusion: { type: 'boolean' }
+            }
+        }
+    },
+    {
+        name: 'screenshot',
+        description: 'A picture of the movie at a time, as the video will show it (descriptions included): to check the framing and the look.',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+                time: { type: 'number', minimum: 0, description: 'Seconds from the beginning of the movie.' },
+                width: { type: 'integer', minimum: 160, maximum: 1920, description: 'Pixels (640 by default); 16:9.' }
+            },
+            required: ['time']
+        }
+    }
+]
+
+export const COMMAND_NAMES = COMMANDS.map(command => command.name)
+export const getCommandDefinition = (name) => COMMANDS.find(command => command.name === name) || null

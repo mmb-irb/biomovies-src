@@ -20,6 +20,7 @@ const { checkVersion, getResourceDirectory } = require('../main-process/common')
 const { addRecent, getRecent } = require('../main-process/recent');
 const { downloadStructureCode } = require('../main-process/structure-code');
 const { getMdpositInfo, downloadMdposit, cancelMdposit, isMdpositBusy } = require('../main-process/mdposit');
+const { registerScriptHandlers } = require('../main-process/scripts');
 const fs = require('fs');
 
 const sweepOldDownloads = () => {
@@ -1180,6 +1181,9 @@ app.on('ready', async (event) => {
       dialog.showErrorBox('Remove trajectory', `The trajectory could not be removed. ${result.error}`)
     }
   })
+
+  // scripts of the editor's commands (Debugging > Run Script..., roadmap item 9)
+  registerScriptHandlers()
 
   // a warning the user can accept or not (e.g. a trajectory that does not seem to match its structure); resolves true
   // to go on
