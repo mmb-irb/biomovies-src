@@ -4,7 +4,7 @@ Short on purpose: read this at the start of a session instead of the plan files.
 (`docs/plans/enhancements-roadmap.md`, ~120 KB) and the log (`docs/plans/melodic-frolicking-naur.md`, ~790 KB) are
 references: read only the section you need (grep its heading), never whole.
 
-**Last updated:** 2026-10-26: item 9 in progress (phase 0: two parts committed, the third tested by the user, not committed).
+**Last updated:** 2026-10-26: item 9 in progress (phase 0: three parts committed).
 Update this file when an item is done, the plan changes or a release is made.
 
 ## Where things are
@@ -23,7 +23,7 @@ Update this file when an item is done, the plan changes or a release is made.
   - phase 0, third part (2026-10-26): the representation commands (addRepresentation, updateRepresentation,
     removeRepresentation) on cores split from the panel (useRepresentations.js addRepresentationToClip,
     changeRepresentation, removeRepresentationFromClip); a command moves the cursor to its clip first;
-    `tests/scripts/representations.json` (tested by the user; not committed).
+    `tests/scripts/representations.json` (tested by the user; committed).
   Next: the other editing commands, a group at a time, each on cores split from the UI: camera (frameSelection,
   orbit, zoom), descriptions, trajectory and scene, createProject, screenshot; example scripts.
   After phase 0, on the same branch: bugs 1 (Rotations tool one click behind), 5 (Hide all / Show all), 7 (label

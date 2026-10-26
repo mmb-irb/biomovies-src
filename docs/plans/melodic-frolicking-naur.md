@@ -10676,3 +10676,4 @@ Next (release plan): 0.10.0 with 9 (the assistant) and 7 (updates); item 20 to d
   - undo and redo of each.
 **Decisions confirmed by the user (2026-10-26):** the cursor goes to the clip a command changes; a keyword with a distance shows as Custom text in the panel.
 **Tested by the user (2026-10-26):** the script (all as described, undo / redo one step); the three errors in the console (no atoms match "Nucleic"; no representation 9, with the clip's list; surface has no radius); the cursor going to clip 2 with the panel following; the panel's +, clone, trash, eye, style, colour scheme, colour, opacity, radius, interactions with a transition next to the clip, and undo / redo: all ok.
+**Committed on the user's "commit" as `67144b8` on `feature/0.10.0-assistant`; not merged, not pushed.**
