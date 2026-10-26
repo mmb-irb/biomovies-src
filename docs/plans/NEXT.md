@@ -4,7 +4,7 @@ Short on purpose: read this at the start of a session instead of the plan files.
 (`docs/plans/enhancements-roadmap.md`, ~120 KB) and the log (`docs/plans/melodic-frolicking-naur.md`, ~790 KB) are
 references: read only the section you need (grep its heading), never whole.
 
-**Last updated:** 2026-10-26: item 9 in progress (phase 0: three parts committed, the fourth (camera) tested, not committed).
+**Last updated:** 2026-10-26: item 9 in progress (phase 0: four parts committed).
 Update this file when an item is done, the plan changes or a release is made.
 
 ## Where things are
@@ -26,7 +26,7 @@ Update this file when an item is done, the plan changes or a release is made.
     `tests/scripts/representations.json` (tested by the user; committed);
   - phase 0, fourth part (2026-10-26): the camera commands (frameSelection, orbit, zoom), computed on the stored
     keyframe cameras (commands/cameraMath.js); on a trajectory, frameSelection frames the atoms in the frame each
-    keyframe shows; `tests/scripts/camera.json` (tested by the user; not committed). With it, the timeline's view
+    keyframe shows; `tests/scripts/camera.json` (tested by the user; committed). With it, the timeline's view
     scrolls to the cursor when a command or New Clip / Transition / a fade moves it off the screen.
   Next: the other editing commands, a group at a time, each on cores split from the UI: descriptions, trajectory and
   scene, createProject, screenshot; example scripts.

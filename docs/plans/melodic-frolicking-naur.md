@@ -10709,3 +10709,4 @@ Next (release plan): 0.10.0 with 9 (the assistant) and 7 (updates); item 20 to d
 - (Chosen over putting the cursor back at 0 after a script: during a script the cursor would still leave the view at each step, and the last change would not be shown.)
 **Checks:** eslint, build (the same warnings), package, codesign OK; no import cycle; revealCursor on a stand-in timeline in node (10.08 s off a 0-9.75 s view: the view scrolls to put it at the middle; a visible cursor: no change; never before 0).
 **To test:** run `tests/scripts/camera.json` on a new test.pdb project: at the end the cursor is in view, at the end of clip 3; New Clip on the last clip with the timeline zoomed in: the view follows the new clip; Transition / Fade Out on clips at the right edge: the same.
+**Committed on the user's "commit" as `e9ebb11` on `feature/0.10.0-assistant` (the scroll fix's own tests not reported back); not merged, not pushed.**
