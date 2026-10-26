@@ -12,6 +12,7 @@ import { describeTimelineData } from '@/modules/commands/describeTimeline'
 import { summarizeStructure } from '@/modules/molstar/structureSummary'
 import { CommandError, requireProject, checkStructure } from '@/modules/commands/context'
 import { TIMELINE_HANDLERS } from '@/modules/commands/timelineCommands'
+import { REPRESENTATION_HANDLERS } from '@/modules/commands/representationCommands'
 
 const { getTimeline, getSettings, getProperty } = structureSettings()
 const { getStorage } = structureStorage()
@@ -58,6 +59,8 @@ export const COMMAND_HANDLERS = {
         })
     },
 
-    ...TIMELINE_HANDLERS
+    ...TIMELINE_HANDLERS,
+
+    ...REPRESENTATION_HANDLERS
 
 }

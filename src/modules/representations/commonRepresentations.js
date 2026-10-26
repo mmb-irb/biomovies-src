@@ -336,8 +336,9 @@ export default function commonRepresentations() {
     // removes both in one call and leaves no orphaned, empty selection-component node
     // behind. Falls back to deleting the representation ref directly if the parent
     // can't be resolved (shouldn't happen for anything created through this seam).
+    // Resolves once it is gone.
     const deleteRepresentation = (repname) => {
-        getMolstarModules().then(async (m) => {
+        return getMolstarModules().then(async (m) => {
             const plugin = m.getMolstarStage()
             const ref = m.getMolstarRef(repname)
             if(!ref) return

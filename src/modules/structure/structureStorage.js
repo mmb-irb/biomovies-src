@@ -1484,33 +1484,12 @@ export default function structureStorage() {
         return reactive(type !== null ? all.filter(item => item.type === type) : all)
     }
 
-    const addNewRepresentation = (repr) => {
-        var name = `id_${nextEntityId()}`
-        var props = {
-            selection: globals.representations.initSettings.selection,
-            selectionText: '',
-            style: globals.representations.initSettings.style,
-            radius: globals.representations.initSettings.radius,
-            colorScheme: globals.representations.initSettings.colorScheme,
-            color: globals.representations.initSettings.color,
-            opacity: globals.representations.initSettings.opacity,
-            distBased: globals.representations.initSettings.distBased,
-            distance: globals.representations.initSettings.distance,
-            distSelection: '',
-            wholeRes: globals.representations.initSettings.wholeRes,
-            showInteractions: globals.representations.initSettings.showInteractions
-        }
-        console.log(`create new representation ${name}`)
-        representations.value.filter(item => item.id === repr)[0].list
-            .push({ 
-                id: name,
-                name: name,
-                show: true,
-                visible: true,
-                properties: props
-            })
-
-        return { name, props }
+    // Adds a representation with `properties` to the list of clip `clip`, shown (and expanded in the panel); returns its
+    // id. representations/useRepresentations.js addRepresentationToClip draws it, with its copies in the transitions.
+    const addRepresentationToList = (clip, properties) => {
+        const name = `id_${nextEntityId()}`
+        representations.value.find(item => item.id === clip).list.push({ id: name, name, show: true, visible: true, properties })
+        return name
     }
 
     // check if given representation has associated transition(s),
@@ -2179,40 +2158,6 @@ export default function structureStorage() {
         // returns new clip
         return { clip: clp, labels: lbls, others }
 
-    }
-
-    const cloneRepresentationFromList = (clip, child) => {
-        var r = representations.value.filter(item => item.id === clip)[0].list.filter(item => item.id === child)[0]
-        //representations.filter(item => item.id === parent)[0].list = list
-
-        var name = `id_${nextEntityId()}`
-        var props = {
-            selection: r.properties.selection,
-            selectionText: r.properties.selectionText,
-            style: r.properties.style,
-            radius: r.properties.radius,
-            colorScheme: r.properties.colorScheme,
-            color: r.properties.color,
-            opacity: r.properties.opacity,
-            distBased: r.properties.distBased,
-            distance: r.properties.distance,
-            distSelection: r.properties.distSelection,
-            wholeRes: r.properties.wholeRes,
-            showInteractions: r.properties.showInteractions
-        }
-        console.log(`cloning new representation ${name} from ${r.id}`)
-        representations.value.filter(item => item.id === clip)[0].list
-            .push({ 
-                id: name,
-                name: name,
-                show: true,
-                visible: true,
-                properties: props
-            })
-
-        //console.log(representations.value)
-
-        return { name, props }
     }
 
     // update representation property
@@ -3311,7 +3256,7 @@ export default function structureStorage() {
         getLabelsByClip,
         getLabelById,
         getMeasurements,
-        addNewRepresentation,
+        addRepresentationToList,
         checkTransAndInsertToRepr,
         checkTransAndInsertDist,
         checkTransAndInsertLbl,
@@ -3327,7 +3272,6 @@ export default function structureStorage() {
         insertTransitionToRepresentations,
         insertFadeToRepresentations,
         cloneRepresentationFromClip,
-        cloneRepresentationFromList,
         updateRepresentationListProp,
         removeClipStorage,
         removeCaptionStorage,

@@ -8,14 +8,9 @@ import { stopTimelinePlayback } from '@/modules/timeline/useTimeline'
 import { isExploring, leaveExploration } from '@/modules/timeline/exploration'
 import { STEP } from '@/modules/timeline/ripple'
 import { seconds } from '@/modules/commands/describeTimeline'
+import { CommandError } from '@/modules/commands/errors'
 
-// a command that cannot do what it was asked: the message says why, in the terms of the command's input
-export class CommandError extends Error {
-    constructor(message) {
-        super(message)
-        this.name = 'CommandError'
-    }
-}
+export { CommandError }
 
 const { flags } = useFlags()
 const settingsApi = structureSettings()
@@ -143,4 +138,16 @@ export const refreshMoment = async (time = null) => {
     timeline.object.setTime(t + 1)
     await new Promise(resolve => setTimeout(resolve, 1))
     timeline.object.setTime(t)
+}
+
+// The stage shows `clip` (an item of timelineItems): the cursor goes to its first keyframe, unless it is in the clip
+// already, as a click on the ruler there would (the selection cleared, the panel following). A command that changes a
+// clip's representations then acts as the panel does, on the clip on the stage (a new representation is drawn visible),
+// and the user sees the change.
+export const showClip = async (clip) => {
+    const { timeline } = settingsApi
+    const now = timeline.object.getTime()
+    if(now >= clip.start && now <= clip.end) return
+    timeline.object.setTime(clip.start)
+    await new Promise(resolve => setTimeout(resolve, 1))
 }

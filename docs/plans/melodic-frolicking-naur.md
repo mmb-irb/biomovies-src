@@ -10622,3 +10622,57 @@ Next (release plan): 0.10.0 with 9 (the assistant) and 7 (updates); item 20 to d
 - **`addTransition { from: 99 }`:** "There is no clip 99. The clips: clip 1 (id_1, 0.48-5.48 s)." Right.
 - **No rounded note shown:** it is in the results file, `timeline.results.json` (commands 3 and 8), not in the toast, which only gives the count and the file. That file also showed a wrong `moved` on the clips appended at the end ("later by 2.56 s: everything from 5.08 s on", with nothing there to move). Now `shiftTimeline` returns how many keyframes moved, and `moved` is only said when something did.
 **Tested by the user (2026-10-23): "is ok" (the `moved` fix not re-tested). Committed on the user's "commit" as `8e5419d` on `feature/0.10.0-assistant`; not merged, not pushed. Paused here until the next session.**
+
+## 2026-10-26: item 9, phase 0, third part -- the representation commands (branch `feature/0.10.0-assistant`)
+**User:** "NEXT" (the next group of phase 0: the representation commands).
+- **Cores split from the representation panel** (`representations/useRepresentations.js`; one implementation for the panel and the commands, as decided). Each changes the storage, the copies in the transition or fade on each side of the clip, and the stage. The storage changes at once (a history entry pushed right after the call has it); the promise resolves once Mol* has drawn everything.
+  - `addRepresentationToClip(clip, properties, { visible })`: what the + button (Controls.vue) and the clone button (DynamicRepresentation.vue) did.
+    - It stores the representation (`structureStorage.js addRepresentationToList`, which replaces `addNewRepresentation` and `cloneRepresentationFromList`), adds its copies, draws them all (the copies hidden) and resolves to its id.
+    - The properties come from `representations/representationProperties.js` (pure): `newRepresentationProperties` (all atoms in ball+stick, by secondary structure) and `copyRepresentationProperties` (the clone's, with its own copy of every value).
+  - `changeRepresentation(clip, repr, changes)`: style (the radius goes back to the style's default), radius, colour scheme, colour, opacity, visible, interactions.
+    - The Mol* updates run one after the other: a radius built before a style change had committed would undo it.
+    - The panel's eye, style, colour scheme, colour picker, opacity, radius and interactions controls call it.
+  - `removeRepresentationFromClip(clip, repr)`: the trash button.
+  - `checkRepresentationSelection(selection)`: the atoms, or the SelectionError naming what was asked.
+  - `changeSelectionRepresentation` gains `{ now }` (no debounce) and returns `drawn`, a promise. `setSelectionRepresentation`'s promise now resolves to false when a newer update or a redraw drops it: it never resolved, and a command waiting on it would have hung. The interactions refresh still follows only an update that was applied.
+  - The Mol* setters return their promises, as does `commonRepresentations.js deleteRepresentation`.
+  - **Fix:** showing a hidden representation (the eye) also showed its transition copies at once, over the clip's. They lie on the same atoms, a second layer that shows with transparency or a trajectory. Now only the timeline's sweep shows them, in their transition.
+- **The commands** (`commands/representationCommands.js`; their inputs worked out in `commands/representationInput.js`, pure):
+  - `addRepresentation { clip, style, selection = all, within, colorScheme = sstruc, color, opacity, radius, visible, interactions }`;
+  - `updateRepresentation { clip, representation, ... }`:
+    - only what is given and differs changes ("Nothing to change" when nothing is given; `unchanged` in the result when it already was so);
+    - a new style starts at its default radius;
+    - `color` makes the scheme uniform (with another `colorScheme`: an error);
+    - selection and within change separately: a new selection keeps the within, `within: null` removes it;
+  - `removeRepresentation { clip, representation }`: a clip keeps at least one; the result lists those left, renumbered.
+  - Selection: a keyword in any case ("Ligand"; "all" for "*") or custom text. A keyword with a `within` is stored as custom text: the panel has the distance only there, and the custom text takes the keywords.
+  - Checked before anything changes: the selection on the structure (no atoms: the error naming it), the radius in the style's range (line and surface have none), the colour against the scheme.
+  - A representation is named by its number in the clip, its id or "representation 2"; an unknown one gets the clip's representations listed.
+  - Results: the representation as describeTimeline gives it, and how many atoms it shows.
+  - **The cursor goes to the clip first**, unless it is already in it (`context.js showClip`). The command then acts on the clip on the stage, as the panel does (a new representation is drawn visible), and the user sees each change.
+  - The definitions' descriptions say these rules. `CommandError` moved to `commands/errors.js` (the pure modules throw it; context.js re-exports it).
+- **`tests/scripts/representations.json`** on test.pdb: the protein, the inhibitor and its pocket in two clips joined by a transition; water added to clip 1, hidden and removed. What to expect is in its description.
+**Implied bump:** part of 0.10.0; no project-file change (the properties the panel stores).
+**Checks:** eslint, build (the same warnings as before), package, codesign OK; no static import cycle in src.
+- In node, 97 checks of representationInput, representationProperties, validate, describeRepresentation and stageDiff: defaults, copies, keywords, selection properties and what they draw, add and update planning, radius ranges, colour conflicts, references and names. All pass.
+- The script's selections on test.pdb through `checkSelection`: protein 2367 atoms, 1-6:C 49, within 5 Å 124 (214 as whole residues), water 84, "Ligand" within 5 Å 124. nucleic, 10-20:Z, "10-" and all within 5 Å give their errors. The script's 13 commands validate.
+**Not yet tested by the user.**
+**To test:**
+- a new project from `tests/files/test.pdb`, then Run Script... `tests/scripts/representations.json`:
+  - the toast; clip 1: the protein in cartoon, the inhibitor in ball+stick by element, the pocket in lines;
+  - clip 2: the protein transparent light blue, the inhibitor with its interactions, the pocket in thin ball+stick;
+  - play through the transition: one fades into the other; no water anywhere;
+  - Edit > Undo once: back to the new project; Redo;
+- in the console:
+  - `await biomovies.run('addRepresentation', { clip: 1, style: 'cartoon', selection: 'nucleic' })`: "No atoms match "Nucleic" in this structure.";
+  - `await biomovies.run('updateRepresentation', { clip: 1, representation: 9, opacity: 0.5 })`: it lists the clip's representations;
+  - `await biomovies.run('updateRepresentation', { clip: 1, representation: 1, style: 'surface', radius: 2 })`: surface has no radius;
+  - `await biomovies.run('removeRepresentation', { clip: 1, representation: 1 })` on a clip with one representation;
+  - `await biomovies.run('updateRepresentation', { clip: 2, representation: 1, style: 'spacefill' })` with the cursor on clip 1: the cursor goes to clip 2, and the panel shows it;
+- the panel, now through the same functions, on a clip with a transition and a fade:
+  - +, clone and trash: the copies follow (play through the transition and the fade);
+  - the eye: hiding hides the copies too; showing does not show them over the clip, only in the transition;
+  - style (the radius back to its default), colour scheme, the uniform colour picker, opacity, radius, interactions: the copies follow;
+  - undo and redo of each.
+**Decisions confirmed by the user (2026-10-26):** the cursor goes to the clip a command changes; a keyword with a distance shows as Custom text in the panel.
+**Tested by the user (2026-10-26):** the script (all as described, undo / redo one step); the three errors in the console (no atoms match "Nucleic"; no representation 9, with the clip's list; surface has no radius); the cursor going to clip 2 with the panel following; the panel's +, clone, trash, eye, style, colour scheme, colour, opacity, radius, interactions with a transition next to the clip, and undo / redo: all ok.

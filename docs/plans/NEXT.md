@@ -4,8 +4,8 @@ Short on purpose: read this at the start of a session instead of the plan files.
 (`docs/plans/enhancements-roadmap.md`, ~120 KB) and the log (`docs/plans/melodic-frolicking-naur.md`, ~790 KB) are
 references: read only the section you need (grep its heading), never whole.
 
-**Last updated:** 2026-10-23, end of the day: item 9 in progress (phase 0, two parts of it committed). Update this
-file when an item is done, the plan changes or a release is made.
+**Last updated:** 2026-10-26: item 9 in progress (phase 0: two parts committed, the third tested by the user, not committed).
+Update this file when an item is done, the plan changes or a release is made.
 
 ## Where things are
 - `master` = **v0.9.0** (`b5e47c6`), pushed to origin (`git@github.com:gbayarri/biomovies-src.git`) with its tag.
@@ -19,9 +19,13 @@ file when an item is done, the plan changes or a release is made.
   - phase 0, second part: the timeline commands (addClip, addTransition, addFade, setDuration, removeItem) with
     ripple (`src/modules/timeline/ripple.js`), on cores split from the buttons (insertClip, insertTransition,
     insertFade); `tests/scripts/timeline.json` (tested by the user; committed; the `moved` fix of the end of that day
-    not re-tested).
-  Next: the other editing commands, a group at a time, each on cores split from the UI: representations, camera
-  (frameSelection, orbit, zoom), descriptions, trajectory and scene, createProject, screenshot; example scripts.
+    not re-tested);
+  - phase 0, third part (2026-10-26): the representation commands (addRepresentation, updateRepresentation,
+    removeRepresentation) on cores split from the panel (useRepresentations.js addRepresentationToClip,
+    changeRepresentation, removeRepresentationFromClip); a command moves the cursor to its clip first;
+    `tests/scripts/representations.json` (tested by the user; not committed).
+  Next: the other editing commands, a group at a time, each on cores split from the UI: camera (frameSelection,
+  orbit, zoom), descriptions, trajectory and scene, createProject, screenshot; example scripts.
   After phase 0, on the same branch: bugs 1 (Rotations tool one click behind), 5 (Hide all / Show all), 7 (label
   copies share defaults; label removal without history) and 10 (Close Project > Save race).
 - GitHub releases (binaries and notes) are published by the user on `github.com/gbayarri/biomovies-app`; the text of

@@ -5,7 +5,7 @@ import structureHistory from '@/modules/structure/structureHistory'
 import structureSettings from '@/modules/structure/structureSettings'
 import useLabels from '@/modules/structure/useLabels'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
-import { reprSelection, selectionOfProperties } from '@/modules/structure/stageDiff'
+import { reprSelection, selectionOfProperties, reprDrawProps } from '@/modules/structure/stageDiff'
 import globals from '@/globals'
 // The molstar/* modules this file needs all transitively pull in the real `molstar`
 // package, which Main.vue's `defineAsyncComponent(() => import(MolstarViewport))`
@@ -59,15 +59,19 @@ const getMolstarModules = () => {
 // this function only (not opacity/radius/color/type/visibility) since those are all
 // plain in-place `.update()` calls with no delete/recreate path -- selection changes
 // are the one operation that can make a ref disappear out from under a later call.
+// repname -> { timer, resolve } of the update waiting for its timer
 let selectionUpdateTimers = new Map()
 
 // A redraw from storage (undo/redo, structure/stageDiff.js) keeps the representations that did not change: a
 // selection change still waiting for its timer would land afterwards on a representation the redraw just synced (the
 // one undone, or the same id drawn again), so the redraw drops the waiting ones first (the storage already has their
-// selection: the redraw compares against it). Their promises never resolve, like those of the updates a newer one
-// replaces, so nothing chained on them (the interactions refresh) runs.
+// selection: the redraw compares against it). Their promises resolve to false, like those of the updates a newer one
+// replaces, so nothing chained on them (the interactions refresh) runs, and a command waiting for them goes on.
 export const cancelPendingSelectionUpdates = () => {
-    selectionUpdateTimers.forEach(timer => clearTimeout(timer))
+    selectionUpdateTimers.forEach(waiting => {
+        clearTimeout(waiting.timer)
+        waiting.resolve(false)
+    })
     selectionUpdateTimers.clear()
 }
 
@@ -113,12 +117,18 @@ export default function useRepresentations() {
         getJoinableClips,
         sameClipContent,
         joinTrajectorySettings,
-        getStoredKeyframe
+        getStoredKeyframe,
+        addRepresentationToList,
+        removeRepresentationFromList,
+        updateRepresentationList,
+        checkTransAndInsertToRepr,
+        checkTransAndDelFromRepr,
+        checkTransAndModifyRepr
     } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { settings, timeline, setKeyframe, getProperty, setProperty, setCurrentClip, setSaved, getTimelineRow, pushKeyframesToRow, setKeyframeBound } = structureSettings()
     const { cloneLabel } = useLabels()
-    const { cloneListOfRepresentations, cloneRepresentation, cloneListOfMeasurements } = commonRepresentations()
+    const { cloneListOfRepresentations, cloneRepresentation, cloneListOfMeasurements, deleteRepresentation } = commonRepresentations()
     //const timelineStep = computed(() => settings.timelineStep)
     const currClip = computed(() => settings.currentClip)
     const kfPair = computed(() => settings.kfPair)
@@ -995,23 +1005,23 @@ export default function useRepresentations() {
     // `getKeywordSelection` directly with no fallback at all, silently dropping
     // every custom-selection representation on project reopen/clone.
 
-    // Returns a Promise (Molstar branch) resolving once the actual, debounced
-    // update has committed -- needed so callers that must run something
-    // AFTER the selection genuinely changes (DynamicRepresentation.vue's own
-    // "Show interactions" refresh, see setInteractionsRepresentation below)
-    // can chain onto it instead of guessing how long the debounce takes.
-    // Every existing caller already ignores the return value, so this is
-    // purely additive -- "returned but unawaited behaves like the old
-    // fire-and-forget" is already an established pattern elsewhere in this
-    // migration.
-    const setSelectionRepresentation = (repname, selection) => {
-        clearTimeout(selectionUpdateTimers.get(repname))
+    // Returns a Promise resolving once the actual, debounced update has committed (to true), or once it is dropped (to
+    // false: a newer update of the same representation replaced it, a redraw cancelled it, or the representation is
+    // gone) -- so that what must run AFTER the selection genuinely changes (the "Show interactions" refresh,
+    // changeSelectionRepresentation) can chain onto it instead of guessing how long the debounce takes, and a command
+    // can wait for it. `delay`: the debounce (the panel's controls; a command has no burst to absorb: 0).
+    const setSelectionRepresentation = (repname, selection, delay = globals.timeOutHistory) => {
+        const waiting = selectionUpdateTimers.get(repname)
+        if(waiting) {
+            clearTimeout(waiting.timer)
+            waiting.resolve(false)
+        }
         return new Promise((resolve) => {
-            selectionUpdateTimers.set(repname, setTimeout(() => {
+            const timer = setTimeout(() => {
                 selectionUpdateTimers.delete(repname)
                 getMolstarModules().then(async (m) => {
                     const ref = m.getMolstarRef(repname)
-                    if(!ref) { resolve(); return }
+                    if(!ref) { resolve(false); return }
                     try {
                         const query = m.resolveRepresentationSelection(selection)
                         // same parent as the component it replaces (its owner's structure), see molstar/useComponents.js
@@ -1021,18 +1031,19 @@ export default function useRepresentations() {
                     } catch (e) {
                         console.warn(e.message)
                     }
-                    resolve()
+                    resolve(true)
                 })
-            }, globals.timeOutHistory))
+            }, delay)
+            selectionUpdateTimers.set(repname, { timer, resolve })
         })
     }
 
-    const setOpacityRepresentation = (repname, opacity) => {
-        getMolstarModules().then(m => {
-            const ref = m.getMolstarRef(repname)
-            if(ref) m.setRepresentationOpacity(m.getMolstarStage(), ref, opacity / 100)
-        })
-    }
+    // The setters below return the promise of their Mol* update, resolved once it has committed: the cores further
+    // down (changeRepresentation) wait for one before building the next.
+    const setOpacityRepresentation = (repname, opacity) => getMolstarModules().then(m => {
+        const ref = m.getMolstarRef(repname)
+        if(ref) return m.setRepresentationOpacity(m.getMolstarStage(), ref, opacity / 100)
+    })
 
     // New feature (user-requested): "Show interactions" toggle
     // (DynamicRepresentation.vue). Molstar-only -- re-implements Molstar's own
@@ -1041,17 +1052,15 @@ export default function useRepresentations() {
     // molstar/useRepresentations.js's own setInteractionsVisible for the full
     // reasoning). NGL has no equivalent concept to fall back to, so this is
     // simply a no-op under that backend rather than a silent partial feature.
-    const setInteractionsRepresentation = (repname, visible) => {
-        getMolstarModules().then(async (m) => {
-            const ref = m.getMolstarRef(repname)
-            if(!ref) return
-            try {
-                await m.setInteractionsVisible(m.getMolstarStage(), ref, visible)
-            } catch (e) {
-                console.warn(e.message)
-            }
-        })
-    }
+    const setInteractionsRepresentation = (repname, visible) => getMolstarModules().then(async (m) => {
+        const ref = m.getMolstarRef(repname)
+        if(!ref) return
+        try {
+            await m.setInteractionsVisible(m.getMolstarStage(), ref, visible)
+        } catch (e) {
+            console.warn(e.message)
+        }
+    })
 
     // Phase 7c-iii-a: found by the user's own manual testing that a flat /10 (NGL's
     // own scale, an absolute Angstrom-ish radius) doesn't correspond to anything
@@ -1072,75 +1081,81 @@ export default function useRepresentations() {
     // ball+stick/spacefill, matching what "spacefill" is actually supposed to mean),
     // and scales proportionally away from there -- correct for both themes at once,
     // without this seam needing to know which theme a given style resolves to.
-    const setRadiusRepresentation = (repname, radius, styleId) => {
-        getMolstarModules().then(m => {
-            const ref = m.getMolstarRef(repname)
-            if(!ref) return
-            const styleDef = globals.style.find(item => item.id === styleId)?.radius?.def
-            m.setRepresentationRadius(m.getMolstarStage(), ref, styleDef ? radius / styleDef : radius / 10)
-        })
-    }
+    const setRadiusRepresentation = (repname, radius, styleId) => getMolstarModules().then(m => {
+        const ref = m.getMolstarRef(repname)
+        if(!ref) return
+        const styleDef = globals.style.find(item => item.id === styleId)?.radius?.def
+        return m.setRepresentationRadius(m.getMolstarStage(), ref, styleDef ? radius / styleDef : radius / 10)
+    })
 
-    const setColorRepresentation = (repname, colorScheme, color) => {
-        getMolstarModules().then(m => {
-            const ref = m.getMolstarRef(repname)
-            if(!ref) return
-            // colorScheme is a biomovies scheme id ('sstruc', etc), not yet a
-            // Molstar theme name -- resolveColorSchemeName (7c-ii-d) does that
-            // translation; 'uniform' bypasses it the same way it does everywhere
-            // else this polymorphic-color convention appears (resolveColorTheme,
-            // drawRepresentation.js). DynamicRepresentation.vue's own color
-            // dropdown already filters out scheme ids with no confirmed mapping
-            // (just 'random' now) while this backend is active, but this still
-            // guards against stale persisted state selecting one anyway (e.g. a
-            // representation saved under NGL, then the flag flipped mid-session)
-            // -- warns instead of leaving an unhandled promise rejection.
-            let molstarColor
-            try {
-                molstarColor = colorScheme === 'uniform' ? color : m.resolveColorSchemeName(colorScheme)
-            } catch (e) {
-                console.warn(e.message)
-                return
-            }
-            m.setRepresentationColor(m.getMolstarStage(), ref, molstarColor)
-        })
-    }
+    const setColorRepresentation = (repname, colorScheme, color) => getMolstarModules().then(m => {
+        const ref = m.getMolstarRef(repname)
+        if(!ref) return
+        // colorScheme is a biomovies scheme id ('sstruc', etc), not yet a
+        // Molstar theme name -- resolveColorSchemeName (7c-ii-d) does that
+        // translation; 'uniform' bypasses it the same way it does everywhere
+        // else this polymorphic-color convention appears (resolveColorTheme,
+        // drawRepresentation.js). DynamicRepresentation.vue's own color
+        // dropdown already filters out scheme ids with no confirmed mapping
+        // (just 'random' now) while this backend is active, but this still
+        // guards against stale persisted state selecting one anyway (e.g. a
+        // representation saved under NGL, then the flag flipped mid-session)
+        // -- warns instead of leaving an unhandled promise rejection.
+        let molstarColor
+        try {
+            molstarColor = colorScheme === 'uniform' ? color : m.resolveColorSchemeName(colorScheme)
+        } catch (e) {
+            console.warn(e.message)
+            return
+        }
+        return m.setRepresentationColor(m.getMolstarStage(), ref, molstarColor)
+    })
 
-    // Phase 7c-iii-a: unlike NGL's own remove+recreate (below), Molstar's style
-    // switch is the in-place setRepresentationType update established in 7c-ii-c --
-    // same ref throughout, no removeRef/registerRef bookkeeping needed, and (unlike
-    // NGL) visibility never needs recomputing/reapplying since the underlying node is
-    // never actually removed. `props`/`visibility` (NGL-specific: a full prop set for
-    // the freshly redrawn representation, and the timeline-recomputed visibility that
-    // recreation would otherwise lose) are therefore unused on this path.
-    const setMolecularRepresentation = (repname, mol_repr, props, visibility = true) => {
-        getMolstarModules().then(m => {
-            const ref = m.getMolstarRef(repname)
-            if(!ref) return
-            // DynamicRepresentation.vue's own style dropdown already filters out
-            // ids with no confirmed Molstar mapping while this backend is active
-            // (see its UNMAPPED_MOLSTAR_STYLES) -- this still guards against stale
-            // persisted state selecting one anyway, same reasoning/pattern as
-            // setColorRepresentation's own try/catch above.
-            let molstarType
-            try {
-                molstarType = m.resolveMolstarType(mol_repr)
-            } catch (e) {
-                console.warn(e.message)
-                return
-            }
-            m.setRepresentationType(m.getMolstarStage(), ref, m.getCurrentStructureRef(), molstarType)
-        })
+    // Phase 7c-iii-a: unlike NGL's own remove+recreate, Molstar's style switch is the in-place setRepresentationType
+    // update established in 7c-ii-c -- same ref throughout, no removeRef/registerRef bookkeeping needed, and visibility
+    // never needs recomputing/reapplying since the underlying node is never actually removed. The size goes back to the
+    // new style's own default (setRepresentationType), which is the stored radius after a style change.
+    const setMolecularRepresentation = (repname, molRepr) => getMolstarModules().then(m => {
+        const ref = m.getMolstarRef(repname)
+        if(!ref) return
+        // DynamicRepresentation.vue's own style dropdown already filters out
+        // ids with no confirmed Molstar mapping while this backend is active
+        // (see its UNMAPPED_MOLSTAR_STYLES) -- this still guards against stale
+        // persisted state selecting one anyway, same reasoning/pattern as
+        // setColorRepresentation's own try/catch above.
+        let molstarType
+        try {
+            molstarType = m.resolveMolstarType(molRepr)
+        } catch (e) {
+            console.warn(e.message)
+            return
+        }
+        return m.setRepresentationType(m.getMolstarStage(), ref, m.getCurrentStructureRef(), molstarType)
+    })
+
+    const setVisibilityRepresentation = (repname, status) => getMolstarModules().then(m => {
+        const ref = m.getMolstarRef(repname)
+        if(ref) m.setRepresentationVisibility(m.getMolstarStage(), ref, status)
+    })
+
+    // The atoms a selection matches in the structure (any shape stageDiff.js selectionOfProperties gives), or a
+    // SelectionError naming what was asked (useSelections.js checkSelection): a command checks a selection before it
+    // changes anything.
+    const checkRepresentationSelection = async (selection) => {
+        const m = await getMolstarModules()
+        return m.checkSelection(m.getMolstarStage(), m.getCurrentStructureRef(), selection)
     }
 
     // One change of a representation's selection, from the panel's selection controls (DynamicRepresentation.vue) or a
     // command: `changes` holds any of selection ({ name, id } of globals.selection), selectionText, distBased, distance
     // and wholeRes. The selection they ask for is checked against the structure first (useSelections.js
     // checkSelection), and only a valid one that matches atoms is stored, given to the transition copies and drawn:
-    // { ok: true, atoms }. Otherwise nothing changes: { ok: false, error }, the message naming what was asked. The panel
-    // used to store whatever was asked while the stage kept the old atoms (a console warning only), and the
-    // representation was then lost at the next redraw. History and the saved mark are the caller's.
-    const changeSelectionRepresentation = async (clip, repr, changes) => {
+    // { ok: true, atoms, drawn } (`drawn`: a promise, resolved once the stage has the new atoms). Otherwise nothing
+    // changes: { ok: false, error }, the message naming what was asked. The panel used to store whatever was asked while
+    // the stage kept the old atoms (a console warning only), and the representation was then lost at the next redraw.
+    // `now`: drawn without the debounce of the panel's controls (setSelectionRepresentation). History and the saved
+    // mark are the caller's.
+    const changeSelectionRepresentation = async (clip, repr, changes, { now = false } = {}) => {
         const m = await getMolstarModules()
         // from here on nothing waits: two changes in a row (a blur and a click) each start from what the other stored
         const item = getAllRepresentations().find(entry => entry.id === clip)?.list.find(o => o.id === repr)
@@ -1161,20 +1176,97 @@ export default function useRepresentations() {
             updateRepresentationListProp(clip, repr, prop, value)
             copies = checkTransAndModifyReprProp(clip, repr, prop, value)
         })
+        const delay = now ? 0 : globals.timeOutHistory
         // the "Show interactions" overlay follows the new atoms once they are drawn
-        setSelectionRepresentation(repr, selection).then(() => {
-            if(next.showInteractions) setInteractionsRepresentation(repr, true)
-        })
-        if(copies.in) setSelectionRepresentation(copies.in, selection)
-        if(copies.out) setSelectionRepresentation(copies.out, selection)
-        return { ok: true, atoms }
+        const draws = [setSelectionRepresentation(repr, selection, delay).then(applied => {
+            if(applied && next.showInteractions) return setInteractionsRepresentation(repr, true)
+        })]
+        for(const copy of [copies.in, copies.out]) {
+            if(copy) draws.push(setSelectionRepresentation(copy, selection, delay))
+        }
+        return { ok: true, atoms, drawn: Promise.all(draws) }
     }
 
-    const setVisibilityRepresentation = (repname, status) => {
-        getMolstarModules().then(m => {
-            const ref = m.getMolstarRef(repname)
-            if(ref) m.setRepresentationVisibility(m.getMolstarStage(), ref, status)
-        })
+    // The representation panel's other changes of a clip's representations (Controls.vue's + button,
+    // DynamicRepresentation.vue) and the editor's commands on them (modules/commands/representationCommands.js), one
+    // implementation for both. Each changes the representation in the storage, its copies in the transition or fade on
+    // each side of the clip (structureStorage.js checkTransAnd...), and the stage, as for the clip on the stage: the
+    // panel only edits that one, and the commands move the cursor to the clip first. The storage changes at once (a
+    // history entry pushed right after the call has it); the promise returned resolves once Mol* has drawn everything.
+    // History and the saved mark are the caller's.
+
+    // Adds a representation with `properties` (all of them: representations/representationProperties.js) to clip
+    // `clip`, hidden unless `visible`, with its copies; resolves to its id. The copies are drawn hidden: the timeline's
+    // sweep shows them in their transition (until then they must not lie over the clip's).
+    const addRepresentationToClip = async (clip, properties, { visible = true } = {}) => {
+        const name = addRepresentationToList(clip, properties)
+        const copies = checkTransAndInsertToRepr(clip, name, properties)
+        if(!visible) {
+            updateRepresentationList(clip, name, 'visible', false)
+            checkTransAndModifyRepr(clip, name, 'visible', false)
+        }
+        const item = getAllRepresentations().find(entry => entry.id === clip).list.find(o => o.id === name)
+        const drawProps = reprDrawProps(item)
+        const draws = [cloneRepresentation(name, properties.style.id, drawProps)]
+        for(const side of [copies.in, copies.out]) {
+            if(side) draws.push(cloneRepresentation(side.representation, properties.style.id, { ...drawProps, visible: false }))
+        }
+        await Promise.all(draws)
+        return name
+    }
+
+    // Removes representation `repr` from clip `clip`, with its copies (the caller makes sure the clip keeps one).
+    const removeRepresentationFromClip = (clip, repr) => {
+        removeRepresentationFromList(clip, repr)
+        const copies = checkTransAndDelFromRepr(clip, repr)
+        return Promise.all([repr, copies.in, copies.out].filter(Boolean).map(id => deleteRepresentation(id)))
+    }
+
+    // Changes some of a representation's properties besides its selection (changeSelectionRepresentation), in the
+    // storage's shapes: style (an entry of globals.style; the radius goes back to the style's default), radius,
+    // colorScheme (an entry of globals.colorScheme), color (the uniform scheme's, "#rrggbb"), opacity (0-1), visible and
+    // showInteractions.
+    const changeRepresentation = (clip, repr, changes) => {
+        const item = getAllRepresentations().find(entry => entry.id === clip)?.list.find(o => o.id === repr)
+        if(!item) return Promise.reject(new Error(`There is no representation ${repr} in ${clip}.`))
+        let copies = { in: null, out: null }
+        const store = (prop, value) => {
+            updateRepresentationListProp(clip, repr, prop, value)
+            copies = checkTransAndModifyReprProp(clip, repr, prop, value)
+        }
+        if(changes.style) {
+            store('style', changes.style)
+            // the new style's default radius, as the copies get (checkTransAndModifyReprProp)
+            updateRepresentationListProp(clip, repr, 'radius', changes.style.radius ? changes.style.radius.def : null)
+        }
+        if(changes.radius !== undefined) store('radius', changes.radius)
+        if(changes.colorScheme) store('colorScheme', changes.colorScheme)
+        if(changes.color !== undefined) store('color', changes.color)
+        if(changes.opacity !== undefined) store('opacity', changes.opacity)
+        if(changes.showInteractions !== undefined) store('showInteractions', changes.showInteractions)
+        if(changes.visible !== undefined) {
+            updateRepresentationList(clip, repr, 'visible', changes.visible)
+            copies = checkTransAndModifyRepr(clip, repr, 'visible', changes.visible)
+        }
+        // then the stage, one Mol* update after the other: each is built on the state the one before committed (a
+        // radius built before a style change had committed would undo it)
+        const p = item.properties
+        const ids = [repr, copies.in, copies.out].filter(Boolean)
+        return (async () => {
+            for(const id of ids) {
+                if(changes.style) await setMolecularRepresentation(id, p.style.id)
+                if(changes.radius !== undefined) await setRadiusRepresentation(id, p.radius, p.style.id)
+                if(changes.colorScheme || changes.color !== undefined) await setColorRepresentation(id, p.colorScheme.id, p.color)
+                if(changes.opacity !== undefined) await setOpacityRepresentation(id, p.opacity * 100)
+                if(changes.showInteractions !== undefined) await setInteractionsRepresentation(id, p.showInteractions)
+            }
+            // Shown on the stage only for the clip's own: a copy shows in its transition, by the timeline's sweep (the
+            // panel used to show it at once, over the clip's); hidden, they all go at once.
+            if(changes.visible !== undefined) {
+                await setVisibilityRepresentation(repr, changes.visible)
+                if(!changes.visible) await Promise.all([copies.in, copies.out].filter(Boolean).map(id => setVisibilityRepresentation(id, false)))
+            }
+        })()
     }
 
     return {
@@ -1190,14 +1282,11 @@ export default function useRepresentations() {
         associateClipTrans,
         setRepresentationsVisibility,
         setLabelsVisibility,
-        setSelectionRepresentation,
+        checkRepresentationSelection,
         changeSelectionRepresentation,
-        setOpacityRepresentation,
-        setInteractionsRepresentation,
-        setRadiusRepresentation,
-        setColorRepresentation,
-        setMolecularRepresentation,
-        setVisibilityRepresentation,
+        addRepresentationToClip,
+        removeRepresentationFromClip,
+        changeRepresentation,
         removeRegisteredRepresentations,
         removeRegisteredLabels
     }

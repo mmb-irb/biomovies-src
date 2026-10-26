@@ -101,12 +101,11 @@
 import { reactive, ref, computed, watch, onUpdated, onMounted, toRefs } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import globals from '@/globals'
-import { reprSelection } from '@/modules/structure/stageDiff'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
 import useRepresentations from '@/modules/representations/useRepresentations'
+import { copyRepresentationProperties } from '@/modules/representations/representationProperties'
 import commonUtils from '@/modules/utils/common'
-import commonRepresentations from '@/modules/representations/commonRepresentations'
 import structureHistory from '@/modules/structure/structureHistory'
 
 // Phase 7c-i-a's own established backend-resolution seam, mirrored from
@@ -137,35 +136,22 @@ export default {
     props: ["item", "parentName"],
     setup(props) {
 
-        const { 
-            /*representations, */
-            removeRepresentationFromList, 
-            updateRepresentationList, 
-            cloneRepresentationFromList,
-            updateRepresentationListProp,
+        const {
+            updateRepresentationList,
             getClipRepresentations,
-            checkTransAndInsertToRepr,
-            checkTransAndDelFromRepr,
-            checkTransAndModifyRepr,
-            checkTransAndModifyReprProp,
             getClipGroupStyle
         } = structureStorage()
         const { setSaved, getProperty } = structureSettings()
-        const { 
-            currentRepresentationName,
-            setSelectionRepresentation,
+        // Every change goes through the cores of useRepresentations.js, which the editor's commands call too
+        // (modules/commands/representationCommands.js): the storage, the copies in the transitions and the stage. Here
+        // only what the panel adds: the history (a moment after a slider stops) and the saved mark.
+        const {
             changeSelectionRepresentation,
-            setOpacityRepresentation,
-            setInteractionsRepresentation,
-            setRadiusRepresentation,
-            setColorRepresentation,
-            //cloneRepresentation,
-            setMolecularRepresentation,
-            setVisibilityRepresentation,
-            //deleteRepresentation
+            addRepresentationToClip,
+            removeRepresentationFromClip,
+            changeRepresentation
         } = useRepresentations()
         const { hex2rgba } = commonUtils()
-        const { cloneRepresentation, deleteRepresentation } = commonRepresentations()
         const { pushToHistory } = structureHistory()
         const toast = useToast()
 
@@ -192,7 +178,6 @@ export default {
         let settings = computed(() => props.item)
         //let canRemove = computed(() => representations.filter(item => item.id === props.parentName)[0].list.length > 1)
         const canRemove = computed(() => getClipRepresentations(props.parentName).length > 1)
-        const currReprName = computed(() => currentRepresentationName.value)
         let timeOutDR
 
         // change block style according to current clip color
@@ -235,12 +220,7 @@ export default {
         const visible = computed({
             get: () => settings.value.visible,
             set: val => {
-                updateRepresentationList(props.parentName, settings.value.id, 'visible', val)
-                setVisibilityRepresentation(settings.value.id, val)
-                // check if associated transition
-                const trans = checkTransAndModifyRepr(props.parentName, settings.value.id, 'visible', val)
-                if(trans.in) setVisibilityRepresentation(trans.in, val)
-                if(trans.out) setVisibilityRepresentation(trans.out, val)
+                changeRepresentation(props.parentName, settings.value.id, { visible: val })
 
                 // set saved to false & update history
                 setSaved(false)
@@ -254,37 +234,13 @@ export default {
             }
         }
 
+        // a copy of this representation in the same clip, and in its transitions (useRepresentations.js addRepresentationToClip)
         const cloneCurrentRepresentation = async () => {
-            var o = cloneRepresentationFromList(props.parentName, settings.value.id)
-
-            const newProps = {
-                sele: reprSelection(o.props),
-                radius: o.props.radius / 10,
-                opacity: o.props.opacity,
-                visible: true,
-                color: (o.props.colorScheme.id === 'uniform') ? o.props.color : o.props.colorScheme.id,
-                showInteractions: o.props.showInteractions,
-            }
-            const draws = [cloneRepresentation(o.name, o.props.style.id, newProps)]
-
-            // check if associated transition: the data side adds the copy to it, and the
-            // live copy has to be drawn too, through the same backend-aware
-            // cloneRepresentation as the clone itself (the NGL-only
-            // drawTransitionRepresentations this used to call drew nothing under Molstar,
-            // and under NGL drew it with the default style instead of the cloned one).
-            // Created hidden: the timeline's visibility sweep shows it while the playhead
-            // is inside the transition.
-            const trans = checkTransAndInsertToRepr(currReprName.value, o.name, o.props)
-            for(const side of [trans.in, trans.out]) {
-                if(side) draws.push(cloneRepresentation(side.representation, o.props.style.id, { ...newProps, visible: false }))
-            }
-            await Promise.all(draws)
+            await addRepresentationToClip(props.parentName, copyRepresentationProperties(settings.value.properties))
 
             // set saved to false & update history
             setSaved(false)
             pushToHistory('representations', { item_type: 'clone', action: 'add' })
-
-            //console.log(style, repname, props)
         }
 
         const centerInRepresentation = () => {
@@ -298,16 +254,9 @@ export default {
             })
         }
 
+        // from the clip and its transitions (the button is off for a clip's last representation)
         const removeRepresentation = () => {
-            console.log(`removing ${settings.value.id}`)
-            removeRepresentationFromList(props.parentName, settings.value.id)
-            deleteRepresentation(settings.value.id)
-
-            // check if associated transition (DIFFERENT FUNCTION!!!)
-            const trans = checkTransAndDelFromRepr(currReprName.value, settings.value.id)
-            // remove from NGL component
-            if(trans.in) deleteRepresentation(trans.in)
-            if(trans.out) deleteRepresentation(trans.out)
+            removeRepresentationFromClip(props.parentName, settings.value.id)
 
             // set saved to false & update history
             setSaved(false)
@@ -497,36 +446,12 @@ export default {
 
         /* STYLE */
 
+        // the style changes in place, the radius back to the style's default (useRepresentations.js changeRepresentation):
+        // the representation keeps its visibility, whether the clip is shown at a keyframe or under the resting cursor
         const modelStyle = computed({
             get: () => settings.value.properties.style,
             set: val => {
-                updateRepresentationListProp(props.parentName, settings.value.id, 'style', val)
-                // get defalt radius for the current molecular representation
-                var newR = globals.style.filter(item => item.id === val.id)[0].radius ? globals.style.filter(item => item.id === val.id)[0].radius.def : null
-                const propsCurrRepr = {
-                    sele: reprSelection(settings.value.properties),
-                    radius: newR / 10,
-                    opacity: opacity.value / 100,
-                    visible: visible.value,
-                    color: (modelColor.value.id === 'uniform') ? color.value : modelColor.value.id,
-                }
-
-                // the style changes in place (useRepresentations.js setMolecularRepresentation): the representation keeps
-                // its visibility, whether the clip is shown at a keyframe or under the resting cursor
-                setMolecularRepresentation(settings.value.id, val.id, propsCurrRepr)
-                // update radius with default for new molecular representation
-                updateRepresentationListProp(props.parentName, settings.value.id, 'radius', newR)
-
-                // check if associated transition
-                const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'style', val)
-                if(trans.in) {
-                    setMolecularRepresentation(trans.in, val.id, propsCurrRepr)
-                    updateRepresentationListProp(props.parentName, settings.value.id, 'radius', newR)
-                }
-                if(trans.out) {
-                    setMolecularRepresentation(trans.out, val.id, propsCurrRepr)
-                    updateRepresentationListProp(props.parentName, settings.value.id, 'radius', newR)
-                }
+                changeRepresentation(props.parentName, settings.value.id, { style: val })
 
                 // set saved to false & update history
                 setSaved(false)
@@ -557,12 +482,7 @@ export default {
         const modelColor = computed({
             get: () => settings.value.properties.colorScheme,
             set: val => {
-                updateRepresentationListProp(props.parentName, settings.value.id, 'colorScheme', val)
-                setColorRepresentation(settings.value.id, val.id, color.value)
-                // check if associated transition
-                const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'colorScheme', val)
-                if(trans.in) setColorRepresentation(trans.in, val.id, color.value)
-                if(trans.out) setColorRepresentation(trans.out, val.id, color.value)
+                changeRepresentation(props.parentName, settings.value.id, { colorScheme: val })
 
                 // set saved to false & update history
                 setSaved(false)
@@ -583,12 +503,7 @@ export default {
                 //console.log(settings.value.properties.colorScheme)
                 let col = val
                 if (!col.startsWith('#') && col.length < 7) col = '#' + val
-                updateRepresentationListProp(props.parentName, settings.value.id, 'color', col)
-                setColorRepresentation(settings.value.id, 'uniform', col)
-                // check if associated transition
-                const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'color', col)
-                if(trans.in) setColorRepresentation(trans.in, 'uniform', col)
-                if(trans.out) setColorRepresentation(trans.out, 'uniform', col)
+                changeRepresentation(props.parentName, settings.value.id, { color: col })
 
                 // set saved to false & update history
                 clearTimeout(timeOutDR)
@@ -610,13 +525,7 @@ export default {
         const opacity = computed({
             get: () => Math.round(settings.value.properties.opacity * 100),
             set: val => {
-                updateRepresentationListProp(props.parentName, settings.value.id, 'opacity', val / 100)
-                setOpacityRepresentation(settings.value.id, val)
-
-                // check if associated transition
-                const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'opacity', val / 100)
-                if(trans.in) setOpacityRepresentation(trans.in, val)
-                if(trans.out) setOpacityRepresentation(trans.out, val)
+                changeRepresentation(props.parentName, settings.value.id, { opacity: val / 100 })
 
                 // set saved to false & update history
                 clearTimeout(timeOutDR)
@@ -634,13 +543,7 @@ export default {
         const showInteractions = computed({
             get: () => settings.value.properties.showInteractions,
             set: val => {
-                updateRepresentationListProp(props.parentName, settings.value.id, 'showInteractions', val)
-                setInteractionsRepresentation(settings.value.id, val)
-
-                // check if associated transition
-                const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'showInteractions', val)
-                if(trans.in) setInteractionsRepresentation(trans.in, val)
-                if(trans.out) setInteractionsRepresentation(trans.out, val)
+                changeRepresentation(props.parentName, settings.value.id, { showInteractions: val })
 
                 // set saved to false & update history
                 setSaved(false)
@@ -648,20 +551,8 @@ export default {
             }
         })
 
-        // Real bug found by the user's own re-test: changing the selection
-        // (dropdown, custom text, distance-based params) while "Show
-        // interactions" was already on kept showing bonds for whatever the
-        // selection USED to be -- nothing ever told the overlay a selection
-        // change had happened at all, on top of setInteractionsVisible's own
-        // now-fixed staleness (molstar/useRepresentations.js). Chained after
-        // `setSelectionRepresentation`'s own promise (now resolves once the
-        // real, debounced Molstar update actually lands, not immediately)
-        // at every place below that changes this representation's own
-        // selection, so the refresh always sees the NEW selection, never a
-        // stale one from before the update committed.
-        const refreshInteractionsIfShown = () => {
-            if(showInteractions.value) setInteractionsRepresentation(settings.value.id, true)
-        }
+        // A selection change while "Show interactions" is on refreshes the overlay once the new atoms are drawn
+        // (useRepresentations.js changeSelectionRepresentation): it used to keep showing the bonds of the old selection.
 
         /* RADIUS */
 
@@ -677,13 +568,7 @@ export default {
         const radius = computed({
             get: () => hasRadius.value ? settings.value.properties.radius : null,
             set: val => {
-                updateRepresentationListProp(props.parentName, settings.value.id, 'radius', val)
-                setRadiusRepresentation(settings.value.id, val, settings.value.properties.style.id)
-
-                // check if associated transition
-                const trans = checkTransAndModifyReprProp(props.parentName, settings.value.id, 'radius', val)
-                if(trans.in) setRadiusRepresentation(trans.in, val, settings.value.properties.style.id)
-                if(trans.out) setRadiusRepresentation(trans.out, val, settings.value.properties.style.id)
+                changeRepresentation(props.parentName, settings.value.id, { radius: val })
 
                 // set saved to false & update history
                 clearTimeout(timeOutDR)

@@ -221,7 +221,7 @@ export const COMMANDS = [
     },
     {
         name: 'addRepresentation',
-        description: 'Adds a representation to a clip: some atoms in a style and colour. A clip shows all of its representations at once (e.g. the protein in cartoon and a ligand in ball+stick). Returns its id, number and how many atoms it shows.',
+        description: 'Adds a representation to a clip: some atoms in a style and colour. A clip shows all of its representations at once (e.g. the protein in cartoon and a ligand in ball+stick). By default: all atoms, coloured by secondary structure (sstruc), opaque, with the style\'s default radius, shown. The transition or fade on each side of the clip gets it too. A selection that matches no atoms is an error. Returns it as describeTimeline gives it (its number in the clip and its id) and how many atoms it shows.',
         input_schema: {
             type: 'object',
             additionalProperties: false,
@@ -236,7 +236,7 @@ export const COMMANDS = [
     },
     {
         name: 'updateRepresentation',
-        description: 'Changes a representation of a clip: only what is given changes.',
+        description: 'Changes a representation of a clip: only what is given changes, in the clip and in the transition or fade on each side of it. A new style starts at its default radius (unless radius is given); color makes the colour scheme uniform; selection and within change separately (a new selection keeps the representation\'s within). A selection that matches no atoms is an error, and then nothing changes. Returns the representation as it is now, and how many atoms it shows when its selection changed.',
         input_schema: {
             type: 'object',
             additionalProperties: false,
@@ -255,7 +255,7 @@ export const COMMANDS = [
     },
     {
         name: 'removeRepresentation',
-        description: 'Removes a representation from a clip. A clip keeps at least one.',
+        description: 'Removes a representation from a clip, and from the transition or fade on each side of it. A clip keeps at least one. The representations after it are renumbered: returns those left.',
         input_schema: {
             type: 'object',
             additionalProperties: false,
