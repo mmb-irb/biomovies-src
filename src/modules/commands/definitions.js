@@ -269,7 +269,7 @@ export const COMMANDS = [
     },
     {
         name: 'frameSelection',
-        description: 'Points a clip\'s camera at some atoms and brings it to the distance that fits them in the frame, keeping the direction it looks from. With keyframe "end" only, the camera travels to them during the clip.',
+        description: 'Points a clip\'s camera at some atoms and brings it to the distance that fits them in the frame, keeping the direction it looks from. With keyframe "end" only, the camera travels to them during the clip. On a trajectory, each keyframe frames the atoms where they are in the frame it shows. A selection that matches no atoms is an error. Returns how many atoms it framed, the radius of the sphere around them (Å) and how the clip\'s camera now moves (as describeTimeline).',
         input_schema: {
             type: 'object',
             additionalProperties: false,
@@ -285,14 +285,14 @@ export const COMMANDS = [
     },
     {
         name: 'orbit',
-        description: 'Turns a clip\'s camera around the point it looks at, about an axis of the view: "vertical" turns it left or right, "horizontal" over or under, "view" rolls the picture. Turning the last keyframe makes the camera orbit during the clip; turning both changes the view of the whole clip. Between its first and last keyframe a clip turns less than 180 degrees (the camera takes the shortest way): a longer orbit needs several clips.',
+        description: 'Turns a clip\'s camera around the point it looks at, about an axis of the view: "vertical" takes it left or right, "horizontal" over or under, "view" rolls the picture. Turning the last keyframe makes the camera orbit during the clip; turning both changes the view of the whole clip. Between its first and last keyframe a clip turns less than 180 degrees (the camera takes the shortest way): an orbit that would make it turn more is an error, and a longer one needs several clips (e.g. copies of the clip, each turning on). Returns how the clip\'s camera now moves (as describeTimeline).',
         input_schema: {
             type: 'object',
             additionalProperties: false,
             properties: {
                 structure: STRUCTURE,
                 clip: CLIP,
-                degrees: { type: 'number', minimum: -179, maximum: 179, description: 'Positive: to the right (vertical), downwards (horizontal), clockwise (view).' },
+                degrees: { type: 'number', minimum: -179, maximum: 179, description: 'Positive: the camera goes to the right (vertical) or down (horizontal), so the molecule seems to turn the other way; with "view" the picture turns clockwise.' },
                 axis: { type: 'string', enum: ['vertical', 'horizontal', 'view'], description: 'vertical by default.' },
                 keyframe: { ...KEYFRAME, description: `${KEYFRAME.description} The last ("end") by default.` }
             },
@@ -301,7 +301,7 @@ export const COMMANDS = [
     },
     {
         name: 'zoom',
-        description: 'Brings a clip\'s camera closer (factor above 1) or further (below 1) from the point it looks at. Zooming the last keyframe makes the camera zoom during the clip.',
+        description: 'Brings a clip\'s camera closer (factor above 1) or further (below 1) from the point it looks at. Zooming the last keyframe makes the camera zoom during the clip. Returns how the clip\'s camera now moves (as describeTimeline).',
         input_schema: {
             type: 'object',
             additionalProperties: false,

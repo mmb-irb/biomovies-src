@@ -1,6 +1,10 @@
 import { Vector3, Quaternion, Matrix4 } from 'three'
 import matrixUtils from '@/modules/utils/matrix'
 
+// the vertical field of view the stage is drawn with (every stored camera is applied with it, matrixToSnapshot); the
+// editor's commands work out the distance that fits atoms in the frame with it (commands/cameraMath.js)
+export const NGL_DEFAULT_FOV_DEG = 40
+
 // Note: this module's other functions are documented as one-way-for-now (matrix
 // -> snapshot only) because real project save/load under the Molstar backend
 // isn't wired yet. snapshotToMatrix below is the one real exception, needed
@@ -28,8 +32,6 @@ import matrixUtils from '@/modules/utils/matrix'
 export default function useCameraMigration() {
 
     const { decomposeMatrix4, composeMatrix4 } = matrixUtils()
-
-    const NGL_DEFAULT_FOV_DEG = 40
     const degToRad = (deg) => deg * Math.PI / 180
 
     // translation/rotation mirror NGL's decomposed (P, Q); distance is the decomposed

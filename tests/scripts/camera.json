@@ -1,0 +1,18 @@
+{
+    "biomoviesScript": 1,
+    "title": "Camera commands",
+    "description": "Run on a project just created from tests/files/test.pdb (one clip of 1 s). Clip 1 (4 s) shows the whole protein, framed, while the camera turns 120 degrees around it (to the right: the protein seems to turn left). Clip 2 (3 s), a copy after it, flies the camera to the inhibitor (1-6:C) and frames it. Clip 3 (3 s), another copy, turns 90 degrees around the inhibitor while the camera backs out to twice the distance. Expected camera moves at the end (describeTimeline): clip 1 turn 120, zoom 1, move 0; clip 2 turn 0, zoom about 2.6, move about 19.8 (Å, from the protein's centre to the inhibitor's); clip 3 turn 90, zoom 0.5, move 0.",
+    "commands": [
+        { "name": "updateRepresentation", "input": { "clip": 1, "representation": 1, "selection": "protein", "style": "cartoon" } },
+        { "name": "addRepresentation", "input": { "clip": 1, "selection": "1-6:C", "style": "ball+stick", "colorScheme": "element" } },
+        { "name": "setDuration", "input": { "item": 1, "duration": 4 } },
+        { "name": "frameSelection", "input": { "clip": 1, "selection": "protein" } },
+        { "name": "orbit", "input": { "clip": 1, "degrees": 120 } },
+        { "name": "addClip", "input": { "duration": 3, "copy": true } },
+        { "name": "frameSelection", "input": { "clip": 2, "selection": "1-6:C", "keyframe": "end", "margin": 6 } },
+        { "name": "addClip", "input": { "duration": 3, "copy": true } },
+        { "name": "orbit", "input": { "clip": 3, "degrees": 90 } },
+        { "name": "zoom", "input": { "clip": 3, "factor": 0.5 } },
+        { "name": "describeTimeline" }
+    ]
+}

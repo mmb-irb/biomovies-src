@@ -10,30 +10,14 @@ import { describeTimelineData } from '@/modules/commands/describeTimeline'
 // its own, splitting Mol*'s own re-exports (mol-model/structure) between two chunks (a Rollup warning). Mol* is in the
 // main chunk anyway (the router imports MolstarViewport.vue).
 import { summarizeStructure } from '@/modules/molstar/structureSummary'
-import { CommandError, requireProject, checkStructure } from '@/modules/commands/context'
+import { CommandError, requireProject, checkStructure, getMolstar } from '@/modules/commands/context'
 import { TIMELINE_HANDLERS } from '@/modules/commands/timelineCommands'
 import { REPRESENTATION_HANDLERS } from '@/modules/commands/representationCommands'
+import { CAMERA_HANDLERS } from '@/modules/commands/cameraCommands'
 
 const { getTimeline, getSettings, getProperty } = structureSettings()
 const { getStorage } = structureStorage()
 const { generateStructure } = commonUtils()
-
-// The editor's Mol* modules, loaded when a command first needs them, as the other modules do (e.g.
-// representations/useRepresentations.js): imported statically from here (loaded with the app, main.js) they would change
-// the order the modules are evaluated in at the start.
-let molstarPromise = null
-const getMolstar = () => {
-    if(!molstarPromise) {
-        molstarPromise = Promise.all([
-            import('@/modules/molstar/useStage'),
-            import('@/modules/molstar/useComponents')
-        ]).then(([stageMod, componentsMod]) => ({
-            getStage: stageMod.default().getStage,
-            getCurrentStructureRef: componentsMod.getCurrentStructureRef
-        }))
-    }
-    return molstarPromise
-}
 
 // the project's state as it is saved (utils/common.js generateStructure): plain objects, safe to read at leisure
 const projectState = () => generateStructure(getStorage(), getTimeline(), getSettings())
@@ -61,6 +45,8 @@ export const COMMAND_HANDLERS = {
 
     ...TIMELINE_HANDLERS,
 
-    ...REPRESENTATION_HANDLERS
+    ...REPRESENTATION_HANDLERS,
+
+    ...CAMERA_HANDLERS
 
 }

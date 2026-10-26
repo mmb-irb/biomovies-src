@@ -6,6 +6,7 @@ import structureSettings from '@/modules/structure/structureSettings'
 import useLabels from '@/modules/structure/useLabels'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
 import { reprSelection, selectionOfProperties, reprDrawProps } from '@/modules/structure/stageDiff'
+import { revealCursor } from '@/modules/timeline/timelineZoom'
 import globals from '@/globals'
 // The molstar/* modules this file needs all transitively pull in the real `molstar`
 // package, which Main.vue's `defineAsyncComponent(() => import(MolstarViewport))`
@@ -243,6 +244,7 @@ export default function useRepresentations() {
         // (The New Clip button used to select first, which left nothing selected.)
         const onFirst = timeline.object.getTime() !== newKeyframes[0].val
         timeline.object.setTime(onFirst ? newKeyframes[0].val : newKeyframes[1].val)
+        revealCursor(timeline.object)
         selectKeyframe(onFirst ? newKeyframes[0].id : newKeyframes[1].id)
         setCurrentRepresentation(name)
 

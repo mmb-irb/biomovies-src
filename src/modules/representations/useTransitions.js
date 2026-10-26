@@ -7,6 +7,7 @@ import structureSettings from '@/modules/structure/structureSettings'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import useLabels from '@/modules/structure/useLabels'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
+import { revealCursor } from '@/modules/timeline/timelineZoom'
 
 export default function useTransitions() {
 
@@ -107,6 +108,7 @@ export default function useTransitions() {
         const newKeyframes = getRowKeyframes(name)
         const onFirst = timeline.object.getTime() !== newKeyframes[0].val
         timeline.object.setTime(onFirst ? newKeyframes[0].val : newKeyframes[1].val)
+        revealCursor(timeline.object)
         setKeyframe(onFirst ? newKeyframes[0].id : newKeyframes[1].id)
         setCurrentRepresentation(name)
         setProperty('removeClipEnabled', true)

@@ -116,6 +116,12 @@ export const getComponentParentRef = async (plugin, structureRef, key, owner) =>
     return owner ? getOwnerStructureRef(plugin, structureRef, owner) : structureRef
 }
 
+// the Mol* Trajectory the shared structure comes from (its frames: getFrameAtIndex), or null
+export const getCurrentTrajectory = (plugin) => {
+    const chain = currentStructureRef && sharedChain(plugin, currentStructureRef)
+    return chain ? plugin.state.data.cells.get(chain.trajectoryRef)?.obj?.data || null : null
+}
+
 // the model node of an owner (to set its frame), or null when it has no chain (yet)
 export const getOwnerModelRef = (plugin, owner) => {
     const chain = currentStructureRef && sharedChain(plugin, currentStructureRef)

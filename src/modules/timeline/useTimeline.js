@@ -7,7 +7,7 @@ import transitionControls from '@/modules/transitions/transitionControls'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import structureSettings from '@/modules/structure/structureSettings'
 import useCaptions from '@/modules/captions/useCaptions'
-import { fitFrameAt } from '@/modules/timeline/trajectoryFrames'
+import { clipFrame } from '@/modules/timeline/trajectoryFrames'
 import { cursorMoved, cursorClip, restCursorAt } from '@/modules/timeline/cursorClip'
 import { exploration, isExploring, enterExploration, leaveExploration } from '@/modules/timeline/exploration'
 // Phase 7f-ii: backend-resolution seam for camera-orientation playback, the same
@@ -185,8 +185,8 @@ export default function useTimeline() {
         const clp_settings = getTrajectoryClip(clip)?.settingsFit
         if(!clp_settings) return 1
         const clip_kfs = clipKeyframes(clip)
-        if(!fitFrames.value || !getTrajectoryStatus(clip) || clip_kfs.length < 2) return clp_settings.range[0] || 1
-        return fitFrameAt(clp_settings, clip_kfs[0].val, time)
+        const playing = !!fitFrames.value && !!getTrajectoryStatus(clip) && clip_kfs.length >= 2
+        return clipFrame(clp_settings, { playing, clipStart: clip_kfs[0]?.val, time })
     }
 
     // 0-based frame of an "owner" (molstar/useComponents.js: a clip, or a side of a transition, with its own model): a

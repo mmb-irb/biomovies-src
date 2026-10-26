@@ -21,13 +21,24 @@ export const selectionKeyword = (text) => {
     return id ? globals.selection.find(item => item.id === id) : null
 }
 
+const nonEmpty = (selection) => {
+    const text = selection.trim()
+    if(!text) throw new CommandError('"selection" is empty: give a keyword or custom text ("*" for all atoms).')
+    return text
+}
+
+// a selection as useSelections.js checkSelection takes it (frameSelection): a keyword's id, or the custom text
+export const askedSelection = (selection) => {
+    const text = nonEmpty(selection)
+    return selectionKeyword(text)?.id ?? text
+}
+
 // The storage's selection properties for a selection (a keyword or custom text) and `within` ({ distance,
 // wholeResidues } or null: the selection itself). With a distance a keyword is stored as custom text, which takes the
 // keywords too (molstar/useSelections.js resolveSelectionQuery): in the panel only custom text has a distance. The
 // descriptor of a distance-based selection goes with it (structure/stageDiff.js reprSelection draws it).
 export const selectionProperties = (selection, within) => {
-    const text = selection.trim()
-    if(!text) throw new CommandError('"selection" is empty: give a keyword or custom text ("*" for all atoms).')
+    const text = nonEmpty(selection)
     const keyword = selectionKeyword(text)
     if(within) {
         const base = keyword ? keyword.id : text

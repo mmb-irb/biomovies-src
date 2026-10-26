@@ -13,3 +13,8 @@ export const fitFrameAt = (settingsFit, clipStart, time) => {
     if(settingsFit.bounce) frame = settingsFit.range[1] + (settingsFit.range[1] - (frame + (settingsFit.range[1] - settingsFit.range[0])))
     return frame
 }
+
+// The frame (1-based) a clip shows at `time`: fitFrameAt while its trajectory plays ("fit" mode, `playing`), else the
+// first frame of its range. The timeline (useTimeline.js clipFrameAt) and the frameSelection command (the frame a
+// keyframe shows, commands/cameraCommands.js).
+export const clipFrame = (settingsFit, { playing, clipStart, time }) => playing ? fitFrameAt(settingsFit, clipStart, time) : (settingsFit.range[0] || 1)

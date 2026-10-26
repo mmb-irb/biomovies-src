@@ -4,7 +4,7 @@ Short on purpose: read this at the start of a session instead of the plan files.
 (`docs/plans/enhancements-roadmap.md`, ~120 KB) and the log (`docs/plans/melodic-frolicking-naur.md`, ~790 KB) are
 references: read only the section you need (grep its heading), never whole.
 
-**Last updated:** 2026-10-26: item 9 in progress (phase 0: three parts committed).
+**Last updated:** 2026-10-26: item 9 in progress (phase 0: three parts committed, the fourth (camera) tested, not committed).
 Update this file when an item is done, the plan changes or a release is made.
 
 ## Where things are
@@ -23,11 +23,20 @@ Update this file when an item is done, the plan changes or a release is made.
   - phase 0, third part (2026-10-26): the representation commands (addRepresentation, updateRepresentation,
     removeRepresentation) on cores split from the panel (useRepresentations.js addRepresentationToClip,
     changeRepresentation, removeRepresentationFromClip); a command moves the cursor to its clip first;
-    `tests/scripts/representations.json` (tested by the user; committed).
-  Next: the other editing commands, a group at a time, each on cores split from the UI: camera (frameSelection,
-  orbit, zoom), descriptions, trajectory and scene, createProject, screenshot; example scripts.
+    `tests/scripts/representations.json` (tested by the user; committed);
+  - phase 0, fourth part (2026-10-26): the camera commands (frameSelection, orbit, zoom), computed on the stored
+    keyframe cameras (commands/cameraMath.js); on a trajectory, frameSelection frames the atoms in the frame each
+    keyframe shows; `tests/scripts/camera.json` (tested by the user; not committed). With it, the timeline's view
+    scrolls to the cursor when a command or New Clip / Transition / a fade moves it off the screen.
+  Next: the other editing commands, a group at a time, each on cores split from the UI: descriptions, trajectory and
+  scene, createProject, screenshot; example scripts.
   After phase 0, on the same branch: bugs 1 (Rotations tool one click behind), 5 (Hide all / Show all), 7 (label
-  copies share defaults; label removal without history) and 10 (Close Project > Save race).
+  copies share defaults; label removal without history) and 10 (Close Project > Save race). Also two user requests
+  (2026-10-26): "Center in this representation" (panel) enabled only with a clip keyframe selected or in explore mode,
+  greyed out otherwise, as the tools strip's Center (today it moves a camera nothing keeps, and pushes an empty undo
+  step); undo / redo taking the cursor to where the change was made (proposed: when the cursor is elsewhere, the first
+  undo only moves it there, the second undoes; cursor moves are not undo steps; decided by the user: this way, A,
+  after phase 0).
 - GitHub releases (binaries and notes) are published by the user on `github.com/gbayarri/biomovies-app`; the text of
   each is `docs/releases/vX.Y.Z.md`.
 - Release plan (roadmap, "Release plan"): **0.10.0** = items 9 and 7, hopefully the last 0.x; **1.0.0** = 8 + 13 (the one

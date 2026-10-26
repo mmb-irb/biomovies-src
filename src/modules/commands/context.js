@@ -7,6 +7,7 @@ import structureStorage from '@/modules/structure/structureStorage'
 import { stopTimelinePlayback } from '@/modules/timeline/useTimeline'
 import { isExploring, leaveExploration } from '@/modules/timeline/exploration'
 import { STEP } from '@/modules/timeline/ripple'
+import { revealCursor } from '@/modules/timeline/timelineZoom'
 import { seconds } from '@/modules/commands/describeTimeline'
 import { CommandError } from '@/modules/commands/errors'
 
@@ -15,6 +16,24 @@ export { CommandError }
 const { flags } = useFlags()
 const settingsApi = structureSettings()
 const storage = structureStorage()
+
+// The editor's Mol* modules, loaded when a command first needs them, as the other modules do (e.g.
+// representations/useRepresentations.js): imported statically from here (loaded with the app, main.js) they would change
+// the order the modules are evaluated in at the start.
+let molstarPromise = null
+export const getMolstar = () => {
+    if(!molstarPromise) {
+        molstarPromise = Promise.all([
+            import('@/modules/molstar/useStage'),
+            import('@/modules/molstar/useComponents')
+        ]).then(([stageMod, componentsMod]) => ({
+            getStage: stageMod.default().getStage,
+            getCurrentStructureRef: componentsMod.getCurrentStructureRef,
+            getCurrentTrajectory: componentsMod.getCurrentTrajectory
+        }))
+    }
+    return molstarPromise
+}
 
 // the editor with a project in it (MolstarViewport.vue and Timeline.vue loaded)
 export const requireProject = () => {
@@ -129,7 +148,8 @@ export const timelineEnd = () => {
 }
 
 // The stage shows the moment at the cursor again, after what was there moved or went (as an undo ends): the time is set
-// one ms off and back, since the timeline only acts on a change of time. The cursor stays on the timeline.
+// one ms off and back, since the timeline only acts on a change of time. The cursor stays on the timeline, and the view
+// scrolls to it when it is off the screen (timelineZoom.js revealCursor), as after the other moves below.
 export const refreshMoment = async (time = null) => {
     const { timeline } = settingsApi
     const end = timelineEnd()
@@ -138,6 +158,7 @@ export const refreshMoment = async (time = null) => {
     timeline.object.setTime(t + 1)
     await new Promise(resolve => setTimeout(resolve, 1))
     timeline.object.setTime(t)
+    revealCursor(timeline.object)
 }
 
 // The stage shows `clip` (an item of timelineItems): the cursor goes to its first keyframe, unless it is in the clip
@@ -147,7 +168,24 @@ export const refreshMoment = async (time = null) => {
 export const showClip = async (clip) => {
     const { timeline } = settingsApi
     const now = timeline.object.getTime()
-    if(now >= clip.start && now <= clip.end) return
-    timeline.object.setTime(clip.start)
+    if(now < clip.start || now > clip.end) {
+        timeline.object.setTime(clip.start)
+        await new Promise(resolve => setTimeout(resolve, 1))
+    }
+    revealCursor(timeline.object)
+}
+
+// The stage shows a keyframe of `clip` ('start' or 'end') as it is stored now, its camera changed by a command: the
+// cursor goes to it, or, when it is there already, steps into the clip and back (the timeline only acts on a change of
+// time; stepping out of the clip would empty the stage for a moment).
+export const showKeyframe = async (clip, keyframe) => {
+    const { timeline } = settingsApi
+    const t = keyframe === 'end' ? clip.end : clip.start
+    if(timeline.object.getTime() === t) {
+        timeline.object.setTime(keyframe === 'end' ? t - 1 : t + 1)
+        await new Promise(resolve => setTimeout(resolve, 1))
+    }
+    timeline.object.setTime(t)
     await new Promise(resolve => setTimeout(resolve, 1))
+    revealCursor(timeline.object)
 }

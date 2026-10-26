@@ -54,6 +54,24 @@ export const zoomTimelineTo = (tl, zoom, x) => {
     tl.redraw()
 }
 
+// Scrolls the view to the cursor when it is off the screen, the cursor in the middle (not before time 0): the editor's
+// commands and the New Clip, Transition and fade buttons move the cursor to what they change or make, which may be out
+// of view (a clip added at the end). Playback pages instead (useTimeline.js moveTimelineIntoTheBounds).
+export const revealCursor = (tl) => {
+    if(!tl || !tl._canvas) return
+    const leftMargin = tl._leftMargin ? tl._leftMargin() : (tl.getOptions().leftMargin || 0)
+    const width = tl._canvas.clientWidth
+    // the cursor's x on the canvas
+    const x = tl.valToPx(tl.getTime()) + leftMargin - tl.scrollLeft
+    if(x >= 0 && x <= width - 8) return
+    const scrollLeft = Math.max(0, Math.round(tl.valToPx(tl.getTime()) + leftMargin - width / 2))
+    // the scrollable content must reach that far before scrolling there (as zoomTimelineTo)
+    if(tl._rescaleInternal) tl._rescaleInternal(scrollLeft + width)
+    else tl.rescale()
+    tl.scrollLeft = scrollLeft
+    tl.redraw()
+}
+
 export default function installTimelineZoom(tl, container) {
 
     // eased zoom towards `target` (mouse wheel)
