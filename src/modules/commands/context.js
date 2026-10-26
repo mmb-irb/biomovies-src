@@ -6,7 +6,7 @@ import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import { stopTimelinePlayback } from '@/modules/timeline/useTimeline'
 import { isExploring, leaveExploration } from '@/modules/timeline/exploration'
-import { STEP } from '@/modules/timeline/ripple'
+import { STEP, toSteps } from '@/modules/timeline/ripple'
 import { revealCursor } from '@/modules/timeline/timelineZoom'
 import { seconds } from '@/modules/commands/describeTimeline'
 import { CommandError } from '@/modules/commands/errors'
@@ -89,6 +89,13 @@ export const descriptionItems = () => {
         .map((item, i) => Object.assign(item, { number: i + 1 }))
 }
 
+// A duration or a time asked for (seconds) on the timeline's step: the ms, and a note when that changed it (1.5 s is 1.52 s:
+// 0.04 s steps are frames at 25 per second), which the result passes on.
+export const onSteps = (asked, what = '') => {
+    const ms = toSteps(asked)
+    return { ms, note: Math.abs(ms - asked * 1000) > 0.5 ? { rounded: `${what ? `${what}: ` : ''}${asked} s is ${seconds(ms)} s on the timeline's step of ${seconds(STEP)} s` } : {} }
+}
+
 // an item as the messages and results name it: "clip 2 (id_5, 3.04-5.4 s)"
 export const nameItem = (item) => `${item.kind} ${item.number} (${item.id}, ${seconds(item.start)}-${seconds(item.end)} s)`
 const listOf = (items) => items.length ? items.map(nameItem).join(', ') : 'none'
@@ -127,6 +134,20 @@ export const resolveItem = (ref) => {
     }
     const item = timeline.items.find(entry => entry.id === ref) || descriptions.find(entry => entry.id === ref)
     if(!item) throw new CommandError(`There is no item ${JSON.stringify(ref)} on the timeline (describeTimeline lists them).`)
+    return item
+}
+
+// a description: its number in time order, its id, or "description 3"
+export const resolveDescription = (ref) => {
+    const descriptions = descriptionItems()
+    let item = null
+    if(typeof ref === 'number') item = descriptions.find(entry => entry.number === ref)
+    else {
+        const named = String(ref).match(NAMED)
+        if(named && named[1].toLowerCase() !== 'description') throw new CommandError(`${JSON.stringify(ref)} is not a description. The descriptions: ${listOf(descriptions)}.`)
+        item = named ? descriptions.find(entry => entry.number === Number(named[2])) : descriptions.find(entry => entry.id === ref)
+    }
+    if(!item) throw new CommandError(`There is no description ${JSON.stringify(ref)}. The descriptions: ${listOf(descriptions)}.`)
     return item
 }
 

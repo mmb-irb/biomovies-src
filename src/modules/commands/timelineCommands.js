@@ -9,11 +9,11 @@ import structureHistory from '@/modules/structure/structureHistory'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import useTransitions from '@/modules/representations/useTransitions'
 import useCaptions from '@/modules/captions/useCaptions'
-import { planDescriptionsWarp, toSteps, STEP, MIN_ITEM } from '@/modules/timeline/ripple'
+import { planDescriptionsWarp, STEP, MIN_ITEM } from '@/modules/timeline/ripple'
 import { seconds } from '@/modules/commands/describeTimeline'
 import {
     CommandError, requireProject, checkStructure, prepareEdit, timelineItems, descriptionItems, resolveClip,
-    resolveItem, nameItem, clearStaleSelection, refreshMoment
+    resolveItem, nameItem, clearStaleSelection, refreshMoment, onSteps
 } from '@/modules/commands/context'
 
 const settingsApi = structureSettings()
@@ -57,13 +57,6 @@ const rippleNote = ({ point, delta, moved, removed }) => {
     if(moved) note.moved = `${delta > 0 ? 'later' : 'earlier'} by ${seconds(Math.abs(delta))} s: everything from ${seconds(delta > 0 ? point : point + delta)} s on`
     if(removed.length) note.removedDescriptions = removed
     return note
-}
-
-// A duration asked for (seconds) on the timeline's step: the ms, and a note when that changed it (1.5 s is 1.52 s:
-// 0.04 s steps are frames at 25 per second), which the result passes on.
-const onSteps = (asked) => {
-    const ms = toSteps(asked)
-    return { ms, note: Math.abs(ms - asked * 1000) > 0.5 ? { rounded: `${asked} s is ${seconds(ms)} s on the timeline's step of ${seconds(STEP)} s` } : {} }
 }
 
 const done = (itemType, action, name) => {

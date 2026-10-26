@@ -4,7 +4,7 @@ Short on purpose: read this at the start of a session instead of the plan files.
 (`docs/plans/enhancements-roadmap.md`, ~120 KB) and the log (`docs/plans/melodic-frolicking-naur.md`, ~790 KB) are
 references: read only the section you need (grep its heading), never whole.
 
-**Last updated:** 2026-10-26: item 9 in progress (phase 0: four parts committed).
+**Last updated:** 2026-10-26: item 9 in progress (phase 0: five parts committed). Paused at the end of the day.
 Update this file when an item is done, the plan changes or a release is made.
 
 ## Where things are
@@ -28,8 +28,13 @@ Update this file when an item is done, the plan changes or a release is made.
     keyframe cameras (commands/cameraMath.js); on a trajectory, frameSelection frames the atoms in the frame each
     keyframe shows; `tests/scripts/camera.json` (tested by the user; committed). With it, the timeline's view
     scrolls to the cursor when a command or New Clip / Transition / a fade moves it off the screen.
-  Next: the other editing commands, a group at a time, each on cores split from the UI: descriptions, trajectory and
-  scene, createProject, screenshot; example scripts.
+  - phase 0, fifth part (2026-10-26): the description commands (addDescription, updateDescription) on functions shared
+    with the panel and the New description button (useCaptions.js insertCaption, selectCaption, changeCaption);
+    `tests/scripts/descriptions.json` (tested by the user; committed).
+  Next: (1) the description commands make a text move or grow between its keyframes (user, 2026-10-26; proposal in
+  the log's last entry: `atLastKeyframe { position, size, opacity }`, `null` to stop, optional `easing`); (2) the
+  other editing commands, a group at a time, each on cores split from the UI: trajectory and scene (setTrajectory,
+  setScene), createProject, screenshot; example scripts.
   After phase 0, on the same branch: bugs 1 (Rotations tool one click behind), 5 (Hide all / Show all), 7 (label
   copies share defaults; label removal without history) and 10 (Close Project > Save race). Also two user requests
   (2026-10-26): "Center in this representation" (panel) enabled only with a clip keyframe selected or in explore mode,

@@ -51,10 +51,12 @@ export const describeRepresentation = (item, number) => {
     return described
 }
 
-// a description as the commands take it (addDescription)
-const describeDescription = (caption, keyframes, number) => {
+// A description as the commands take it (addDescription). One that changes between its keyframes (set in the panel,
+// captions/captionAnimation.js) has its position, size and opacity at the last keyframe in `atLastKeyframe`; the others
+// are at its first.
+export const describeDescription = (caption, keyframes, number) => {
     const p = caption.props || {}
-    return {
+    const described = {
         number,
         id: caption.id,
         start: seconds(keyframes[0].val),
@@ -72,6 +74,14 @@ const describeDescription = (caption, keyframes, number) => {
         disappear: p.disappear || 'fade',
         fadeOut: seconds(p.fadeOut || 0)
     }
+    if(p.animate && p.end) {
+        described.atLastKeyframe = {
+            position: p.end.position ?? p.position,
+            size: p.end.size ?? p.size,
+            opacity: p.end.opacity ?? p.opacity ?? 1
+        }
+    }
+    return described
 }
 
 export const describeTimelineData = (project) => {

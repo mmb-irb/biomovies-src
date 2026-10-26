@@ -316,7 +316,7 @@ export const COMMANDS = [
     },
     {
         name: 'addDescription',
-        description: 'Adds a description: a text over the movie, shown during a clip or from a start time for a duration. Descriptions do not overlap each other. Returns its id, number, start and end.',
+        description: 'Adds a description: a text over the movie, shown while a clip is (clip) or from a start time for a duration (start, duration). Descriptions do not overlap each other, and are 0.04 s apart at least: a time taken by another one is an error. By default: white Arial text of size 50 on a black background, at the bottom centre, there at once. An appear (disappear) effect given without fadeIn (fadeOut) takes 0.5 s; fadeIn and fadeOut together fit in its length. Returns it as describeTimeline gives it (its number in time order, its id, start and end).',
         input_schema: {
             type: 'object',
             additionalProperties: false,
@@ -331,7 +331,7 @@ export const COMMANDS = [
     },
     {
         name: 'updateDescription',
-        description: 'Changes a description: only what is given changes (its time: setDuration).',
+        description: 'Changes a description: only what is given changes (its time: setDuration; removing it: removeItem). A new position puts it on that place of the frame, dropping where it was dragged to. On a description that changes between its keyframes (made in the panel; describeTimeline gives its atLastKeyframe values), position, size and opacity are those of its first keyframe. Returns it as it is now.',
         input_schema: {
             type: 'object',
             additionalProperties: false,

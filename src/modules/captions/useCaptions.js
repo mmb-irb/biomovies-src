@@ -4,17 +4,35 @@ import globals from '@/globals'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureHistory from '@/modules/structure/structureHistory'
 import structureStorage from '@/modules/structure/structureStorage'
-import commonUtils from '@/modules/utils/common'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
 import { EFFECT_DEFAULTS, effectDurations } from '@/modules/captions/captionEffects'
-import { captionStateAt, splitCaptionProps, joinCaptionProps } from '@/modules/captions/captionAnimation'
+import { captionStateAt, splitCaptionProps, joinCaptionProps, setKeyframeValues } from '@/modules/captions/captionAnimation'
 import { applyCaptionState, createCaptionElement } from '@/modules/captions/captionDom'
+import { revealCursor } from '@/modules/timeline/timelineZoom'
+
+// the props of a new description (the New description button, the addDescription command)
+export const newCaptionProps = () => ({
+    text: 'I\'m a text',
+    background: '#000000',
+    size: 50,
+    opaque: true,
+    color: '#ffffff',
+    font: 'Arial',
+    position: 'bc',
+    // dragged from the position (frame heights), opacity, and no change between the keyframes (captionAnimation.js)
+    x: 0,
+    y: 0,
+    opacity: 1,
+    animate: false,
+    ...EFFECT_DEFAULTS
+})
+
 export default function useCaptions() {
 
     // the toasts through their bus, not PrimeVue's useToast(): the commands (modules/commands) call this module outside
     // a component's setup(), where useToast() throws
     const toast = appToast
-    const { settings, timeline, setKeyframeC, setProperty, getProperty, setCurrentCaption, setSaved, getTimelineRow, pushKeyframesToRow, setKeyframeBound } = structureSettings()
+    const { settings, timeline, setKeyframeC, setProperty, getProperty, setCurrentCaption, setSaved, getTimelineRow, pushKeyframesToRow } = structureSettings()
     const { 
         storeNewCaption,
         getNextTimelineGapC,
@@ -33,7 +51,6 @@ export default function useCaptions() {
         updateCaptionStorage
     } = structureStorage()
     const { pushToHistory } = structureHistory()
-    const { hex2rgba } = commonUtils()
     const { drawAllCaptions } = commonRepresentations()
 
     // A description's element set for `time` (default: the timeline's cursor): place, size, opacity, appear / disappear
@@ -64,23 +81,6 @@ export default function useCaptions() {
         });
     }
 
-    // the props of a new description
-    const newCaptionProps = () => ({
-        text: 'I\'m a text',
-        background: '#000000',
-        size: 50,
-        opaque: true,
-        color: '#ffffff',
-        font: 'Arial',
-        position: 'bc',
-        // dragged from the position (frame heights), opacity, and no change between the keyframes (captionAnimation.js)
-        x: 0,
-        y: 0,
-        opacity: 1,
-        animate: false,
-        ...EFFECT_DEFAULTS
-    })
-
     // `position`: 'after' the selected description (in the gap after it, or at the end of the timeline when there is no
     // room) or 'before' it (only when there is room, see getPreviousTimelineGapC), as for clips (useRepresentations.js
     // createNewClip). The first description of a project goes at the start of the timeline either way.
@@ -101,21 +101,13 @@ export default function useCaptions() {
 
         console.log(clone ? "Cloned caption!" : "New caption!")
 
-        //console.log(timelineModel)
-
-        var isFirstCaption = getMaxCaptionNames() === 0
-        // new clip name
-        const new_capt_name = `id_${nextEntityId()}`
-
+        const isFirstCaption = getMaxCaptionNames() === 0
         let new_capt_kfs = [globals.representations.kf_min, globals.representations.kf_gap]
         let length = globals.representations.kf_gap
-        let prevKeyframes = null
-        let nxt_tml_gp = null
-        let placementBefore = null
         // avoid in the first creation
         if(!isFirstCaption) {
             const prev_capt_name = currCaption.value
-            prevKeyframes = getRowKeyframesC(prev_capt_name)
+            const prevKeyframes = getRowKeyframesC(prev_capt_name)
 
             // currentCaption can end up stale (pointing at a caption that no
             // longer exists) -- fall back to the same warning instead of
@@ -129,7 +121,7 @@ export default function useCaptions() {
 
             if(before) {
                 // checked before anything is created
-                placementBefore = getPreviousTimelineGapC(prevKeyframes, length)
+                const placementBefore = getPreviousTimelineGapC(prevKeyframes, length)
                 if(!placementBefore) {
                     toast.add({
                         severity:'warn',
@@ -142,65 +134,84 @@ export default function useCaptions() {
                 }
                 new_capt_kfs = placementBefore.new_keyframes
             } else {
-                nxt_tml_gp = getNextTimelineGapC(prevKeyframes, length)
-                new_capt_kfs = nxt_tml_gp.new_keyframes
+                new_capt_kfs = getNextTimelineGapC(prevKeyframes, length).new_keyframes
             }
         } else if(clone) {
             warnNoCaptionSelected(before, clone)
             return false;
         }
 
-        // 
-        const new_capt = storeNewCaption(new_capt_name, new_capt_kfs)
-
-        // update timeline model
-        pushKeyframesToRow(globals.timeline.captions, new_capt.keyframes)
-
-        // avoid in the first creation (only calculate limits from the second one onwards)
-        if(prevKeyframes && before) {
-            // the description before (its last keyframe), the new one and the selected one (structureStorage
-            // recalculateMaxMinKFGeneric sets each keyframe's limits and its neighbours')
-            const ids = [placementBefore.prev_keyframe, new_capt.keyframes[0].id, new_capt.keyframes[1].id, prevKeyframes[0].id]
-            ids.filter(Boolean).forEach(id => recalculateMaxMinKFC(id))
-        } else if(prevKeyframes) {
-            // sets previous clip maximum value
-            setKeyframeBound(globals.timeline.captions, prevKeyframes[1].id, 'max', prevKeyframes[1].val)
-            // sets new clip minimum value
-            setKeyframeBound(globals.timeline.captions, new_capt.keyframes[0].id, 'min', new_capt.keyframes[0].val)
-            // if new clip between clips, set max value for new and min for next clip
-            if(nxt_tml_gp.limits.limit_new) {
-                setKeyframeBound(globals.timeline.captions, new_capt.keyframes[1].id, 'max', nxt_tml_gp.limits.limit_new)
-                setKeyframeBound(globals.timeline.captions, nxt_tml_gp.limits.next_clip, 'min', nxt_tml_gp.limits.limit_next)
-            }
-        }
-
-        if(isFirstCaption) {
-            timeline.object.redraw()
-        }
-
         const props = clone ? JSON.parse(JSON.stringify(captionProps(currCaption.value))) : newCaptionProps()
+        return insertCaption(new_capt_kfs, props)
 
-        // create html element and append it to the stage
-        document.querySelector("#stage").appendChild(createCaptionElement(new_capt_name, props))
+    }
 
+    // The cursor on one of a description's keyframes ('start' / 'end'), selected, as a click on it in the timeline does:
+    // the panel shows the description (Caption.vue). Moving the cursor clears the selection (useTimeline.js
+    // onTimeChanged), so the selection comes second; on the keyframe already, the cursor steps into the description and
+    // back, so that the stage shows it as it is now. The view scrolls to the cursor (timelineZoom.js revealCursor).
+    const selectCaption = (caption, which = 'start') => {
+        const kf = getRowKeyframesC(caption)?.[which === 'end' ? 1 : 0]
+        if(!kf) return
+        if(timeline.object.getTime() === kf.val) timeline.object.setTime(kf.val + (which === 'end' ? -1 : 1))
+        timeline.object.setTime(kf.val)
+        revealCursor(timeline.object)
+        setCurrentCaption(caption)
+        setKeyframeC(kf.id)
+        timeline.object.redraw()
+    }
+
+    // Adds a description with `props` at `times` ([start, end], ms; the caller found the room on the descriptions' row):
+    // its keyframes, their drag limits and their neighbours' (structureStorage recalculateMaxMinKFGeneric), its element on
+    // the stage, and, as a click on it would, the cursor on its first keyframe, selected, the panel on it; one history
+    // entry (none with `skipHistory`). Returns its id. The New / Cloned description buttons (placeCaption) find the room
+    // next to the selected description; the addDescription command takes the time asked
+    // (modules/commands/descriptionCommands.js).
+    const insertCaption = (times, props, { skipHistory = false } = {}) => {
+
+        const isFirstCaption = getMaxCaptionNames() === 0
+        const name = `id_${nextEntityId()}`
+        const new_capt = storeNewCaption(name, times)
+        pushKeyframesToRow(globals.timeline.captions, new_capt.keyframes)
+        new_capt.keyframes.forEach(kf => recalculateMaxMinKFC(kf.id))
+        if(isFirstCaption) timeline.object.redraw()
+
+        // its props before the cursor goes to it: the timeline then sets it for that time (refreshCaption)
+        addCaption(name, props)
+        document.querySelector("#stage").appendChild(createCaptionElement(name, props))
         setProperty('firstCaption', true)
 
-        // set time timeline to first frame of the new clip
-        timeline.object.setTime(new_capt.keyframes[0].val)
-        // set keyframe to first frame of the new clip
-        // sense posar-ho aquí ja es crida dos cops...
-        setKeyframeC(new_capt.keyframes[0].id)
-
-        addCaption(new_capt_name, props)
-
-        setCurrentCaption(new_capt_name)
-
+        selectCaption(name, 'start')
         setProperty('removeClipEnabled', true)
 
-        // set saved to false & update history
-        setSaved(false)
-        pushToHistory('timeline', { item_type: 'caption', action: 'add', item_name: new_capt_name })
+        if(!skipHistory) {
+            setSaved(false)
+            pushToHistory('timeline', { item_type: 'caption', action: 'add', item_name: name })
+        }
+        return name
+    }
 
+    // Changes a description: `changes`, any of its props (text, font, color, background, opaque, easing, appear,
+    // disappear, fadeIn / fadeOut in ms...), and `values` at one of its keyframes, `which` (position, x, y, fx, fy, size,
+    // opacity: captionAnimation.js setKeyframeValues; the first keyframe's are its values all along when it is not
+    // animated). On the stored props, which the panel shows, then on the stage, for the cursor's time, and on the timeline
+    // (its bar draws the effects and the opacity). The panel (Caption.vue) and the updateDescription command. History is
+    // the caller's.
+    const changeCaption = (caption, changes = {}, { values = null, which = 'start' } = {}) => {
+        const props = captionProps(caption)
+        if(!props) return false
+        Object.assign(props, changes)
+        if(values) setKeyframeValues(props, which, values)
+        updateCaptionStorage(caption, props)
+        const el = document.getElementById(caption)
+        if(el) {
+            el.style.fontFamily = props.font
+            el.style.color = props.color
+        }
+        // its text, background, place, size, opacity and effects (captionDom.js applyCaptionState)
+        refreshCaption(caption)
+        timeline.object?.redraw()
+        return true
     }
 
     // the description shown at `time` (the others hidden), set for that time (refreshCaption)
@@ -212,28 +223,6 @@ export default function useCaptions() {
                 document.querySelector(`#${caption}`).style.visibility = 'visible'
                 refreshCaption(caption, time)
             } catch (e) { /* */ }
-        }
-
-    }
-
-    // the element after a change of the panel (Caption.vue); the props are already changed in the storage
-    const updateCaption = (caption, prop, val, bgcolor = null) => {
-
-        switch(prop) {
-            case 'text': document.querySelector(`#${caption}`).innerText = val
-                         break;
-            case 'font': document.querySelector(`#${caption}`).style.fontFamily = val
-                         break;
-            case 'color': document.querySelector(`#${caption}`).style.color = val
-                         break;
-            case 'background': document.querySelector(`#${caption}`).style.backgroundColor = hex2rgba(val, 0.6)
-                         break;
-            case 'opaque':  val ?
-                            document.querySelector(`#${caption}`).style.backgroundColor = hex2rgba(bgcolor, 0.6) :
-                            document.querySelector(`#${caption}`).style.backgroundColor = hex2rgba(bgcolor, 0)
-                         break;
-            // size, position, drag offset, opacity, animation, fades (captionAnimation.js): set for the cursor's time
-            default: refreshCaption(caption)
         }
 
     }
@@ -474,7 +463,9 @@ export default function useCaptions() {
         selectedWholeCaption,
         setCaptionsVisibility,
         refreshCaption,
-        updateCaption,
+        selectCaption,
+        insertCaption,
+        changeCaption,
         removeCaption,
         drawCaptions
 

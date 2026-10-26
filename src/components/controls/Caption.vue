@@ -138,11 +138,13 @@ export default {
             updateCaptionStorage,
             getRowKeyframesC
         } = structureStorage()
+        // the changes go through useCaptions.js changeCaption, which the updateDescription command calls too
         const {
-            updateCaption,
+            changeCaption,
+            selectCaption,
             refreshCaption
         } = useCaptions()
-        const { setSaved, timeline, setKeyframeC, setCurrentCaption } = structureSettings()
+        const { setSaved, timeline } = structureSettings()
         const { pushToHistory } = structureHistory()
 
         const fonts = ref(globals.captions.fonts);
@@ -207,7 +209,6 @@ export default {
             get: () => properties.value.background,
             set: val => {
                 changeCaptionProperty('background', `#${val}`)
-                changeCaptionProperty('opaque', modelBGOpaque.value, `#${val}`)
                 remember('background')
             }
         })
@@ -217,7 +218,7 @@ export default {
         const modelBGOpaque = computed({
             get: () => properties.value.opaque,
             set: val => {
-                changeCaptionProperty('opaque', val, modelBGColor.value)
+                changeCaptionProperty('opaque', val)
                 remember('background', false)
             }
         })
@@ -255,10 +256,8 @@ export default {
         // sets values at the edited keyframe; the stage follows, and the timeline (the bar shows the opacity)
         const setValues = (changes) => {
             if(!edited.value) return
-            setKeyframeValues(properties.value, edited.value, changes)
-            updateCaptionStorage(props.caption, properties.value)
-            refreshCaption(props.caption)
-            timeline.object?.redraw()
+            changeCaption(props.caption, {}, { values: changes, which: edited.value })
+            properties.value = getCaptionProperties(props.caption)
         }
 
         const modelPosition = computed({
@@ -317,14 +316,8 @@ export default {
 
         // the cursor on one of the description's keyframes, selected, as a click on it in the timeline does
         const goToKeyframe = (which) => {
-            const kfs = getRowKeyframesC(props.caption)
-            const kf = kfs?.[which === 'end' ? 1 : 0]
-            if(!kf || edited.value === which) return
-            // moving the cursor clears the selection (useTimeline.js onTimeChanged)
-            timeline.object.setTime(kf.val)
-            setCurrentCaption(props.caption)
-            setKeyframeC(kf.id)
-            timeline.object.redraw()
+            if(edited.value === which) return
+            selectCaption(props.caption, which)
         }
 
         /* THE DESCRIPTION ON THE STAGE */
@@ -400,10 +393,9 @@ export default {
         const fadeSeconds = (prop) => Math.round((properties.value[prop] || 0) / 100) / 10
         const fadeInMax = computed(() => Math.max(0, Math.floor((captionLength.value - fadeSeconds('fadeOut')) * 10) / 10))
         const fadeOutMax = computed(() => Math.max(0, Math.floor((captionLength.value - fadeSeconds('fadeIn')) * 10) / 10))
+        // (the timeline redraws the ramps of the description's bar, timelineLook.js)
         const setDuration = (prop, seconds) => {
             changeCaptionProperty(prop, Math.max(0, Math.round((Number(seconds) || 0) * 1000)))
-            // the ramps of the description's bar (timelineLook.js)
-            timeline.object?.redraw()
         }
         const fadeModel = (prop) => computed({
             get: () => fadeSeconds(prop),
@@ -437,14 +429,10 @@ export default {
         const modelAppear = effectModel('appear', 'fadeIn', fadeInMax)
         const modelDisappear = effectModel('disappear', 'fadeOut', fadeOutMax)
 
-        const changeCaptionProperty = (prop, val, bgcolor = null) => {
-            properties.value[prop] = val
-
-            // change in storage
-            updateCaptionStorage(props.caption, properties.value)
-
-            // change in HTML
-            updateCaption(props.caption, prop, val, bgcolor)
+        // in the storage, on the stage and on the timeline (useCaptions.js changeCaption)
+        const changeCaptionProperty = (prop, val) => {
+            changeCaption(props.caption, { [prop]: val })
+            properties.value = getCaptionProperties(props.caption)
         }
 
         return {

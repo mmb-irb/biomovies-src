@@ -1,0 +1,14 @@
+{
+    "biomoviesScript": 1,
+    "title": "Description commands",
+    "description": "Run on a project just created from tests/files/test.pdb (one clip of 1 s). Clip 1 lasts 4 s and a copy of it 3 s. Description 1, over clip 1, is a title at the top centre that fades in in 0.5 s; it then turns yellow, with no background. Description 2, over clip 2, is typed in over 1 s and slides down out of the frame in 0.4 s; it is then shortened to 2 s (it keeps its effects). describeTimeline at the end gives both, with their times.",
+    "commands": [
+        { "name": "setDuration", "input": { "item": 1, "duration": 4 } },
+        { "name": "addClip", "input": { "duration": 3, "copy": true } },
+        { "name": "addDescription", "input": { "clip": 1, "text": "The main protease", "position": "tc", "size": 60, "appear": "fade" } },
+        { "name": "addDescription", "input": { "clip": 2, "text": "An inhibitor in its active site", "appear": "typewriter", "fadeIn": 1, "disappear": "slide-bottom", "fadeOut": 0.4 } },
+        { "name": "updateDescription", "input": { "description": 1, "color": "#ffd166", "backgroundVisible": false } },
+        { "name": "setDuration", "input": { "item": "description 2", "duration": 2 } },
+        { "name": "describeTimeline" }
+    ]
+}

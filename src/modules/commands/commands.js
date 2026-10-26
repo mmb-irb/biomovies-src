@@ -14,6 +14,7 @@ import { CommandError, requireProject, checkStructure, getMolstar } from '@/modu
 import { TIMELINE_HANDLERS } from '@/modules/commands/timelineCommands'
 import { REPRESENTATION_HANDLERS } from '@/modules/commands/representationCommands'
 import { CAMERA_HANDLERS } from '@/modules/commands/cameraCommands'
+import { DESCRIPTION_HANDLERS } from '@/modules/commands/descriptionCommands'
 
 const { getTimeline, getSettings, getProperty } = structureSettings()
 const { getStorage } = structureStorage()
@@ -47,6 +48,8 @@ export const COMMAND_HANDLERS = {
 
     ...REPRESENTATION_HANDLERS,
 
-    ...CAMERA_HANDLERS
+    ...CAMERA_HANDLERS,
+
+    ...DESCRIPTION_HANDLERS
 
 }
