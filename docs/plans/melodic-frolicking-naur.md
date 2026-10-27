@@ -10803,3 +10803,4 @@ Next (release plan): 0.10.0 with 9 (the assistant) and 7 (updates); item 20 to d
 - after the trajectory script: the cursor on clip 4: the counter reads 50 / 99 (grey); on clip 3, then on clip 4 again: 50 again (not 1, clip 3's last frame); a label or a measurement on clip 4: on the atoms as frame 50 shows them;
 - undo of the script with the cursor on clip 4: no error in the console, the panel shows the message (the cursor is after the only clip left); redo;
 - on a trajectory project: New Clip, then undo with the cursor on it: no error.
+**Committed on the user's "commit" as `777457e` on `feature/0.10.0-assistant` (with the third entry); the user gave no test report on this entry before the commit. Not merged, not pushed. `tests/scripts/dscs.biomovies` (the user's test project) left out, untracked.**
