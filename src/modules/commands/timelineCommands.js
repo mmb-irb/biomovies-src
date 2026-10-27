@@ -27,8 +27,9 @@ const MIN_TRANSITION = 360
 
 // Makes room (`delta` > 0) or takes time out (`delta` < 0) at `point` (ms): the descriptions the warp leaves too short
 // are removed first, with their element on the stage, then every item moves. Returns what it did for the result
-// (rippleNote): `moved`, whether anything was after the point, and the descriptions removed, named.
-const ripple = (point, delta) => {
+// (rippleNote): `moved`, whether anything was after the point, and the descriptions removed, named. Also setTrajectory's
+// fit (commands/trajectoryCommands.js).
+export const ripple = (point, delta) => {
     const outcome = { point, delta, moved: false, removed: [] }
     if(!delta) return outcome
     const descriptions = descriptionItems()
@@ -52,7 +53,7 @@ const describeNew = (kind, id) => {
 }
 
 // what the result says about the ripple: only what happened (appending a clip at the end moves nothing)
-const rippleNote = ({ point, delta, moved, removed }) => {
+export const rippleNote = ({ point, delta, moved, removed }) => {
     const note = {}
     if(moved) note.moved = `${delta > 0 ? 'later' : 'earlier'} by ${seconds(Math.abs(delta))} s: everything from ${seconds(delta > 0 ? point : point + delta)} s on`
     if(removed.length) note.removedDescriptions = removed

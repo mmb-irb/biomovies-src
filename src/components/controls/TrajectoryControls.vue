@@ -20,18 +20,17 @@
 import { onMounted, onUpdated, watch, computed } from 'vue'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
-import useTimeline from '@/modules/timeline/useTimeline'
 import structureHistory from '@/modules/structure/structureHistory'
 import { openTrajectoryWindow, closeTrajectoryWindow } from '@/modules/timeline/trajectoryWindow'
+import { changeClipTrajectory } from '@/modules/timeline/clipTrajectory'
 import commonUtils from '@/modules/utils/common'
 export default {
     props: ["parentName"],
     setup(props) {
 
-        const { checkTimer, getClipGroupStyle, getTrajectoryClip, setTrajectoryStatus } = structureStorage()
-        const { timeline, getProperty, setSaved } = structureSettings()
+        const { getClipGroupStyle, getTrajectoryClip } = structureStorage()
+        const { getProperty, setSaved } = structureSettings()
         const { hex2rgba } = commonUtils()
-        const { setFrameActions } = useTimeline()
         const { pushToHistory } = structureHistory()
 
         const trajSettings = computed(() => getTrajectoryClip(props.parentName))
@@ -53,14 +52,12 @@ export default {
 
         // saved with the clip
         const modelPlayer = computed({
-            get: () => trajSettings.value.status,
+            get: () => !!trajSettings.value?.status,
             set: val => {
-                setTrajectoryStatus(props.parentName, val)
-                // clips playing their trajectory are striped on the timeline (timeline/timelineLook.js)
-                timeline.object?.redraw()
+                // stored, then on the timeline (a clip playing its trajectory is striped) and the stage
+                changeClipTrajectory(props.parentName, { status: val })
                 if(val) openTrajectoryWindow()
                 else closeTrajectoryWindow()
-                setFrameActions(checkTimer(timeline.object.getTime()), timeline.object.getTime())
                 // set saved to false & update history
                 setSaved(false)
                 pushToHistory('trajectories', { item_type: 'status', action: 'modify' })

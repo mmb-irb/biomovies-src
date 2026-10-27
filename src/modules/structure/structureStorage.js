@@ -2777,8 +2777,10 @@ export default function structureStorage() {
         return { ...t, plan: planTransition(t) }
     }
 
+    // undefined for a clip that is gone (the right panel can still show it for a moment while undo puts back a project
+    // without it)
     const getTrajectoryClip = (clip) => {
-        return representations.value.filter(item => item.id === clip)[0].trajectory
+        return representations.value.find(item => item.id === clip)?.trajectory
     }
 
     const setTrajectoryStatus = (clip, status) => {

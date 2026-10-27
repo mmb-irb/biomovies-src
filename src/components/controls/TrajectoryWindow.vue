@@ -87,7 +87,8 @@ import useRepresentations from '@/modules/representations/useRepresentations'
 import useTimeline, { isTimelinePlaying, previewClipFrame } from '@/modules/timeline/useTimeline'
 import { trajectoryWindow, closeTrajectoryWindow } from '@/modules/timeline/trajectoryWindow'
 import { timelineRevision, cursorItem } from '@/modules/timeline/cursorClip'
-import { fitFrameAt } from '@/modules/timeline/trajectoryFrames'
+import { trajectoryPlayback } from '@/modules/timeline/trajectoryFrames'
+import { changeClipTrajectory } from '@/modules/timeline/clipTrajectory'
 import { transitionFixes, lastFrameOfRange } from '@/modules/timeline/transitionFrames'
 import { transitionNoticeRequest } from '@/modules/timeline/transitionNotice'
 import { removeTimelineNotice } from '@/components/custom/timelineNoticeBus'
@@ -103,7 +104,7 @@ export default {
 
     const ipcRenderer = window.ipcRenderer
     const toast = useToast()
-    const { checkTimer, getAllRepresentations, getTrajectoryClip, getTrajectoryStatus, setTrajectorySettingsPropFit, getClipColors, getTransitionTrajectory } = structureStorage()
+    const { checkTimer, getAllRepresentations, getTrajectoryClip, getTrajectoryStatus, getClipColors, getTransitionTrajectory } = structureStorage()
     const { timeline, timelineModel, getProperty, getKeyframeC, setSaved } = structureSettings()
     const { pushToHistory } = structureHistory()
     const { currentRepresentationName } = useRepresentations()
@@ -143,15 +144,12 @@ export default {
       return null
     })
 
-    // ---- the settings (the history entries and the redraw of the moment as the panel did them) ----
+    // ---- the settings (timeline/clipTrajectory.js changeClipTrajectory: stored, then on the timeline and the stage) ----
 
     const redrawMoment = () => {
       const t = timeline.object.getTime()
       setFrameActions(checkTimer(t), t)
     }
-    // the timeline shows what depends on these settings (the "!" of the transitions next to the clip, timelineLook.js,
-    // worked out when it is drawn): drawn again at once, not at the next move of the cursor
-    const redrawTimeline = () => timeline.object?.redraw()
 
     const frameCount = computed(() => settingsFit.value?.frameCount || 1)
     const range = computed(() => {
@@ -167,14 +165,12 @@ export default {
       let r = [Math.round(value[0]), Math.round(value[1])]
       r = [Math.max(1, Math.min(r[0], r[1])), Math.min(frameCount.value, Math.max(r[0], r[1]))]
       const prev = lastRange || range.value
-      setTrajectorySettingsPropFit(clip.value, 'range', r)
-      redrawTimeline()
+      // while a handle is dragged, the stage shows its frame instead of the moment
+      changeClipTrajectory(clip.value, { range: r }, { moment: !previewing })
       lastRange = r
       if(previewing) {
         const moved = r[0] !== prev[0] ? r[0] : (r[1] !== prev[1] ? r[1] : null)
         if(moved !== null) previewClipFrame(clip.value, moved)
-      } else {
-        redrawMoment()
       }
       clearTimeout(rangeHistoryTimer)
       rangeHistoryTimer = setTimeout(() => {
@@ -198,9 +194,7 @@ export default {
     const range1 = computed({ get: () => range.value[1], set: val => { if(typeof val === 'number') changeRange([range.value[0], val]) } })
 
     const changeProp = (prop, value, itemType) => {
-      setTrajectorySettingsPropFit(clip.value, prop, value)
-      redrawTimeline()
-      redrawMoment()
+      changeClipTrajectory(clip.value, { [prop]: value })
       setSaved(false)
       pushToHistory('trajectories', { item_type: itemType, action: 'modify' })
     }
@@ -219,9 +213,7 @@ export default {
       return { number: (id) => order.indexOf(id) + 1, color: (id) => colors.get(id) }
     }
     const applyRange = (target, range) => {
-      setTrajectorySettingsPropFit(target, 'range', range)
-      redrawTimeline()
-      redrawMoment()
+      changeClipTrajectory(target, { range })
       setSaved(false)
       pushToHistory('trajectories', { item_type: 'range', action: 'modify' })
     }
@@ -333,27 +325,18 @@ export default {
     })
     const clipMs = computed(() => clipTimes.value[1] - clipTimes.value[0])
     const frames = computed(() => range.value[1] - range.value[0] + 1)
-    // the time the settings need to go through the range (fitFrameAt: `step` frames every `timeout` timeline steps)
-    const needMs = computed(() => {
-      const s = settingsFit.value
-      if(!s) return 0
-      return STEP_MS * Math.round(((range.value[1] - range.value[0]) * s.timeout) / s.step)
-    })
-    const speed = computed(() => {
-      const s = settingsFit.value
-      if(!s) return 0
-      return Math.round((1000 / STEP_MS) * (s.step / s.timeout) * 10) / 10
-    })
-    const fits = computed(() => Math.abs(clipMs.value - Math.max(needMs.value, STEP_MS * 2)) < STEP_MS)
+    // how the clip plays its range (trajectoryFrames.js trajectoryPlayback, as the setTrajectory command tells it):
+    // the time the settings need, the speed, whether the clip's length fits
+    const playback = computed(() => settingsFit.value ? trajectoryPlayback({ ...settingsFit.value, range: range.value }, clipTimes.value[0], clipTimes.value[1]) : null)
+    const needMs = computed(() => playback.value?.needMs || 0)
+    const speed = computed(() => playback.value?.speed || 0)
+    const fits = computed(() => playback.value?.state === 'fits')
     const status = computed(() => {
-      const s = settingsFit.value
-      if(!s) return ''
-      const first = s.bounce ? range.value[1] : range.value[0]
-      const last = s.bounce ? range.value[0] : range.value[1]
-      if(fits.value) return `The clip plays the whole range, from frame <strong>${first}</strong> to <strong>${last}</strong>.`
-      if(clipMs.value > needMs.value) return `Frame <strong>${last}</strong> is reached after ${seconds(needMs.value)} and stays for the last <strong>${seconds(clipMs.value - needMs.value)}</strong> of the clip.`
-      const endFrame = fitFrameAt({ ...s, range: range.value }, clipTimes.value[0], clipTimes.value[1])
-      return `The clip ends at frame <strong>${endFrame}</strong>: it needs <strong>${seconds(needMs.value - clipMs.value)}</strong> more to reach frame ${last}.`
+      const p = playback.value
+      if(!p) return ''
+      if(p.state === 'fits') return `The clip plays the whole range, from frame <strong>${p.first}</strong> to <strong>${p.last}</strong>.`
+      if(p.state === 'holds') return `Frame <strong>${p.last}</strong> is reached after ${seconds(p.needMs)} and stays for the last <strong>${seconds(p.restMs)}</strong> of the clip.`
+      return `The clip ends at frame <strong>${p.endFrame}</strong>: it needs <strong>${seconds(p.shortMs)}</strong> more to reach frame ${p.last}.`
     })
 
     // "Fit the clip to the trajectory": once, all or nothing (useTimeline.js fitToTimeline). It replaces the "Fit clip in

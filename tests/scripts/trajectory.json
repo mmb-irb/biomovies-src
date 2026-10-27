@@ -1,0 +1,17 @@
+{
+    "biomoviesScript": 1,
+    "title": "Trajectory commands",
+    "description": "Run on a project just created from tests/files/top.pdb with tests/files/traj.netcdf loaded (Project > Load Trajectory; 99 frames, one clip of 1 s). Clip 1 plays frames 1 to 40 and is fitted to them (1.56 s). Clip 2, a copy after it, is joined to it by a transition of 1 s, then set to frames 41 to 99: too long for its 2 s (it ends at frame 91), and the transition slows the trajectory down (1 frame in 1.08 s where 27 would keep the speed): its result names the fixes, [67, 99] on clip 2 or [1, 14] on clip 1. Clip 2 then takes [67, 99] and is fitted (1.28 s): the trajectory goes on at the same speed through the transition. Clip 3, a copy, plays the whole trajectory backwards three frames at a time, fitted (1.32 s). Clip 4, a copy of 1 s, does not play: it shows frame 50. describeTimeline at the end gives them all (6.32 s).",
+    "commands": [
+        { "name": "setTrajectory", "input": { "clip": 1, "play": true, "range": [1, 40], "fit": true } },
+        { "name": "addClip", "input": { "duration": 2, "copy": true } },
+        { "name": "addTransition", "input": { "from": 1, "duration": 1 } },
+        { "name": "setTrajectory", "input": { "clip": 2, "range": [41, 99] } },
+        { "name": "setTrajectory", "input": { "clip": 2, "range": [67, 99], "fit": true } },
+        { "name": "addClip", "input": { "duration": 2, "copy": true } },
+        { "name": "setTrajectory", "input": { "clip": 3, "range": [1, 99], "reverse": true, "step": 3, "fit": true } },
+        { "name": "addClip", "input": { "duration": 1, "copy": true } },
+        { "name": "setTrajectory", "input": { "clip": 4, "play": false, "range": [50, 99] } },
+        { "name": "describeTimeline" }
+    ]
+}

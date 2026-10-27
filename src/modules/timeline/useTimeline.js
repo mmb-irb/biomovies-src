@@ -454,6 +454,10 @@ export default function useTimeline() {
             // toolbar's frame counter follow the frame too, as frameFit does for a clip
             const through = moment.parentKind === 'transition' ? transitionFrameAt(id, timer) : null
             if(through !== null) setControlFrames(through, 'currentTrajectoryFrame')
+            // a clip whose trajectory does not play shows the first frame of its range: the shared model and the
+            // toolbar's frame counter too (they kept the frame shown before, e.g. the last one of the clip played before)
+            const still = moment.parentKind === 'clip' && !getTrajectoryStatus(id) ? ownerFrame(id) : null
+            if(still !== null) setControlFrames(still + 1, 'currentTrajectoryFrame')
             if(keys.length) getMolstarModules().then(m => {
                 const plugin = m.getMolstarStage()
                 if(through !== null) {
@@ -464,6 +468,8 @@ export default function useTimeline() {
                     return
                 }
                 keys.forEach(key => setOwnerFrame(m, plugin, key, ownerFrame(key)))
+                const modelRef = still !== null ? m.getCurrentModelRef() : null
+                if(modelRef) m.setFrame(plugin, modelRef, still).catch(() => {})
             }).catch(() => {})
         }
         // control frames

@@ -7,14 +7,14 @@ import { indexStage, EMPTY_STAGE } from '@/modules/structure/stageDiff'
 import { stopTimelinePlayback } from '@/modules/timeline/useTimeline'
 import { isExploring, leaveExploration } from '@/modules/timeline/exploration'
 import useModals from '@/modules/common/useModals'
+import { applyBackground, applyAmbientOcclusion } from '@/modules/structure/scene'
 // Lazily loaded: keeps the real `molstar` package out of this always-imported module.
 
 let molstarModulesPromise = null
 const getMolstarModules = () => {
     if(!molstarModulesPromise) {
         molstarModulesPromise = import('@/modules/molstar/useStage').then((stageMod) => ({
-            getMolstarStage: stageMod.default().getStage,
-            setAmbientOcclusion: stageMod.default().setAmbientOcclusion
+            getMolstarStage: stageMod.default().getStage
         }))
     }
     return molstarModulesPromise
@@ -189,20 +189,13 @@ export default function useStructureHistory() {
         removeAllCaptions()
         if(str.captions.length > 0) drawAllCaptions(str.captions)
 
-        // settings
-        document.querySelector("#viewport").style.backgroundColor = '#' + str.settings.bgColor
-        // cameraType is not set here: Molstar carries the projection mode per camera
-        // snapshot (matrixToSnapshot's `mode` param), so the orientation applied by
-        // the dirty trick below already carries it.
-
-        // Ambient occlusion has a persistent stage-level setting under Molstar, so
-        // undo/redo has to re-apply it or `settings.ambientOcclusion` and what is on
-        // screen drift apart (tools/AmbientOcclusion.vue only applies on mount).
-        // `?? true` because history entries captured before this setting existed
-        // carry no such key.
-        getMolstarModules().then((m) => {
-            m.setAmbientOcclusion(m.getMolstarStage(), str.settings.ambientOcclusion ?? true)
-        })
+        // the scene (structure/scene.js), as the restored settings have it: the background on the stage's element and on
+        // Mol*'s canvas (it was only on the element: the canvas, which paints its own, kept the colour undone), and
+        // ambient occlusion (a stage-level setting of Mol*: the tool only applies it when the editor opens). The camera's
+        // projection is not set here: Mol* carries it in each camera snapshot (matrixToSnapshot's `mode`), so the
+        // orientation applied by the dirty trick below already carries it.
+        applyBackground()
+        applyAmbientOcclusion()
 
         // redraw timeline just in case
         timeline.object.redraw()

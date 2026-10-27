@@ -6,56 +6,23 @@
 </template>
 
 <script>
-import { ref, watch, computed } from 'vue'
+import { ref, computed } from 'vue'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureHistory from '@/modules/structure/structureHistory'
+import { changeScene, applyBackground } from '@/modules/structure/scene'
 import globals from '@/globals'
-
-let molstarModulesPromise = null
-const getMolstarModules = () => {
-    if(!molstarModulesPromise) {
-        molstarModulesPromise = Promise.all([
-            import('@/modules/molstar/useStage'),
-            import('molstar/lib/mol-util/color')
-        ]).then(([stageMod, colorMod]) => ({
-            getMolstarStage: stageMod.default().getStage,
-            Color: colorMod.Color
-        }))
-    }
-    return molstarModulesPromise
-}
 
 export default {
 setup() {
 
-    const { getProperty, setProperty, setSaved } = structureSettings()
+    const { getProperty, setSaved } = structureSettings()
     const { pushToHistory } = structureHistory()
 
     const ttp = computed(() => cpVisible.value ? "Click to close color picker" : "Change background color")
     const cpVisible = ref(false)
-    const color = ref(getProperty('bgColor'))
 
-    // Molstar's own WebGL canvas paints an opaque background of its own on
-    // every render (mol-gl/renderer.js's own `renderer.backgroundColor` prop,
-    // confirmed by reading its source -- defaults to black), so setting the
-    // CSS background behind it (below) is invisible under Molstar -- the
-    // canvas itself has to be told. `structureSettings`'s own bgColor is a
-    // bare hex string with no leading '#' (matches useRecorder.js's own
-    // ffmpeg-filter convention); Color.fromHexStyle expects one, the same
-    // convention DynamicRepresentation.vue's own color picker already adds
-    // before calling into any other Molstar color API.
-    const setMolstarBackground = (hex) => {
-        getMolstarModules().then((m) => {
-            const plugin = m.getMolstarStage()
-            if(!plugin?.canvas3d) return
-            plugin.canvas3d.setProps({ renderer: { backgroundColor: m.Color.fromHexStyle('#' + hex) } })
-        })
-    }
-
-    // set init color
-    document.querySelector("#viewport").style.backgroundColor = '#' + color.value
-    //document.querySelector("#stage").style.backgroundColor = '#' + color.value
-    setMolstarBackground(color.value)
+    // the stored colour on the stage when the editor opens (structure/scene.js)
+    applyBackground()
 
     let timeOutBG
 
@@ -63,18 +30,18 @@ setup() {
         cpVisible.value = !cpVisible.value;
     }
 
-    watch(color, (color, prevColor) => {
-        document.querySelector("#viewport").style.backgroundColor = '#' + color
-        //document.querySelector("#stage").style.backgroundColor = '#' + color
-        setMolstarBackground(color)
-        setProperty('bgColor', color)
-
-        // set saved to false & update history
-        clearTimeout(timeOutBG)
-        timeOutBG = setTimeout(() => {
-            setSaved(false)
-            pushToHistory('settings', { item_type: 'background', action: 'modify' })
-        }, globals.timeOutHistory)
+    // the picker shows the stored colour (also after undo / redo or the setScene command); a colour picked is stored,
+    // then on the stage (structure/scene.js), one history entry once the picking stops
+    const color = computed({
+        get: () => getProperty('bgColor'),
+        set: val => {
+            changeScene({ background: val })
+            clearTimeout(timeOutBG)
+            timeOutBG = setTimeout(() => {
+                setSaved(false)
+                pushToHistory('settings', { item_type: 'background', action: 'modify' })
+            }, globals.timeOutHistory)
+        }
     })
 
     return { ttp, color, cpVisible, handleClick }

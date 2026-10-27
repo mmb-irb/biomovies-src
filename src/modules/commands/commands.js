@@ -15,6 +15,8 @@ import { TIMELINE_HANDLERS } from '@/modules/commands/timelineCommands'
 import { REPRESENTATION_HANDLERS } from '@/modules/commands/representationCommands'
 import { CAMERA_HANDLERS } from '@/modules/commands/cameraCommands'
 import { DESCRIPTION_HANDLERS } from '@/modules/commands/descriptionCommands'
+import { TRAJECTORY_HANDLERS } from '@/modules/commands/trajectoryCommands'
+import { SCENE_HANDLERS } from '@/modules/commands/sceneCommands'
 
 const { getTimeline, getSettings, getProperty } = structureSettings()
 const { getStorage } = structureStorage()
@@ -50,6 +52,10 @@ export const COMMAND_HANDLERS = {
 
     ...CAMERA_HANDLERS,
 
-    ...DESCRIPTION_HANDLERS
+    ...DESCRIPTION_HANDLERS,
+
+    ...TRAJECTORY_HANDLERS,
+
+    ...SCENE_HANDLERS
 
 }

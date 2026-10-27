@@ -365,37 +365,37 @@ export const COMMANDS = [
     },
     {
         name: 'setTrajectory',
-        description: 'Plays the trajectory during a clip (projects with a trajectory only): from a first to a last frame, every step frames. With fit, the clip gets the length that plays those frames at the clip\'s speed (everything after it moves).',
+        description: 'How a clip plays the trajectory (projects with a trajectory only): from the first to the last frame of its range, step frames every timeout timeline steps. A clip shorter than that ends before the last frame, a longer one stays on it at the end ("playback" in the result says which); with fit, the clip gets the length that plays its range exactly (everything after it moves). Only what is given changes. The result also names the transitions next to the clip in which the trajectory changes speed, with the ranges that would keep it.',
         input_schema: {
             type: 'object',
             additionalProperties: false,
             properties: {
                 structure: STRUCTURE,
                 clip: CLIP,
-                play: { type: 'boolean', description: 'Whether the clip plays the trajectory (false: it shows its first frame).' },
+                play: { type: 'boolean', description: 'Whether the clip plays the trajectory (false, as a new clip: it shows the first frame of its range all along).' },
                 range: {
                     type: 'array',
                     items: { type: 'integer', minimum: 1 },
                     minItems: 2,
                     maxItems: 2,
-                    description: '[first, last] frame, 1-based (all frames by default).'
+                    description: '[first, last] frame, 1-based, the first not after the last (all frames on a new clip); reverse plays it backwards.'
                 },
-                step: { type: 'integer', minimum: 1, maximum: 500, description: 'Frames advanced at each step (1 by default).' },
-                timeout: { type: 'integer', minimum: 1, maximum: 500, description: 'Timeline steps (0.04 s) each frame lasts (1 by default): the speed is 25 x step / timeout frames per second.' },
-                reverse: { type: 'boolean', description: 'Plays from the last frame to the first.' },
-                fit: { type: 'boolean', description: 'Gives the clip the length that plays the frames (false by default: the frames are spread over the clip).' }
+                step: { type: 'integer', minimum: 1, maximum: 500, description: 'Frames advanced at each step (1 on a new clip).' },
+                timeout: { type: 'integer', minimum: 1, maximum: 500, description: 'Timeline steps (0.04 s) between steps (1 on a new clip): it plays 25 x step / timeout frames per second.' },
+                reverse: { type: 'boolean', description: 'Plays the range from its last frame to its first.' },
+                fit: { type: 'boolean', description: 'Gives the clip the length that plays its range exactly, longer or shorter (everything after it moves, as with setDuration). The clip must play its trajectory.' }
             },
             required: ['clip']
         }
     },
     {
         name: 'setScene',
-        description: 'Changes the settings of the whole movie: the background colour, a perspective or orthographic camera, ambient occlusion (soft shadows in crevices).',
+        description: 'Changes the settings of the whole movie: the background colour, a perspective or orthographic camera, ambient occlusion (soft shadows in crevices). Only what is given changes.',
         input_schema: {
             type: 'object',
             additionalProperties: false,
             properties: {
-                background: { ...COLOR, description: '"#rrggbb".' },
+                background: { ...COLOR, description: '"#rrggbb" (#f1f1f1 on a new project).' },
                 camera: { type: 'string', enum: ['perspective', 'orthographic'] },
                 ambientOcclusion: { type: 'boolean' }
             }
