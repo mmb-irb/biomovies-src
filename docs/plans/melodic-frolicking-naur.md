@@ -10770,3 +10770,4 @@ Next (release plan): 0.10.0 with 9 (the assistant) and 7 (updates); item 20 to d
 - Animate off, save, close and reopen the project, Animate on: the last keyframe comes back;
 - in the console after Animate off: `await biomovies.run('updateDescription', { description: 1, atLastKeyframe: { opacity: 0.5 } })`: it fades from the middle, large, to 0.5, staying in the middle and large (it does not take back the top centre).
 **Tested by the user (2026-10-27):** Animate off then on (back to the top, 40), undo / redo each step; off, a new size, on (the first keyframe with it, the last kept); a description never animated (nothing moves); off, saved, reopened, on (the last keyframe back); the command after off (fades in place, does not take back the top): all ok.
+**Committed on the user's "commit" as `9c6d463` on `feature/0.10.0-assistant` (with the entry before and the roadmap's phases of item 9); not merged, not pushed.**
