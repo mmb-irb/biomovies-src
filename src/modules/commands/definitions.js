@@ -27,6 +27,8 @@ export const FONTS = ['Arial', 'Avenir', 'Anton', 'Caveat', 'Merriweather', 'Qui
 export const POSITIONS = ['tl', 'tc', 'tr', 'ml', 'mc', 'mr', 'bl', 'bc', 'br']
 export const APPEAR_EFFECTS = ['fade', 'slide-left', 'slide-right', 'slide-top', 'slide-bottom', 'grow', 'typewriter', 'highlight']
 export const DISAPPEAR_EFFECTS = ['fade', 'slide-left', 'slide-right', 'slide-top', 'slide-bottom', 'shrink']
+// how a description that changes between its keyframes goes from one to the other (captions/captionAnimation.js)
+export const EASINGS = ['linear', 'ease-in', 'ease-out', 'ease-in-out']
 
 const STRUCTURE = {
     type: 'string',
@@ -106,7 +108,22 @@ const DESCRIPTION_PROPERTIES = {
         enum: DISAPPEAR_EFFECTS,
         description: 'How it disappears, over fadeOut seconds: fade, slide-left / -right / -top / -bottom (to that side), shrink.'
     },
-    fadeOut: { type: 'number', minimum: 0, description: 'Seconds the disappear effect takes (0 by default).' }
+    fadeOut: { type: 'number', minimum: 0, description: 'Seconds the disappear effect takes (0 by default).' },
+    atLastKeyframe: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+            position: { type: 'string', enum: POSITIONS },
+            size: { type: 'number', minimum: 20, maximum: 80 },
+            opacity: { type: 'number', minimum: 0, maximum: 1 }
+        },
+        description: 'Makes the description change along its time: its place, size and opacity at its last keyframe, which it goes to from those at its first (position, size, opacity), eased by easing. E.g. a title that goes from the centre to the top while it shrinks. What is not given stays as it is (as at the first keyframe, for a description that did not change).'
+    },
+    easing: {
+        type: 'string',
+        enum: EASINGS,
+        description: 'How a description that changes (atLastKeyframe) speeds up and slows down: linear, ease-in (starts slowly), ease-out (ends slowly), ease-in-out (both; the default).'
+    }
 }
 
 export const COMMANDS = [
@@ -331,13 +348,17 @@ export const COMMANDS = [
     },
     {
         name: 'updateDescription',
-        description: 'Changes a description: only what is given changes (its time: setDuration; removing it: removeItem). A new position puts it on that place of the frame, dropping where it was dragged to. On a description that changes between its keyframes (made in the panel; describeTimeline gives its atLastKeyframe values), position, size and opacity are those of its first keyframe. Returns it as it is now.',
+        description: 'Changes a description: only what is given changes (its time: setDuration; removing it: removeItem). A new position puts it on that place of the frame, dropping where it was dragged to. On a description that changes between its keyframes (atLastKeyframe, as describeTimeline gives it), position, size and opacity are those of its first keyframe. Returns it as it is now.',
         input_schema: {
             type: 'object',
             additionalProperties: false,
             properties: {
                 description: ref('A description: its number in time order (1 = the first) or its id.'),
-                ...DESCRIPTION_PROPERTIES
+                ...DESCRIPTION_PROPERTIES,
+                atLastKeyframe: {
+                    anyOf: [DESCRIPTION_PROPERTIES.atLastKeyframe, { type: 'null' }],
+                    description: `${DESCRIPTION_PROPERTIES.atLastKeyframe.description} null: it stays as at its first keyframe all along again.`
+                }
             },
             required: ['description']
         }

@@ -4,13 +4,15 @@ Short on purpose: read this at the start of a session instead of the plan files.
 (`docs/plans/enhancements-roadmap.md`, ~120 KB) and the log (`docs/plans/melodic-frolicking-naur.md`, ~790 KB) are
 references: read only the section you need (grep its heading), never whole.
 
-**Last updated:** 2026-10-26: item 9 in progress (phase 0: five parts committed). Paused at the end of the day.
+**Last updated:** 2026-10-27: item 9 in progress (phase 0: five parts committed, and descriptions that move or grow
+from the commands).
 Update this file when an item is done, the plan changes or a release is made.
 
 ## Where things are
 - `master` = **v0.9.0** (`b5e47c6`), pushed to origin (`git@github.com:gbayarri/biomovies-src.git`) with its tag.
-- **In progress: item 9 on `feature/0.10.0-assistant`.** Phase 0 decided (roadmap `## 9.`, "Phase 0 as decided"; log
-  2026-10-23). Done so far:
+- **In progress: item 9 on `feature/0.10.0-assistant`.** Its phases: 0 the commands (now), 1 the assistant panel, 2
+  self-checks with screenshots, 3 an MCP adapter (optional); each explained in the roadmap, `## 9.`, "Phases". Phase 0
+  decided (roadmap `## 9.`, "Phase 0 as decided"; log 2026-10-23). Done so far:
   - the selection fixes found while exploring (bugs 2, 3, 4, 6 of the log's list; committed);
   - labels and measurements with the cursor over a clip, labels following the cursor (user request; committed);
   - phase 0, first part: definitions of the 19 commands (`src/modules/commands/definitions.js`), validator, history
@@ -31,10 +33,12 @@ Update this file when an item is done, the plan changes or a release is made.
   - phase 0, fifth part (2026-10-26): the description commands (addDescription, updateDescription) on functions shared
     with the panel and the New description button (useCaptions.js insertCaption, selectCaption, changeCaption);
     `tests/scripts/descriptions.json` (tested by the user; committed).
-  Next: (1) the description commands make a text move or grow between its keyframes (user, 2026-10-26; proposal in
-  the log's last entry: `atLastKeyframe { position, size, opacity }`, `null` to stop, optional `easing`); (2) the
-  other editing commands, a group at a time, each on cores split from the UI: trajectory and scene (setTrajectory,
-  setScene), createProject, screenshot; example scripts.
+  - descriptions that move or grow (2026-10-27): `atLastKeyframe { position, size, opacity }`, `null` to stop,
+    `easing`, on captionAnimation.js changeCaptionProps (also the panel's Animate switch and easing menu). With it, the
+    Animate switch turned off keeps the last keyframe, and gives it back when turned on (lost since 0.9.0). Tested by
+    the user; committed.
+  Next: the other editing commands, a group at a time, each on cores split from the UI: trajectory and scene
+  (setTrajectory, setScene), createProject, screenshot; example scripts.
   After phase 0, on the same branch: bugs 1 (Rotations tool one click behind), 5 (Hide all / Show all), 7 (label
   copies share defaults; label removal without history) and 10 (Close Project > Save race). Also two user requests
   (2026-10-26): "Center in this representation" (panel) enabled only with a clip keyframe selected or in explore mode,

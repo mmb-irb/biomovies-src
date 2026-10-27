@@ -229,8 +229,22 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions �
 - **Privacy:** the text, the structure summary and the screenshots go to the provider; the panel says so on first use
   (unpublished structures). Later: other providers, or a local model (e.g. Ollama: free and offline, weaker), behind the
   same command layer.
-- **Phases:** 0 command layer + scripts (built and tested without any LLM) · 1 assistant panel, API loop, key storage ·
-  2 screenshots / self-check · 3 MCP adapter.
+- **Phases** (status on 2026-10-26):
+  - **Phase 0, the commands** (in progress): the editor's actions as commands (make a project, clips, transitions,
+    fades, representations, camera, descriptions, trajectory, scene, screenshot), run from scripts
+    (Debugging > Run Script...) and the DevTools console. No AI yet: built and tested by hand. Done: describe,
+    timeline, representations, camera, descriptions. Left: descriptions that move or grow, trajectory and scene,
+    createProject, screenshot, example scripts.
+  - **Phase 1, the assistant panel**: a panel (editor and start screen) where the user writes what the movie should
+    show and sees the conversation. The app sends it to Claude (Anthropic's API, from the main process) with the
+    commands as tools, runs each command Claude asks for, sends back the result, and goes on until Claude is done; the
+    user watches the movie being built. A request is one undo step and can be cancelled. Settings: the API key (kept
+    in the system keychain, safeStorage), the model, a "test key" button; the cost of each request shown.
+  - **Phase 2, self-checks**: Claude takes small pictures of the movie (the screenshot command) and looks at them to
+    correct what it built (framing, a text over the molecule).
+  - **Phase 3, MCP adapter** (optional, later): Claude Desktop or Claude Code drive the running app through the same
+    commands.
+  - 0.10.0 = item 9 and item 7, updates (release plan); whether phase 3 goes in 0.10.0 is not decided.
 - **Before 8, in 0.10.0** (decided by the user 2026-10-21, so that every improvement but 8 is out soon; it was the last
   item, decided 2026-10-16, because the commands must address several structures). What that implies:
   - the commands are built on the single-structure data model, through the same editor functions as the UI. 8 refactors

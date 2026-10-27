@@ -122,7 +122,7 @@ import useCaptions from '@/modules/captions/useCaptions'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureHistory from '@/modules/structure/structureHistory'
 import { timelineRevision } from '@/modules/timeline/cursorClip'
-import { EASINGS, DEFAULT_EASING, keyframeValues, setKeyframeValues, setAnimated, isMoved } from '@/modules/captions/captionAnimation'
+import { EASINGS, DEFAULT_EASING, keyframeValues, setKeyframeValues, isMoved } from '@/modules/captions/captionAnimation'
 import { APPEAR_EFFECTS, DISAPPEAR_EFFECTS } from '@/modules/captions/captionEffects'
 
 // px of a description kept on the stage while it is dragged (a slide in can start almost out of the frame, but it has to
@@ -294,10 +294,8 @@ export default {
         const modelAnimate = computed({
             get: () => animated.value,
             set: val => {
-                setAnimated(properties.value, val)
-                updateCaptionStorage(props.caption, properties.value)
-                refreshCaption(props.caption)
-                timeline.object?.redraw()
+                changeCaption(props.caption, {}, { animate: val })
+                properties.value = getCaptionProperties(props.caption)
                 remember('animate', false)
             }
         })
@@ -306,10 +304,8 @@ export default {
             get: () => properties.value.easing || DEFAULT_EASING,
             set: val => {
                 // a part of a split description followed a stretch of its curve: the new one is followed whole
-                delete properties.value.easeFrom
-                delete properties.value.easeTo
-                changeCaptionProperty('easing', val)
-                timeline.object?.redraw()
+                changeCaption(props.caption, { easing: val, easeFrom: undefined, easeTo: undefined })
+                properties.value = getCaptionProperties(props.caption)
                 remember('easing', false)
             }
         })

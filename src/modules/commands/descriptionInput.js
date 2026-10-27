@@ -3,17 +3,27 @@
 // is a CommandError naming it. Pure: checked in node.
 import { CommandError } from '@/modules/commands/errors'
 
-const GIVEN = ['text', 'position', 'size', 'font', 'color', 'background', 'backgroundVisible', 'opacity', 'appear', 'fadeIn', 'disappear', 'fadeOut']
+const GIVEN = ['text', 'position', 'size', 'font', 'color', 'background', 'backgroundVisible', 'opacity', 'appear', 'fadeIn', 'disappear', 'fadeOut', 'atLastKeyframe', 'easing']
 // an effect chosen with no duration takes half a second, as in the panel (Caption.vue), or what the other end leaves
 const EFFECT_MS = 500
 
 const ms = (s) => Math.round(s * 1000)
 const secs = (v) => Math.round(v / 10) / 100
 
+// position, size and opacity at a keyframe; a place chosen drops the drag from the place before, as in the panel
+const keyframeInput = (input) => {
+    const values = {}
+    if(input.position !== undefined) Object.assign(values, { position: input.position, x: 0, y: 0, fx: undefined, fy: undefined })
+    if(input.size !== undefined) values.size = input.size
+    if(input.opacity !== undefined) values.opacity = input.opacity
+    return values
+}
+
 // What `input` changes on a description whose props are `props` (a new description's, or a stored one) and which lasts
-// `length` ms: `changes` to its props (useCaptions.js changeCaption) and `values` at its first keyframe (position, size,
-// opacity: those all along, unless it changes between its keyframes; a place chosen drops the drag from the place
-// before, as in the panel). With `requireSome`, nothing given is an error (updateDescription).
+// `length` ms, as captionAnimation.js changeCaptionProps takes it: `changes` to its props, `values` at its first
+// keyframe (those all along, unless it changes between its keyframes), whether it changes (`animate`: atLastKeyframe
+// given, or null) and `endValues` at its last keyframe. With `requireSome`, nothing given is an error
+// (updateDescription).
 export const descriptionChanges = (input, props, length, { requireSome = false } = {}) => {
     if(requireSome && !GIVEN.some(key => input[key] !== undefined)) {
         throw new CommandError(`Nothing to change: give at least one of ${GIVEN.join(', ')} (its time: setDuration).`)
@@ -40,9 +50,20 @@ export const descriptionChanges = (input, props, length, { requireSome = false }
     if(appear === 'highlight' && now('fadeIn') > 0 && !opaque) {
         throw new CommandError('The "highlight" appear effect sweeps the background in: it needs "backgroundVisible" true.')
     }
-    const values = {}
-    if(input.position !== undefined) Object.assign(values, { position: input.position, x: 0, y: 0, fx: undefined, fy: undefined })
-    if(input.size !== undefined) values.size = input.size
-    if(input.opacity !== undefined) values.opacity = input.opacity
-    return { changes, values }
+    // the change between its keyframes
+    let animate
+    let endValues = null
+    if(input.atLastKeyframe === null) animate = false
+    else if(input.atLastKeyframe !== undefined) {
+        animate = true
+        endValues = keyframeInput(input.atLastKeyframe)
+    }
+    if(input.easing !== undefined) {
+        if(!(animate !== undefined ? animate : !!props.animate)) {
+            throw new CommandError('"easing" is how a description that changes between its keyframes goes from one to the other: give "atLastKeyframe" too.')
+        }
+        // a part of a split description followed a stretch of its curve: the new one is followed whole (as the panel)
+        Object.assign(changes, { easing: input.easing, easeFrom: undefined, easeTo: undefined })
+    }
+    return { changes, values: keyframeInput(input), animate, endValues }
 }

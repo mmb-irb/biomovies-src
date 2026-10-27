@@ -6,7 +6,7 @@ import structureHistory from '@/modules/structure/structureHistory'
 import structureStorage from '@/modules/structure/structureStorage'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
 import { EFFECT_DEFAULTS, effectDurations } from '@/modules/captions/captionEffects'
-import { captionStateAt, splitCaptionProps, joinCaptionProps, setKeyframeValues } from '@/modules/captions/captionAnimation'
+import { captionStateAt, splitCaptionProps, joinCaptionProps, changeCaptionProps } from '@/modules/captions/captionAnimation'
 import { applyCaptionState, createCaptionElement } from '@/modules/captions/captionDom'
 import { revealCursor } from '@/modules/timeline/timelineZoom'
 
@@ -192,16 +192,15 @@ export default function useCaptions() {
     }
 
     // Changes a description: `changes`, any of its props (text, font, color, background, opaque, easing, appear,
-    // disappear, fadeIn / fadeOut in ms...), and `values` at one of its keyframes, `which` (position, x, y, fx, fy, size,
-    // opacity: captionAnimation.js setKeyframeValues; the first keyframe's are its values all along when it is not
-    // animated). On the stored props, which the panel shows, then on the stage, for the cursor's time, and on the timeline
-    // (its bar draws the effects and the opacity). The panel (Caption.vue) and the updateDescription command. History is
-    // the caller's.
-    const changeCaption = (caption, changes = {}, { values = null, which = 'start' } = {}) => {
+    // disappear, fadeIn / fadeOut in ms...), `values` at one of its keyframes, `which` (position, x, y, fx, fy, size,
+    // opacity; the first keyframe's are its values all along when it is not animated), `animate` (whether it changes
+    // between its keyframes) and `endValues` at its last keyframe: captionAnimation.js changeCaptionProps. On the stored
+    // props, which the panel shows, then on the stage, for the cursor's time, and on the timeline (its bar draws the
+    // effects and the opacity). The panel (Caption.vue) and the updateDescription command. History is the caller's.
+    const changeCaption = (caption, changes = {}, options = {}) => {
         const props = captionProps(caption)
         if(!props) return false
-        Object.assign(props, changes)
-        if(values) setKeyframeValues(props, which, values)
+        changeCaptionProps(props, { changes, ...options })
         updateCaptionStorage(caption, props)
         const el = document.getElementById(caption)
         if(el) {

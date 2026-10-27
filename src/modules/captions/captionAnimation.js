@@ -15,7 +15,8 @@
 // these are its values at the first keyframe, and all along when `animate` is off;
 // - animate (false): its values at the last keyframe are in `end` ({ position, fx, fy, x, y, size, opacity }), and it
 //   changes from one to the other along the description, eased by `easing`; easeFrom / easeTo (0 / 1): the stretch of
-//   the easing curve it covers, for the parts of a split description;
+//   the easing curve it covers, for the parts of a split description; when `animate` is turned off, `end` stays,
+//   unused, for when it is turned on again (setAnimated);
 // - fadeIn, fadeOut, appear, disappear: how it appears and disappears (captionEffects.js), on top of all this.
 import { effectsAt } from '@/modules/captions/captionEffects'
 
@@ -105,19 +106,39 @@ export const setKeyframeValues = (props, which, values) => {
     return props
 }
 
-// Animation on: the last keyframe starts with the first one's values, so nothing moves until one of them is changed.
-// Off: the description keeps its first keyframe's values all along. Either way it covers its whole easing curve.
-export const setAnimated = (props, on) => {
-    delete props.easeFrom
-    delete props.easeTo
-    if(on) {
-        props.end = storedValues(keyframeValues(props, 'start'))
-        if(!EASE[props.easing]) props.easing = DEFAULT_EASING
-        props.animate = true
-    } else {
+// Off: the description keeps its first keyframe's values all along; its last keyframe's stay in `end` (with the stretch
+// of the easing curve of a split part), unused, so that turning it on again gives them back. On: the last keyframe takes
+// back those values or, when there are none or with `restore` false, starts with the first one's (nothing moves until
+// one of them is changed), and covers its whole easing curve.
+export const setAnimated = (props, on, { restore = true } = {}) => {
+    if(!on) {
         props.animate = false
-        delete props.end
+        return props
     }
+    if(!(restore && props.end)) {
+        delete props.easeFrom
+        delete props.easeTo
+        props.end = storedValues(keyframeValues(props, 'start'))
+    }
+    if(!EASE[props.easing]) props.easing = DEFAULT_EASING
+    props.animate = true
+    return props
+}
+
+// Changes a description's props (mutates them), in this order: `changes` to its props (a value given as undefined
+// removes the prop), `values` at its keyframe `which` (setKeyframeValues), the change between its keyframes turned on or
+// off (`animate`, setAnimated), then `endValues` at its last keyframe. Turned on without `endValues` (the panel's
+// switch), the last keyframe takes back the values it had when it was turned off; with them (the commands), it starts
+// with the first one's, new ones included, as describeTimeline shows a description that does not change.
+// useCaptions.js changeCaption (the panel, the updateDescription command) and the addDescription command.
+export const changeCaptionProps = (props, { changes = {}, values = null, which = 'start', animate, endValues = null } = {}) => {
+    for(const [key, value] of Object.entries(changes)) {
+        if(value === undefined) delete props[key]
+        else props[key] = value
+    }
+    if(values) setKeyframeValues(props, which, values)
+    if(animate !== undefined && animate !== !!props.animate) setAnimated(props, animate, { restore: !endValues })
+    if(endValues && props.animate) setKeyframeValues(props, 'end', endValues)
     return props
 }
 
@@ -203,6 +224,13 @@ export const splitCaptionProps = (props, start, end, cut, next) => {
         second.end = storedValues(b)
         second.easeFrom = along(next)
         second.easeTo = to
+    } else {
+        // the last keyframe kept while it does not change (setAnimated) was the whole description's, not a part's
+        for(const part of [first, second]) {
+            delete part.end
+            delete part.easeFrom
+            delete part.easeTo
+        }
     }
     return { first, second }
 }

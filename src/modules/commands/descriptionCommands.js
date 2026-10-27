@@ -7,7 +7,7 @@ import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureHistory from '@/modules/structure/structureHistory'
 import useCaptions, { newCaptionProps } from '@/modules/captions/useCaptions'
-import { setKeyframeValues } from '@/modules/captions/captionAnimation'
+import { changeCaptionProps } from '@/modules/captions/captionAnimation'
 import { STEP, MIN_ITEM } from '@/modules/timeline/ripple'
 import { seconds, describeDescription } from '@/modules/commands/describeTimeline'
 import { descriptionChanges } from '@/modules/commands/descriptionInput'
@@ -58,9 +58,7 @@ export const DESCRIPTION_HANDLERS = {
             throw new CommandError(`From ${seconds(times[0])} to ${seconds(times[1])} s it would overlap ${nameItem(clash)}: descriptions do not overlap, and are ${seconds(STEP)} s apart at least. Shorten or remove that one (setDuration, removeItem), or choose another time.`)
         }
         const props = newCaptionProps()
-        const { changes, values } = descriptionChanges(input, props, times[1] - times[0])
-        Object.assign(props, changes)
-        setKeyframeValues(props, 'start', values)
+        changeCaptionProps(props, descriptionChanges(input, props, times[1] - times[0]))
         const { insertCaption } = useCaptions()
         const id = insertCaption(times, props, { skipHistory: true })
         done('add', id)
@@ -74,9 +72,9 @@ export const DESCRIPTION_HANDLERS = {
         await prepareEdit()
         const item = resolveDescription(input.description)
         const caption = storage.getAllCaptions().find(entry => entry.id === item.id)
-        const { changes, values } = descriptionChanges(input, caption.props, item.end - item.start, { requireSome: true })
+        const { changes, ...options } = descriptionChanges(input, caption.props, item.end - item.start, { requireSome: true })
         const { changeCaption, selectCaption } = useCaptions()
-        changeCaption(item.id, changes, { values, which: 'start' })
+        changeCaption(item.id, changes, { ...options, which: 'start' })
         selectCaption(item.id, 'start')
         done('modify', item.id)
         return { description: described(item.id) }
