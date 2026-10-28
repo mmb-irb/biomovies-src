@@ -246,6 +246,12 @@ export default {
                     m.removeMolstarRef(target)
                 }
             })
+
+            // set saved to false & update history (as a distance's removal; it used to do neither): one step, an edit
+            // still waiting for its own goes in it
+            clearTimeout(timeOutLb)
+            setSaved(false)
+            pushToHistory('stage', { item_type: 'label', action: 'remove' })
         }
 
         /* WATCHERS COLORS */

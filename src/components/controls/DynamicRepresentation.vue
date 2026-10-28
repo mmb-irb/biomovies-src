@@ -5,7 +5,7 @@
         <div>
             <Button :icon="visible ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash'" class="*p-button-rounded *p-button-outlined repr-button" @click="toggleVisibility" v-tooltip.bottom="visible ? visibility[0] : visibility[1]" />
             <Button icon="fa-solid fa-clone" class="*p-button-rounded *p-button-outlined repr-button" :disabled="!visible" @click="cloneCurrentRepresentation" v-tooltip.bottom="tclone" />
-            <Button icon="fa-solid fa-bullseye" class="*p-button-rounded *p-button-outlined repr-button" :disabled="!visible" @click="centerInRepresentation" v-tooltip.bottom="tcenter" />
+            <Button icon="fa-solid fa-bullseye" class="*p-button-rounded *p-button-outlined repr-button center-button" @click="centerInRepresentation" v-tooltip.bottom="tcenter" :disabled="!visible || !canCenter" />
             <Button icon="fa-solid fa-trash-can" class="*p-button-rounded *p-button-outlined repr-button danger" @click="removeRepresentation" :disabled="!canRemove" v-tooltip.bottom="tremove" />
         </div>
         <div>
@@ -107,6 +107,7 @@ import useRepresentations from '@/modules/representations/useRepresentations'
 import { copyRepresentationProperties } from '@/modules/representations/representationProperties'
 import commonUtils from '@/modules/utils/common'
 import structureHistory from '@/modules/structure/structureHistory'
+import { exploration } from '@/modules/timeline/exploration'
 
 // Phase 7c-i-a's own established backend-resolution seam, mirrored from
 // Center.vue's own lazy loader: this component is always mounted regardless
@@ -141,7 +142,7 @@ export default {
             getClipRepresentations,
             getClipGroupStyle
         } = structureStorage()
-        const { setSaved, getProperty } = structureSettings()
+        const { setSaved, getProperty, isReprKeyframe } = structureSettings()
         // Every change goes through the cores of useRepresentations.js, which the editor's commands call too
         // (modules/commands/representationCommands.js): the storage, the copies in the transitions and the stage. Here
         // only what the panel adds: the history (a moment after a slider stops) and the saved mark.
@@ -242,6 +243,10 @@ export default {
             setSaved(false)
             pushToHistory('representations', { item_type: 'clone', action: 'add' })
         }
+
+        // as the tools strip's Center (tools/Center.vue): a single clip keyframe, whose camera it changes, or exploration
+        // mode (the camera is moved, not saved); otherwise the camera it moved was kept nowhere
+        const canCenter = computed(() => (isReprKeyframe() && getProperty('currentClip') === null) || exploration.on)
 
         const centerInRepresentation = () => {
             // See useCameraActions.js's centerOnRepresentation for the implementation
@@ -584,7 +589,7 @@ export default {
         return {
             ...toRefs(tooltips),
             show, settings, canRemove,
-            toggleVisibility, visible, removeRepresentation, cloneCurrentRepresentation, centerInRepresentation,
+            toggleVisibility, visible, removeRepresentation, cloneCurrentRepresentation, centerInRepresentation, canCenter,
             customSelection, modelSelection, listSelection, switchSelection, modelCustomSelection, leaveCustomText, selectionError, distBased, toggleDistSelection, distance, modelResidues,
             modelStyle, listStyle, //selectStyle,
             modelColor, listColor, selectColor, colorUniform, color,
@@ -622,6 +627,8 @@ export default {
     }
     .repr-menu .repr-button:hover { background: var(--hover-repr-btns)!important; border-color: transparent!important; }
     .repr-menu .repr-button.danger:hover { background: var(--hover-rem-repr)!important;}
+    /* greyed out (no clip keyframe selected): fainter than the theme's 0.6, which looked enabled */
+    .repr-menu .repr-button.center-button:disabled { opacity: .2; }
     .repr-menu .collapse-button {
         color: var(--light-grey)!important;
         height: 1.5rem!important;

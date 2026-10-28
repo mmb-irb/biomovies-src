@@ -620,54 +620,15 @@ module.exports.openTemplate = async (win, t_extensions, s_extensions, trj_extens
     
 }
 
-module.exports.saveProject = (win, extensions) => {
+// Asks the renderer for the project's data to save it (Home.vue 'get-project-data', then background.js 'save-project'):
+// to its file when it has one, else to a file chosen in a dialog. Gives the path asked for, or null when the dialog was
+// cancelled (a close waiting for the save then does not happen: background.js saveBeforeClosing).
+module.exports.saveProject = async (win, extensions) => {
 
-    // if project saved, save automatically
-    if(shared.projectCreated) {
+    let path = shared.projectCreated ? shared.currPath : null
+    if(shared.projectCreated && (path === undefined || path === null)) console.log(`current path is null?? what about ${settings.tmpPath}??`)
 
-        console.log(`current path: ${shared.currPath}`)
-
-        if(shared.currPath === null) console.log(`current path is null?? what about ${settings.tmpPath}??`)
-
-        if(shared.currPath !== undefined && shared.currPath !== null) win.webContents.send('get-project-data', 'save', shared.currPath)
-        else {
-            // something weird happened??? open dialog
-            const option = {
-                title: 'Save file',
-                defaultPath: 'project.biomovies',
-                filters: [
-                    {
-                        name: 'file',
-                        extensions: extensions
-                    }
-                ]
-            }
-        
-            let path
-            // if linux, use async dialog (not supported yet)
-            if(settings.isLinux) {
-                dialog.showSaveDialog(win, option)
-                .then(result => {
-                    
-                    path = result.filePath
-                    if(path !== undefined && !result.canceled) win.webContents.send('get-project-data', 'save', path)
-
-                }).catch(err => {
-                    console.log(err)
-                })
-
-            } else {
-
-                path = dialog.showSaveDialogSync(win, option)
-                if(path !== undefined) win.webContents.send('get-project-data', 'save', path)
-            
-            }
-
-        }
-
-
-    } else {
-        // else, open dialog
+    if(path === undefined || path === null) {
         const option = {
             title: 'Save file',
             defaultPath: 'project.biomovies',
@@ -678,27 +639,21 @@ module.exports.saveProject = (win, extensions) => {
                 }
             ]
         }
-
-        let path
         // if linux, use async dialog (not supported yet)
         if(settings.isLinux) {
-            dialog.showSaveDialog(win, option)
-            .then(result => {
-                
-                path = result.filePath
-                if(path !== undefined && !result.canceled) win.webContents.send('get-project-data', 'save', path)
-
-            }).catch(err => {
+            const result = await dialog.showSaveDialog(win, option).catch(err => {
                 console.log(err)
+                return { canceled: true }
             })
-
+            path = result.canceled ? undefined : result.filePath
         } else {
-    
             path = dialog.showSaveDialogSync(win, option)
-            if(path !== undefined) win.webContents.send('get-project-data', 'save', path)
-
         }
     }
+
+    if(path === undefined || path === null || path === '') return null
+    win.webContents.send('get-project-data', 'save', path)
+    return path
 
 }
 

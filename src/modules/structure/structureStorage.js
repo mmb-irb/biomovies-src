@@ -1618,6 +1618,9 @@ export default function structureStorage() {
 
     // check if given measurement has associated transition(s),
     // then, update representations structure
+    // A label added to a clip gets its copy in the transition or fade on each side of the clip, each with its own
+    // properties: they were the object given (a new label's: the defaults, mouseObserver.js DEFAULT_LABEL_PROPS), so an
+    // edit of the label, which edits its copies too (checkTransAndModifyLbl), changed the next new label's defaults.
     const checkTransAndInsertLbl = (clip, label) => {
         const trans_in = representations.value.filter(item => item.id === clip)[0].trans_in
         const trans_out = representations.value.filter(item => item.id === clip)[0].trans_out
@@ -1633,7 +1636,7 @@ export default function structureStorage() {
                 copy_of: old_name,
                 copy_of_parent: clip,
                 name: name_in,
-                properties: label.props,
+                properties: JSON.parse(JSON.stringify(label.props)),
                 initial: false
             })
             t_in = { transition: trans_in, representation: name_in }
@@ -1647,7 +1650,7 @@ export default function structureStorage() {
                 copy_of: old_name,
                 copy_of_parent: clip,
                 name: name_out,
-                properties: label.props,
+                properties: JSON.parse(JSON.stringify(label.props)),
                 initial: true
             })
             t_out = { transition: trans_out, representation: name_out }

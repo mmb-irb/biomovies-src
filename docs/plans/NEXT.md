@@ -4,8 +4,8 @@ Short on purpose: read this at the start of a session instead of the plan files.
 (`docs/plans/enhancements-roadmap.md`, ~120 KB) and the log (`docs/plans/melodic-frolicking-naur.md`, ~790 KB) are
 references: read only the section you need (grep its heading), never whole.
 
-**Last updated:** 2026-10-28: item 9 in progress (phase 0 done and committed; now the fixes and requests listed under
-"After phase 0").
+**Last updated:** 2026-10-28: item 9 in progress (phase 0 done; bugs 1, 5, 7, 10 and Center in this representation
+fixed and committed; next undo / redo option A).
 Update this file when an item is done, the plan changes or a release is made.
 
 ## Where things are
@@ -51,14 +51,13 @@ Update this file when an item is done, the plan changes or a release is made.
   - phase 0, eighth part (2026-10-28): the example scripts, `tests/scripts/examples/` (mpro-n3, ci2,
     protein-trajectory: short movies made by one script, with pictures); the test scripts start with createProject
     (tested by the user; committed). **Phase 0 is done.**
-  Next: the items below, then phase 1.
-  After phase 0, on the same branch: bugs 1 (Rotations tool one click behind), 5 (Hide all / Show all), 7 (label
-  copies share defaults; label removal without history) and 10 (Close Project > Save race). Also two user requests
-  (2026-10-26): "Center in this representation" (panel) enabled only with a clip keyframe selected or in explore mode,
-  greyed out otherwise, as the tools strip's Center (today it moves a camera nothing keeps, and pushes an empty undo
-  step); undo / redo taking the cursor to where the change was made (proposed: when the cursor is elsewhere, the first
-  undo only moves it there, the second undoes; cursor moves are not undo steps; decided by the user: this way, A,
-  after phase 0).
+  - after phase 0 (2026-10-28, log third entry): bugs 1 (Rotations tool one click behind; with it, one undo step per
+    Center), 5 (Hide all / Show all reach the stage), 7 (label copies with their own properties; label removal undoable)
+    and 10 (Close Project / quit > Save waits for the save; cancelled, the project stays open); Center in this
+    representation greyed out without a clip keyframe or explore mode (tested by the user; committed).
+  Next: undo / redo taking the cursor to where the change was made (user request 2026-10-26; proposed: when the cursor
+  is elsewhere, the first undo only moves it there, the second undoes; cursor moves are not undo steps; decided by the
+  user: this way, A, after phase 0). Then phase 1.
 - GitHub releases (binaries and notes) are published by the user on `github.com/gbayarri/biomovies-app`; the text of
   each is `docs/releases/vX.Y.Z.md`.
 - Release plan (roadmap, "Release plan"): **0.10.0** = items 9 and 7, hopefully the last 0.x; **1.0.0** = 8 + 13 (the one

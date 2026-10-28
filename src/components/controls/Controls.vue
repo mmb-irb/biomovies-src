@@ -91,7 +91,7 @@ export default {
 
     //const { ipcRenderer } = window.require("electron");
 
-    const { currentRepresentationName, setCurrentRepresentation, addRepresentationToClip } = useRepresentations()
+    const { currentRepresentationName, setCurrentRepresentation, addRepresentationToClip, changeRepresentation } = useRepresentations()
     const { timeline, getKeyframe, getKeyframeC, setLoading, getProperty, getTimeline, getSettings, setSaved } = structureSettings()
     const { /*representations,*/ getClipRepresentations, getStorage, getKeyframeInfo } = structureStorage()
     const { initHistory } = useStructureHistory()
@@ -213,15 +213,21 @@ export default {
       });
     }
 
-    const toggleVisibility = () => {
-      var visibility = allVisible.value ? false : true
-      //var list = representations.filter(item => item.id === currentRepresentationName.value)[0].list
-      var list = getClipRepresentations(currentRepresentationName.value)
-      list.forEach(item => {
-        item.visible = visibility
-      });
+    // Hide all / Show all: as each representation's eye button (DynamicRepresentation.vue), on the stage and in the
+    // clip's transitions, one undo step (it used to change only the stored flags: the stage kept them as they were)
+    const toggleVisibility = async () => {
+      const visibility = !allVisible.value
+      const clip = currentRepresentationName.value
+      const changes = getClipRepresentations(clip)
+        .filter(item => item.visible !== visibility)
+        .map(item => changeRepresentation(clip, item.id, { visible: visibility }))
 
       if(!visibility) updateShow(false)
+
+      // the storage has changed at once (changeRepresentation), the stage follows
+      setSaved(false)
+      pushToHistory('representations', { item_type: 'visibility', action: 'modify' })
+      await Promise.all(changes)
     }
 
     const toggleCollapsed = () => {

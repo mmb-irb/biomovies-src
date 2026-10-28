@@ -17,7 +17,6 @@ import useLegend from '@/modules/viewport/useLegend'
 import useCameraActions from '@/modules/molstar/useCameraActions'
 import useStage from '@/modules/molstar/useStage'
 import { getCurrentStructureRef } from '@/modules/molstar/useComponents'
-import { isExploring } from '@/modules/timeline/exploration'
 
 // Phase 7e-iii: real click-modifier creation wiring, the Molstar-side counterpart
 // of ngl/mouseObserver.js. Only ever imported by MolstarViewport.vue, which is
@@ -380,10 +379,8 @@ export default function mouseObserver() {
     // the picked atom via Molstar's own camera-focus manager (the direct equivalent
     // of NGL's component.autoView), then resets the selectingAtom toggle
     // (CenterAtom.vue). Now also saves the resulting orientation into the current
-    // keyframe via saveOrientation above, closing the gap this function's own
-    // comment used to defer to "Phase 7f" -- mirrors NGL's own selectAtom, which
-    // calls saveOrientation AND separately pushes its own 'center' history entry
-    // right after.
+    // keyframe via saveOrientation (useCameraActions.js), closing the gap this
+    // function's own comment used to defer to "Phase 7f".
     const selectAtom = (plugin, loci) => {
         if(!flags.selectingAtom) return
         plugin.managers.camera.focusLoci(loci, { durationMs: 500 })
@@ -391,11 +388,9 @@ export default function mouseObserver() {
             // see useCamera.js's restoreFullClipping: the focus leaves a tiny camera radius behind
             restoreFullClipping(plugin)
             setFlagStatus('selectingAtom', false)
-            // exploration mode (timeline/exploration.js): the camera is not saved
-            if(isExploring()) return
-            saveOrientation(plugin)
-            setSaved(false)
-            pushToHistory('stage', { item_type: 'center', action: 'modify' })
+            // one undo step (it used to push two, the same); none in exploration mode (timeline/exploration.js), where
+            // the camera is not saved
+            saveOrientation(plugin, 'center')
         }, 500)
     }
 

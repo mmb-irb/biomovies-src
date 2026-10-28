@@ -29,22 +29,24 @@ export default function useCameraActions() {
     const { getCameraSnapshot, setCameraSnapshot, restoreFullClipping } = useCamera()
     const { snapshotToMatrix, spinSnapshot, translateSnapshot } = useCameraMigration()
 
-    // Saves the live camera snapshot into the currently-selected keyframe, a
-    // no-op when nothing is selected (same getKeyframe() guard NGL's own
-    // version uses). Converts back through snapshotToMatrix
-    // (useCameraMigration.js) before storing -- keyframe *orientation* is read
-    // by Timeline.vue's own playback (structureStorage.js's
-    // getFrameOrientation/decomposeMatrix4) unconditionally, regardless of
-    // which viewport is active, so it has to stay something NGL's own
-    // decompose()-based playback can read directly, not a raw Molstar
+    // Stores a camera (the live one by default) in the currently-selected keyframe, a no-op when nothing is selected
+    // (same getKeyframe() guard NGL's own version uses); returns whether it did. Converts back through snapshotToMatrix
+    // (useCameraMigration.js) before storing -- keyframe *orientation* is read by Timeline.vue's own playback
+    // (structureStorage.js's getFrameOrientation/decomposeMatrix4) unconditionally, regardless of which viewport is
+    // active, so it has to stay something NGL's own decompose()-based playback can read directly, not a raw Molstar
     // Camera.Snapshot.
     // Exploration mode (timeline/exploration.js): the camera is free and nothing is saved.
-    const saveOrientation = (plugin) => {
+    const storeOrientation = (plugin, snapshot = getCameraSnapshot(plugin)) => {
         const kf = getKeyframe()
-        if(!kf || isExploring()) return
-        setKeyframeOrientation(kf, snapshotToMatrix(getCameraSnapshot(plugin)))
+        if(!kf || isExploring()) return false
+        setKeyframeOrientation(kf, snapshotToMatrix(snapshot))
         setSaved(false)
-        pushToHistory('stage', { item_type: 'orientation', action: 'modify' })
+        return true
+    }
+
+    // The same, as one undo step (`item_type`: what moved the camera; `kind`: the history's)
+    const saveOrientation = (plugin, item_type = 'orientation', kind = 'stage') => {
+        if(storeOrientation(plugin)) pushToHistory(kind, { item_type, action: 'modify' })
     }
 
     // Tools.vue's own Center button: mirrors NGL's own Center.vue handler
@@ -54,34 +56,33 @@ export default function useCameraActions() {
     // mol-plugin/behavior/static/camera.js), confirmed to be the literal same
     // call, not just a similar-looking one -- matches this button's own spec
     // ("same action as clicking outside the structure in molstar") exactly.
+    // One undo step (it used to push two, the same, so the first undo did nothing).
     const centerView = (plugin) => {
         plugin.managers.camera.reset(undefined, 500)
-        setTimeout(() => {
-            if(isExploring()) return
-            saveOrientation(plugin)
-            setSaved(false)
-            pushToHistory('stage', { item_type: 'center', action: 'modify' })
-        }, 500)
+        setTimeout(() => saveOrientation(plugin, 'center'), 500)
     }
 
-    // KFActions.vue's own per-axis rotation/translation sliders: mirrors NGL's
+    // KFActions.vue's own per-axis rotation/translation buttons: mirrors NGL's
     // own rotate/translate handlers there (stage.viewerControls.spin/translate
     // + saveOrientation(stage.viewerControls.getOrientation()), called on
-    // every slider tick, immediate -- not debounced; KFActions.vue's own
-    // separate timeOutKFA timer debounces only the setSaved/pushToHistory
-    // part, same on both backends). spinSnapshot/translateSnapshot
+    // every click, immediate). spinSnapshot/translateSnapshot
     // (useCameraMigration.js) do the actual math, re-derived from NGL's own
     // ViewerControls.prototype.spin/translate -- see their own comments.
-    // durationMs: 0 (setCameraSnapshot's default) applies instantly, matching
-    // NGL's own synchronous `.changed()`.
+    // durationMs: 0 (setCameraSnapshot's default) applies on the next frame (a
+    // request Canvas3D resolves when it draws), so the keyframe gets the camera
+    // computed here, not the live one: read back at once, that was the camera
+    // from before the click, and the keyframe was always one click behind.
+    // No undo step here: KFActions.vue pushes one when the clicks stop.
     const spinCamera = (plugin, axis, angleRad) => {
-        setCameraSnapshot(plugin, spinSnapshot(getCameraSnapshot(plugin), axis, angleRad))
-        saveOrientation(plugin)
+        const snapshot = spinSnapshot(getCameraSnapshot(plugin), axis, angleRad)
+        setCameraSnapshot(plugin, snapshot)
+        storeOrientation(plugin, snapshot)
     }
 
     const translateCamera = (plugin, vector) => {
-        setCameraSnapshot(plugin, translateSnapshot(getCameraSnapshot(plugin), vector))
-        saveOrientation(plugin)
+        const snapshot = translateSnapshot(getCameraSnapshot(plugin), vector)
+        setCameraSnapshot(plugin, snapshot)
+        storeOrientation(plugin, snapshot)
     }
 
     // Real bug found by the user's own manual testing: DynamicRepresentation.vue's
@@ -109,9 +110,8 @@ export default function useCameraActions() {
             // focusLoci leaves the camera radius at the size of the focused selection, which clips
             // and fogs everything around it -- see useCamera.js's restoreFullClipping
             restoreFullClipping(plugin)
-            if(isExploring()) return
-            saveOrientation(plugin)
-            pushToHistory('representations', { item_type: 'center', action: 'modify' })
+            // one undo step, and none when nothing was stored (it used to push an empty one, or two the same)
+            saveOrientation(plugin, 'center', 'representations')
         }, 600)
     }
 

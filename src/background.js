@@ -118,6 +118,25 @@ const confirmCloseDuringExport = async (wndw) => {
   if(!wndw.isDestroyed()) wndw.close()
 }
 
+// Save, chosen when a project closes (Close Project, closing the window or quitting): the project closes once it is
+// saved, not if the save dialog is cancelled or the save fails. The main process asks the renderer for the project
+// (fs-module.js saveProject), which sends it to 'save-project' below. It used to close at once: the save then came
+// after the project was reset (no trajectory in the file, or an error for a structure in the deleted temporary
+// folder), it made the closed project's file the one the next project saved to, and a cancelled dialog closed the
+// project unsaved.
+let saveBeforeClose = null
+const saveBeforeClosing = async (win) => {
+  if(!(await saveProject(win, settings.project_extensions))) return false
+  return new Promise(resolve => {
+    // the renderer sends the project at once; if it never comes (an error there), the project stays open
+    const timer = setTimeout(() => {
+      saveBeforeClose = null
+      resolve(false)
+    }, 15000)
+    saveBeforeClose = { timer, resolve }
+  })
+}
+
 const setMainWindowHandlers = (wndw) => {
       if(wndw.__biomoviesHandlers) return
       wndw.__biomoviesHandlers = true
@@ -848,6 +867,11 @@ app.on('ready', async (event) => {
     const jsonData = obj.jsonData
     const type = obj.type
 
+    // a close waiting for this save (saveBeforeClosing): it goes on once the file is written, however long that takes
+    const closing = saveBeforeClose
+    saveBeforeClose = null
+    if(closing) clearTimeout(closing.timer)
+
     var zip
     try {
       // project it's created, save to existing file (only modify .json)
@@ -899,6 +923,7 @@ app.on('ready', async (event) => {
         type: 'error',
         message: `Could not save project: ${error.message}`,
       });
+      closing?.resolve(false)
       return false
     }
 
@@ -910,6 +935,7 @@ app.on('ready', async (event) => {
     shared.projectCreated = true
     addRecent(prj_path)
 
+    closing?.resolve(true)
     return true
 
   })
@@ -980,15 +1006,12 @@ app.on('ready', async (event) => {
 
         if(response === 0) {
           console.log("Save project");
-          saveProject(win, settings.project_extensions)
-
-          /*try{ 
-            win.close()
-          } catch(error) {
-            let wndw = shared.mainWindow
-            wndw.close()
-          }*/
-          win.close()
+          // the window closes once the project is saved (saveBeforeClosing); a cancelled or failed save keeps it open,
+          // and the app with it
+          if(!(await saveBeforeClosing(win))) {
+            settings.quitting = false
+            return false
+          }
 
           shared.projectStarted = false;
           shared.projectCreated = false;
@@ -996,6 +1019,10 @@ app.on('ready', async (event) => {
           shared.openPath = null
           shared.trajPath = null
           shared.isTraj = false
+
+          win.close()
+          // saved: everything is in the project file, the temporary copies can go (as for Don't Save)
+          removeTmpFolder()
 
           if(settings.quitting) app.quit()
 
@@ -1038,6 +1065,8 @@ app.on('ready', async (event) => {
 
         if(response === 2) {
           console.log("Do nothing, keep window working");
+          // a later close of the window is not a quit
+          settings.quitting = false
           return false;
         }
 
@@ -1104,7 +1133,8 @@ app.on('ready', async (event) => {
       if(response === 0) {
         console.log("Save project (before closing)");
 
-        saveProject(win, settings.project_extensions)
+        // the project closes once it is saved (saveBeforeClosing); a cancelled or failed save keeps it open
+        if(!(await saveBeforeClosing(win))) return
 
         shared.projectStarted = false;
         shared.projectCreated = false;
