@@ -10851,3 +10851,4 @@ Next (release plan): 0.10.0 with 9 (the assistant) and 7 (updates); item 20 to d
 **Implied bump:** none of its own (fixes; no project-file change), in 0.10.0.
 **Checks:** lint clean; build, same warnings as before (repr/warn_new9.txt = warn_new8.txt); no static import cycles; packaged and signed. Not run in the app here. **Tested by the user:** "all perfect" (the ten steps, 8 and 10 with a new project, whose Save opens the file dialog).
 **To test:** the numbered list in the reply of this day.
+**Committed on the user's "commit" as `0526823` on `feature/0.10.0-assistant`. Not merged, not pushed. Next: undo / redo option A.**
