@@ -1,0 +1,12 @@
+{
+    "biomoviesScript": 1,
+    "title": "A project with a trajectory made by a script",
+    "description": "Run on the start screen (no project open). Creates a project from tests/files/top.pdb and its trajectory tests/files/traj.netcdf (99 frames), plays all of it in its clip (fit: 3.92 s), and takes a picture at the start and one at the end, where the structure has moved: project-trajectory.screenshot-3.png and -4.png.",
+    "commands": [
+        { "name": "createProject", "input": { "file": "../files/top.pdb", "trajectory": "../files/traj.netcdf" } },
+        { "name": "setTrajectory", "input": { "clip": 1, "play": true, "range": [1, 99], "fit": true } },
+        { "name": "screenshot", "input": { "time": 0 } },
+        { "name": "screenshot", "input": { "time": 3.92 } },
+        { "name": "describeTimeline" }
+    ]
+}

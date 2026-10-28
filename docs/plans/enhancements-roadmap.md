@@ -233,8 +233,8 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
   - **Phase 0, the commands** (in progress): the editor's actions as commands (make a project, clips, transitions,
     fades, representations, camera, descriptions, trajectory, scene, screenshot), run from scripts
     (Debugging > Run Script...) and the DevTools console. No AI yet: built and tested by hand. Done: describe,
-    timeline, representations, camera, descriptions (with moving or growing), trajectory and scene. Left:
-    createProject, screenshot, example scripts.
+    timeline, representations, camera, descriptions (with moving or growing), trajectory and scene, createProject,
+    screenshot. Left: example scripts.
   - **Phase 1, the assistant panel**: a panel (editor and start screen) where the user writes what the movie should
     show and sees the conversation. The app sends it to Claude (Anthropic's API, from the main process) with the
     commands as tools, runs each command Claude asks for, sends back the result, and goes on until Claude is done; the

@@ -358,6 +358,38 @@ export const renderStereoPreview = async (stereo, target, { width = 640, time = 
     return true
 }
 
+// One frame of the movie at `time` (ms) as a video shows it (the descriptions, the logo), `width` px wide and 16:9: the
+// screenshot command (commands/screenshotCommands.js). The cursor is moved there and stays; the image pass renders
+// between two frames of the stage, as renderStereoPreview. Resolves to the canvas.
+export const renderStill = async (time, { width = 640 } = {}) => {
+    if(exportState.running) throw new Error('An export is running: a picture can be taken once it ends.')
+    const plugin = useStage().getStage()
+    const { timeline } = structureSettings()
+    if(!plugin?.canvas3d || !timeline.object) throw new Error('No project is open.')
+    const W = Math.round(width / 2) * 2
+    const H = Math.round(W * 9 / 16 / 2) * 2
+    setTimelineTime(timeline, time)
+    await settle(plugin)
+    const logo = await loadImage(watermarkUrl)
+    const canvas = document.createElement('canvas')
+    canvas.width = W
+    canvas.height = H
+    const ctx = canvas.getContext('2d')
+    const buffer = imageBuffer(W, H)
+    const pass = getImagePass(plugin)
+    try {
+        await pass.updateBackground()
+        await renderFrame(plugin, pass, W, H, buffer.pixels)
+    } finally {
+        releaseImagePass(pass)
+    }
+    ctx.putImageData(buffer.image, 0, 0)
+    const stageH = plugin.canvas3d.webgl.gl.canvas.clientHeight || H
+    drawCaptions(ctx, W, H, H / stageH, time)
+    drawLogo(ctx, logo, W, H, 0.15)
+    return canvas
+}
+
 // times (ms) of the output frames: every `every` timeline steps from 0, plus the last keyframe when the grid misses it
 export const getFrameTimes = (every) => {
     const { getLastKeyframe } = structureStorage()

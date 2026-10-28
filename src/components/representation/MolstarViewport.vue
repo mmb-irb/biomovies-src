@@ -58,6 +58,7 @@ import { ref, computed, watch, onMounted, onBeforeUnmount, inject } from 'vue'
 import { exploration, leaveExploration } from '@/modules/timeline/exploration'
 import { stageInteraction } from '@/modules/timeline/stageInteraction'
 import { isRunningCommands } from '@/modules/commands/runner'
+import { projectOpening } from '@/modules/commands/projectOpening'
 import globals from '@/globals'
 import useFlags from '@/modules/common/useFlags'
 // setCurrentRepresentation only ever touches currentRepresentation(Name) refs +
@@ -356,6 +357,28 @@ export default {
       stage = await createStage(canvasEl.value, containerEl.value)
 
       const ipcRenderer = window.ipcRenderer
+      // the channels listened to while a project is open (here, Home.vue, Main.vue and the editor's components), dropped
+      // when it closes or cannot be opened, so that they are not called several times after the next one opens
+      const releaseChannels = () => {
+        for(const channel of [
+          "project-close", "file-open", "get-saved-status", "get-project-data", "get-template-data",
+          "undo", "redo", "shortcut", "file-path", "traj-range", "background-log",
+          "notify-updates", "change-theme", "modify-menu-theme", "status-bar", "view-stage",
+          "view-timeline", "view-representations", "view-tools", "show-pdb-form", "attach-trajectory", "detach-trajectory",
+          // the editor's windows (ModalMdposit.vue, ModalExport.vue) register theirs again when the next project opens
+          "show-mdposit-trajectory", "show-export"
+        ]) ipcRenderer.removeAllListeners(channel)
+      }
+      // the project cannot be opened (a structure Mol* cannot read, a trajectory that does not fit it, or the user chose
+      // not to go on): say why (to the createProject command when it opens it: its error says it), close it and go back
+      // to the start screen
+      const failOpen = (e) => {
+        if(projectOpening.active) projectOpening.failure = e.cancelled ? 'you chose not to go on.' : (e.message || 'Mol* could not read it.')
+        else if(!e.cancelled) ipcRenderer.send('open-warning-dialog', { msg: `The project could not be opened. ${e.message}` })
+        ipcRenderer.send('is-saved-project', { saved: true })
+        releaseChannels()
+        $router.push({ name: 'Home', params: { closing: true } })
+      }
       const content = await ipcRenderer.invoke('file-content', props.path)
       const ext = props.path.split('.').pop()
 
@@ -388,18 +411,21 @@ export default {
         try {
           result = await loadTrajectoryToStage(stage, content, ext, trj.content, trj.extension, props.isProject, { confirmWarning })
         } catch (e) {
-          // the trajectory cannot belong to the structure (checkCoordinatesMatch), or the user chose not to go on:
-          // close the project and go back to the start screen
-          if(!e.cancelled) ipcRenderer.send('open-warning-dialog', { msg: `The project could not be opened. ${e.message}` })
-          ipcRenderer.send('is-saved-project', { saved: true })
-          $router.push({ name: 'Home', params: { closing: true } })
+          // the trajectory cannot belong to the structure (checkCoordinatesMatch), or the user chose not to go on
+          failOpen(e)
           return
         }
         trajectoryRef = result.trajectoryRef
         structureRef = result.structureRef
         modelRef = result.modelRef
       } else {
-        structureRef = await loadFileToStage(stage, content, ext, props.isProject)
+        try {
+          structureRef = await loadFileToStage(stage, content, ext, props.isProject)
+        } catch (e) {
+          // a file Mol* cannot read: the loader stayed on screen
+          failOpen(e)
+          return
+        }
       }
 
       // Phase 7i: loadFileToStage's own isProject branch (and, as of this
@@ -574,15 +600,7 @@ export default {
       // lived in the removed NGL Viewport.vue; without it the window shrank to the home
       // size but kept showing the open project.
       ipcRenderer.on("project-close", () => {
-        for(const channel of [
-          "project-close", "file-open", "get-saved-status", "get-project-data", "get-template-data",
-          "undo", "redo", "shortcut", "file-path", "traj-range", "background-log",
-          "notify-updates", "change-theme", "modify-menu-theme", "status-bar", "view-stage",
-          "view-timeline", "view-representations", "view-tools", "show-pdb-form", "attach-trajectory", "detach-trajectory",
-          // the editor's windows (ModalMdposit.vue, ModalExport.vue) register theirs again when the next project opens
-          "show-mdposit-trajectory", "show-export"
-        ]) ipcRenderer.removeAllListeners(channel)
-
+        releaseChannels()
         setLoading(true)
         $router.push({ name: 'Home', params: { closing: true } })
       })

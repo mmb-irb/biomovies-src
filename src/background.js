@@ -457,17 +457,26 @@ app.on('ready', async (event) => {
     if(path !== undefined) resizeWindow(win, 1)
   })
 
+  // A new project from a structure file (and its trajectory) on this computer, once it is there: the start screen opens
+  // it ('file-open', Home.vue) and the window takes the editor's size. A structure code, an MDposit simulation and the
+  // createProject command (below).
+  const startNewProject = (structurePath, name, trajectoryPath = null) => {
+    const win = shared.mainWindow
+    shared.isTraj = !!trajectoryPath
+    shared.trajPath = trajectoryPath
+    shared.projectStarted = true
+    win.webContents.send('file-open', structurePath)
+    win.webContents.send('file-path', name)
+    resizeWindow(win, 1)
+  }
+
   // new project from a structure code (start screen): download it (PDB, AlphaFold DB), then open it like 'new-project'
   ipcMain.handle('new-project-code', async (event, id) => {
     if(shared.projectStarted) return { error: 'Before creating a new project, please save and close the current one.' }
     if(isMdpositBusy()) return { error: 'An MDposit download is in progress.' }
     const result = await downloadStructureCode(id)
     if(result.error) return result
-    const win = shared.mainWindow
-    win.webContents.send('file-open', result.path)
-    win.webContents.send('file-path', result.name)
-    shared.projectStarted = true
-    resizeWindow(win, 1)
+    startNewProject(result.path, result.name)
     return { ok: true }
   })
 
@@ -496,14 +505,51 @@ app.on('ready', async (event) => {
     if(result.error || result.cancelled) return result
     // the project may have been started some other way during the download
     if(shared.projectStarted) return { error: 'Another project was opened during the download.' }
-    const win = shared.mainWindow
-    shared.isTraj = true
-    shared.trajPath = result.trajectory.path
-    shared.projectStarted = true
-    win.webContents.send('file-open', result.structure.path)
-    win.webContents.send('file-path', result.structure.name)
-    resizeWindow(win, 1)
+    startNewProject(result.structure.path, result.structure.name, result.trajectory.path)
     return { ok: true }
+  })
+
+  // The createProject command (src/modules/commands/projectCommands.js): { code } | { mdposit: the MDposit form's
+  // request } | { file, trajectory, baseDir } (relative paths in baseDir, the script's folder), started as the start
+  // screen's buttons do. { ok, name } or { error } saying why. MDposit's progress goes to 'command-progress'; a selection
+  // MDposit answers with the whole system is an error (the form asks instead).
+  ipcMain.handle('command-create-project', async (event, request) => {
+    if(shared.projectStarted) return { error: 'A project is open: createProject starts one from the start screen. Close this one first (Project > Close Project).' }
+    if(isMdpositBusy()) return { error: 'An MDposit download is in progress: wait until it finishes, or cancel it.' }
+    const elsewhere = { error: 'Another project was opened during the download.' }
+    if(request.code) {
+      const result = await downloadStructureCode(request.code)
+      if(result.error) return result
+      if(shared.projectStarted) return elsewhere
+      startNewProject(result.path, result.name)
+      return { ok: true, name: result.name }
+    }
+    if(request.mdposit) {
+      const report = (progress) => { if(!event.sender.isDestroyed()) event.sender.send('command-progress', { mdposit: progress }) }
+      let whole = null
+      const result = await downloadMdposit({ ...request.mdposit, withStructure: true }, report, async (atoms) => { whole = atoms; return false })
+      if(whole !== null) return { error: `MDposit gave back the whole system (${whole.toLocaleString('en-US')} atoms) for the atoms "${request.mdposit.selection}": it does so when a selection matches no atoms or is not valid (NGL selection syntax, e.g. "protein and not hydrogen").` }
+      if(result.error) return result
+      if(result.cancelled) return { error: 'The MDposit download was cancelled.' }
+      if(shared.projectStarted) return elsewhere
+      startNewProject(result.structure.path, result.structure.name, result.trajectory.path)
+      return { ok: true, name: result.structure.name }
+    }
+    // a file on this computer, and its trajectory
+    const located = (file, kind, extensions) => {
+      if(!path.isAbsolute(file) && !request.baseDir) return { error: `"${file}": give the full path of the ${kind} (relative paths are in a script's folder; the console has none).` }
+      const full = path.isAbsolute(file) ? file : path.resolve(request.baseDir, file)
+      if(!fs.existsSync(full) || !fs.statSync(full).isFile()) return { error: `There is no ${kind} file ${full}.` }
+      const ext = path.extname(full).slice(1).toLowerCase()
+      if(!extensions.includes(ext)) return { error: `${path.basename(full)} is not a ${kind} file: give a ${extensions.map(e => `.${e}`).join(', ')} file.` }
+      return { path: full }
+    }
+    const structure = located(request.file, 'structure', settings.structure_extensions)
+    if(structure.error) return structure
+    const trajectory = request.trajectory ? located(request.trajectory, 'trajectory', settings.trajectory_extensions) : null
+    if(trajectory && trajectory.error) return trajectory
+    startNewProject(structure.path, path.basename(structure.path), trajectory ? trajectory.path : null)
+    return { ok: true, name: path.basename(structure.path) }
   })
   // trajectory from MDposit for the open project: attached like Project > Load Trajectory (menu.js), and the answer
   // ('trajectory-attached', below) resets the state if the trajectory does not fit the structure

@@ -3,7 +3,7 @@
        used to be the Home page. Nothing in the editor can be used until a structure is loaded (the real editor,
        Main.vue, only mounts then). -->
   <div class="home">
-    <LoaderProject v-if="loadingProject" :isTraj="loadingTraj" :message="closingProject ? 'Closing project…' : null" :hideNote="closingProject" />
+    <LoaderProject v-if="loadingProject" :isTraj="loadingTraj" :message="closingProject ? 'Closing project…' : commandMessage" :hideNote="closingProject || !!commandMessage" />
     <template v-else>
       <EditorBackdrop />
 
@@ -89,6 +89,7 @@ import useFlags from '@/modules/common/useFlags'
 import useModals from '@/modules/common/useModals'
 import commonUtils from '@/modules/utils/common'
 import projectMigrations from '@/modules/structure/projectMigrations'
+import { projectOpening } from '@/modules/commands/projectOpening'
 
 export default {
   components: { LoaderProject, EditorBackdrop, StartBanner, MdpositForm },
@@ -108,7 +109,9 @@ export default {
 
     const ipcRenderer = window.ipcRenderer
 
-    const loadingProject = computed(() => loading.value)
+    // also while the createProject command downloads a structure (commands/projectOpening.js): what it does then
+    const commandMessage = computed(() => projectOpening.message)
+    const loadingProject = computed(() => loading.value || !!commandMessage.value)
     // the loader mentions the trajectory as soon as the file chosen comes with one
     const loadingTraj = computed(() => String(!!getProperty('isTraj')))
     // true for the short wait after a project is closed (see onMounted)
@@ -395,7 +398,7 @@ export default {
 
 
     return { 
-      loadingProject, loadingTraj, closingProject,
+      loadingProject, loadingTraj, closingProject, commandMessage,
       pckg,
       ctrl_cmd, import_trick,
       recent, openRecent,

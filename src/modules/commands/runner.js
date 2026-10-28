@@ -6,7 +6,8 @@
 // A script is a JSON file: { "biomoviesScript": 1, "commands": [ { "name": "addClip", "input": { ... } }, ... ] }, the
 // shape of the API's tool calls (so a conversation with the assistant can be saved as one). It stops at the first error.
 // Its changes make one undo step (structureHistory.js batch); after a createProject in it, that step follows the new
-// project's first state. Its results are written next to it, as <script>.results.json.
+// project's first state. Its results are written next to it, as <script>.results.json, and its screenshots too, as
+// <script>.screenshot-<n>.png (n: the command's number); in the console, a screenshot is shown there.
 import { validateCommand } from '@/modules/commands/validate'
 import { COMMANDS } from '@/modules/commands/definitions'
 import { COMMAND_HANDLERS } from '@/modules/commands/commands'
@@ -69,11 +70,36 @@ export const runScript = async (script, { context = {}, onProgress = null } = {}
     }
 }
 
+// A picture in a result (the screenshot command: { mediaType, data } in base64), shown in the DevTools console, 480 px wide
+const printImage = (image, label) => {
+    console.log(`%c${label}`, 'font-weight: bold')
+    console.log('%c ', `font-size: 1px; padding: 135px 240px; background: url(data:${image.mediaType};base64,${image.data}) no-repeat center / contain`)
+}
+const printImages = (results) => results.forEach(item => {
+    if(item.ok && item.result?.image) printImage(item.result.image, `screenshot at ${item.result.time} s: ${item.result.shows}`)
+})
+
+// The pictures of a script's results saved next to it (main-process/scripts.js): <script>.screenshot-<n>.png, named in
+// the results instead of their data
+const saveImages = async (results, scriptName) => {
+    const base = scriptName.replace(/\.json$/i, '')
+    for(const [i, item] of results.entries()) {
+        const image = item.ok ? item.result?.image : null
+        if(!image) continue
+        const rest = { ...item.result }
+        delete rest.image
+        const bytes = Uint8Array.from(atob(image.data), c => c.charCodeAt(0))
+        const written = await window.ipcRenderer.invoke('script-write-file', { name: `${base}.screenshot-${i + 1}.png`, data: bytes })
+        item.result = written?.file ? { ...rest, file: written.file.split(/[\\/]/).pop() } : { ...rest, fileError: `The picture could not be saved: ${written?.error || 'unknown error'}` }
+    }
+}
+
 // Debugging > Run Script... (main-process/scripts.js sends the file): runs it, writes its results next to it and says
 // how it went: a toast in the editor when it went well, else a dialog (the start screen has no toasts)
 export const runScriptFile = async ({ name, dir, content }) => {
     const parsed = parseScript(content)
     const outcome = parsed.error ? { ok: false, error: parsed.error, results: [] } : await runScript(parsed.script, { context: { baseDir: dir } })
+    await saveImages(outcome.results, name)
     const done = outcome.results.filter(item => item.ok).length
     const message = outcome.ok ? `Script ${name}: ${done} command${done === 1 ? '' : 's'} run.` : outcome.error
     const { flags } = useFlags()
@@ -92,11 +118,19 @@ export const runScriptFile = async ({ name, dir, content }) => {
 }
 
 // In the DevTools console: biomovies.run('describeTimeline'), biomovies.run('addClip', { duration: 3 }),
-// biomovies.script({ biomoviesScript: 1, commands: [...] }), biomovies.commands (the definitions)
+// biomovies.script({ biomoviesScript: 1, commands: [...] }), biomovies.commands (the definitions). Screenshots are shown.
 export const installConsoleHandle = () => {
     window.biomovies = {
-        run: (name, input = {}) => runCommand(name, input),
-        script: (script) => runScript(script),
+        run: async (name, input = {}) => {
+            const outcome = await runCommand(name, input)
+            printImages([outcome])
+            return outcome
+        },
+        script: async (script) => {
+            const outcome = await runScript(script)
+            printImages(outcome.results)
+            return outcome
+        },
         commands: COMMANDS
     }
 }

@@ -17,6 +17,8 @@ import { CAMERA_HANDLERS } from '@/modules/commands/cameraCommands'
 import { DESCRIPTION_HANDLERS } from '@/modules/commands/descriptionCommands'
 import { TRAJECTORY_HANDLERS } from '@/modules/commands/trajectoryCommands'
 import { SCENE_HANDLERS } from '@/modules/commands/sceneCommands'
+import { PROJECT_HANDLERS } from '@/modules/commands/projectCommands'
+import { SCREENSHOT_HANDLERS } from '@/modules/commands/screenshotCommands'
 
 const { getTimeline, getSettings, getProperty } = structureSettings()
 const { getStorage } = structureStorage()
@@ -26,6 +28,8 @@ const { generateStructure } = commonUtils()
 const projectState = () => generateStructure(getStorage(), getTimeline(), getSettings())
 
 export const COMMAND_HANDLERS = {
+
+    ...PROJECT_HANDLERS,
 
     describeTimeline: async () => {
         requireProject()
@@ -56,6 +60,8 @@ export const COMMAND_HANDLERS = {
 
     ...TRAJECTORY_HANDLERS,
 
-    ...SCENE_HANDLERS
+    ...SCENE_HANDLERS,
+
+    ...SCREENSHOT_HANDLERS
 
 }

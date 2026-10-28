@@ -129,7 +129,7 @@ const DESCRIPTION_PROPERTIES = {
 export const COMMANDS = [
     {
         name: 'createProject',
-        description: 'Starts a new project from a structure: a code downloaded from the PDB ("1CRN"), the AlphaFold DB ("AF-P69905-F1") or a UniProt accession ("P69905"); an MDposit simulation, with its trajectory; or a file on this computer, with an optional trajectory. Give exactly one of code, mdposit or file. Only from the start screen: a project open in the editor has to be closed first. The project starts with one clip of 1 s showing every atom in ball+stick.',
+        description: 'Starts a new project from a structure: a code downloaded from the PDB ("1CRN"), the AlphaFold DB ("AF-P69905-F1") or a UniProt accession ("P69905"); an MDposit simulation, with its trajectory; or a file on this computer, with an optional trajectory. Give exactly one of code, mdposit or file. Only from the start screen: a project open in the editor has to be closed first. The project starts with one clip of 1 s showing every atom in ball+stick; the command ends when the editor has it open. Returns the structure\'s name, its frames (with a trajectory) and the first clip.',
         input_schema: {
             type: 'object',
             additionalProperties: false,
@@ -142,7 +142,7 @@ export const COMMANDS = [
                         accession: { type: 'string', description: 'E.g. "MD-A00001".' },
                         replica: { type: 'integer', minimum: 1, description: 'Which replica (1 by default).' },
                         frames: { type: 'string', description: '1-based frames: ranges "1-100", steps "1:5000:25", several separated by commas. By default all frames, or about 200 evenly spaced for longer simulations.' },
-                        atoms: { type: 'string', description: 'An NGL selection of the atoms to download, e.g. "protein and not hydrogen" (all by default).' }
+                        atoms: { type: 'string', description: 'An NGL selection of the atoms to download, e.g. "protein and not hydrogen" (all by default). One that matches no atoms is an error (MDposit would give the whole system).' }
                     },
                     required: ['accession']
                 },
@@ -403,7 +403,7 @@ export const COMMANDS = [
     },
     {
         name: 'screenshot',
-        description: 'A picture of the movie at a time, as the video will show it (descriptions included): to check the framing and the look.',
+        description: 'A picture of the movie at a time, as the video will show it (descriptions included): to check the framing and the look. The cursor goes to that time. Returns the picture (PNG), what is on the timeline then (a clip, a transition or a fade, and the descriptions); a script saves it next to it, as <script>.screenshot-<n>.png (n: the command\'s number), the console shows it.',
         input_schema: {
             type: 'object',
             additionalProperties: false,

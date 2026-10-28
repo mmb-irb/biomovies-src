@@ -1,0 +1,15 @@
+{
+    "biomoviesScript": 1,
+    "title": "A project made by a script",
+    "description": "Run on the start screen (no project open). Creates a project from tests/files/test.pdb, makes its clip 3 s long, shows the protein as a cartoon over the ball+stick, frames it, adds a title, and takes two pictures: project.screenshot-6.png at 0.5 s and a larger one, project.screenshot-7.png, at 2 s, with the title. Undo goes back to the project as created (one clip of 1 s in ball+stick).",
+    "commands": [
+        { "name": "createProject", "input": { "file": "../files/test.pdb" } },
+        { "name": "setDuration", "input": { "item": 1, "duration": 3 } },
+        { "name": "addRepresentation", "input": { "clip": 1, "selection": "protein", "style": "cartoon", "color": "#4f7cac" } },
+        { "name": "frameSelection", "input": { "clip": 1, "selection": "protein" } },
+        { "name": "addDescription", "input": { "clip": 1, "text": "A protein", "position": "tc", "appear": "fade", "fadeIn": 1 } },
+        { "name": "screenshot", "input": { "time": 0.5 } },
+        { "name": "screenshot", "input": { "time": 2, "width": 1280 } },
+        { "name": "describeTimeline" }
+    ]
+}

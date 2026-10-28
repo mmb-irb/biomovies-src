@@ -223,6 +223,33 @@ export default function useComponents() {
     // loadFileToStage case) or a TrajectoryFromModelAndCoordinates result
     // (the loadTrajectoryToStage case) both createModel() identically, since
     // neither builder cares how its input trajectory was constructed.
+    // A structure file as Mol* reads it (its models), or an error saying it could not be read (MolstarViewport.vue shows
+    // it, or the createProject command's error, and closes the project); before, the next step failed on what Mol* gave
+    // back ("Cannot read properties of undefined (reading 'ref')"), and that was the only message. A file that is plainly
+    // not one (a PDB file without ATOM or HETATM lines, an mmCIF one that does not start as Mol*'s reader expects) is not given
+    // to Mol* at all: a step of its state tree that fails is printed on the console whatever is done with the error
+    // (mol-state/state.js updateSubtree). Mol*'s own error when it fails all the same is either its parser's (e.g.
+    // "Unexpected token. Expected data_, loop_, or data name."), kept at the end of the message, or a failure inside it
+    // ("Cannot read properties of undefined (reading 'entry')"), which says nothing of the file.
+    const parseStructureFile = async (plugin, content, ext) => {
+        const format = FORMAT_BY_EXTENSION[ext] || 'pdb'
+        const fail = (reason) => new Error(`No structure could be read from the file: is it ${format === 'mmcif' ? 'an mmCIF' : 'a PDB'} file, as its extension (.${ext}) says?${reason ? ` (${reason})` : ''}`)
+        if(typeof content === 'string') {
+            if(format === 'pdb' && !/^(ATOM|HETATM)/m.test(content)) throw fail('it has no ATOM or HETATM lines')
+            if(format === 'mmcif' && !/^(data_|save_|loop_|_)/i.test(content.replace(/^(\s*#[^\n]*\n)*\s*/, ''))) throw fail('it does not start with data_, save_, loop_ or a data name')
+        }
+        let trajectory = null
+        let reason = null
+        try {
+            const rawData = await plugin.builders.data.rawData({ data: content, label: ext })
+            trajectory = await plugin.builders.structure.parseTrajectory(rawData, format)
+        } catch (e) {
+            reason = e instanceof TypeError ? null : `Mol*: ${e.message}`
+        }
+        if(!trajectory?.data?.frameCount) throw fail(reason)
+        return trajectory
+    }
+
     const createBootstrapRepresentation = async (plugin, trajectory) => {
         const model = await plugin.builders.structure.createModel(trajectory)
         const structure = await plugin.builders.structure.createStructure(model.ref)
@@ -385,9 +412,7 @@ export default function useComponents() {
     // circular import: it imports commonRepresentations.js, whose own
     // getMolstarModules() dynamically imports this very file.
     const loadFileToStage = async (plugin, content, ext, isProject) => {
-        const format = FORMAT_BY_EXTENSION[ext] || 'pdb'
-        const rawData = await plugin.builders.data.rawData({ data: content, label: ext })
-        const trajectory = await plugin.builders.structure.parseTrajectory(rawData, format)
+        const trajectory = await parseStructureFile(plugin, content, ext)
 
         let structureRef
         if(isProject === 'true') {
@@ -449,9 +474,7 @@ export default function useComponents() {
     // `confirmWarning(message)`: see checkCoordinatesMatch; when it resolves false the load stops with an error whose
     // `cancelled` is true. A trajectory that cannot belong to the structure (atom count) throws.
     const loadTrajectoryToStage = async (plugin, structureContent, structureExt, coordinatesContent, coordinatesExt, isProject, { confirmWarning } = {}) => {
-        const structureFormat = FORMAT_BY_EXTENSION[structureExt] || 'pdb'
-        const structureData = await plugin.builders.data.rawData({ data: structureContent, label: structureExt })
-        const structureTrajectory = await plugin.builders.structure.parseTrajectory(structureData, structureFormat)
+        const structureTrajectory = await parseStructureFile(plugin, structureContent, structureExt)
         const model = await plugin.builders.structure.createModel(structureTrajectory)
 
         const coordinatesFormat = COORDINATES_FORMAT_BY_EXTENSION[coordinatesExt]

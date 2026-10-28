@@ -138,6 +138,13 @@ export default function structureHistory() {
 
     const isHistoryBatchOpen = () => !!batch
 
+    // the open batch starts again from the state now: a project just created in it (the createProject command), whose
+    // first state is the history's first entry (useStructureHistory.js initHistory), so that what the batch pushes is
+    // only what comes after
+    const restartHistoryBatch = () => {
+        if(batch) batch.changed = false
+    }
+
 
     return { 
         history,
@@ -145,7 +152,7 @@ export default function structureHistory() {
         addItemToHistory,
         pushToHistory,
         resetStructureHistory,
-        beginHistoryBatch, endHistoryBatch, isHistoryBatchOpen
+        beginHistoryBatch, endHistoryBatch, isHistoryBatchOpen, restartHistoryBatch
     }
 
 }

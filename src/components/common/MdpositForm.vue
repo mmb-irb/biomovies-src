@@ -48,36 +48,13 @@
 
 <script>
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+// the frames proposed, the size they make and the progress: shared with the createProject command
+import { BYTES_PER_ATOM_FRAME, framesExpressionValid, countFrames, defaultFrames, formatBytes, mdpositProgressText } from '@/modules/common/mdpositFrames'
 
-// at most this many frames proposed by default (a step is added for longer simulations)
-const DEFAULT_FRAMES = 200
-// XTC bytes per atom and frame, measured on MDposit downloads (compressed coordinates)
-const BYTES_PER_ATOM_FRAME = 3.8
 // colour of the estimated size: green up to 100 MB, yellow up to 500 MB, orange up to 5 GB, red above
 const MB = 1024 * 1024
 const SIZE_LEVELS = [[100 * MB, 'small'], [500 * MB, 'medium'], [5 * 1024 * MB, 'large']]
 const sizeLevelOf = (bytes) => (SIZE_LEVELS.find(([limit]) => bytes <= limit) || [null, 'huge'])[1]
-
-// number of frames a frames expression selects (null when it cannot be told)
-const countFrames = (expr, total) => {
-  const text = expr.replace(/\s/g, '')
-  if(!text) return total
-  let count = 0
-  for(const part of text.split(',')) {
-    let m
-    if((m = part.match(/^(\d+)$/))) count += 1
-    else if((m = part.match(/^(\d+)-(\d+)$/))) count += Math.max(0, +m[2] - +m[1] + 1)
-    else if((m = part.match(/^(\d+):(\d+)(?::(\d+))?$/))) count += Math.max(0, Math.floor((+m[2] - +m[1]) / (+(m[3] || 1))) + 1)
-    else return null
-  }
-  return total ? Math.min(count, total) : count
-}
-
-const defaultFrames = (total) => {
-  if(!total) return ''
-  if(total <= DEFAULT_FRAMES) return ''
-  return `1:${total}:${Math.ceil(total / DEFAULT_FRAMES)}`
-}
 
 export default {
   name: 'MdpositForm',
@@ -101,9 +78,8 @@ export default {
     const progress = ref({})
 
     const formatNumber = (n) => (n === null || n === undefined) ? '?' : Number(n).toLocaleString('en-US')
-    const formatBytes = (b) => b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} kB` : b < 1024 * 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${(b / 1024 / 1024 / 1024).toFixed(2)} GB`
 
-    const framesInvalid = computed(() => !/^[0-9:,\- ]*$/.test(frames.value))
+    const framesInvalid = computed(() => !framesExpressionValid(frames.value))
     const frameCount = computed(() => info.value && !framesInvalid.value ? countFrames(frames.value, info.value.frames) : null)
     const estimateBytes = computed(() => (frameCount.value && info.value && info.value.atoms) ? frameCount.value * info.value.atoms * BYTES_PER_ATOM_FRAME : null)
     const sizeLevel = computed(() => estimateBytes.value === null ? null : sizeLevelOf(estimateBytes.value))
@@ -111,16 +87,7 @@ export default {
     // the start screen disables everything else while a download runs (Home.vue)
     watch(busy, (value) => emit('busy', value))
 
-    const progressText = computed(() => {
-      const p = progress.value
-      if(p.retry) return `MDposit is slow to answer, asking again (attempt ${p.retry})…`
-      if(p.stage === 'structure') return 'Downloading the structure…'
-      if(p.stage === 'trajectory') {
-        if(!p.bytes) return 'Waiting for MDposit to prepare the trajectory…'
-        return `Downloading the trajectory: ${formatBytes(p.bytes)}${estimateBytes.value ? ` of about ${formatBytes(estimateBytes.value)}` : ''}`
-      }
-      return 'Connecting to MDposit…'
-    })
+    const progressText = computed(() => mdpositProgressText(progress.value, estimateBytes.value))
 
     const lookUp = async () => {
       if(looking.value || busy.value) return

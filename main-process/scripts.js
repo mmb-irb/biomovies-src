@@ -37,6 +37,16 @@ const scriptOutputPath = (name) => {
 }
 
 const registerScriptHandlers = () => {
+    // a file a script makes (a screenshot, renderer's commands/runner.js): next to it, in its folder only
+    ipcMain.handle('script-write-file', async (event, { name, data }) => {
+        try {
+            const file = scriptOutputPath(name)
+            fs.writeFileSync(file, Buffer.from(data))
+            return { file }
+        } catch (e) {
+            return { error: e.message }
+        }
+    })
     // the end of a script: its results next to it, and a dialog when asked (a failure, or no editor to show a toast)
     ipcMain.handle('script-finished', async (event, { name, ok, message, results, showDialog }) => {
         let file = null

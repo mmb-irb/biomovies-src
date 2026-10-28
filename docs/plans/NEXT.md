@@ -4,8 +4,7 @@ Short on purpose: read this at the start of a session instead of the plan files.
 (`docs/plans/enhancements-roadmap.md`, ~120 KB) and the log (`docs/plans/melodic-frolicking-naur.md`, ~790 KB) are
 references: read only the section you need (grep its heading), never whole.
 
-**Last updated:** 2026-10-27: item 9 in progress (phase 0: five parts and descriptions that move or grow committed;
-the trajectory and scene commands committed, two fixes with them not reported as tested).
+**Last updated:** 2026-10-28: item 9 in progress (phase 0: seven parts committed; the example scripts next).
 Update this file when an item is done, the plan changes or a release is made.
 
 ## Where things are
@@ -41,9 +40,14 @@ Update this file when an item is done, the plan changes or a release is made.
     with the panel's Play trajectory switch, the trajectory window and the tools strip (timeline/clipTrajectory.js,
     trajectoryFrames.js trajectoryPlayback, structure/scene.js); with it, undo / redo of a background change also
     reaches Mol*'s canvas; `tests/scripts/trajectory.json`, `scene.json` (tested by the user; committed). With it
-    (log, fourth entry of 2026-10-27, committed without a test report): the frame counter and the shared model of a clip that does not
+    (log, fourth entry of 2026-10-27, tested by the user): the frame counter and the shared model of a clip that does not
     play its trajectory show its frame; undo with the panel on a clip it removes no longer throws.
-  Next: createProject (also from the start screen), screenshot; example scripts.
+  - phase 0, seventh part (2026-10-28): createProject (from the start screen: a code, MDposit, a file and its
+    trajectory; it waits for the editor; a script's undo goes back to the new project) and screenshot (a frame as the
+    video draws it; next to the script as a PNG, or shown in the console); with it, bug 9 (a structure that fails to
+    load left the loader on) fixed; `tests/scripts/project.json`, `project-trajectory.json`; a file Mol* cannot read gets a
+    clear message, and a file plainly not a structure is not given to Mol* (tested by the user; committed).
+  Next: example scripts (the last of phase 0).
   After phase 0, on the same branch: bugs 1 (Rotations tool one click behind), 5 (Hide all / Show all), 7 (label
   copies share defaults; label removal without history) and 10 (Close Project > Save race). Also two user requests
   (2026-10-26): "Center in this representation" (panel) enabled only with a clip keyframe selected or in explore mode,
