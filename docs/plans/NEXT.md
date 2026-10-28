@@ -5,7 +5,7 @@ Short on purpose: read this at the start of a session instead of the plan files.
 references: read only the section you need (grep its heading), never whole.
 
 **Last updated:** 2026-10-28: item 9 in progress (phase 0 done; the fixes after it committed; undo / redo option A
-done and tested, not committed; then phase 1, with "a movie from a paper" added to it).
+done and committed; next phase 1, with "a movie from a paper" added to it).
 Update this file when an item is done, the plan changes or a release is made.
 
 ## Where things are
@@ -60,7 +60,7 @@ Update this file when an item is done, the plan changes or a release is made.
     the scene-wide changes (tested by the user). With it (log, fifth entry): after the undo the cursor goes back to
     where it was before the change (a new clip, a split, a transition...), after a redo where it was after it; removing
     a transition leaves the cursor where it is; the remove button follows the selection alone (a stale flag kept it
-    off); `tests/scripts/undo.json` (log, fifth to seventh entries; tested by the user; not committed).
+    off); `tests/scripts/undo.json` (log, fifth to seventh entries; tested by the user; committed, `b57c2ed`).
   Next: phase 1, the assistant panel, with "a movie from a paper" (roadmap `## 9.`, phase 1, added 2026-10-28: a PDF
   attached, a storyboard the user corrects, then the build); labels and distances as the next commands.
 - GitHub releases (binaries and notes) are published by the user on `github.com/gbayarri/biomovies-app`; the text of

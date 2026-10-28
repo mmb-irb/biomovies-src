@@ -10891,3 +10891,8 @@ Next (release plan): 0.10.0 with 9 (the assistant) and 7 (updates); item 20 to d
 - Tested by the user: undo / redo putting the cursor back where it was before the change (fifth entry); removing a transition leaving the cursor where it is, the remove button following the selection alone, the script (sixth entry).
 **Implied bump:** none.
 **Checks:** the script still parses as JSON (a test file, not in the app: no build needed).
+
+## 2026-10-28 (eighth entry): commit of the undo / redo cursor, the remove button and the roadmap's movie from a paper
+**User:** "commit".
+- Committed as `b57c2ed` ("Undo and redo take the cursor to the change (roadmap 9): ..."): the fourth to seventh entries of this day (the roadmap's "A movie from a paper" in phase 1; undo / redo taking the cursor to the change and putting it back where it was before or after it; removing a transition leaving the cursor where it is; the remove button following the selection alone; `tests/scripts/undo.json`).
+- Next: item 9, phase 1, the assistant panel (roadmap `## 9.`, phase 1).
