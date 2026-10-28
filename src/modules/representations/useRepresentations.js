@@ -198,6 +198,8 @@ export default function useRepresentations() {
     // editor's commands (modules/commands) make it by moving what follows (timeline/ripple.js).
     const insertClip = async (anchor, times, { copy = false, before = false, skipHistory = false } = {}) => {
 
+        // where the cursor was: an undo puts it back there (structureHistory.js pushToHistory)
+        const cursorFrom = timeline.object.getTime()
         const name = `id_${nextEntityId()}`
 
         // Every Mol* creation below is awaited before the cursor goes to the clip: what appears moments after the
@@ -248,11 +250,9 @@ export default function useRepresentations() {
         selectKeyframe(onFirst ? newKeyframes[0].id : newKeyframes[1].id)
         setCurrentRepresentation(name)
 
-        setProperty('removeClipEnabled', true)
-
         if(!skipHistory) {
             setSaved(false)
-            pushToHistory('timeline', { item_type: 'clip', action: 'add', item_name: name })
+            pushToHistory('timeline', { item_type: 'clip', action: 'add', item_name: name }, { from: cursorFrom })
         }
         return name
     }
@@ -402,12 +402,11 @@ export default function useRepresentations() {
             await Promise.all(lbls.map(o => cloneLabel(o.name, clonedRepr.labels.filter(item => item.old === o.name)[0].new)))
         }
 
-        // cursor on the first keyframe of the second part, selected (as cloneClip)
+        // cursor on the first keyframe of the second part, selected (as cloneClip); an undo puts it back at the cut
+        const cursorFrom = timeline.object.getTime()
         timeline.object.setTime(newKeyframes[0].val)
         selectKeyframe(newKeyframes[0].id)
         setCurrentRepresentation(new_clip_name)
-
-        setProperty('removeClipEnabled', true)
 
         toast.add({
             severity:'info',
@@ -419,7 +418,7 @@ export default function useRepresentations() {
 
         // set saved to false & update history
         setSaved(false)
-        pushToHistory('timeline', { item_type: 'clip', action: 'split', item_name: new_clip_name })
+        pushToHistory('timeline', { item_type: 'clip', action: 'split', item_name: new_clip_name }, { from: cursorFrom })
 
     }
 
@@ -491,7 +490,9 @@ export default function useRepresentations() {
         setProperty('removeClip', { status: false, name: null })
         setProperty('kfPair', null)
 
-        // cursor on the joined clip's first keyframe, selected (setTime to the time already shown refreshes nothing)
+        // cursor on the joined clip's first keyframe, selected (setTime to the time already shown refreshes nothing); an
+        // undo puts it back where it was
+        const cursorFrom = timeline.object.getTime()
         const startTime = kfsFirst[0].val
         if(timeline.object.getTime() === startTime) timeline.object.setTime(startTime + globals.timeline.step)
         timeline.object.setTime(startTime)
@@ -511,7 +512,7 @@ export default function useRepresentations() {
 
         // set saved to false & update history
         setSaved(false)
-        pushToHistory('timeline', { item_type: 'clip', action: 'join', item_name: first })
+        pushToHistory('timeline', { item_type: 'clip', action: 'join', item_name: first }, { from: cursorFrom })
 
     }
 
@@ -848,6 +849,8 @@ export default function useRepresentations() {
 
         // console.log(getAllRepresentations())
 
+        // an undo puts the cursor back where it was
+        const cursorFrom = timeline.object.getTime()
         timeline.object.setTime(kf1.val)
 
         toast.add({ 
@@ -860,7 +863,7 @@ export default function useRepresentations() {
 
         // set saved to false & update history
         setSaved(false)
-        pushToHistory('timeline', { item_type: 'group', action: 'associate' })
+        pushToHistory('timeline', { item_type: 'group', action: 'associate' }, { from: cursorFrom })
     }
 
     // Aligns keyframes of the selection (multipleKFs, see getAlignableKeyframes) by copying an orientation:

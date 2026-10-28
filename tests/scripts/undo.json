@@ -1,0 +1,9 @@
+{
+    "biomoviesScript": 1,
+    "title": "Two clips at the end of the open project",
+    "description": "Run from Debugging > Run Script... with a project open in the editor, the cursor put somewhere first: two copies of the last clip, 2 s each, are added after it, and the cursor ends on the second. Then Cmd+Z undoes the whole script and puts the cursor back where it was before running it (when the cursor was moved after the script, the first press only takes it back to where the script ended). Cmd+Shift+Z: the two clips come back, the cursor where the script ended.",
+    "commands": [
+        { "name": "addClip", "input": { "duration": 2, "copy": true } },
+        { "name": "addClip", "input": { "duration": 2, "copy": true } }
+    ]
+}

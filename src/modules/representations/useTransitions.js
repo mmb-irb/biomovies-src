@@ -111,7 +111,6 @@ export default function useTransitions() {
         revealCursor(timeline.object)
         setKeyframe(onFirst ? newKeyframes[0].id : newKeyframes[1].id)
         setCurrentRepresentation(name)
-        setProperty('removeClipEnabled', true)
     }
 
     // Adds a transition from clip `from` to clip `to`, the next one, on the timeline between them: from one step after
@@ -121,6 +120,9 @@ export default function useTransitions() {
     // it; one history entry (none with `skipHistory`). Returns its id. The Transition button (createTransition) gives
     // the selected pair of keyframes; the editor's commands (modules/commands) make the room first.
     const insertTransition = async (from, to, { skipHistory = false } = {}) => {
+
+        // where the cursor was: an undo puts it back there (structureHistory.js pushToHistory)
+        const cursorFrom = timeline.object.getTime()
 
         // the last keyframe of the first clip and the first of the second, as stored now (their cameras included: a
         // snapshot taken when they were selected would miss a camera move made since)
@@ -146,7 +148,7 @@ export default function useTransitions() {
 
         if(!skipHistory) {
             setSaved(false)
-            pushToHistory('timeline', { item_type: 'transition', action: 'add', item_name: name })
+            pushToHistory('timeline', { item_type: 'transition', action: 'add', item_name: name }, { from: cursorFrom })
         }
         return name
     }
@@ -157,6 +159,9 @@ export default function useTransitions() {
     // cursor goes to it; one history entry (none with `skipHistory`). Returns its id. The Fade In / Fade Out buttons
     // (createFadeIn, createFadeOut) give the selected keyframe and 400 ms (t_gap); the commands any length.
     const insertFade = async (clip, side, { length = globals.representations.t_gap, skipHistory = false } = {}) => {
+
+        // where the cursor was: an undo puts it back there
+        const cursorFrom = timeline.object.getTime()
 
         // the clip's keyframe at that end, as stored now (its camera included, see insertTransition)
         const kf = getStoredKeyframe(getRowKeyframes(clip)[side === 'in' ? 0 : 1].id)
@@ -180,7 +185,7 @@ export default function useTransitions() {
 
         if(!skipHistory) {
             setSaved(false)
-            pushToHistory('timeline', { item_type: 'transition', action: 'add', item_name: name })
+            pushToHistory('timeline', { item_type: 'transition', action: 'add', item_name: name }, { from: cursorFrom })
         }
         return name
     }
@@ -214,8 +219,8 @@ export default function useTransitions() {
         const row = getTimelineRow(getProperty('currentFile'))
         row.keyframes = row.keyframes.filter(item => item.clip !== trans)
 
-        // TODO: setTime TO LAST FRAME? TO LAST BEFORE REMOVED?
-        timeline.object.setTime(0)
+        // the cursor stays where it is (it went to 0: far from the place in a long timeline), as when a clip is removed
+        timeline.object.redraw()
 
         // set to init representation of the transition
         setCurrentRepresentation(trans_props.init)

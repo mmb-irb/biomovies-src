@@ -124,7 +124,6 @@ export default function useTimeline() {
         recalculateMaxMinKFC,
         checkIfSuitableForTransition,
         getTransitionTypes,
-        getNumberOfClips,
         getNumberOfOnlyClips,
         setKFTime,
         setKFTimeTrj,
@@ -655,6 +654,10 @@ export default function useTimeline() {
     // item), and at least one clip would remain (the timeline always needs one). `removeClip.items` lists
     // what Timeline.vue's deleteClip has to remove. Also used by the "Select all keyframes" button, which
     // selects every clip and so always ends up disabled.
+    // A clip can be removed when another clip remains (the timeline always needs one; the count was of clips and
+    // transitions, so that a clip with a fade could be removed when it was the only one); a transition or a fade always.
+    const canRemove = (kind) => kind !== 'clip' || getNumberOfOnlyClips() > 1
+
     const updateRemoveFromSelection = (ids) => {
         const parents = new Map()
         let known = true
@@ -880,8 +883,7 @@ export default function useTimeline() {
                             /*removeRepresentation.status = true
                             removeRepresentation.name = r*/
 
-                            // check if more than one clip created
-                            if(getNumberOfClips() > 1) setProperty('removeClip', { status: true, name: r, kind: kf0Info.parentKind })
+                            if(canRemove(kf0Info.parentKind)) setProperty('removeClip', { status: true, name: r, kind: kf0Info.parentKind })
                         } else {
                             // check if they are suitable
                             console.log(`Selecting ${obj.selected[0].id} and ${obj.selected[1].id}`)
@@ -1089,10 +1091,10 @@ export default function useTimeline() {
                 // Enable "remove" right here instead of relying only on the library's Selected event
                 // (onSelected): after moving a keyframe the button stayed disabled when the same clip was
                 // selected again, until an empty part of the timeline was clicked. Same rule as onSelected:
-                // both keyframes of the same clip/transition, and more than one clip exists.
+                // both keyframes of the same clip/transition, and something left (canRemove).
                 const kfInfo0 = getKeyframeInfo(obj.target.keyframes[0].id)
                 const kfInfo1 = obj.target.keyframes[1] ? getKeyframeInfo(obj.target.keyframes[1].id) : null
-                if(kfInfo0 && kfInfo1 && kfInfo0.parentId === kfInfo1.parentId && getNumberOfClips() > 1) {
+                if(kfInfo0 && kfInfo1 && kfInfo0.parentId === kfInfo1.parentId && canRemove(kfInfo0.parentKind)) {
                     setProperty('removeClip', { status: true, name: kfInfo0.parentId, kind: kfInfo0.parentKind })
                 }
 

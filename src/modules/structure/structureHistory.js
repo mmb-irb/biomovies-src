@@ -4,7 +4,7 @@ import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import commonUtils from '@/modules/utils/common'
 
-const { getTimeline, getSettings } = structureSettings()
+const { getTimeline, getSettings, timeline } = structureSettings()
 const { getStorage } = structureStorage()
 const { generateStructure } = commonUtils()
 
@@ -37,7 +37,9 @@ export default function structureHistory() {
         index.value --
     }
 
-    const addItemToHistory = (structure, action, properties) => {
+    // `cursor`: where the timeline's cursor was when the change was made, `from`: where it was before it (pushToHistory);
+    // null for none
+    const addItemToHistory = (structure, action, properties, { cursor = null, from = cursor } = {}) => {
         const new_id = Math.random().toString(36).slice(-6)
 
         /*structure.id = new_id
@@ -52,6 +54,8 @@ export default function structureHistory() {
             id: new_id,
             action: action,
             properties: properties,
+            cursor,
+            from,
             timestamp: Date.now()
         }
 
@@ -85,7 +89,12 @@ export default function structureHistory() {
 
     }
 
-    const pushToHistory = (action, properties) => {
+    // where the timeline's cursor is now (none before the editor's timeline exists)
+    const cursorNow = () => timeline.object?.getTime?.() ?? null
+
+    // `from`: where the cursor was before the change, given by the changes that move it (a new clip takes it to the
+    // clip, a split to the second part...); the others leave it where it is
+    const pushToHistory = (action, properties, { from = null } = {}) => {
 
         if(batch) {
             batch.changed = true
@@ -100,7 +109,11 @@ export default function structureHistory() {
 
         const structure = generateStructure(getStorage(), getTimeline(), getSettings())
 
-        const new_id = addItemToHistory(structure, action, properties)
+        // where the cursor is, and where it was before the change: undo / redo take the cursor to the change before
+        // undoing or redoing it, then where it was before it (undo) or after it (redo) (useStructureHistory.js); none for
+        // the scene-wide changes ('settings': background, ambient occlusion, projection), seen at any time
+        const cursor = action === 'settings' ? null : cursorNow()
+        const new_id = addItemToHistory(structure, action, properties, { cursor, from: cursor === null ? null : (from ?? cursor) })
         //console.log(history)
 
         const idx = history.stack.findIndex(item => item.id === new_id)
@@ -120,8 +133,9 @@ export default function structureHistory() {
 
     }
 
+    // `from`: the cursor when the batch began, before its changes (the entry's `from`)
     const beginHistoryBatch = () => {
-        if(!batch) batch = { depth: 0, changed: false }
+        if(!batch) batch = { depth: 0, changed: false, from: cursorNow() }
         batch.depth++
     }
 
@@ -130,9 +144,9 @@ export default function structureHistory() {
         if(!batch) return false
         batch.depth--
         if(batch.depth > 0) return false
-        const changed = batch.changed
+        const { changed, from } = batch
         batch = null
-        if(changed) pushToHistory(action, properties)
+        if(changed) pushToHistory(action, properties, { from })
         return changed
     }
 
@@ -140,9 +154,11 @@ export default function structureHistory() {
 
     // the open batch starts again from the state now: a project just created in it (the createProject command), whose
     // first state is the history's first entry (useStructureHistory.js initHistory), so that what the batch pushes is
-    // only what comes after
+    // only what comes after, from where the cursor is in it
     const restartHistoryBatch = () => {
-        if(batch) batch.changed = false
+        if(!batch) return
+        batch.changed = false
+        batch.from = cursorNow()
     }
 
 

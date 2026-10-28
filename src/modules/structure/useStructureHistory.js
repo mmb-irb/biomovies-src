@@ -8,6 +8,7 @@ import { stopTimelinePlayback } from '@/modules/timeline/useTimeline'
 import { isExploring, leaveExploration } from '@/modules/timeline/exploration'
 import useModals from '@/modules/common/useModals'
 import { applyBackground, applyAmbientOcclusion } from '@/modules/structure/scene'
+import { revealCursor } from '@/modules/timeline/timelineZoom'
 // Lazily loaded: keeps the real `molstar` package out of this always-imported module.
 
 let molstarModulesPromise = null
@@ -72,6 +73,9 @@ let redrawAgain = false
 // false while a redraw from storage runs, and after one that failed: the stage may then not match the storage it
 // was drawn from, so the next redraw rebuilds everything instead of only what changed (structure/stageDiff.js)
 let stageInSync = true
+// a cursor move asked by an undo / redo while a redraw runs or for when it ends (moveCursor, cursorOnceDrawn), made when
+// it ends: moved at once, the timeline would apply its moment to a stage being rebuilt
+let cursorAfterRedraw = null
 
 export default function useStructureHistory() {
 
@@ -241,10 +245,45 @@ export default function useStructureHistory() {
             } finally {
                 if(hidden) setStageHidden(false)
                 redrawLoop = null
+                if(cursorAfterRedraw !== null) {
+                    timeline.object?.setTime(cursorAfterRedraw)
+                    revealCursor(timeline.object)
+                    cursorAfterRedraw = null
+                }
             }
         })
 
         return redrawLoop
+    }
+
+    // Undo / redo and the cursor (decided by the user 2026-10-26, "option A"): each change remembers where the cursor was
+    // before it and after it, the same unless the change moved it (a new clip takes it to the clip; structureHistory.js
+    // pushToHistory). When the cursor is elsewhere, undoing a change first only takes the cursor to where it was after it,
+    // and redoing one to where it was before it (the view scrolls to it; the selection goes, as with any cursor move); the
+    // next press undoes or redoes it, in view, and the cursor then goes where it was before the change (undo: undoing a
+    // new clip takes it back to where it was, not to the empty place the clip leaves) or after it (redo). Moving the
+    // cursor is not an undo step.
+
+    // The cursor at `target` (ms; null: left where it is), at once, or when the redraw running ends (moved at once, the
+    // timeline would apply its moment to a stage being rebuilt). Returns whether it moves.
+    const moveCursor = (target) => {
+        const tl = timeline.object
+        if(!tl || target === null || target === undefined) return false
+        if((cursorAfterRedraw ?? tl.getTime()) === target) return false
+        if(redrawLoop) {
+            cursorAfterRedraw = target
+            return true
+        }
+        // false while the cursor is being dragged: the change is then undone where the cursor is
+        if(!tl.setTime(target)) return false
+        revealCursor(tl)
+        return true
+    }
+
+    // after an undo / redo: the cursor at `target` once the state it goes to is drawn (the end of redrawToCurrent)
+    const cursorOnceDrawn = (target) => {
+        if(target === null || target === undefined) return
+        if((cursorAfterRedraw ?? timeline.object?.getTime()) !== target) cursorAfterRedraw = target
     }
 
     const undo = async () => {
@@ -261,7 +300,9 @@ export default function useStructureHistory() {
         stopTimelinePlayback()
         // exploration mode is left first (timeline/exploration.js); the redraw below puts the cursor's camera back
         if(isExploring()) await leaveExploration({ restoreCamera: false })
+        if(moveCursor(itemC.cursor)) return false
         getPrevious()
+        cursorOnceDrawn(itemC.from)
 
         await redrawToCurrent()
 
@@ -280,7 +321,10 @@ export default function useStructureHistory() {
 
         stopTimelinePlayback()
         if(isExploring()) await leaveExploration({ restoreCamera: false })
+        const itemN = history.stack[getIndex() + 1]
+        if(moveCursor(itemN.from)) return false
         getNext()
+        cursorOnceDrawn(itemN.cursor)
 
         await redrawToCurrent()
 

@@ -21,7 +21,7 @@ Each file here is a script of the editor's commands (roadmap item 9, `src/module
   `<script>.screenshot-<n>.png` (`n`: the command's number). In the console, a screenshot is shown there.
 - A script that starts with `createProject` runs on the start screen: the project is created and opened, and the
   commands after it act on it (its undo step goes back to the new project). All the scripts here do, except
-  `describe.json`, which describes the project open in the editor.
+  `describe.json`, which describes the project open in the editor, and `undo.json`, which adds two clips to it.
 - Structures come from `tests/files` (paths relative to the script), so the scripts need no network. They are meant to
   become the regression tests of roadmap item 8: the same script must give the same project before and after it.
 
@@ -30,6 +30,8 @@ Each file here is a script of the editor's commands (roadmap item 9, `src/module
 - Tests of the commands, one group each: `timeline.json`, `representations.json`, `camera.json`,
   `descriptions.json`, `trajectory.json`, `scene.json`, `project.json`, `project-trajectory.json` (each says what it
   should give in its `description`).
+- `undo.json`: on the project open in the editor, two copies of its last clip added at the end: to check that the
+  undo of a script puts the cursor back where it was before it (and redo where it ended).
 - `examples/`: short complete movies, each made by one script, with pictures to check them (what the assistant of
   roadmap item 9 should be able to make from a request):
   - `mpro-n3.json`: the main protease of SARS-CoV-2 and the inhibitor N3 (`test.pdb`): the whole protein under a

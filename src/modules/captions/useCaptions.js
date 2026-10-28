@@ -169,6 +169,9 @@ export default function useCaptions() {
     // (modules/commands/descriptionCommands.js).
     const insertCaption = (times, props, { skipHistory = false } = {}) => {
 
+        // where the cursor was: an undo puts it back there (structureHistory.js pushToHistory)
+        const cursorFrom = timeline.object.getTime()
+
         const isFirstCaption = getMaxCaptionNames() === 0
         const name = `id_${nextEntityId()}`
         const new_capt = storeNewCaption(name, times)
@@ -182,11 +185,10 @@ export default function useCaptions() {
         setProperty('firstCaption', true)
 
         selectCaption(name, 'start')
-        setProperty('removeClipEnabled', true)
 
         if(!skipHistory) {
             setSaved(false)
-            pushToHistory('timeline', { item_type: 'caption', action: 'add', item_name: name })
+            pushToHistory('timeline', { item_type: 'caption', action: 'add', item_name: name }, { from: cursorFrom })
         }
         return name
     }
@@ -356,13 +358,13 @@ export default function useCaptions() {
         // drag limits of the four keyframes and of their neighbours
         ;[kfs[0].id, kfs[1].id, new_capt.keyframes[0].id, new_capt.keyframes[1].id].forEach(id => recalculateMaxMinKFC(id))
 
-        // cursor on the first keyframe of the second part, selected (as for clips)
+        // cursor on the first keyframe of the second part, selected (as for clips); an undo puts it back at the cut
+        const cursorFrom = timeline.object.getTime()
         timeline.object.setTime(new_capt.keyframes[0].val)
         setCurrentCaption(new_capt_name)
         setKeyframeC(new_capt.keyframes[0].id)
         timeline.object.redraw()
 
-        setProperty('removeClipEnabled', true)
 
         toast.add({
             severity:'info',
@@ -374,7 +376,7 @@ export default function useCaptions() {
 
         // set saved to false & update history
         setSaved(false)
-        pushToHistory('timeline', { item_type: 'caption', action: 'split', item_name: new_capt_name })
+        pushToHistory('timeline', { item_type: 'caption', action: 'split', item_name: new_capt_name }, { from: cursorFrom })
 
     }
 
@@ -422,7 +424,9 @@ export default function useCaptions() {
         setProperty('multipleKFsPushC', [])
         setProperty('removeClip', { status: false, name: null })
 
-        // cursor on the joined description's first keyframe, selected (setTime to the time already shown refreshes nothing)
+        // cursor on the joined description's first keyframe, selected (setTime to the time already shown refreshes nothing);
+        // an undo puts it back where it was
+        const cursorFrom = timeline.object.getTime()
         const startTime = kfsFirst[0].val
         if(timeline.object.getTime() === startTime) timeline.object.setTime(startTime + globals.timeline.step)
         timeline.object.setTime(startTime)
@@ -442,7 +446,7 @@ export default function useCaptions() {
 
         // set saved to false & update history
         setSaved(false)
-        pushToHistory('timeline', { item_type: 'caption', action: 'join', item_name: first })
+        pushToHistory('timeline', { item_type: 'caption', action: 'join', item_name: first }, { from: cursorFrom })
 
     }
 

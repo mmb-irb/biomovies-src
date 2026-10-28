@@ -6,7 +6,7 @@
       <div id="timer">{{ toolbarTimer }}</div>
 
       <ButtonNew />
-      <Button icon="fa-solid fa-trash-can" :disabled="!remClip.status || !remEnabled" class="p-button-rounded p-button-text toolbar-button" id="btn-remove" v-tooltip.top="remove" v-on:dblclick="deleteClip" />
+      <Button icon="fa-solid fa-trash-can" :disabled="!remClip.status" class="p-button-rounded p-button-text toolbar-button" id="btn-remove" v-tooltip.top="remove" v-on:dblclick="deleteClip" />
       <Button icon="fa-solid fa-scissors" :disabled="!splitEnabled" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="split" @click="splitItem" />
       <Button icon="fa-solid fa-object-group" :disabled="!joinEnabled" class="p-button-rounded p-button-text toolbar-button" v-tooltip.top="join" @click="joinItems" />
 
@@ -138,7 +138,6 @@ export default {
     const currKF = computed(() => getKeyframe())
     //const remClip = computed(() => removeRepresentation)
     const remClip = computed(() => getProperty('removeClip'))
-    const remEnabled = computed(() => getProperty('removeClipEnabled'))
     // Split: a whole description selected (Ctrl + click, which also puts the cursor where it was clicked;
     // useCaptions.js splitCaption), or else a whole clip, as for removing it; not a transition, and not two keyframes of
     // different items (kfPair)
@@ -758,7 +757,7 @@ export default {
       exploring, kfAtCursor, useViewTip, useView, leaveExploring,
       ...toRefs(tooltips),
       currTrjFrame, totalTrjFrames, trjRange, currTimelineClip, trjIsActive,
-      deleteClip, splitItem, splitEnabled, joinItems, joinEnabled, remClip, remEnabled, multKfs, multKfsPush, multKfsPushC,
+      deleteClip, splitItem, splitEnabled, joinItems, joinEnabled, remClip, multKfs, multKfsPush, multKfsPushC,
       resetTimeline,
       panTimeline, panning, zoomTimeline, zooming,
       selectKeyframes, picking,

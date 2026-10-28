@@ -2199,7 +2199,6 @@ export default function structureStorage() {
         // remove clip from storedRepresentations
         storedRepresentations = storedRepresentations.filter(item => item.id !== clip)
 
-        if(storedRepresentations.length === 1) setProperty('removeClipEnabled', false)
 
         delete timelineGroups[clip]
 
@@ -2227,7 +2226,6 @@ export default function structureStorage() {
         storedCaptions = storedCaptions.filter(item => item.id !== caption)
 
         if(storedCaptions.length === 0) {
-            setProperty('removeClipEnabled', false)
             setProperty('firstCaption', false)
             setCurrentCaption('caption_1')
         }
@@ -2271,7 +2269,6 @@ export default function structureStorage() {
         // remove clip from storedRepresentations
         storedRepresentations = storedRepresentations.filter(item => item.id !== trans)
 
-        if(storedRepresentations.length === 1) setProperty('removeClipEnabled', false)
 
         delete timelineGroups[trans]
 

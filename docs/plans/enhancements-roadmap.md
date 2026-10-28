@@ -240,6 +240,22 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
     commands as tools, runs each command Claude asks for, sends back the result, and goes on until Claude is done; the
     user watches the movie being built. A request is one undo step and can be cancelled. Settings: the API key (kept
     in the system keychain, safeStorage), the model, a "test key" button; the cost of each request shown.
+    **A movie from a paper** (added 2026-10-28, user: "yes, add it to the roadmap"): the user attaches a PDF (the API
+    reads it, figures included) and asks for a movie of it; the example `tests/scripts/examples/mpro-n3.json` is that
+    kind of movie (the paper behind 6LU7). Two steps, so the story is decided before anything is built and the paper
+    is not sent again at every step of the loop:
+    - **storyboard**: Claude reads the paper once and proposes a short plan: the structure (the PDB code or MDposit
+      simulation the paper names; the user gives the file when it is unpublished), then each clip with what it shows
+      and its text (e.g. "clip 1: the protease, 'The main protease of SARS-CoV-2'; clip 2: N3 in the active site;
+      clip 3: the bond to Cys145"). The user corrects it in the panel;
+    - **build**: Claude builds the movie from the approved plan with the commands (createProject first), the plan in
+      the conversation instead of the paper (cost: a paper is tens of thousands of tokens, a build dozens of steps;
+      prompt caching for what is sent again).
+    What it cannot do yet, said by the assistant: movies that compare structures (with and without the drug, normal and
+    mutant) need item 8; the paper's numbering may differ from the file's (the empty-selection errors show it, and
+    describeStructure lists what the file holds); the texts are scientific claims the user checks (phase 2's pictures
+    catch framing, not a wrong claim); the paper goes to the provider (the privacy note below; a paper under review is
+    the case it is for).
   - **Phase 2, self-checks**: Claude takes small pictures of the movie (the screenshot command) and looks at them to
     correct what it built (framing, a text over the molecule).
   - **Phase 3, MCP adapter** (optional, later): Claude Desktop or Claude Code drive the running app through the same
@@ -263,7 +279,8 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
   - commands: `createProject`, `describeStructure`, `describeTimeline`, `addClip`, `addTransition`, `addFade`,
     `setDuration`, `removeItem`, `addRepresentation` / `updateRepresentation` / `removeRepresentation`,
     `frameSelection`, `orbit`, `zoom`, `addDescription` / `updateDescription`, `setTrajectory`, `setScene`,
-    `screenshot` (labels and distances later);
+    `screenshot` (labels and distances later: the next commands, for a binding site's distances in a movie from a
+    paper, phase 1);
   - conventions: seconds on the 0.04 s grid; clips, representations, descriptions by id or number; optional
     `structure`; errors naming what was asked; orbit / zoom computed on the stored keyframe matrices and
     frameSelection from the selection's sphere for the 16:9 frame (the same script gives the same project); a script

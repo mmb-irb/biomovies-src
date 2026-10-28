@@ -4,8 +4,8 @@ Short on purpose: read this at the start of a session instead of the plan files.
 (`docs/plans/enhancements-roadmap.md`, ~120 KB) and the log (`docs/plans/melodic-frolicking-naur.md`, ~790 KB) are
 references: read only the section you need (grep its heading), never whole.
 
-**Last updated:** 2026-10-28: item 9 in progress (phase 0 done; bugs 1, 5, 7, 10 and Center in this representation
-fixed and committed; next undo / redo option A).
+**Last updated:** 2026-10-28: item 9 in progress (phase 0 done; the fixes after it committed; undo / redo option A
+done and tested, not committed; then phase 1, with "a movie from a paper" added to it).
 Update this file when an item is done, the plan changes or a release is made.
 
 ## Where things are
@@ -55,9 +55,14 @@ Update this file when an item is done, the plan changes or a release is made.
     Center), 5 (Hide all / Show all reach the stage), 7 (label copies with their own properties; label removal undoable)
     and 10 (Close Project / quit > Save waits for the save; cancelled, the project stays open); Center in this
     representation greyed out without a clip keyframe or explore mode (tested by the user; committed).
-  Next: undo / redo taking the cursor to where the change was made (user request 2026-10-26; proposed: when the cursor
-  is elsewhere, the first undo only moves it there, the second undoes; cursor moves are not undo steps; decided by the
-  user: this way, A, after phase 0). Then phase 1.
+  - undo / redo taking the cursor to where the change was made (option A, decided 2026-10-26; log, fourth entry of
+    2026-10-28): when the cursor is elsewhere, the first undo / redo only moves it there, the next one acts; not for
+    the scene-wide changes (tested by the user). With it (log, fifth entry): after the undo the cursor goes back to
+    where it was before the change (a new clip, a split, a transition...), after a redo where it was after it; removing
+    a transition leaves the cursor where it is; the remove button follows the selection alone (a stale flag kept it
+    off); `tests/scripts/undo.json` (log, fifth to seventh entries; tested by the user; not committed).
+  Next: phase 1, the assistant panel, with "a movie from a paper" (roadmap `## 9.`, phase 1, added 2026-10-28: a PDF
+  attached, a storyboard the user corrects, then the build); labels and distances as the next commands.
 - GitHub releases (binaries and notes) are published by the user on `github.com/gbayarri/biomovies-app`; the text of
   each is `docs/releases/vX.Y.Z.md`.
 - Release plan (roadmap, "Release plan"): **0.10.0** = items 9 and 7, hopefully the last 0.x; **1.0.0** = 8 + 13 (the one

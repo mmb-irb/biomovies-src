@@ -36,6 +36,10 @@ let settings = reactive({
         status: false,
         name: null
     },
+    // no longer read nor kept up to date (2026-10-28): the remove button follows the selection alone (removeClip, set by
+    // useTimeline.js when what is selected can be removed). It went off when the last description, or all clips but one,
+    // were removed, for everything else too, and undo / redo and project files carried it along. Still written in the
+    // project file, as it was.
     removeClipEnabled: false,
     kfPair: null,
     saved: true,
