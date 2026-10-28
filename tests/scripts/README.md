@@ -20,6 +20,20 @@ Each file here is a script of the editor's commands (roadmap item 9, `src/module
 - Its results are written next to it, as `<script>.results.json`, and its screenshots as
   `<script>.screenshot-<n>.png` (`n`: the command's number). In the console, a screenshot is shown there.
 - A script that starts with `createProject` runs on the start screen: the project is created and opened, and the
-  commands after it act on it (its undo step goes back to the new project). The others run on an open project.
+  commands after it act on it (its undo step goes back to the new project). All the scripts here do, except
+  `describe.json`, which describes the project open in the editor.
 - Structures come from `tests/files` (paths relative to the script), so the scripts need no network. They are meant to
   become the regression tests of roadmap item 8: the same script must give the same project before and after it.
+
+## The scripts
+
+- Tests of the commands, one group each: `timeline.json`, `representations.json`, `camera.json`,
+  `descriptions.json`, `trajectory.json`, `scene.json`, `project.json`, `project-trajectory.json` (each says what it
+  should give in its `description`).
+- `examples/`: short complete movies, each made by one script, with pictures to check them (what the assistant of
+  roadmap item 9 should be able to make from a request):
+  - `mpro-n3.json`: the main protease of SARS-CoV-2 and the inhibitor N3 (`test.pdb`): the whole protein under a
+    title that rises, a flight to N3 in its pocket, its interactions, a fade out (17.7 s);
+  - `ci2.json`: chymotrypsin inhibitor 2 (`2ci2.pdb`): the inhibitor, then its reactive loop (10.8 s);
+  - `protein-trajectory.json`: a small protein and its trajectory (`top.pdb`, `traj.netcdf`), played forwards and
+    back (6.6 s).

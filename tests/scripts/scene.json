@@ -1,8 +1,9 @@
 {
     "biomoviesScript": 1,
     "title": "Scene command",
-    "description": "Run on any project (e.g. one just created from tests/files/test.pdb). The background turns dark blue-grey (#1e1e2e) and ambient occlusion goes off; then the camera becomes orthographic. describeTimeline at the end gives the scene: #1e1e2e, orthographic, no ambient occlusion.",
+    "description": "Run on the start screen (no project open): it creates a project from tests/files/test.pdb. The background turns dark blue-grey (#1e1e2e) and ambient occlusion goes off; then the camera becomes orthographic. describeTimeline at the end gives the scene: #1e1e2e, orthographic, no ambient occlusion.",
     "commands": [
+        { "name": "createProject", "input": { "file": "../files/test.pdb" } },
         { "name": "setScene", "input": { "background": "#1E1E2E", "ambientOcclusion": false } },
         { "name": "setScene", "input": { "camera": "orthographic" } },
         { "name": "describeTimeline" }

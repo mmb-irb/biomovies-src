@@ -1,0 +1,25 @@
+{
+    "biomoviesScript": 1,
+    "title": "Chymotrypsin inhibitor 2 and its reactive loop",
+    "description": "An example movie, made by one script from the start screen (no project open), on tests/files/2ci2.pdb (2CI2: chymotrypsin inhibitor 2 from barley seeds, chain I, residues 20-83). It fades in (0-0.8 s); clip 1 (0.84-4.84 s) shows the inhibitor as a cartoon coloured by secondary structure, turning 120 degrees, under its name; a transition of 1 s flies to the reactive loop; clip 2 (5.92-9.92 s) shows the loop (Ile56 to Arg62, with Met59, the residue the protease binds) in ball+stick over the faded cartoon, turning 45 degrees, with a description sliding in from below; a fade out of 0.8 s ends it (10.76 s). Two pictures check it: ci2.screenshot-16.png (3 s) and -17 (8 s).",
+    "commands": [
+        { "name": "createProject", "input": { "file": "../../files/2ci2.pdb" } },
+        { "name": "addFade", "input": { "clip": 1, "side": "in", "duration": 0.8 } },
+        { "name": "updateRepresentation", "input": { "clip": 1, "representation": 1, "selection": "protein", "style": "cartoon" } },
+        { "name": "setDuration", "input": { "item": "clip 1", "duration": 4 } },
+        { "name": "frameSelection", "input": { "clip": 1, "selection": "protein" } },
+        { "name": "orbit", "input": { "clip": 1, "degrees": 120 } },
+        { "name": "addDescription", "input": { "clip": 1, "text": "Chymotrypsin inhibitor 2, from barley", "position": "tc", "appear": "fade", "fadeIn": 0.8, "disappear": "fade", "fadeOut": 0.5 } },
+        { "name": "addClip", "input": { "duration": 4, "copy": true } },
+        { "name": "addTransition", "input": { "from": 1, "duration": 1 } },
+        { "name": "updateRepresentation", "input": { "clip": 2, "representation": 1, "opacity": 0.5 } },
+        { "name": "addRepresentation", "input": { "clip": 2, "selection": "56-62:I", "style": "ball+stick", "colorScheme": "element" } },
+        { "name": "frameSelection", "input": { "clip": 2, "selection": "54-64:I", "margin": 6 } },
+        { "name": "orbit", "input": { "clip": 2, "degrees": 45 } },
+        { "name": "addDescription", "input": { "clip": 2, "text": "The reactive loop, which blocks the protease", "appear": "slide-bottom", "fadeIn": 0.6, "disappear": "fade", "fadeOut": 0.5 } },
+        { "name": "addFade", "input": { "clip": 2, "side": "out", "duration": 0.8 } },
+        { "name": "screenshot", "input": { "time": 3 } },
+        { "name": "screenshot", "input": { "time": 8 } },
+        { "name": "describeTimeline" }
+    ]
+}

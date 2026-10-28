@@ -1,8 +1,9 @@
 {
     "biomoviesScript": 1,
     "title": "Description commands",
-    "description": "Run on a project just created from tests/files/test.pdb (one clip of 1 s). Clip 1 lasts 4 s and a copy of it 3 s. Description 1, over clip 1, is a title that fades in in 0.5 s in the middle, large (70), and moves to the top centre while it shrinks (40); it then turns yellow, with no background. Description 2, over clip 2, is typed in over 1 s and slides down out of the frame in 0.4 s; it is then shortened to 2 s (it keeps its effects). describeTimeline at the end gives both, with their times (description 1 with atLastKeyframe tc, 40, and its easing, ease-in-out).",
+    "description": "Run on the start screen (no project open): it creates a project from tests/files/test.pdb (one clip of 1 s). Clip 1 lasts 4 s and a copy of it 3 s. Description 1, over clip 1, is a title that fades in in 0.5 s in the middle, large (70), and moves to the top centre while it shrinks (40); it then turns yellow, with no background. Description 2, over clip 2, is typed in over 1 s and slides down out of the frame in 0.4 s; it is then shortened to 2 s (it keeps its effects). describeTimeline at the end gives both, with their times (description 1 with atLastKeyframe tc, 40, and its easing, ease-in-out).",
     "commands": [
+        { "name": "createProject", "input": { "file": "../files/test.pdb" } },
         { "name": "setDuration", "input": { "item": 1, "duration": 4 } },
         { "name": "addClip", "input": { "duration": 3, "copy": true } },
         { "name": "addDescription", "input": { "clip": 1, "text": "The main protease", "position": "mc", "size": 70, "appear": "fade", "atLastKeyframe": { "position": "tc", "size": 40 } } },

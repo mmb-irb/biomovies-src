@@ -1,0 +1,21 @@
+{
+    "biomoviesScript": 1,
+    "title": "A protein that moves: a trajectory forwards and back",
+    "description": "An example movie, made by one script from the start screen (no project open), on tests/files/top.pdb (a protein of 56 residues, one atom each, its alpha carbon) and its trajectory tests/files/traj.netcdf (99 frames). Clip 1 (0-3.92 s) plays the 99 frames as a rainbow cartoon, fitted to them, turning 90 degrees, with a description; clip 2 (3.96-5.92 s), a copy right after it, plays them back two at a time, turning on another 90 degrees, with another description; a fade out of 0.6 s ends it (6.56 s). Two pictures check it: protein-trajectory.screenshot-12.png (2 s) and -13 (5 s).",
+    "commands": [
+        { "name": "createProject", "input": { "file": "../../files/top.pdb", "trajectory": "../../files/traj.netcdf" } },
+        { "name": "setTrajectory", "input": { "clip": 1, "play": true, "range": [1, 99], "fit": true } },
+        { "name": "updateRepresentation", "input": { "clip": 1, "representation": 1, "style": "cartoon", "colorScheme": "residueindex" } },
+        { "name": "frameSelection", "input": { "clip": 1 } },
+        { "name": "orbit", "input": { "clip": 1, "degrees": 90 } },
+        { "name": "addDescription", "input": { "clip": 1, "text": "99 frames of a simulation", "appear": "fade", "fadeIn": 0.5 } },
+        { "name": "addClip", "input": { "duration": 1, "copy": true } },
+        { "name": "setTrajectory", "input": { "clip": 2, "reverse": true, "step": 2, "fit": true } },
+        { "name": "orbit", "input": { "clip": 2, "degrees": 90 } },
+        { "name": "addDescription", "input": { "clip": 2, "text": "and back, twice as fast", "appear": "fade", "fadeIn": 0.4 } },
+        { "name": "addFade", "input": { "clip": 2, "side": "out", "duration": 0.6 } },
+        { "name": "screenshot", "input": { "time": 2 } },
+        { "name": "screenshot", "input": { "time": 5 } },
+        { "name": "describeTimeline" }
+    ]
+}

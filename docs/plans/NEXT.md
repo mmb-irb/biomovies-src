@@ -4,12 +4,13 @@ Short on purpose: read this at the start of a session instead of the plan files.
 (`docs/plans/enhancements-roadmap.md`, ~120 KB) and the log (`docs/plans/melodic-frolicking-naur.md`, ~790 KB) are
 references: read only the section you need (grep its heading), never whole.
 
-**Last updated:** 2026-10-28: item 9 in progress (phase 0: seven parts committed; the example scripts next).
+**Last updated:** 2026-10-28: item 9 in progress (phase 0 done and committed; now the fixes and requests listed under
+"After phase 0").
 Update this file when an item is done, the plan changes or a release is made.
 
 ## Where things are
 - `master` = **v0.9.0** (`b5e47c6`), pushed to origin (`git@github.com:gbayarri/biomovies-src.git`) with its tag.
-- **In progress: item 9 on `feature/0.10.0-assistant`.** Its phases: 0 the commands (now), 1 the assistant panel, 2
+- **In progress: item 9 on `feature/0.10.0-assistant`.** Its phases: 0 the commands (done), 1 the assistant panel, 2
   self-checks with screenshots, 3 an MCP adapter (optional); each explained in the roadmap, `## 9.`, "Phases". Phase 0
   decided (roadmap `## 9.`, "Phase 0 as decided"; log 2026-10-23). Done so far:
   - the selection fixes found while exploring (bugs 2, 3, 4, 6 of the log's list; committed);
@@ -47,7 +48,10 @@ Update this file when an item is done, the plan changes or a release is made.
     video draws it; next to the script as a PNG, or shown in the console); with it, bug 9 (a structure that fails to
     load left the loader on) fixed; `tests/scripts/project.json`, `project-trajectory.json`; a file Mol* cannot read gets a
     clear message, and a file plainly not a structure is not given to Mol* (tested by the user; committed).
-  Next: example scripts (the last of phase 0).
+  - phase 0, eighth part (2026-10-28): the example scripts, `tests/scripts/examples/` (mpro-n3, ci2,
+    protein-trajectory: short movies made by one script, with pictures); the test scripts start with createProject
+    (tested by the user; committed). **Phase 0 is done.**
+  Next: the items below, then phase 1.
   After phase 0, on the same branch: bugs 1 (Rotations tool one click behind), 5 (Hide all / Show all), 7 (label
   copies share defaults; label removal without history) and 10 (Close Project > Save race). Also two user requests
   (2026-10-26): "Center in this representation" (panel) enabled only with a clip keyframe selected or in explore mode,

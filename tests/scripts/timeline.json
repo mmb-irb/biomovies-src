@@ -1,8 +1,9 @@
 {
     "biomoviesScript": 1,
     "title": "Timeline commands",
-    "description": "Run on a project just created (one clip of 1 s, e.g. New Project with tests/files/2ci2.pdb). It makes three clips, a transition, two fades, a fourth clip, then changes the transition and removes the fourth clip. Times are on the timeline's step of 0.04 s: 2.5 s becomes 2.52 s and 1.5 s becomes 1.52 s (the results say so). Expected at the end (seconds): fade in 0-0.4, clip 1 0.44-3.44, transition 3.48-5.00, clip 2 5.04-7.04, clip 3 7.08-9.60, fade out 9.64-10.44. timeline.results.json gets what each command returned.",
+    "description": "Run on the start screen (no project open): it creates a project from tests/files/2ci2.pdb (one clip of 1 s), then makes three clips, a transition, two fades, a fourth clip, then changes the transition and removes the fourth clip. Times are on the timeline's step of 0.04 s: 2.5 s becomes 2.52 s and 1.5 s becomes 1.52 s (the results say so). Expected at the end (seconds): fade in 0-0.4, clip 1 0.44-3.44, transition 3.48-5.00, clip 2 5.04-7.04, clip 3 7.08-9.60, fade out 9.64-10.44. timeline.results.json gets what each command returned.",
     "commands": [
+        { "name": "createProject", "input": { "file": "../files/2ci2.pdb" } },
         { "name": "setDuration", "input": { "item": 1, "duration": 3 } },
         { "name": "addClip", "input": { "duration": 2, "copy": true } },
         { "name": "addClip", "input": { "after": 2, "duration": 2.5 } },
