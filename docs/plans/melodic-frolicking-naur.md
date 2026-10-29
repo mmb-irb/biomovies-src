@@ -11002,5 +11002,5 @@ Next (release plan): 0.10.0 with 9 (the assistant) and 7 (updates); item 20 to d
 
 ## 2026-10-29 (tenth entry): part 2 tested; commit of Claude checking what it built
 **The user tested the ninth entry's list:** (1) the card's line while Claude waits and (2) a project closed by the user: "ok"; (3) 6LU7: Claude said the dimer, that every selection matches both copies and that one cannot be chosen yet, framed both N3 ("they fill less than half the frame"), corrected N3's colour (lost among the pocket lines) and offered a caption matching both sites or a file holding one copy (chains A and C, not the assembly). Accepted by the user ("If output is ok, commit"). Note: a file shows one copy only without the assembly records; item 21 makes this unnecessary.
-- Committed as `HASH` ("Claude checks the movie it built (roadmap 9, part 2): ..."): the seventh to ninth entries of this day.
+- Committed as `4d347a3` ("Claude checks the movie it built (roadmap 9, part 2): ..."): the seventh to ninth entries of this day.
 - Next: part 3 (labels and distances commands, the `movie` and `paper` prompts), part 4 (the in-app panel: Anthropic's API or an OpenAI-compatible server); then item 7. Item 21 when the user decides.
