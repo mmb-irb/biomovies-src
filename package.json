@@ -20,11 +20,12 @@
     "test": "npx playwright test tests/local.test.js --update-snapshots",
     "test:gh:ubuntu": "xvfb-run --auto-servernum npx playwright test tests/gh.test.js -g \"GitHub Actions Linux\"",
     "test:gh:win": "npx playwright test tests/gh.test.js -g \"GitHub Actions Windows\"",
-    "electron:serve": "DEBUG=true electron-vite dev",
-    "electron:serve:win": "set DEBUG=true& electron-vite dev",
-    "electron:build:mac": "electron-vite build && electron-builder --mac",
-    "electron:build:linux": "electron-vite build && electron-builder --linux",
-    "electron:build:win": "electron-vite build && electron-builder --win"
+    "electron:serve": "node scripts/build-mcp.mjs && DEBUG=true electron-vite dev",
+    "electron:serve:win": "node scripts/build-mcp.mjs && set DEBUG=true& electron-vite dev",
+    "build:mcp": "node scripts/build-mcp.mjs",
+    "electron:build:mac": "electron-vite build && npm run build:mcp && electron-builder --mac",
+    "electron:build:linux": "electron-vite build && npm run build:mcp && electron-builder --linux",
+    "electron:build:win": "electron-vite build && npm run build:mcp && electron-builder --win"
   },
   "main": "dist_electron/bundled/main/background.js",
   "build": {
@@ -34,7 +35,14 @@
     },
     "files": [
       "dist_electron/bundled/**/*",
+      "!dist_electron/bundled/mcp/**",
       "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "dist_electron/bundled/mcp",
+        "to": "mcp"
+      }
     ],
     "fileAssociations": [
       {
@@ -94,6 +102,7 @@
     "vue-router": "~4.0.0-0"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.31.0",
     "@playwright/test": "^1.32.3",
     "@rollup/plugin-commonjs": "^29.0.3",
     "@vitejs/plugin-vue": "^6.0.8",
@@ -104,6 +113,7 @@
     "electron-devtools-installer": "3.1.0",
     "electron-playwright-helpers": "^2.1.0",
     "electron-vite": "^5.0.0",
+    "esbuild": "0.25.12",
     "eslint": "^6.7.2",
     "eslint-plugin-vue": "^7.0.0",
     "playwright": "^1.32.3",

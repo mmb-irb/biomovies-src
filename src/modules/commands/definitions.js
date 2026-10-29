@@ -418,3 +418,49 @@ export const COMMANDS = [
 
 export const COMMAND_NAMES = COMMANDS.map(command => command.name)
 export const getCommandDefinition = (name) => COMMANDS.find(command => command.name === name) || null
+
+// The assistant's own tools, beside the commands (roadmap item 9): the Claude Code connection's (src/mcp, with its
+// getGuide; main-process/claudeCode.js) and later the in-app panel's. They are not commands: a script cannot run them.
+export const ASSISTANT_TOOLS = [
+    {
+        name: 'beginRequest',
+        description: 'Call it first whenever the user asks for something that changes the movie: everything you change from then on, until endRequest, is one undo step for the user (one Cmd+Z undoes it all), and the user cannot use the editor meanwhile (they watch it being built). It changes nothing itself.',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+                title: { type: 'string', description: 'What the user asked, in a few words.' }
+            }
+        }
+    },
+    {
+        name: 'endRequest',
+        description: 'Call it when you have finished a request (built and checked), or stop to ask the user something, before you answer: it gives the user the editor back and ends the undo step. Without it the editor stays locked for a minute after your last call.',
+        input_schema: { type: 'object', additionalProperties: false, properties: {} }
+    },
+    {
+        name: 'runScript',
+        description: 'Runs several commands in order and stops at the first that fails: a whole movie, or a part of it, in one call. Returns each command\'s result, or which one failed and why (what ran before it stays). Use it to build; single commands to correct.',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+                commands: {
+                    type: 'array',
+                    minItems: 1,
+                    items: {
+                        type: 'object',
+                        additionalProperties: false,
+                        properties: {
+                            name: { type: 'string', enum: COMMAND_NAMES, description: 'A command (one of the other tools; not runScript, beginRequest or endRequest).' },
+                            input: { type: 'object', description: 'Its input, as that tool takes it.' }
+                        },
+                        required: ['name']
+                    }
+                }
+            },
+            required: ['commands']
+        }
+    }
+]
+export const ASSISTANT_TOOL_NAMES = ASSISTANT_TOOLS.map(tool => tool.name)

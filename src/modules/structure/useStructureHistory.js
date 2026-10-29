@@ -79,7 +79,7 @@ let cursorAfterRedraw = null
 
 export default function useStructureHistory() {
 
-    const { history, getIndex, incIndex, decIndex, addItemToHistory } = structureHistory()
+    const { history, getIndex, incIndex, decIndex, addItemToHistory, closeHistoryGroup } = structureHistory()
     const { timeline, setStructureSettings, setSaved } = structureSettings()
     const { setStructureStorage, getAllRepresentations, recalculateAllKFBounds } = structureStorage()
     const { syncStage, drawAllCaptions, removeAllCaptions } = commonRepresentations()
@@ -300,6 +300,8 @@ export default function useStructureHistory() {
         stopTimelinePlayback()
         // exploration mode is left first (timeline/exploration.js); the redraw below puts the cursor's camera back
         if(isExploring()) await leaveExploration({ restoreCamera: false })
+        // what comes after this is a new undo step, even from the group that was adding to the one undone (roadmap 9)
+        closeHistoryGroup()
         if(moveCursor(itemC.cursor)) return false
         getPrevious()
         cursorOnceDrawn(itemC.from)
@@ -321,6 +323,7 @@ export default function useStructureHistory() {
 
         stopTimelinePlayback()
         if(isExploring()) await leaveExploration({ restoreCamera: false })
+        closeHistoryGroup()
         const itemN = history.stack[getIndex() + 1]
         if(moveCursor(itemN.from)) return false
         getNext()

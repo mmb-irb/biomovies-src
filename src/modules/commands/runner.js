@@ -35,8 +35,9 @@ const execute = async (name, input, context) => {
     }
 }
 
-// one command: one undo step (if it changed anything)
-export const runCommand = async (name, input = {}, context = {}) => {
+// one command: one undo step (if it changed anything). `historyGroup`: the step joins that group's open one
+// (structureHistory.js pushToHistory: Claude Code's requests)
+export const runCommand = async (name, input = {}, context = {}, { historyGroup = null } = {}) => {
     if(running) return { ok: false, error: 'Commands are already running: wait until they finish.' }
     running = true
     const { beginHistoryBatch, endHistoryBatch } = structureHistory()
@@ -44,13 +45,14 @@ export const runCommand = async (name, input = {}, context = {}) => {
     try {
         return await execute(name, input, context)
     } finally {
-        endHistoryBatch('command', { item_type: 'command', action: name })
+        endHistoryBatch('command', { item_type: 'command', action: name }, { group: historyGroup })
         running = false
     }
 }
 
-// runs a parsed script: { ok, results: [{ name, ok, result | error }], failedAt? (index), error? }
-export const runScript = async (script, { context = {}, onProgress = null } = {}) => {
+// runs a parsed script: { ok, results: [{ name, ok, result | error }], failedAt? (index), error? }. `isCancelled`: asked
+// before each command (Claude Code stopped by the user: what ran stays)
+export const runScript = async (script, { context = {}, onProgress = null, historyGroup = null, isCancelled = null } = {}) => {
     if(running) return { ok: false, error: 'Commands are already running: wait until they finish.', results: [] }
     running = true
     const results = []
@@ -58,6 +60,7 @@ export const runScript = async (script, { context = {}, onProgress = null } = {}
     beginHistoryBatch()
     try {
         for(const [i, command] of script.commands.entries()) {
+            if(isCancelled && isCancelled()) return { ok: false, failedAt: i, cancelled: true, error: `Stopped by the user before command ${i + 1} of ${script.commands.length}.`, results }
             if(onProgress) onProgress(i, command)
             const outcome = await execute(command.name, command.input, context)
             results.push({ name: command.name, ...outcome })
@@ -65,7 +68,7 @@ export const runScript = async (script, { context = {}, onProgress = null } = {}
         }
         return { ok: true, results }
     } finally {
-        endHistoryBatch('script', { item_type: 'script', action: 'run' })
+        endHistoryBatch('script', { item_type: 'script', action: 'run' }, { group: historyGroup })
         running = false
     }
 }

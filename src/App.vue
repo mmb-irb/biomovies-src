@@ -1,15 +1,39 @@
 <template>
   <router-view/>
+  <!-- the Claude Code connection's window and the lock while Claude works: on the start screen and in the editor -->
+  <ClaudeCodeWorking />
+  <ModalClaudeCode />
 </template>
 
 <script>
 import { runScriptFile } from '@/modules/commands/runner'
+import { handleClaudeCodeCall, cancelClaudeCodeCall, claudeCodeScript, claudeCodeConnection, stopWork } from '@/modules/commands/claudeCode'
+import ModalClaudeCode from '@/components/common/ModalClaudeCode'
+import ClaudeCodeWorking from '@/components/common/ClaudeCodeWorking'
 
 export default {
+  components: { ModalClaudeCode, ClaudeCodeWorking },
   setup() {
     // Debugging > Run Script... (main-process/scripts.js): a script of the editor's commands, on the start screen or in
     // the editor, so listened to here, where it is not removed with a project (roadmap item 9)
     window.ipcRenderer.on('run-script', (payload) => runScriptFile(payload))
+    // the Claude Code connection (main-process/claudeCode.js): its calls, and what it ran for Debugging > Save Claude
+    // Code's Commands as Script...
+    window.ipcRenderer.on('claude-code-call', (call) => handleClaudeCodeCall(call))
+    window.ipcRenderer.on('claude-code-cancel', (id) => cancelClaudeCodeCall(id))
+    window.ipcRenderer.on('claude-code-get-script', () => window.ipcRenderer.invoke('claude-code-save-script', claudeCodeScript()))
+    // its window (Assistant > Claude Code Connection...) and its state, kept up to date; with no session left, or the
+    // connection off, nobody is working: the editor is unlocked
+    const setConnection = (status) => {
+      Object.assign(claudeCodeConnection, status)
+      if(!status.on || !status.sessions) stopWork('gone')
+    }
+    window.ipcRenderer.on('show-claude-code', (status) => {
+      setConnection(status)
+      claudeCodeConnection.visible = true
+    })
+    window.ipcRenderer.on('claude-code-status', setConnection)
+    window.ipcRenderer.invoke('claude-code-status').then(setConnection)
   }
 }
 </script>

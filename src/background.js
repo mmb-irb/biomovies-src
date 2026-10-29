@@ -21,6 +21,8 @@ const { addRecent, getRecent } = require('../main-process/recent');
 const { downloadStructureCode } = require('../main-process/structure-code');
 const { getMdpositInfo, downloadMdposit, cancelMdposit, isMdpositBusy } = require('../main-process/mdposit');
 const { registerScriptHandlers } = require('../main-process/scripts');
+const { registerClaudeCodeHandlers } = require('../main-process/claudeCode');
+const { lockMenu, unlockMenu, relockMenu } = require('../main-process/menuLock');
 const fs = require('fs');
 
 const sweepOldDownloads = () => {
@@ -805,28 +807,15 @@ app.on('ready', async (event) => {
   })
 
   // While an export runs the timeline is driven frame by frame: every menu item that acts on the project (undo, save,
-  // close, the timeline shortcuts, another export...) is disabled, and the same items enabled again afterwards. System
-  // items (role: quit, copy/paste, developer tools) stay.
-  let disabledForExport = []
+  // close, the timeline shortcuts, another export...) is disabled, and the same items enabled again afterwards
+  // (main-process/menuLock.js)
   ipcMain.on('export-busy', (event, busy) => {
     shared.exporting = !!busy
-    if(!busy) {
+    if(busy) lockMenu('export')
+    else {
+      unlockMenu('export')
       exportIdleResolvers.forEach(resolve => resolve())
       exportIdleResolvers = []
-    }
-    const menu = Menu.getApplicationMenu()
-    if(busy && menu) {
-      const walk = (items) => items.forEach(item => {
-        if(item.submenu) walk(item.submenu.items)
-        else if(!item.role && item.type !== 'separator' && item.enabled) {
-          item.enabled = false
-          disabledForExport.push(item)
-        }
-      })
-      walk(menu.items)
-    } else if(!busy) {
-      disabledForExport.forEach(item => { item.enabled = true })
-      disabledForExport = []
     }
   })
 
@@ -1230,6 +1219,7 @@ app.on('ready', async (event) => {
 
     const mn = Menu.buildFromTemplate(template_in);
     Menu.setApplicationMenu(mn);
+    relockMenu()
   })
 
   // control checked of tools in case of delay (press multiple times Alt+Shift+O)
@@ -1237,6 +1227,7 @@ app.on('ready', async (event) => {
     templateItem('tools').checked = obj.checked;
     const mn = Menu.buildFromTemplate(template_in);
     Menu.setApplicationMenu(mn);
+    relockMenu()
   })
 
   // open warning dialog with custom message
@@ -1260,6 +1251,8 @@ app.on('ready', async (event) => {
 
   // scripts of the editor's commands (Debugging > Run Script..., roadmap item 9)
   registerScriptHandlers()
+  // the Claude Code connection (Assistant > Claude Code Connection..., roadmap item 9): on again if it was on
+  registerClaudeCodeHandlers()
 
   // a warning the user can accept or not (e.g. a trajectory that does not seem to match its structure); resolves true
   // to go on

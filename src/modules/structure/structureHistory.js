@@ -19,6 +19,11 @@ let history = reactive({
 // the batch ended on. Batches nest (only the outermost one pushes).
 let batch = null
 
+// The undo step a group of changes keeps open (roadmap item 9: what Claude Code does for one request is one step):
+// { name, id } of the last entry, which the next change of the same group joins instead of pushing its own. Anything
+// else closes it: another change (the user's), an undo or redo, a new request (closeHistoryGroup), a new project.
+let openGroup = null
+
 export default function structureHistory() {
 
     const getIndex = () => {
@@ -93,8 +98,9 @@ export default function structureHistory() {
     const cursorNow = () => timeline.object?.getTime?.() ?? null
 
     // `from`: where the cursor was before the change, given by the changes that move it (a new clip takes it to the
-    // clip, a split to the second part...); the others leave it where it is
-    const pushToHistory = (action, properties, { from = null } = {}) => {
+    // clip, a split to the second part...); the others leave it where it is. `group`: the change belongs to a group
+    // that makes one undo step (openGroup)
+    const pushToHistory = (action, properties, { from = null, group = null } = {}) => {
 
         if(batch) {
             batch.changed = true
@@ -109,6 +115,16 @@ export default function structureHistory() {
 
         const structure = generateStructure(getStorage(), getTimeline(), getSettings())
 
+        // the group's open step, still the last one and the current one: it now ends on this state (where it started,
+        // its `from`, stays)
+        const last = history.stack[history.stack.length - 1]
+        if(group && openGroup?.name === group && last?.id === openGroup.id && getIndex() === history.stack.length - 1) {
+            history.structure[history.structure.length - 1].obj = JSON.stringify(structure)
+            last.cursor = cursorNow()
+            last.timestamp = Date.now()
+            return
+        }
+
         // where the cursor is, and where it was before the change: undo / redo take the cursor to the change before
         // undoing or redoing it, then where it was before it (undo) or after it (redo) (useStructureHistory.js); none for
         // the scene-wide changes ('settings': background, ambient occlusion, projection), seen at any time
@@ -118,6 +134,7 @@ export default function structureHistory() {
 
         const idx = history.stack.findIndex(item => item.id === new_id)
         setIndex(idx)
+        openGroup = group ? { name: group, id: new_id } : null
         //console.log(getIndex())
 
         // CHECK IF MORE ITEMS AFTER index AND REMOVE THEM!!!
@@ -130,6 +147,7 @@ export default function structureHistory() {
         history.stack = []
         history.structure = []
         batch = null
+        openGroup = null
 
     }
 
@@ -139,18 +157,24 @@ export default function structureHistory() {
         batch.depth++
     }
 
-    // `action` / `properties`: the entry pushed when anything changed in the batch; returns whether one was
-    const endHistoryBatch = (action, properties) => {
+    // `action` / `properties`: the entry pushed when anything changed in the batch (`group`: see pushToHistory);
+    // returns whether one was
+    const endHistoryBatch = (action, properties, { group = null } = {}) => {
         if(!batch) return false
         batch.depth--
         if(batch.depth > 0) return false
         const { changed, from } = batch
         batch = null
-        if(changed) pushToHistory(action, properties, { from })
+        if(changed) pushToHistory(action, properties, { from, group })
         return changed
     }
 
     const isHistoryBatchOpen = () => !!batch
+
+    // the next change, of any group, makes a new undo step
+    const closeHistoryGroup = () => {
+        openGroup = null
+    }
 
     // the open batch starts again from the state now: a project just created in it (the createProject command), whose
     // first state is the history's first entry (useStructureHistory.js initHistory), so that what the batch pushes is
@@ -168,7 +192,7 @@ export default function structureHistory() {
         addItemToHistory,
         pushToHistory,
         resetStructureHistory,
-        beginHistoryBatch, endHistoryBatch, isHistoryBatchOpen, restartHistoryBatch
+        beginHistoryBatch, endHistoryBatch, isHistoryBatchOpen, restartHistoryBatch, closeHistoryGroup
     }
 
 }

@@ -261,6 +261,54 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
   - **Phase 3, MCP adapter** (optional, later): Claude Desktop or Claude Code drive the running app through the same
     commands.
   - 0.10.0 = item 9 and item 7, updates (release plan); whether phase 3 goes in 0.10.0 is not decided.
+  - **Order changed 2026-10-28 (user): the Claude Code connection first** (phase 3, MCP, before phase 1). The user has
+    a Claude Enterprise seat and no API key: the seat gives no key for the API (a separate product and bill), and
+    Anthropic's terms do not let a third-party app use a claude.ai login ("Unless previously approved, Anthropic does
+    not allow third party developers to offer claude.ai login or rate limits for their products"); Claude Code,
+    Anthropic's own app, signed in with the seat, may drive biomovies through MCP. So: the connection first, testable
+    with the seat (no per-use bill); then the in-app panel (phase 1) for users with an API key, its commands,
+    instructions and examples already tuned. Launching Claude Code from inside biomovies to back a panel is close to
+    "offering claude.ai login in a product": not without Anthropic's approval.
+  - **The Claude Code connection as decided (2026-10-28, log of that day):**
+    - Assistant > Claude Code Connection... turns it on (off by default; remembered); the app listens on a private
+      socket in its user-data folder (a named pipe on Windows), mode 600, only while on. Its window gives the setup:
+      "Add to Claude Code" runs Claude Code's own `claude mcp add-json --scope user` (the command line on the PATH or
+      the VS Code extension's), or the command is copied to run in a terminal. One name, `biomovies`, and one socket for
+      the packaged app and the one run from the sources (2026-10-29: two names gave Claude Code two sets of tools, one
+      of them always "not open"): one of them on at a time;
+    - a helper (`src/mcp/biomovies-mcp.js`, the official MCP library, bundled into one file shipped in the app's
+      resources) that Claude Code runs with the app's own binary as node (ELECTRON_RUN_AS_NODE): it lists the tools
+      even with the app closed, and a call then says to open it;
+    - tools: the commands, plus `beginRequest` (a request's start), `runScript` (several commands in one call) and
+      `getGuide` (how a movie is made, with the mpro-n3 example: `src/modules/commands/guide.js`, also the in-app
+      panel's later); the MCP instructions say to call getGuide first, beginRequest at each request, build with
+      runScript;
+    - undo (user: "one undo"): what Claude changes for a request is one undo step: its changes join the step it has
+      open (structureHistory.js `openGroup`) until beginRequest, a change of the user's, an undo or redo, or a new
+      project closes it; the editor stays free (undo / redo wait while a command runs); when biomovies is closed a
+      call says so (user); during a video export a call waits for it to end;
+    - Debugging > Save Claude Code's Commands as Script... (what worked, replayable);
+    - parts: 1 the connection (with screenshots back to Claude as images); 2 Claude looking at them to correct
+      itself (phase 2); 3 labels and distances, the `movie` and `paper` prompts (a PDF read by Claude Code, the
+      storyboard in the chat, then the build); 4 the in-app panel.
+    - The connection's window is the app's own (user, 2026-10-29, "a modal similar to the one of the exporting
+      videos"): a switch and the sessions connected, kept up to date; the setup (Add to Claude Code, the terminal
+      command if that fails) only while Claude Code does not have the tools (read from its configuration); with part 4
+      it can take the API key and the local server too.
+    - While Claude works on a request the editor and its menu are locked (user, 2026-10-29: "avoid any interaction
+      with the timeline until claude is finished"): a dim layer with a card at the top (the request, the step), from
+      beginRequest until the tool endRequest, the user stopping Claude Code during a call (MCP cancellation: a script
+      stops before its next command), or a minute without a call. No button to unlock it (user: Claude is stopped from
+      Claude Code); stopped between two calls (Claude Code does not tell), the card counts down and Esc in biomovies
+      unlocks; a message says why it unlocked.
+    - Found with it (2026-10-29): a structure is shown as Mol*'s default assembly (6LU7: a dimer); describeStructure
+      merges the copies and a selection matches all of them (a flight to N3 framed both sites): item 21, to decide.
+  - **A local model for the in-app panel** (user, 2026-10-28: "I have access to a local deepseek, could we use it for
+    the in-app part?"): the panel talks to two kinds of server: Anthropic's API (a key) or an OpenAI-compatible one
+    (Ollama, LM Studio, vLLM, llama.cpp: a local DeepSeek; also DeepSeek's own API), chosen in its settings. Free and
+    private (a paper under review stays on the machine). What depends on the model: tool calling (needs a model and a
+    server that support it; a large DeepSeek V3 does, small distilled ones are weak with 20 tools), reading a PDF (the
+    app extracts its text: figures lost) and pictures (phase 2 needs a model that sees images).
 - **Before 8, in 0.10.0** (decided by the user 2026-10-21, so that every improvement but 8 is out soon; it was the last
   item, decided 2026-10-16, because the commands must address several structures). What that implies:
   - the commands are built on the single-structure data model, through the same editor functions as the UI. 8 refactors
@@ -609,6 +657,37 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
   a "make it part of the clip" conversion; or (B) keep both (the item as a "still" fade that adds time). The user will
   decide later ("note this as an enhancement to decide in a future", 2026-10-22). See the migration log, 2026-10-22
   (fifth entry).
+
+## 21. Copies of a biological assembly â€” feasible, to decide (added 2026-10-29)
+- **Found by Claude Code** making a movie of 6LU7 (log, second entry of 2026-10-29): biomovies shows Mol*'s default
+  structure, the first biological assembly when the entry has one ('auto' in `createStructure`). 6LU7's file holds one
+  protease (chain A) and one N3 (chain C); its assembly 1 is the dimer: two copies of each, with the same chain names
+  and residue numbers. A selection matches every copy ("1-6:C": 98 atoms instead of 49; "145:A": 12 instead of 6).
+  Some entries are the other way round: the file holds two copies and assembly 1 only one (the other is not shown; a
+  selection of its chain matches no atoms).
+- **What it breaks** (checked in node with biomovies' own selection code, log, fifth entry of 2026-10-29):
+  1. framing, "within" and interactions around a selection take every copy (Claude's flight to N3 ended between the
+     two pockets);
+  2. describeStructure merges the copies ("chain A, 306 residues, 4734 atoms") and never says there are two;
+  3. **an editor bug:** a label's or distance's saved atom ("145:A.SG/0") matches one atom per copy, and Mol* places
+     it at the centre of them: about 20 Ã… off in 6LU7, once labels and distances are made again from the file (a
+     project reopened, undo / redo). Not yet seen in the app.
+- **To do in any case** (a fix, no file change): describeStructure says what is on screen ("the biological assembly,
+  a dimer: 2 copies of chains A and C; a selection matches every copy").
+- **To decide** (proposal of 2026-10-29; the user: "the decision can take a while"):
+  - **Option 1, a selection names a copy:** "1-6:C copy 1", ":A copy 2", "145:A copy 1, 1-6:C copy 1"; without it,
+    every copy (as now). In the panel's selection text, the commands, framing, within, interactions (Mol*'s operator
+    names: ASM_1, ASM_2...). The saved atom of labels and distances gets its copy too (fixes 3; old ones without it:
+    the first copy). For 6LU7: the dimer faded, the flight to one pocket. Minor (an older app refuses a selection
+    with "copy"); small to medium.
+  - **Option 2, the project chooses what is loaded:** at creation (start screen code form, createProject),
+    "Biological assembly" (default, as now) / "As deposited" / another assembly when there are several; saved in the
+    project file with a default (minor). Also covers huge assemblies (a virus shell of 60 copies) and the entries
+    whose assembly leaves a copy out; not the dimer with one site in focus, nor bug 3 while the assembly is kept.
+    Medium to large (the form, the command, the file, the five places a structure is created; not changeable in an
+    open project).
+  - **Recommended:** the description and option 1 in 0.10.0; option 2 later if asked, or with item 8 (which reworks
+    loading). Also to decide: the wording ("copy 1", or e.g. "#1").
 
 ## TODO (open checks)
 - **Trajectory check, warning case untested** (item 5, 2026-10-14): no topology/trajectory pair with the SAME atom count but a different system (or atom order) was at hand to test the geometric warning of `checkCoordinatesMatch`

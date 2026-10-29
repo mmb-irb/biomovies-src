@@ -3,6 +3,7 @@ const { app, BrowserWindow, screen, ipcMain, dialog, shell, Menu, MenuItem } = r
 const settings = require('./settings')
 const shared = require('./shared-vars')
 const { checkReleases } = require('./updates');
+const { relockMenu } = require('./menuLock');
 const path = require('path')
 
 // The window opens at full size: the start screen (Home.vue) already looks like the editor, with an empty stage and
@@ -43,6 +44,8 @@ module.exports.resizeWindow = (win, type) => {
         }, 100)
 
         Menu.setApplicationMenu(menu)
+        // a project made by Claude Code while it works: the editor's menu locked too (menuLock.js)
+        relockMenu()
 
     // back to the start screen: the window keeps its size (the start screen is full size too), only the menu changes
     } else {

@@ -4,8 +4,9 @@ Short on purpose: read this at the start of a session instead of the plan files.
 (`docs/plans/enhancements-roadmap.md`, ~120 KB) and the log (`docs/plans/melodic-frolicking-naur.md`, ~790 KB) are
 references: read only the section you need (grep its heading), never whole.
 
-**Last updated:** 2026-10-28: item 9 in progress (phase 0 done; the fixes after it committed; undo / redo option A
-done and committed; next phase 1, with "a movie from a paper" added to it).
+**Last updated:** 2026-10-29: item 9 in progress (phase 0 done; the order changed: the Claude Code connection first,
+its part 1 done, tested by the user and committed; next its part 2). The copies of an assembly (6LU7) are item 21,
+to decide.
 Update this file when an item is done, the plan changes or a release is made.
 
 ## Where things are
@@ -61,8 +62,21 @@ Update this file when an item is done, the plan changes or a release is made.
     where it was before the change (a new clip, a split, a transition...), after a redo where it was after it; removing
     a transition leaves the cursor where it is; the remove button follows the selection alone (a stale flag kept it
     off); `tests/scripts/undo.json` (log, fifth to seventh entries; tested by the user; committed, `b57c2ed`).
-  Next: phase 1, the assistant panel, with "a movie from a paper" (roadmap `## 9.`, phase 1, added 2026-10-28: a PDF
-  attached, a storyboard the user corrects, then the build); labels and distances as the next commands.
+  - **Order changed (2026-10-28, user):** the Claude Code connection (MCP, the former phase 3) first, since the user
+    has a Claude Enterprise seat and no API key (roadmap `## 9.`, "Order changed" and "The Claude Code connection as
+    decided"). Then the in-app panel, for users with an API key or a local model (an OpenAI-compatible server, e.g.
+    the user's DeepSeek).
+  - **Part 1, the connection** (log, ninth entry of 2026-10-28 and first to fifth of 2026-10-29; tested by the user;
+    committed): Assistant > Claude Code Connection... (`ModalClaudeCode.vue`: a switch and the sessions connected; the
+    setup only while Claude Code lacks the tools, read from `~/.claude.json`); the helper `src/mcp/biomovies-mcp.js`
+    (one name, `biomovies`, for the packaged app and the sources; reconnects every 5 s; passes Claude Code's
+    cancellations); the tools: the commands + getGuide, beginRequest, endRequest, runScript (`definitions.js`,
+    `guide.js`); one undo step per request (structureHistory.js openGroup); the editor and its menu locked while Claude
+    works (`ClaudeCodeWorking.vue`, `main-process/menuLock.js`: until endRequest, a stop in Claude Code, Esc in
+    biomovies while it waits, or a minute without a call; a message says why it ended); Debugging > Save Claude Code's
+    Commands as Script....
+  Next: part 2 (Claude checking its own pictures and correcting), part 3 (labels and distances commands, the `movie`
+  and `paper` prompts), part 4 the in-app panel (Anthropic's API or an OpenAI-compatible server). Then item 7.
 - GitHub releases (binaries and notes) are published by the user on `github.com/gbayarri/biomovies-app`; the text of
   each is `docs/releases/vX.Y.Z.md`.
 - Release plan (roadmap, "Release plan"): **0.10.0** = items 9 and 7, hopefully the last 0.x; **1.0.0** = 8 + 13 (the one
@@ -71,15 +85,18 @@ Update this file when an item is done, the plan changes or a release is made.
 ## Left to do (in this order)
 | # | What | Release | Read in the roadmap |
 |---|---|---|---|
-| 9 | **LLM assistant in the app.** Phase 0: a command layer in the renderer (createProject, describeStructure, describeTimeline, addClip, setRepresentation, addTransition, addFadeIn/Out, addCaption, frameSelection, orbit, zoom, setTrajectory, screenshot) calling the editor's own functions, each validated, JSON-schema definitions, an optional `structure` argument from the start; scripts of commands build movies (and become item 8's regression tests). Phase 1: assistant panel, Anthropic Messages API in the main process, the API key in `safeStorage`. Phase 2: screenshots for self-checks. Phase 3: MCP adapter. | 0.10.0 | `## 9.` |
+| 9 | **LLM assistant in the app.** Phase 0: a command layer in the renderer (createProject, describeStructure, describeTimeline, addClip, setRepresentation, addTransition, addFadeIn/Out, addCaption, frameSelection, orbit, zoom, setTrajectory, screenshot) calling the editor's own functions, each validated, JSON-schema definitions, an optional `structure` argument from the start; scripts of commands build movies (and become item 8's regression tests). Phase 1: assistant panel, Anthropic Messages API in the main process, the API key in `safeStorage` (or an OpenAI-compatible local model). Phase 2: screenshots for self-checks. Phase 3: MCP adapter, **now first** (the Claude Code connection, 2026-10-28). | 0.10.0 | `## 9.` |
 | 7 | **Updates.** In-app check of the GitHub releases (public API, no token), download the asset, open it, quit; no macOS auto-update without an Apple Developer ID. Also: revoke the GitHub token in `.env` (used by `main-process/updates.js`). | 0.10.0 | `## 7.` and "Separate finding (security)" |
 | 8 | **Several structures per project.** Data-model refactor (per-structure rows, `structureId` on entities, one Mol* model per structure), project JSON v1.0 with a one-way migration from 0.x. The largest item. | 1.0.0 | `## 8.` (and its brainstorm) |
 | 13 | **Project file v1:** an own container, as light as possible. | 1.0.0 | `## 13.` |
 | 14 | **Descriptions with several structures** (description tracks recommended). | 1.x | `## 14.` |
 | 12 | **VR player:** the movie played live in a headset (WebXR, Mol*'s xr-manager). | 1.x | `## 12.` |
+| 21 | **Copies of a biological assembly** (6LU7 is shown as its dimer; selections take every copy). In any case: describeStructure says the copies. To decide: (1) a selection names a copy, "1-6:C copy 1" (recommended, also fixes the label / distance bug below), or (2) the project loads the assembly or the deposited file. | to decide (0.10.0 if 1) | `## 21.` |
 | 20 | **Fades inside the clips**, as the descriptions' (proposal written 2026-10-22). The user decides later: (A) replace the Fade In / Fade Out items, or (B) keep both. | to decide | `## 20.` |
 
 ## Open checks and known issues
+- Labels and distances on a structure shown with several copies (an assembly, e.g. 6LU7) are drawn midway between the
+  copies once made again from the file (reopen, undo / redo): checked in node, not yet seen in the app (roadmap `## 21.`).
 - Item 11: 3D videos not yet watched on a VR headset (anaglyph checked; no 3D TV at hand).
 - Item 5: the warning for a trajectory with the same atom count but another system is untested (roadmap "TODO").
 - From the Mol* migration (2026-10-09, may be stale; check before relying on them): the "Show interactions" overlay does

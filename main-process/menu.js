@@ -5,6 +5,20 @@ const { checkVersion  } = require('./common');
 const { addRecent } = require('./recent');
 const { isMdpositBusy } = require('./mdposit');
 const { runScriptFromMenu } = require('./scripts');
+const { showConnectionWindow, saveClaudeCodeScript } = require('./claudeCode');
+
+// the assistant (roadmap item 9): for now the Claude Code connection (main-process/claudeCode.js), on the start screen
+// and in the editor
+const assistantMenu = {
+    id: 'assistantMenu',
+    label: 'Assistant',
+    submenu: [
+        {
+            label: 'Claude Code Connection…',
+            click: () => showConnectionWindow()
+        }
+    ]
+}
 
 // an MDposit download is preparing a new project: nothing else may start one meanwhile
 const downloadInProgress = () => {
@@ -563,6 +577,7 @@ const template = [
             }
         ]
     },
+    assistantMenu,
     {
         id: 'helpMenu',
         role: 'help',
@@ -653,6 +668,11 @@ const template = [
                     // a script of the editor's commands (roadmap item 9, main-process/scripts.js)
                     label: 'Run Script…',
                     click() { runScriptFromMenu() }
+                },
+                {
+                    // what Claude Code ran since the app opened (main-process/claudeCode.js)
+                    label: 'Save Claude Code\'s Commands as Script…',
+                    click() { saveClaudeCodeScript() }
                 },
                 {
                     label: 'Throw error',
@@ -916,6 +936,7 @@ const template2 = [
             },
         ]
     },
+    assistantMenu,
     {
         id: 'helpMenu',
         role: 'help',
@@ -1006,6 +1027,11 @@ const template2 = [
                     // a script of the editor's commands (roadmap item 9, main-process/scripts.js)
                     label: 'Run Script…',
                     click() { runScriptFromMenu() }
+                },
+                {
+                    // what Claude Code ran since the app opened (main-process/claudeCode.js)
+                    label: 'Save Claude Code\'s Commands as Script…',
+                    click() { saveClaudeCodeScript() }
                 },
                 {
                     label: 'Throw error',
