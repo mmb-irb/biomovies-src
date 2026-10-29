@@ -403,15 +403,40 @@ export const COMMANDS = [
     },
     {
         name: 'screenshot',
-        description: 'A picture of the movie at a time, as the video will show it (descriptions included): to check the framing and the look. The cursor goes to that time. Returns the picture (PNG), what is on the timeline then (a clip, a transition or a fade, and the descriptions); a script saves it next to it, as <script>.screenshot-<n>.png (n: the command\'s number), the console shows it.',
+        description: 'A picture of the movie at a time, as the video will show it (descriptions included): to look at a moment closely (previewMovie shows the whole movie). The cursor goes to that time. Returns the picture (PNG), what is on the timeline then (a clip, a transition or a fade, and the descriptions), and with focus how that selection sits in the picture (see previewMovie); a script saves it next to it, as <script>.screenshot-<n>.png (n: the command\'s number), the console shows it.',
         input_schema: {
             type: 'object',
             additionalProperties: false,
             properties: {
                 time: { type: 'number', minimum: 0, description: 'Seconds from the beginning of the movie.' },
-                width: { type: 'integer', minimum: 160, maximum: 1920, description: 'Pixels (640 by default); 16:9.' }
+                width: { type: 'integer', minimum: 160, maximum: 1920, description: 'Pixels (640 by default); 16:9.' },
+                focus: { ...SELECTION, description: `What the picture is about, to measure in it. ${SELECTION.description}` }
             },
             required: ['time']
+        }
+    },
+    {
+        name: 'previewMovie',
+        description: 'The whole movie in one picture, to check it after building or changing it: its key moments as small numbered frames in a grid, each with its time and what it shows, as the video shows them (descriptions included). By default each clip at its start, middle and end (fewer when there are many clips) and the middle of each transition, at most 12. With focus (what each clip is about), biomovies measures that selection in each frame of the clip: how much of it is in the frame (inFrame), its height and width (fractions of the frame), its centre (0 to 1 from the top left), and the issues in words (cut at an edge, small, under a description), also listed together in `issues`; measured on the atoms\' centres. Look at the picture too: the story, the colours, what the texts say. The cursor is put back where it was.',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+                focus: {
+                    type: 'array',
+                    description: 'What each clip is about (usually what its frameSelection framed): the whole protein in an overview, a ligand in a close-up.',
+                    items: {
+                        type: 'object',
+                        additionalProperties: false,
+                        properties: {
+                            clip: CLIP,
+                            selection: SELECTION
+                        },
+                        required: ['clip', 'selection']
+                    }
+                },
+                times: { type: 'array', minItems: 1, maxItems: 12, items: { type: 'number', minimum: 0 }, description: 'Seconds: these moments instead of the default ones.' }
+            }
         }
     }
 ]

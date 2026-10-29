@@ -8,37 +8,39 @@ export const INSTRUCTIONS = `biomovies is a desktop editor of molecular movies (
 - Whenever the user asks for something that changes the movie, call beginRequest first: what you change until endRequest is one undo step for the user, who cannot use the editor meanwhile. Call endRequest when you are done, or stop to ask the user something, before you answer.
 - Look before you build: describeStructure (what the structure holds, with ready selections) and describeTimeline (the movie as it is).
 - Build with runScript (a list of commands in one call); correct with single commands. A command that cannot run says why (e.g. a selection that matches no atoms): read it and correct.
-- createProject works only from the start screen: when a project is open, ask the user to save and close it; never assume they want it gone.
+- Check what you built with previewMovie, giving each clip's focus: correct the issues it reports and what you see wrong in its picture, at most two rounds, then say what you checked and changed.
+- createProject works only from the start screen: when a project is open, ask the user to save and close it; never assume they want it gone. Whether one is open: call createProject (it says so); do not go by what was open earlier in the conversation, the user may have closed it.
 - Times are seconds on a 0.04 s grid. Files: absolute paths.`
 
-// a complete movie (tests/scripts/examples/mpro-n3.json, from a structure code instead of the test file)
+// A complete movie, built and checked in the app (roadmap item 9, part 2, log 2026-10-29): 1HSG, whose biological
+// assembly is the file itself (one copy of each chain; roadmap item 21). Colours that stand out from the chains' (teal and
+// orange in chainid): the ligand magenta, the residues it binds yellow; the pocket as lines, so the ligand is seen.
 const EXAMPLE = [
-    { name: 'createProject', input: { code: '6LU7' } },
+    { name: 'createProject', input: { code: '1HSG' } },
     { name: 'setScene', input: { background: '#101820' } },
-    { name: 'updateRepresentation', input: { clip: 1, representation: 1, selection: ':A', style: 'cartoon', colorScheme: 'residueindex' } },
-    { name: 'addRepresentation', input: { clip: 1, selection: '1-6:C', style: 'spacefill', color: '#ff9f1c' } },
+    { name: 'updateRepresentation', input: { clip: 1, representation: 1, selection: 'protein', style: 'cartoon', colorScheme: 'chainid' } },
+    { name: 'addRepresentation', input: { clip: 1, selection: '902:B', style: 'spacefill', color: '#f72585' } },
     { name: 'setDuration', input: { item: 1, duration: 5 } },
-    { name: 'frameSelection', input: { clip: 1, selection: ':A' } },
+    { name: 'frameSelection', input: { clip: 1, selection: 'protein' } },
     { name: 'orbit', input: { clip: 1, degrees: 90 } },
-    { name: 'addDescription', input: { clip: 1, text: 'The main protease of SARS-CoV-2', position: 'mc', size: 60, appear: 'fade', fadeIn: 1, disappear: 'fade', fadeOut: 0.5, atLastKeyframe: { position: 'tc', size: 36 } } },
+    { name: 'addDescription', input: { clip: 1, text: 'HIV protease, a drug target', position: 'mc', size: 60, appear: 'fade', fadeIn: 1, disappear: 'fade', fadeOut: 0.5, atLastKeyframe: { position: 'tc', size: 36 } } },
     { name: 'addClip', input: { duration: 5, copy: true } },
     { name: 'addTransition', input: { from: 1, duration: 1.5 } },
     { name: 'updateRepresentation', input: { clip: 2, representation: 1, opacity: 0.3 } },
-    { name: 'updateRepresentation', input: { clip: 2, representation: 2, style: 'ball+stick', colorScheme: 'element' } },
-    { name: 'addRepresentation', input: { clip: 2, selection: '1-6:C', within: { distance: 5, wholeResidues: true }, style: 'ball+stick', colorScheme: 'element', radius: 2 } },
-    { name: 'frameSelection', input: { clip: 2, selection: '1-6:C', margin: 6 } },
+    { name: 'updateRepresentation', input: { clip: 2, representation: 2, style: 'ball+stick', color: '#f72585' } },
+    { name: 'addRepresentation', input: { clip: 2, selection: '902:B', within: { distance: 4, wholeResidues: true }, style: 'line', colorScheme: 'element' } },
+    { name: 'frameSelection', input: { clip: 2, selection: '902:B', margin: 6 } },
     { name: 'orbit', input: { clip: 2, degrees: 60 } },
-    { name: 'addDescription', input: { clip: 2, text: 'The inhibitor N3 in the active site', appear: 'typewriter', fadeIn: 1.5, disappear: 'fade', fadeOut: 0.5 } },
+    { name: 'addDescription', input: { clip: 2, text: 'Indinavir fills the active site', appear: 'fade', fadeIn: 1, disappear: 'fade', fadeOut: 0.5 } },
     { name: 'addClip', input: { duration: 4, copy: true } },
     { name: 'addTransition', input: { from: 2, duration: 1 } },
     { name: 'updateRepresentation', input: { clip: 3, representation: 2, interactions: true } },
+    { name: 'addRepresentation', input: { clip: 3, selection: '25:A,25:B', style: 'ball+stick', color: '#ffd60a', radius: 3 } },
     { name: 'orbit', input: { clip: 3, degrees: 45 } },
     { name: 'zoom', input: { clip: 3, factor: 1.3 } },
-    { name: 'addDescription', input: { clip: 3, text: 'N3 is bound to Cys145, which cuts viral proteins', size: 36, appear: 'fade', fadeIn: 0.6 } },
+    { name: 'addDescription', input: { clip: 3, text: 'It binds both catalytic Asp25 (yellow)', size: 36, appear: 'fade', fadeIn: 0.6 } },
     { name: 'addFade', input: { clip: 3, side: 'out', duration: 1 } },
-    { name: 'screenshot', input: { time: 2.5 } },
-    { name: 'screenshot', input: { time: 9 } },
-    { name: 'screenshot', input: { time: 14.5 } }
+    { name: 'previewMovie', input: { focus: [{ clip: 1, selection: 'protein' }, { clip: 2, selection: '902:B' }, { clip: 3, selection: '902:B' }] } }
 ]
 
 export const GUIDE = `# Making a movie in biomovies
@@ -59,8 +61,13 @@ export const GUIDE = `# Making a movie in biomovies
 3. **describeStructure**: chains, ligands, ions, with selections ready to use. Residue numbers and chain names are the file's: a paper's or the user's numbering may differ, and an error that a selection matches no atoms is often that; check with describeStructure, and tell the user when you had to map one numbering to the other.
 4. **Plan** before building: 2 to 5 clips, one idea each, 3 to 6 s each, transitions of 1 to 2 s, 10 to 40 s in all unless asked otherwise. Say the plan in a few lines when the request is open; just build when it is precise.
 5. **Build** with one **runScript**. When a command fails, the result says which and why; what ran before it stays: fix that command and go on from there (another runScript, or single commands).
-6. **Check**: describeTimeline (times, what each clip shows), and **screenshot** at a moment inside each clip (you get the picture: look at the framing, at whether a text covers the molecule, at whether what matters is visible). Correct with single commands.
-7. **endRequest**, then **tell the user** what you made: each clip with its times and what it shows, and what they could ask next. They can change anything in the editor too, and undo your whole request with one Cmd+Z. When you have to ask the user something before you can go on (e.g. to close a project), call endRequest first too.
+6. **Check** with **previewMovie**, giving each clip's **focus** (what it is about, usually what its frameSelection framed: "protein" for an overview, the ligand for a close-up). You get one picture of the movie's key moments (numbered, with their times) and, for each frame of a clip, how its focus sits there, with the **issues** in words. Correct:
+   - **cut at an edge**, or **small** in a close-up: frameSelection on that clip with a larger or smaller margin (the keyframe the picture is at: "start", "end"); an orbit or zoom that carries it out of the frame: a smaller one;
+   - **under a description**: move the description (position "tc" or "bc", or atLastKeyframe for a title that rises), make it smaller, or frame with more margin;
+   - what only the picture shows: a frame that is empty or nearly so, a text that is too long or wrong, the focus lost among atoms of the same colours (give it a colour of its own, unlike the chains'; show its surroundings as lines), the focus hidden behind other atoms (fade them: opacity), a clip where nothing changes.
+   A title that starts in the middle and rises (atLastKeyframe) covers the overview for a moment: that is fine.
+   Then previewMovie again. At most **two rounds** of corrections: then stop, and tell the user what is left. A detail: screenshot at that time (bigger, with focus).
+7. **endRequest**, then **tell the user** what you made: each clip with its times and what it shows, what you checked and what you corrected, and what they could ask next. They can change anything in the editor too, and undo your whole request with one Cmd+Z. When you have to ask the user something before you can go on (e.g. to close a project), call endRequest first too.
 
 ## What makes a good molecular movie
 - From the whole to the detail: first the whole structure (cartoon), then fly to what the movie is about (a pocket, a ligand, a mutation, an interface).
@@ -79,10 +86,11 @@ export const GUIDE = `# Making a movie in biomovies
 - addRepresentation and updateRepresentation also change the transitions and fades next to the clip.
 - Selections: a keyword (*, protein, nucleic, ligand, ion, water, sugar, polymer, backbone, sidechain, helix, sheet, ring...) or text: a residue "145", a range "10-20", a chain ":A", residues in a chain "10-20:A", one atom "145:A.SG", several separated by commas, "not " in front to invert.
 - A project has one structure: movies that compare structures (with and without a drug, normal and mutant) are not possible yet; say so. There are no labels, distances or sound yet.
-- createProject only from the start screen (no project open). If one is open, ask the user to save and close it (Project > Close Project).
+- A structure from a code is shown as its biological assembly. Some entries' assembly holds several copies of a chain, with the same chain names and residue numbers (e.g. 6LU7: two proteases, two N3); describeStructure does not say so yet, and a selection takes every copy (framing one ligand frames them all). previewMovie shows it: frame the copies together and say so, or tell the user (choosing one copy is not possible yet). A file downloaded from the PDB is shown the same way (its assembly records), so it does not help.
+- createProject only from the start screen (no project open). If one is open, ask the user to save and close it (Project > Close Project). Do not assume one is still open: createProject says so.
 
 ## A complete example
-The main protease of SARS-CoV-2 with the inhibitor N3 (PDB 6LU7: the protease is chain A, N3 is residues 1-6 of chain C, bound to Cys145), 17.7 s: the whole protease turning under a title that rises, a flight to N3 in its pocket, its interactions, a fade out; three pictures to check it. As one runScript:
+HIV-1 protease with the drug indinavir (PDB 1HSG: the protease is two chains, A and B; indinavir is residue 902 of chain B, bound to the catalytic Asp25 of both chains), 17.7 s: the whole protease turning under a title that rises, a flight to indinavir in its pocket, its interactions and the two aspartates, a fade out; the check at the end. Colours that stand out from the chains' (chainid: teal and orange): the drug magenta, the aspartates yellow, the pocket as thin lines. As one runScript:
 
 ${JSON.stringify({ commands: EXAMPLE }, null, 1)}
 

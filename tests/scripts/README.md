@@ -30,6 +30,9 @@ Each file here is a script of the editor's commands (roadmap item 9, `src/module
 - Tests of the commands, one group each: `timeline.json`, `representations.json`, `camera.json`,
   `descriptions.json`, `trajectory.json`, `scene.json`, `project.json`, `project-trajectory.json` (each says what it
   should give in its `description`).
+- `preview.json`: the check of a movie (roadmap item 9, part 2): a movie with two planted flaws (a title over the
+  protein, a close-up zoomed in until it is cut), previewMovie with each clip's focus listing them, the corrections,
+  previewMovie again with none left.
 - `undo.json`: on the project open in the editor, two copies of its last clip added at the end: to check that the
   undo of a script puts the cursor back where it was before it (and redo where it ended).
 - `examples/`: short complete movies, each made by one script, with pictures to check them (what the assistant of

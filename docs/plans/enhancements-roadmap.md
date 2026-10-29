@@ -258,6 +258,10 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
     the case it is for).
   - **Phase 2, self-checks**: Claude takes small pictures of the movie (the screenshot command) and looks at them to
     correct what it built (framing, a text over the molecule).
+    As built (2026-10-29, the Claude Code connection's part 2): previewMovie, the movie's key moments in one picture,
+    and, given what each clip is about (its focus), that selection measured in each frame with the picture's own camera
+    and the descriptions' boxes (in the frame, size, centre, under a text), the issues said in words; the guide's check
+    step corrects them and what only the picture shows (colours, texts), at most two rounds.
   - **Phase 3, MCP adapter** (optional, later): Claude Desktop or Claude Code drive the running app through the same
     commands.
   - 0.10.0 = item 9 and item 7, updates (release plan); whether phase 3 goes in 0.10.0 is not decided.

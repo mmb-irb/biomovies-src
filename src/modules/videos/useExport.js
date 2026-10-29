@@ -29,6 +29,8 @@ import structureStorage from '@/modules/structure/structureStorage'
 import useStage from '@/modules/molstar/useStage'
 import { seeksIdle, setLoopControlledElsewhere } from '@/modules/molstar/useTrajectories'
 import { Camera } from 'molstar/lib/mol-canvas3d/camera'
+import { cameraProject } from 'molstar/lib/mol-canvas3d/camera/util'
+import { Mat4, Vec3, Vec4 } from 'molstar/lib/mol-math/linear-algebra'
 import { isStereo, stereoGeometry, applyEye, resetEye, anaglyph } from '@/modules/videos/stereo'
 import { captionStateAt, captionBoxAt } from '@/modules/captions/captionAnimation'
 import { slideOffset } from '@/modules/captions/captionEffects'
@@ -221,9 +223,11 @@ const imageBuffer = (w, h) => {
 // px, as they are at `time`, worked out from the project's data (captionAnimation.js: place, drag offset, size, opacity;
 // captionEffects.js: how they appear and disappear), so the right panel's editing look never gets into a video. Placed in
 // the frame as main.css places them on the stage (the frame is the stage's height, so the offsets in heights of it and
-// the sizes scale together).
+// the sizes scale together). Returns where they were drawn: { id, x, y, w, h } each (their background's box, grown or
+// shrunk; the screenshot commands' check of what they cover).
 const drawCaptions = (ctx, W, H, scale, time) => {
     const { getAllCaptions, getRowKeyframesC } = structureStorage()
+    const boxes = []
     document.querySelectorAll('#stage .caption').forEach(el => {
         if(el.style.visibility === 'hidden') return
         const kfs = getRowKeyframesC(el.id)
@@ -256,6 +260,9 @@ const drawCaptions = (ctx, W, H, scale, time) => {
             ctx.translate(ax, ay)
             ctx.scale(state.scale, state.scale)
             ctx.translate(-ax, -ay)
+            boxes.push({ id: el.id, x: ax + (x - ax) * state.scale, y: ay + (y - ay) * state.scale, w: bw * state.scale, h: bh * state.scale })
+        } else {
+            boxes.push({ id: el.id, x, y, w: bw, h: bh })
         }
         // the background (Highlight: swept in from the left)
         ctx.fillStyle = captionBackground(props)
@@ -274,6 +281,7 @@ const drawCaptions = (ctx, W, H, scale, time) => {
         ctx.fillText(shown, x + pad, y + bh / 2)
         ctx.restore()
     })
+    return boxes
 }
 
 // the logo, bottom right, 20 % opaque, 15 % of the height (20 % in GIFs), as the ffmpeg recipes drew it
@@ -359,8 +367,11 @@ export const renderStereoPreview = async (stereo, target, { width = 640, time = 
 }
 
 // One frame of the movie at `time` (ms) as a video shows it (the descriptions, the logo), `width` px wide and 16:9: the
-// screenshot command (commands/screenshotCommands.js). The cursor is moved there and stays; the image pass renders
-// between two frames of the stage, as renderStereoPreview. Resolves to the canvas.
+// screenshot commands (commands/screenshotCommands.js). The cursor is moved there and stays; the image pass renders
+// between two frames of the stage, as renderStereoPreview. Resolves to { canvas, project, captions }: `project` turns a
+// point of the structure into [x, y, depth] in the picture (pixels from its top left; depth 0 at the near plane, 1 at
+// the far one, outside: not drawn), with the camera the picture was rendered with; `captions`: the descriptions'
+// boxes in it (drawCaptions).
 export const renderStill = async (time, { width = 640 } = {}) => {
     if(exportState.running) throw new Error('An export is running: a picture can be taken once it ends.')
     const plugin = useStage().getStage()
@@ -377,17 +388,27 @@ export const renderStill = async (time, { width = 640 } = {}) => {
     const ctx = canvas.getContext('2d')
     const buffer = imageBuffer(W, H)
     const pass = getImagePass(plugin)
+    let projectionView
     try {
         await pass.updateBackground()
         await renderFrame(plugin, pass, W, H, buffer.pixels)
+        projectionView = Mat4.clone(pass._camera.projectionView)
     } finally {
         releaseImagePass(pass)
     }
     ctx.putImageData(buffer.image, 0, 0)
     const stageH = plugin.canvas3d.webgl.gl.canvas.clientHeight || H
-    drawCaptions(ctx, W, H, H / stageH, time)
+    const captions = drawCaptions(ctx, W, H, H / stageH, time)
     drawLogo(ctx, logo, W, H, 0.15)
-    return canvas
+    const viewport = { x: 0, y: 0, width: W, height: H }
+    const out = Vec4()
+    const point = Vec3()
+    // window coordinates count from the bottom; the picture's rows from the top (renderFrame turns them)
+    const project = ([x, y, z]) => {
+        cameraProject(out, Vec3.set(point, x, y, z), viewport, projectionView)
+        return [out[0], H - out[1], out[3] > 0 ? out[2] : -1]
+    }
+    return { canvas, project, captions }
 }
 
 // times (ms) of the output frames: every `every` timeline steps from 0, plus the last keyframe when the grid misses it

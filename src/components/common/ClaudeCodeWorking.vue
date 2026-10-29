@@ -13,7 +13,8 @@
       <div class="ccw-text">
         <div class="ccw-title">Claude Code is working</div>
         <div v-if="work.title" class="ccw-request">{{ work.title }}</div>
-        <div class="ccw-step">{{ work.step }}…<span v-if="waited >= 1"> {{ waited }} s</span></div>
+        <!-- while it waits, what Claude's last call did first: "Checked the movie: 2 issues found · waiting for Claude Code… 4 s" -->
+        <div class="ccw-step"><template v-if="work.last">{{ work.last }} · waiting for Claude Code</template><template v-else>{{ work.step }}</template>…<span v-if="waited >= 1"> {{ waited }} s</span></div>
         <div v-if="waited >= HINT_AFTER" class="ccw-hint">If you stopped Claude Code, press Esc to unlock the editor now (it unlocks by itself in {{ left }} s).</div>
       </div>
     </template>

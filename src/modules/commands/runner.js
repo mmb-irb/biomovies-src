@@ -79,7 +79,7 @@ const printImage = (image, label) => {
     console.log('%c ', `font-size: 1px; padding: 135px 240px; background: url(data:${image.mediaType};base64,${image.data}) no-repeat center / contain`)
 }
 const printImages = (results) => results.forEach(item => {
-    if(item.ok && item.result?.image) printImage(item.result.image, `screenshot at ${item.result.time} s: ${item.result.shows}`)
+    if(item.ok && item.result?.image) printImage(item.result.image, item.result.moments ? `the movie's key moments (${item.result.moments.length})` : `screenshot at ${item.result.time} s: ${item.result.shows}`)
 })
 
 // The pictures of a script's results saved next to it (main-process/scripts.js): <script>.screenshot-<n>.png, named in

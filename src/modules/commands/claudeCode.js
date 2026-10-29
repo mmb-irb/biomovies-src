@@ -23,10 +23,11 @@ export const claudeCodeConnection = reactive({ visible: false, on: false, sessio
 // endRequest ('end'), the user stopping Claude Code during a call ('cancelled': cancelClaudeCodeCall), IDLE without a call
 // ('idle': Claude forgot endRequest, or was stopped between calls, which Claude Code does not tell), the user's Esc in
 // biomovies while it waits for Claude ('user'), no session left or the connection turned off ('gone': App.vue).
-// `title`: the request's, `step`: what it is doing, `waitingSince`: when its last call ended (null while one runs),
+// `title`: the request's, `step`: what it is doing, `last`: what its last call did, said while Claude thinks about it (a
+// check takes a second: its own step flashes by), `waitingSince`: when its last call ended (null while one runs),
 // `idleAt`: when it unlocks by itself, `changed`: whether it changed the movie, `notice`: what happened when it stopped
 // (shown a few seconds)
-export const claudeCodeWork = reactive({ working: false, title: '', step: '', waitingSince: null, idleAt: null, changed: false, notice: '' })
+export const claudeCodeWork = reactive({ working: false, title: '', step: '', last: '', waitingSince: null, idleAt: null, changed: false, notice: '' })
 export const IDLE = 60000
 const NOTICE = 6000
 let idleTimer = null
@@ -56,7 +57,7 @@ export const stopWork = (reason = 'end', detail = '') => {
     clearTimeout(idleTimer)
     if(!claudeCodeWork.working) return
     const notice = noticeOf(reason, detail)
-    Object.assign(claudeCodeWork, { working: false, title: '', step: '', waitingSince: null, idleAt: null, notice })
+    Object.assign(claudeCodeWork, { working: false, title: '', step: '', last: '', waitingSince: null, idleAt: null, notice })
     clearTimeout(noticeTimer)
     if(notice) noticeTimer = setTimeout(() => { claudeCodeWork.notice = '' }, NOTICE)
     setBusy(false)
@@ -66,14 +67,39 @@ export const unlockWhileWaiting = () => {
     if(claudeCodeWork.working && claudeCodeWork.waitingSince !== null) stopWork('user')
 }
 // calls that change nothing: outside a request, they do not lock the editor
-const READ_ONLY = ['describeStructure', 'describeTimeline', 'screenshot']
+const READ_ONLY = ['describeStructure', 'describeTimeline', 'screenshot', 'previewMovie']
 const stepOf = (name, input) => ({
     beginRequest: 'Starting',
     describeStructure: 'Looking at the structure',
     describeTimeline: 'Looking at the movie',
     screenshot: `Taking a picture${input?.time !== undefined ? ` at ${input.time} s` : ''}`,
+    previewMovie: 'Checking the movie',
     runScript: 'Building'
 })[name] || name
+// what a call did (`outcome`: { ok, result | error }, as a script's results): a script by its last command when it is a
+// look or a check (the guide's example ends with previewMovie)
+const doneOf = (name, input, outcome) => {
+    if(name === 'beginRequest') return ''
+    if(name === 'runScript') {
+        const results = outcome.result?.results || []
+        if(!results.length) return 'runScript failed'
+        const last = results[results.length - 1]
+        if(last.ok && READ_ONLY.includes(last.name)) return doneOf(last.name, input.commands[results.length - 1].input, last)
+        const ran = results.filter(item => item.ok).length
+        return outcome.ok ? `Ran ${ran} command${ran === 1 ? '' : 's'}` : `Ran ${ran} of ${input.commands.length} commands: ${last.name} failed`
+    }
+    if(!outcome.ok) return `${name} failed`
+    if(name === 'previewMovie') {
+        const issues = outcome.result?.issues
+        if(Array.isArray(issues)) return `Checked the movie: ${issues.length} issue${issues.length === 1 ? '' : 's'} found`
+        return issues ? 'Checked the movie: no issues found' : 'Checked the movie'
+    }
+    return ({
+        describeStructure: 'Looked at the structure',
+        describeTimeline: 'Looked at the movie',
+        screenshot: `Took a picture${input?.time !== undefined ? ` at ${input.time} s` : ''}`
+    })[name] || `Ran ${name}`
+}
 
 // this session's record: the requests' titles and the commands that worked (a runScript's one by one), in order
 const session = { started: null, requests: [], commands: [] }
@@ -117,8 +143,10 @@ const runTool = async (name, input, id) => {
         const invalid = checkInput(name, input)
         if(invalid) return { ok: false, error: invalid }
         const count = input.commands.length
+        // a check at the end of a script (as the guide's example does) is said as such
         const onProgress = (i, command) => {
-            if(claudeCodeWork.working) claudeCodeWork.step = `Building: command ${i + 1} of ${count} (${command.name})`
+            if(!claudeCodeWork.working) return
+            claudeCodeWork.step = READ_ONLY.includes(command.name) ? stepOf(command.name, command.input) : `Building: command ${i + 1} of ${count} (${command.name})`
         }
         const outcome = await runScript({ commands: input.commands }, { historyGroup: GROUP, onProgress, isCancelled: () => cancelled.has(id) })
         record(input.commands.filter((command, i) => outcome.results[i]?.ok))
@@ -144,7 +172,7 @@ export const handleClaudeCodeCall = ({ id, name, input }) => {
                 clearTimeout(idleTimer)
                 Object.assign(claudeCodeWork, { waitingSince: null, idleAt: null })
             }
-            if(claudeCodeWork.working) claudeCodeWork.step = stepOf(name, input)
+            if(claudeCodeWork.working) Object.assign(claudeCodeWork, { step: stepOf(name, input), last: '' })
             try {
                 outcome = await runTool(name, input ?? {}, id)
             } catch (e) {
@@ -160,7 +188,7 @@ export const handleClaudeCodeCall = ({ id, name, input }) => {
             stopping = false
             stopWork('cancelled', /before command \d+ of \d+/.exec(outcome.error || '')?.[0] || '')
         } else if(claudeCodeWork.working) {
-            Object.assign(claudeCodeWork, { step: 'Waiting for Claude Code', waitingSince: Date.now(), idleAt: Date.now() + IDLE })
+            Object.assign(claudeCodeWork, { step: 'Waiting for Claude Code', last: doneOf(name, input ?? {}, outcome), waitingSince: Date.now(), idleAt: Date.now() + IDLE })
             setBusy(true)
             idleTimer = setTimeout(() => stopWork('idle'), IDLE)
         }
