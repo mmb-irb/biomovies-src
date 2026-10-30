@@ -337,7 +337,7 @@ export default function useSelections() {
         if(!structureData) throw new Error(`No structure data found for ref "${structureRef}"`)
         const query = createAtomSelectorQuery(selector)
         const result = query.query(new QueryContext(structureData))
-        if(StructureSelection.isEmpty(result)) throw new Error(`Atom selector "${selector}" matched 0 atoms in this structure`)
+        if(StructureSelection.isEmpty(result)) throw new SelectionError(`Atom selector "${selector}" matched 0 atoms in this structure`)
         return StructureSelection.toLociWithSourceUnits(result)
     }
 

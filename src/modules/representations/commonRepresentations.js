@@ -4,23 +4,34 @@ import { reprDrawProps, planStageUpdate } from '@/modules/structure/stageDiff'
 import { createCaptionElement } from '@/modules/captions/captionDom'
 import { notify } from '@/modules/common/notify'
 
-// Representations whose selection could not be drawn from the storage (reopening, undo / redo, a cloned clip or
-// representation, a transition): one notice for those of the same moment, with the first reason. They used to be only
-// warned in the console, the representation simply missing from the stage. Selections are checked before they are
-// stored (useRepresentations.js changeSelectionRepresentation), so this is for projects saved before that.
+// Representations, labels and measurements whose atoms could not be found when drawn from the storage (reopening, undo
+// / redo, a cloned clip or representation, a transition, a template opened on another structure): one notice for those
+// of the same moment, by kind, with their reasons, instead of errors in the console. They used to be only warned there,
+// the item simply missing from the stage. Selections are checked before they are stored
+// (useRepresentations.js changeSelectionRepresentation, the labels' and measurements' atoms picked or checked), so
+// this is for projects saved before that and for templates.
+const DRAW_KINDS = { representation: ['representation', 'representations'], label: ['label', 'labels'], measurement: ['measurement', 'measurements'] }
+const SHOWN_REASONS = 3
 let drawFailures = []
 let drawFailureTimer = null
-const reportDrawFailure = (message) => {
-    drawFailures.push(message)
+const reportDrawFailure = (message, kind = 'representation') => {
+    drawFailures.push({ kind, message })
     clearTimeout(drawFailureTimer)
     drawFailureTimer = setTimeout(() => {
-        const n = drawFailures.length
+        const counts = Object.keys(DRAW_KINDS)
+            .map(k => [k, drawFailures.filter(f => f.kind === k).length])
+            .filter(([, n]) => n)
+            .map(([k, n]) => `${n} ${DRAW_KINDS[k][n === 1 ? 0 : 1]}`)
+        const total = drawFailures.length
+        const listed = counts.length > 1 ? `${counts.slice(0, -1).join(', ')} and ${counts[counts.length - 1]}` : counts[0]
+        const reasons = [...new Set(drawFailures.map(f => f.message))]
+        const more = reasons.length - SHOWN_REASONS
         notify({
             severity: 'warn',
-            summary: n === 1 ? 'A representation could not be drawn' : `${n} representations could not be drawn`,
-            detail: drawFailures[0],
+            summary: `${listed} could not be drawn`,
+            detail: `${reasons.slice(0, SHOWN_REASONS).join('. ')}${more > 0 ? `, and ${more} more` : ''}.${total > 1 ? ' They are kept in the project but not shown: check or remove them.' : ' It is kept in the project but not shown: check or remove it.'}`,
             group: 'bc',
-            life: 10000
+            life: 12000
         })
         drawFailures = []
     }, 300)
@@ -145,8 +156,8 @@ export default function commonRepresentations() {
             // itself just attached to.
             if(props.showInteractions) await m.setInteractionsVisible(plugin, ref, true)
         } catch (e) {
-            console.warn(e.message)
-            if(e.name === 'SelectionError') reportDrawFailure(e.message)
+            if(e.name === 'SelectionError') reportDrawFailure(e.message, 'representation')
+            else console.warn(e.message)
         }
     }
 
@@ -227,7 +238,8 @@ export default function commonRepresentations() {
     // createDistance/createAngle. Clip- and transition-owned measurements take the
     // same path (the owner is only a metadata tag) -- unlike labels
     // (cloneAllTransLabels below), which DO have a real asymmetry.
-    const cloneAllMeasurements = (repr_msrs) => {
+    // `copies`: the transitions' copies, whose failures are those of their clip's measurements, already reported
+    const cloneAllMeasurements = (repr_msrs, { copies = false } = {}) => {
 
         // Phase 7i follow-up: returns the promise (was fire-and-forget) --
         // found by the user's own manual testing of undo/redo cycled in
@@ -263,7 +275,8 @@ export default function commonRepresentations() {
                         await m.createMolstarAngle(plugin, lociA, lociB, lociC, { labelParams: m.translateMolstarMeasurementProps(props, 'angle') }, msr.id)
                     }
                 } catch (e) {
-                    console.error(`cloneAllMeasurements: failed to redraw measurement "${msr.id}" (skipping, others still processed): ${e.message}`)
+                    if(e.name !== 'SelectionError') console.error(`cloneAllMeasurements: failed to redraw measurement "${msr.id}" (skipping, others still processed): ${e.message}`)
+                    else if(!copies) reportDrawFailure(e.message, 'measurement')
                 }
             }
         })
@@ -277,18 +290,24 @@ export default function commonRepresentations() {
     const cloneAllLabels = (labels) => {
 
         // Phase 7i follow-up: returns the promise -- see cloneAllMeasurements's
-        // own comment above for why (same undo/redo race).
+        // own comment above for why (same undo/redo race). Resolves to the names of the labels whose atoms were not
+        // found (their transitions' copies are then skipped quietly: cloneAllTransLabels).
         return getMolstarModules().then(async (m) => {
             const plugin = m.getMolstarStage()
             const structureRef = m.getCurrentStructureRef()
+            const failed = new Set()
             for(const lbl of labels) {
                 try {
                     const loci = m.getLociForAtomSelector(plugin, structureRef, lbl.properties.selection)
                     await m.createMolstarLabel(plugin, loci, { labelParams: m.translateMolstarLabelProps(lbl.properties) }, lbl.name)
                 } catch (e) {
-                    console.error(`cloneAllLabels: failed to redraw label "${lbl.name}" (skipping, others still processed): ${e.message}`)
+                    if(e.name === 'SelectionError') {
+                        failed.add(lbl.name)
+                        reportDrawFailure(e.message, 'label')
+                    } else console.error(`cloneAllLabels: failed to redraw label "${lbl.name}" (skipping, others still processed): ${e.message}`)
                 }
             }
+            return failed
         })
     
 
@@ -300,13 +319,15 @@ export default function commonRepresentations() {
     // redrawStage's call order) and clones from it via cloneLabel, so it is positioned
     // off the source label's already-known point instead of being re-derived from its
     // selector a second time.
-    const cloneAllTransLabels = (labels) => {
+    // `failed`: the clips' labels that could not be drawn (cloneAllLabels)
+    const cloneAllTransLabels = (labels, failed = new Set()) => {
 
         // Phase 7i follow-up: returns the promise -- see cloneAllMeasurements's
         // own comment above for why (same undo/redo race).
         return getMolstarModules().then(async (m) => {
             const plugin = m.getMolstarStage()
             for(const lbl of labels) {
+                if(failed.has(lbl.copy_of)) continue
                 try {
                     const sourceRef = m.getMolstarRef(lbl.copy_of)
                     if(!sourceRef) {
@@ -506,9 +527,9 @@ export default function commonRepresentations() {
         // (cloned from the clips' labels just drawn)
         const msrs = plan.createMsrs.map(id => next.msrs.get(id))
         await cloneAllMeasurements(msrs.filter(o => !o.isTrans).map(o => o.item))
-        await cloneAllMeasurements(msrs.filter(o => o.isTrans).map(o => o.item))
-        await cloneAllLabels(plan.createLabels.map(id => next.labels.get(id).item))
-        await cloneAllTransLabels(plan.createCopies.map(id => next.labels.get(id).item))
+        await cloneAllMeasurements(msrs.filter(o => o.isTrans).map(o => o.item), { copies: true })
+        const failedLabels = await cloneAllLabels(plan.createLabels.map(id => next.labels.get(id).item))
+        await cloneAllTransLabels(plan.createCopies.map(id => next.labels.get(id).item), failedLabels)
 
         // kept chains of a trajectory project may have to show another frame now
         m.resyncOwnerFrames(plugin)

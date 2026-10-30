@@ -1,11 +1,12 @@
 const { /*ipcMain,*/ Menu, shell, dialog, app } = require('electron');
-const { openSingleFile, openTrajectoryFiles, openProject, saveProject, saveProjectAs, exportTemplate, openTemplate, saveContent, removeTmpFolder } = require('./fs-module');
+const { openSingleFile, openTrajectoryFiles, openProject, saveProject, saveProjectAs, exportTemplate, saveContent, removeTmpFolder } = require('./fs-module');
 const { /*openMainWindow,*/ resizeWindow } = require('./windows-module');
 const { checkVersion  } = require('./common');
 const { addRecent } = require('./recent');
 const { isMdpositBusy } = require('./mdposit');
 const { runScriptFromMenu } = require('./scripts');
 const { showConnectionWindow, saveClaudeCodeScript } = require('./claudeCode');
+const { importTemplate, templatePending } = require('./templateImport');
 
 // the assistant (roadmap item 9): for now the connection of Claude Code and opencode (main-process/claudeCode.js), on the start screen
 // and in the editor
@@ -20,8 +21,13 @@ const assistantMenu = {
     ]
 }
 
-// an MDposit download is preparing a new project: nothing else may start one meanwhile
+// an MDposit download is preparing a new project, or a template waits for its structure on the start screen
+// (main-process/templateImport.js): nothing else may start one meanwhile
 const downloadInProgress = () => {
+    if(templatePending()) {
+        dialog.showMessageBox({ title: 'Template', buttons: ['Ok'], type: 'info', message: 'A template is waiting for its structure. Please choose it on the start screen, or press Back there.' })
+        return true
+    }
     if(!isMdpositBusy()) return false
     dialog.showMessageBox({ title: 'Download in progress', buttons: ['Ok'], type: 'info', message: 'An MDposit download is in progress. Please wait until it finishes, or cancel it.' })
     return true
@@ -874,42 +880,11 @@ const template2 = [
             {
                 label: 'Import Template',
                 accelerator: !settings.isMac ? 'CommandOrControl+Alt+I' : 'CommandOrControl+Shift+I',
-                click: async ()  => {
-                    if(downloadInProgress()) return
+                click: async () => {
+                    if(isMdpositBusy()) return downloadInProgress()
                     if(!shared.projectStarted) {
-                        console.log("import template")
-                        const win = await shared.ensureMainWindow()
-                        const status = await openTemplate(win, settings.template_extensions, settings.structure_extensions, settings.trajectory_extensions)
-
-                        if(status !== undefined) {
-
-                            if(status.error) {
-                                console.log(`Error: ${status.msg}`)
-                                dialog.showErrorBox('Error',`Error: ${status.msg}` )
-
-                            } else {
-
-                                console.log(`open template from ${status.tmp_path}`)
-
-                                if(!checkVersion(status.files.json.version)) {
-                                    removeTmpFolder()
-                                    return false;
-                                }
-
-                                // send structure file path and json object
-                                win.webContents.send('file-open', status.files.structure, status.files.json, true)
-                                // send file name for putting it into window's title
-                                win.webContents.send('file-path', path.basename(status.path))
-
-                                shared.projectStarted = true
-                                //shared.projectCreated = true
-
-                                //app.addRecentDocument(status.path)
-
-                                resizeWindow(win, 1)
-
-                            }
-                        }
+                        // the template chosen here, its structure on the start screen
+                        await importTemplate()
                     } else {
                         dialog.showMessageBox({
                             title: 'Warning',

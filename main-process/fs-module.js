@@ -491,133 +491,31 @@ module.exports.openProject = (win, extensions) => {
     
 }
 
-module.exports.openTemplate = async (win, t_extensions, s_extensions, trj_extensions) => {
-    const option = {
+// Import template, its first step (main-process/templateImport.js): the template file chosen and opened, or undefined
+// when the dialog was closed. Its structure (and trajectory) come after, from the start screen (roadmap item 28).
+module.exports.chooseTemplate = (t_extensions) => {
+    const paths = dialog.showOpenDialogSync({
         title: 'Open template',
         message: `Please select .${t_extensions[0]} file`,
-        filters: [
-            {
-                name: 'file',
-                extensions: t_extensions
-            }
-        ]
-    }
+        filters: [{ name: 'file', extensions: t_extensions }]
+    })
+    if(!paths || !paths.length) return undefined
+    return decompressTemplate(paths[0])
+}
 
-    const paths = dialog.showOpenDialogSync(/*win,*/ option)
-
-    //console.log(paths)
-
-    if(paths && paths.length > 0) {
-
-        const status = decompressTemplate(paths[0])
-
-        if(status.error) return status
-
-        const trj = 'trajectory' in status.files.json
-
-        if(!status.error) {
-
-            await dialog.showMessageBox({
-                'type': 'info',
-                'title': 'Structure',
-                'message': trj ? 
-                            'Please choose the structure and the trajectory to load with the selected template.\n\nBe aware that, if the new trajectory has a number of frames different than the original one with which the template was created, this may result in some issues.' : 
-                            'Please choose the structure to load with the selected template.',
-                'buttons': [
-                    'Ok'
-                ]
-              })
-
-            // TODO WITH TRAJECTORIES????
-            const option2 = {
-                title: 'Open files',
-                message: trj ? 'Please ensure that the trajectory fits with the topology file' : 'Please ensure that the input structure is a proper PDB / CIF file',
-                filters: [
-                    {
-                        name: 'file',
-                        extensions: trj ? [...s_extensions, ...trj_extensions] : s_extensions
-                    }
-                ],
-                properties: trj ? ['openFile', 'multiSelections'] : ['openFile']
-            }
-        
-            const paths2 = dialog.showOpenDialogSync(option2)
-
-            if(paths2 && paths2.length > 0) {
-
-                if(!trj) {
-
-                    status.files.structure = paths2[0];
-                    status.files.json.structure = paths2[0].replace(/^.*[\\/]/, '');
-
-                } else {
-                    const obj_chk = checkTrajectoryAndStructure(paths2)
-
-                    if(!obj_chk) {
-                        console.log(`removing tmp folder ${settings.tmpPath}`)
-                        try {
-                            fs.rmSync(settings.tmpPath, { recursive: true, force: true });
-                        } catch(error) {
-                            console.error(`could not remove folder ${settings.tmpPath}: ${error.message}`)
-                        }
-                        settings.tmpPath = null;
-                        return undefined;
-                    }
-
-                    const structure = obj_chk.str
-                    const trajectory = obj_chk.trj
-
-                    console.log(`opening structure ${structure} & trajectory ${trajectory}`)
-
-                    status.files.structure = structure;
-                    status.files.trajectory = trajectory;
-                    status.files.json.structure = structure.replace(/^.*[\\/]/, '');
-                    status.files.json.trajectory = trajectory.replace(/^.*[\\/]/, '');
-    
-                    shared.isTraj = true
-                    shared.trajPath = trajectory
-
-                } 
-
-                return status;
-
-            } else {
-
-                // closing dialog without selecting structure / trajectory
-                console.log(`removing tmp folder ${settings.tmpPath}`)
-                try {
-                    fs.rmSync(settings.tmpPath, { recursive: true, force: true });
-                } catch(error) {
-                    console.error(`could not remove folder ${settings.tmpPath}: ${error.message}`)
-                }
-                settings.tmpPath = null;
-        
-                dialog.showMessageBox({
-                    title: 'Warning',
-                    buttons: ['Ok'],
-                    type: 'warning',
-                    message: trj ? 'In order to complete the process of inporting a template, you must select a structure and a trajectory after selecting the template file.' : 'In order to complete the process of inporting a template, you must select a structure after selecting the template file.',
-                });
-
-                return undefined;
-                
-            }
-
-        } else return status;
-
-    } else {
-
-        // closing dialog without selecting
-
-        return undefined;
-
-        /*return {
-            error: true,
-            msg: "File not found"
-        }*/
-        
-    }
-    
+// A template's structure file, or its structure and trajectory files (`trajectory`), chosen on this computer:
+// { structure, trajectory } or undefined (the dialog closed, or the two files not a structure and a trajectory)
+module.exports.chooseTemplateFiles = (trajectory, s_extensions, trj_extensions) => {
+    const paths = dialog.showOpenDialogSync({
+        title: 'Open files',
+        message: trajectory ? 'Please ensure that the trajectory fits with the topology file' : 'Please ensure that the input structure is a proper PDB / CIF file',
+        filters: [{ name: 'file', extensions: trajectory ? [...s_extensions, ...trj_extensions] : s_extensions }],
+        properties: trajectory ? ['openFile', 'multiSelections'] : ['openFile']
+    })
+    if(!paths || !paths.length) return undefined
+    if(!trajectory) return { structure: paths[0], trajectory: null }
+    const checked = checkTrajectoryAndStructure(paths)
+    return checked ? { structure: checked.str, trajectory: checked.trj } : undefined
 }
 
 // Asks the renderer for the project's data to save it (Home.vue 'get-project-data', then background.js 'save-project'):

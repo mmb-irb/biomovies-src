@@ -55,7 +55,7 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
 - **0.9.0 (released 2026-10-22, tag `v0.9.0`):** 11 stereoscopic export, 15 animated descriptions (appear / disappear
   effects, position / size / opacity at the first and last keyframe), plus cloned, split and joined descriptions.
 - **0.10.0:** 9 the assistant, on the single-structure data model (see item 9 for what that implies for 8), 21 (option 2),
-  and the user's list of 2026-10-30: 22, 23, 24, 25, 26.
+  and the user's list of 2026-10-30: 22, 23, 24, 25, 26, 28.
 - **0.11.0:** 7 updates and 27 templates (decided 2026-10-30).
 - **1.0.0:** 8 several structures + 13 the own file container (the one format break). Then minors of 1.x: 14, 12, and 9's
   commands extended to several structures.
@@ -777,6 +777,17 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
   are rescaled, and the frames check for a trajectory template was lost with NGL (`setAllFrameCount` unused).
   Decided (2026-10-30): the ready-made templates are scripts of commands (keywords such as protein and ligand, cameras
   framed on the structure loaded), kept inside the app; the user's own templates keep working. 0.11.0.
+
+## 28. A template opened with a downloaded structure â€” small (added 2026-10-30)
+- The user's request: Import template asks today for local files only (main-process/fs-module.js openTemplate: an info
+  box, then a file dialog; a trajectory template asks for the structure and the trajectory). Once the template is
+  chosen, show a reduced copy of the start screen's New column with the four sources: a structure file, a PDBe code, a
+  structure and trajectory files, an MDposit entry.
+- Found: the downloads exist (background.js new-project-code, mdposit-new-project; Home.vue's code form and
+  MdpositForm.vue); only where their result goes changes (into the template's project.json instead of startNewProject).
+- To decide: all four sources, or only the two that fit the template's kind (a structure template: file, code; a
+  trajectory template: files, MDposit). Decided (2026-10-30): only the two that fit. 0.10.0. Item 27 reuses this
+  chooser. Built 2026-10-30 (main-process/templateImport.js, Home.vue).
 
 ## TODO (open checks)
 - **Trajectory check, warning case untested** (item 5, 2026-10-14): no topology/trajectory pair with the SAME atom count but a different system (or atom order) was at hand to test the geometric warning of `checkCoordinatesMatch`

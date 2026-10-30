@@ -11132,3 +11132,69 @@ one across it gets longer: ripple.js planDescriptionsWarp cuts only when delta <
 3. Double click on a clip right where the cursor already is: also selected.
 
 **Commit.** The twelfth and thirteenth entries (items 22, 23, 25) committed as d60307e on feature/0.10.0-editor.
+
+## 2026-10-30 (fourteenth entry): a template opened with a downloaded structure (item 28)
+
+**What.** Import template (start screen button, Project > Import Template) chooses the template file and then, instead of
+an info box and a file dialog, the start screen's New column becomes the template's: its name, what it needs, and the two
+sources that fit it (the user chose "two", 2026-10-30):
+- a structure template: Structure file… (a dialog) and Structure code (PDBe, AlphaFold DB; the same form, with the
+  Biological assembly box);
+- a trajectory template: Structure and trajectory files… (a dialog, the two files checked as before) and MDposit
+  simulation (MdpositForm with `template`: its button says Open template), with the note on a different number of frames.
+- Back drops the template. While it waits, Open, Recent projects and the menu's New and Open items do nothing (the menu
+  says why).
+
+**How.**
+- main-process/templateImport.js (new): `importTemplate` (the file chosen, opened, version checked; kept in `pending`),
+  'template-source' ({ kind: files | code | mdposit }) fills the template's structure and trajectory and opens it as before
+  ('file-open' with template = true), 'template-cancel' removes its own temporary folder (not settings.tmpPath, which may
+  be another project's), 'template-pending' for a start screen shown again (macOS window reopened).
+- fs-module.js: openTemplate split into chooseTemplate and chooseTemplateFiles. background.js: the old 'import-template'
+  handler replaced by registerTemplateHandlers. menu.js: Import Template calls importTemplate; downloadInProgress also
+  refuses while a template waits.
+- Home.vue: `template` state, `newBusy` (the New column's sources) and `startBusy` (also a template waiting).
+- The template's `settings.assembly` is set from the source: a structure code's box, else false (as a new project from a
+  file; before, an old template without the setting was read as the assembly).
+
+**Bump.** Minor (0.10.0, already). The file format is unchanged.
+
+**Checks.** eslint; templateImport.js loads in node (electron stubbed); electron-vite build, electron:build:mac, codesign
+sign and verify.
+
+**To test.**
+1. Import template with a structure template: the New column shows its name, Structure file…, Structure code, Back.
+2. Structure file…: choose a PDB file, the editor opens with the template.
+3. Again, Structure code: 1HSG, Open, the editor opens with the template on 1HSG; with Biological assembly ticked, on
+   the assembly.
+4. A trajectory template: Structure and trajectory files…, and MDposit simulation (look up, Open template).
+5. Back: the normal New column again. While a template waits, Open project and Recent do nothing; Project > New Project
+   says a template is waiting.
+6. A wrong code: the error under the form, the template still waiting.
+
+## 2026-10-30 (fifteenth entry): item 28 tested; missing atoms in a notice; the template column marked
+
+**Tested by the user.** Item 28 works (files, code, MDposit, Back). Two requests:
+
+1. **Labels and measurements whose atoms are not in the structure** (a template opened on another structure) printed
+   one console error each (cloneAllMeasurements, cloneAllLabels). Now (src/modules/representations/commonRepresentations.js):
+   - reportDrawFailure takes a kind (representation, label, measurement) and makes one warning toast for those of the
+     same moment: "1 label and 3 measurements could not be drawn", the distinct reasons (up to 3) and "They are kept in
+     the project but not shown: check or remove them."
+   - Selection errors no longer go to the console (other errors still do). getLociForAtomSelector
+     (molstar/useSelections.js) throws a SelectionError for 0 atoms (its callers all catch).
+   - The transitions' copies are not counted again: cloneAllMeasurements(..., { copies: true }) reports nothing;
+     cloneAllLabels resolves to the labels that failed, and cloneAllTransLabels skips their copies quietly.
+2. **The template column was too subtle.** Home.vue: while a template waits, the first column has a green frame and
+   tint, a yellow prompt at its top ("Now choose the structure to use with this template: a file on this computer, or a
+   structure code to download." / the trajectory version), and the Open section is hidden (it was greyed).
+
+**Bump.** None beyond 0.10.0.
+
+**Checks.** eslint, electron-vite build, electron:build:mac, codesign sign and verify.
+
+**To test.**
+1. Import a template with labels and measurements on a structure that lacks their atoms: one yellow toast naming how
+   many labels and measurements, no console errors for them.
+2. A project that draws fine: no toast.
+3. Import template: the column framed in green with the yellow prompt; Back returns to the normal start screen.

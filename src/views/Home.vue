@@ -11,19 +11,33 @@
         <StartBanner />
 
         <div class="ss-columns">
-          <div class="ss-col">
-            <div class="ss-title">New</div>
-            <a id="btn-new-project" :class="['ss-item', { 'ss-disabled': startBusy }]" @click="createProject(1)">
+          <div :class="['ss-col', { 'ss-col-template': template.name }]">
+            <!-- a template chosen (Import template, main-process/templateImport.js): the column asks for its structure
+                 from the two sources that fit it (roadmap item 28) -->
+            <template v-if="template.name">
+              <div class="ss-title">Template</div>
+              <div class="ss-template" :title="template.name"><i class="fa-solid fa-file-import"></i><span class="ss-ellipsis">{{ template.name }}</span></div>
+              <div class="ss-template-prompt"><i class="fa-solid fa-hand-point-down"></i><span>{{ template.trajectory ? 'Now choose the structure and its trajectory to use with this template: files on this computer, or a simulation from MDposit.' : 'Now choose the structure to use with this template: a file on this computer, or a structure code to download.' }}</span></div>
+              <div v-if="template.error" class="ss-template-error">{{ template.error }}</div>
+            </template>
+            <div v-else class="ss-title">New</div>
+            <a v-if="!template.name" id="btn-new-project" :class="['ss-item', { 'ss-disabled': newBusy }]" @click="createProject(1)">
               <i class="fa-solid fa-file-circle-plus"></i><span>New project</span>
               <span class="ss-keys">⇧{{ ctrl_cmd }}N</span>
             </a>
-            <a id="btn-new-trajectory" :class="['ss-item', { 'ss-disabled': startBusy }]" @click="createProject(2)">
+            <a v-else-if="!template.trajectory" id="btn-template-file" :class="['ss-item', { 'ss-disabled': newBusy }]" @click="templateFiles">
+              <i class="fa-solid fa-file-circle-plus"></i><span>Structure file…</span>
+            </a>
+            <a v-if="!template.name" id="btn-new-trajectory" :class="['ss-item', { 'ss-disabled': newBusy }]" @click="createProject(2)">
               <i class="fa-solid fa-film"></i><span>New project with trajectory</span>
               <span class="ss-keys">⇧{{ ctrl_cmd }}T</span>
             </a>
-            <a id="btn-new-code" :class="['ss-item', { 'ss-disabled': startBusy }]" @click="toggleCodeForm">
-              <i class="fa-solid fa-cloud-arrow-down"></i><span>New project from structure code</span>
-              <span class="ss-keys">⇧{{ ctrl_cmd }}P</span>
+            <a v-else-if="template.trajectory" id="btn-template-files" :class="['ss-item', { 'ss-disabled': newBusy }]" @click="templateFiles">
+              <i class="fa-solid fa-film"></i><span>Structure and trajectory files…</span>
+            </a>
+            <a v-if="!template.name || !template.trajectory" id="btn-new-code" :class="['ss-item', { 'ss-disabled': newBusy }]" @click="toggleCodeForm">
+              <i class="fa-solid fa-cloud-arrow-down"></i><span>{{ template.name ? 'Structure code (PDBe, AlphaFold DB)' : 'New project from structure code' }}</span>
+              <span v-if="!template.name" class="ss-keys">⇧{{ ctrl_cmd }}P</span>
             </a>
             <form v-if="codeForm.open" class="ss-code" @submit.prevent="openCode">
               <div class="ss-code-row">
@@ -37,18 +51,22 @@
               <div v-if="codeForm.error" class="ss-code-error">{{ codeForm.error }}</div>
               <div v-else class="ss-code-note">A PDB ID (from the PDBe), an AlphaFold DB ID or a UniProt accession (its AlphaFold model), in mmCIF.</div>
             </form>
-            <a id="btn-new-mdposit" :class="['ss-item', { 'ss-disabled': startBusy }]" @click="toggleMdposit">
-              <i class="fa-solid fa-database"></i><span>New project from MDposit</span>
-              <span class="ss-keys">⇧{{ ctrl_cmd }}M</span>
+            <a v-if="!template.name || template.trajectory" id="btn-new-mdposit" :class="['ss-item', { 'ss-disabled': newBusy }]" @click="toggleMdposit">
+              <i class="fa-solid fa-database"></i><span>{{ template.name ? 'MDposit simulation' : 'New project from MDposit' }}</span>
+              <span v-if="!template.name" class="ss-keys">⇧{{ ctrl_cmd }}M</span>
             </a>
-            <MdpositForm v-if="mdpositOpen" class="ss-mdposit" @busy="mdpositBusy = $event" />
-            <a id="btn-import-template" :class="['ss-item', { 'ss-disabled': startBusy }]" @click="importTemplate">
+            <MdpositForm v-if="mdpositOpen" class="ss-mdposit" :template="!!template.name" @busy="mdpositBusy = $event" />
+            <div v-if="template.trajectory" class="ss-template-note">If the trajectory has a different number of frames from the one the template was made with, some of its items may not fit.</div>
+            <a v-if="!template.name" id="btn-import-template" :class="['ss-item', { 'ss-disabled': startBusy }]" @click="importTemplate">
               <i class="fa-solid fa-file-import"></i><span>Import template</span>
               <span class="ss-keys">{{ import_trick }}{{ ctrl_cmd }}I</span>
             </a>
+            <a v-else id="btn-template-back" :class="['ss-item', { 'ss-disabled': newBusy }]" @click="templateBack">
+              <i class="fa-solid fa-arrow-left"></i><span>Back</span>
+            </a>
 
-            <div class="ss-title">Open</div>
-            <a id="btn-open-project" :class="['ss-item', { 'ss-disabled': startBusy }]" @click="openProject">
+            <div v-if="!template.name" class="ss-title">Open</div>
+            <a v-if="!template.name" id="btn-open-project" :class="['ss-item', { 'ss-disabled': startBusy }]" @click="openProject">
               <i class="fa-solid fa-folder-open"></i><span>Open project…</span>
               <span class="ss-keys">⇧{{ ctrl_cmd }}O</span>
             </a>
@@ -131,13 +149,38 @@ export default {
     let str_path = ref(null)
     let trj_path = ref(null)
 
+    // Import template (main-process/templateImport.js): the template chosen waits for its structure, from the sources
+    // that fit it (a structure template: a file, a structure code; a trajectory template: the files, MDposit)
+    const template = reactive({ name: null, trajectory: false, busy: false, error: null })
+    const showTemplate = (chosen) => {
+      Object.assign(template, { name: chosen ? chosen.name : null, trajectory: !!chosen?.trajectory, busy: false, error: null })
+      codeForm.open = false
+      codeForm.error = null
+      mdpositOpen.value = false
+    }
+    ipcRenderer.on('template-chosen', showTemplate)
+    // the structure file, or the structure and trajectory files, chosen in a dialog
+    const templateFiles = async () => {
+      if(newBusy.value) return
+      template.busy = true
+      template.error = null
+      const result = await ipcRenderer.invoke('template-source', { kind: 'files' })
+      template.busy = false
+      if(result && result.error) template.error = result.error
+    }
+    const templateBack = () => {
+      if(newBusy.value) return
+      ipcRenderer.send('template-cancel')
+      showTemplate(null)
+    }
+
     // new project from a structure code (PDB ID, AlphaFold DB ID, UniProt accession): the code is typed here, the main
     // process checks it and downloads the structure (main-process/structure-code.js) and,
     // when it works, opens it like a structure chosen in "New project" ('file-open')
     const codeForm = reactive({ open: false, code: '', assembly: false, busy: false, error: null })
     const codeInput = ref(null)
     const toggleCodeForm = async (forceOpen = false) => {
-      if(startBusy.value) return
+      if(newBusy.value || (forceOpen === true && template.name)) return
       codeForm.open = forceOpen === true ? true : !codeForm.open
       codeForm.error = null
       if(codeForm.open) {
@@ -149,7 +192,9 @@ export default {
       if(codeForm.busy) return
       codeForm.busy = true
       codeForm.error = null
-      const result = await ipcRenderer.invoke('new-project-code', { code: codeForm.code, assembly: codeForm.assembly })
+      const result = template.name
+        ? await ipcRenderer.invoke('template-source', { kind: 'code', code: codeForm.code, assembly: codeForm.assembly })
+        : await ipcRenderer.invoke('new-project-code', { code: codeForm.code, assembly: codeForm.assembly })
       codeForm.busy = false
       if(result && result.error) codeForm.error = result.error
       else codeForm.open = false
@@ -161,9 +206,11 @@ export default {
     const mdpositOpen = ref(false)
     // while a download prepares a new project (MDposit, structure code), nothing else may start one (the Help links stay)
     const mdpositBusy = ref(false)
-    const startBusy = computed(() => mdpositBusy.value || codeForm.busy)
+    // the New column's sources (also a template's); a template waiting for its structure leaves only them
+    const newBusy = computed(() => mdpositBusy.value || codeForm.busy || template.busy)
+    const startBusy = computed(() => newBusy.value || !!template.name)
     // File > New Project from MDposit (menu)
-    const toggleMdposit = () => { if(!startBusy.value) mdpositOpen.value = !mdpositOpen.value }
+    const toggleMdposit = () => { if(!newBusy.value) mdpositOpen.value = !mdpositOpen.value }
     ipcRenderer.on('show-mdposit-form', () => { if(!startBusy.value) mdpositOpen.value = true })
 
     // recent projects (main-process/recent.js)
@@ -178,6 +225,9 @@ export default {
       var isMac = platform.isMac
       ctrl_cmd.value = isMac ? '⌘' : 'Ctrl+'
       recent.value = await ipcRenderer.invoke('get-recent') || []
+      // a template chosen before the window was opened again (macOS)
+      const pendingTemplate = await ipcRenderer.invoke('template-pending')
+      if(pendingTemplate) showTemplate(pendingTemplate)
       // the main process may be waiting for this to send a project to open (background.js ensureMainWindow)
       ipcRenderer.send('start-screen-ready')
       import_trick.value = !isMac ? 'Alt+' : '⇧'
@@ -410,7 +460,8 @@ export default {
       ctrl_cmd, import_trick,
       recent, openRecent,
       codeForm, codeInput, toggleCodeForm, openCode,
-      mdpositOpen, mdpositBusy, startBusy, toggleMdposit,
+      mdpositOpen, mdpositBusy, newBusy, startBusy, toggleMdposit,
+      template, templateFiles, templateBack,
       createProject,
       openProject, importTemplate,
       new_version, release_url, docs_url, web_url
@@ -447,6 +498,13 @@ export default {
 .ss-code-error { margin-top: 5px; font-size: 12px; color: #e8a0a0; }
 .ss-code-note { margin-top: 5px; font-size: 12px; color: #77777a; }
 .ss-mdposit { margin: 2px 0 8px 28px; }
+.ss-col-template { border: 1px solid #8aa596; border-radius: 6px; background: rgba(76, 107, 94, .18); padding: 10px 12px 6px; margin: -11px -13px 0; }
+.ss-template-prompt { display: flex; gap: 8px; align-items: flex-start; margin: 2px 0 8px; padding: 7px 10px; background: #4a4520; color: #f1e7a8; border-radius: 4px; font-size: 13px; line-height: 1.35; }
+.ss-template-prompt i { margin-top: 2px; }
+.ss-template { display: flex; align-items: center; gap: 10px; padding: 5px 0; color: #fff; font-weight: 500; }
+.ss-template i { width: 18px; text-align: center; color: #8aa596; }
+.ss-template-note { margin: 0 0 6px 28px; font-size: 12px; color: #77777a; }
+.ss-template-error { margin: 0 0 6px 28px; font-size: 12px; color: #e8a0a0; }
 .ss-empty { color: #77777a; font-style: italic; padding: 5px 0; }
 .ss-update { margin: 4px 26px 0; padding: 8px 12px; background: #4a4520; color: #f1e7a8; border-radius: 4px; font-size: 13px; }
 .ss-update a { color: #fff; }

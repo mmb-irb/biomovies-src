@@ -13,7 +13,7 @@ const { menu_init, template_in } = require('../main-process/menu')
 const shared = require('../main-process/shared-vars')
 const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, /*decompressProject,*/
         openFileContent, openTrajectoryContent, saveImage,
-        /*checkDirectory,*/ saveProject, openTemplate, getFileStat, removeTmpFolder } = require('../main-process/fs-module')
+        /*checkDirectory,*/ saveProject, getFileStat, removeTmpFolder } = require('../main-process/fs-module')
 const { openMainWindow, resizeWindow, onWindowClose, onNewWindow } = require('../main-process/windows-module')
 const { loadRoute } = require('../main-process/routing')
 const { checkVersion, getResourceDirectory } = require('../main-process/common');
@@ -22,6 +22,7 @@ const { downloadStructureCode, fetchStructureCode, classify } = require('../main
 const { getMdpositInfo, downloadMdposit, cancelMdposit, isMdpositBusy } = require('../main-process/mdposit');
 const { registerScriptHandlers } = require('../main-process/scripts');
 const { registerClaudeCodeHandlers } = require('../main-process/claudeCode');
+const { registerTemplateHandlers } = require('../main-process/templateImport');
 const { lockMenu, unlockMenu, relockMenu } = require('../main-process/menuLock');
 const fs = require('fs');
 
@@ -683,44 +684,8 @@ app.on('ready', async (event) => {
     resizeWindow(win, 1)
   })
 
-  // open existing project
-  ipcMain.on('import-template', async (event/*, message*/) => {
-  
-    console.log("import template")
-    const win = shared.mainWindow
-    const status = await openTemplate(win, settings.template_extensions, settings.structure_extensions, settings.trajectory_extensions)
-
-    if(status !== undefined) {
-
-        if(status.error) {
-            console.log(`Error: ${status.msg}`)
-            dialog.showErrorBox('Error',`Error: ${status.msg}` )
-
-        } else {
-
-            console.log(`open template from ${status.tmp_path}`)
-
-            if(!checkVersion(status.files.json.version)) {
-                removeTmpFolder()
-                return false;
-            }
-
-            // send structure file path and json object
-            win.webContents.send('file-open', status.files.structure, status.files.json, true)
-            // send file name for putting it into window's title
-            win.webContents.send('file-path', path.basename(status.path))
-
-            shared.projectStarted = true
-            //shared.projectCreated = true
-
-            //app.addRecentDocument(status.path)
-
-            resizeWindow(win, 1)
-
-        }
-    }
-
-  })
+  // Import template: the template file, then its structure from the start screen (main-process/templateImport.js)
+  registerTemplateHandlers()
 
   // mock 'import-template' for test purpose
   ipcMain.on('import-template-test', (event, filePath, structure, json) => {
