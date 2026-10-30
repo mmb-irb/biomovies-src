@@ -1,10 +1,12 @@
-// The Claude Code connection (roadmap item 9): Claude Code, signed in with the user's own Claude plan, makes movies in
-// the editor through biomovies' MCP helper (src/mcp/biomovies-mcp.js, built into dist_electron/bundled/mcp and shipped in
-// the app's resources), which Claude Code runs with this app's own binary as node (ELECTRON_RUN_AS_NODE). The helper
-// reaches the app through a private socket in the user's folder (a named pipe on Windows), open only while the user has
-// the connection on (Assistant > Claude Code Connection...; remembered in userData/claude-code.json). Each call goes to
-// the renderer (src/modules/commands/claudeCode.js), which runs it and answers here. The connection's window is the
-// renderer's (src/components/common/ModalClaudeCode.vue): it asks here for the state, which is sent to it when it changes.
+// The assistant connection (roadmap item 9): Claude Code, signed in with the user's own Claude plan, or opencode, with the
+// model the user chooses (main-process/opencode.js), makes movies in the editor through biomovies' MCP helper
+// (src/mcp/biomovies-mcp.js, built into dist_electron/bundled/mcp and shipped in the app's resources), which they run with
+// this app's own binary as node (ELECTRON_RUN_AS_NODE). The helper reaches the app through a private socket in the user's
+// folder (a named pipe on Windows), open only while the user has the connection on (Assistant > Connection...;
+// remembered in userData/claude-code.json, with whether each assistant gets pictures). Each helper says which assistant
+// runs it ('hello'). Each call goes to the renderer (src/modules/commands/claudeCode.js), which runs it and answers here.
+// The connection's window is the renderer's (src/components/common/ModalClaudeCode.vue): it asks here for the state,
+// which is sent to it when it changes.
 const { app, dialog, clipboard, ipcMain } = require('electron')
 const { execFile } = require('child_process')
 const net = require('net')
@@ -13,6 +15,7 @@ const os = require('os')
 const path = require('path')
 const shared = require('./shared-vars')
 const { lockMenu, unlockMenu } = require('./menuLock')
+const opencode = require('./opencode')
 
 const isWindows = process.platform === 'win32'
 
@@ -30,7 +33,8 @@ const helperPath = () => app.isPackaged
 let server = null
 // why the connection could not be turned on, if it could not
 let startError = null
-const sockets = new Set()
+// each helper connected -> the assistant running it ('Claude Code', 'opencode', another's name; null until it says)
+const sockets = new Map()
 // a call passed to the renderer -> the helper's socket and its own id for it
 const pending = new Map()
 let nextCall = 1
@@ -42,9 +46,10 @@ const readState = () => {
         return {}
     }
 }
-const writeState = (state) => {
+// `changes` over what is saved ({ on, pictures: { opencode } })
+const writeState = (changes) => {
     try {
-        fs.writeFileSync(stateFile(), JSON.stringify(state))
+        fs.writeFileSync(stateFile(), JSON.stringify({ ...readState(), ...changes }))
     } catch (e) {
         console.error(`Claude Code connection: its state could not be saved: ${e.message}`)
     }
@@ -54,9 +59,26 @@ const send = (socket, message) => {
     if(!socket.destroyed) socket.write(`${JSON.stringify(message)}\n`)
 }
 
-// a call of the helper: { type: 'call', id, name, input }, answered { id, outcome: { ok, result | error } }; { type:
-// 'cancel', id }: the user stopped Claude Code during that call (the renderer stops it and frees the editor)
+// the assistant running a helper, from the name its MCP client gives (the helper's 'hello')
+const assistantOf = (client) => {
+    if(!client) return null
+    if(/claude/i.test(client)) return 'Claude Code'
+    if(/opencode/i.test(client)) return 'opencode'
+    return String(client)
+}
+// whether an assistant gets the pictures of screenshot and previewMovie: opencode's models often read text only, so
+// not unless the user turns them on (the window); the others do
+const picturesFor = (assistant) => assistant === 'opencode' ? readState().pictures?.opencode === true : true
+
+// a call of the helper: { type: 'call', id, name, input }, answered { id, outcome: { ok, result | error }, pictures };
+// { type: 'cancel', id }: the user stopped the assistant during that call (the renderer stops it and frees the editor);
+// { type: 'hello', client }: the MCP client running the helper
 const onMessage = async (socket, message) => {
+    if(message?.type === 'hello') {
+        sockets.set(socket, assistantOf(message.client))
+        sendStatus()
+        return
+    }
     if(message?.type === 'cancel') {
         for(const [call, item] of pending) {
             if(item.socket === socket && item.id === message.id) mainWindow()?.webContents.send('claude-code-cancel', call)
@@ -76,12 +98,12 @@ const onMessage = async (socket, message) => {
     }
     const call = nextCall++
     pending.set(call, { socket, id: message.id })
-    win.webContents.send('claude-code-call', { id: call, name: message.name, input: message.input })
+    win.webContents.send('claude-code-call', { id: call, name: message.name, input: message.input, assistant: sockets.get(socket) || null })
 }
 
 // one message per line
 const onConnection = (socket) => {
-    sockets.add(socket)
+    sockets.set(socket, null)
     sendStatus()
     let buffer = ''
     socket.setEncoding('utf8')
@@ -149,7 +171,7 @@ const start = () => new Promise((resolve) => {
 
 const stop = () => {
     if(!server) return
-    for(const socket of sockets) socket.destroy()
+    for(const socket of sockets.keys()) socket.destroy()
     sockets.clear()
     pending.clear()
     server.close()
@@ -229,24 +251,50 @@ const setupState = () => {
 // turns the connection on: { ok, message, setup }
 const addToClaudeCode = async () => {
     const claude = findClaude()
-    if(!claude) return { ok: false, message: 'Claude Code\'s command line was not found.', setup: setupState() }
+    if(!claude) return { ok: false, message: 'Claude Code\'s command line was not found.', setup: setups() }
     await run(claude, ['mcp', 'remove', '--scope', 'user', SERVER_NAME])
     const { error, output } = await run(claude, ['mcp', 'add-json', '--scope', 'user', SERVER_NAME, JSON.stringify(helperConfig())])
-    if(error) return { ok: false, message: `Claude Code did not take it: ${output || error.message}`, setup: setupState() }
+    if(error) return { ok: false, message: `Claude Code did not take it: ${output || error.message}`, setup: setups() }
     if(!server && await start()) writeState({ on: true })
-    return { ok: true, message: 'Done. Start a new Claude Code session to use biomovies there.', setup: setupState() }
+    return { ok: true, message: 'Done. Start a new Claude Code session to use biomovies there.', setup: setups() }
 }
 
-// what the connection's window shows: on, the Claude Code sessions connected, why it could not be turned on, the setup
-// command
-const status = () => ({ on: !!server, sessions: sockets.size, error: server ? null : startError, command: setupCommand() })
+// the same for opencode (main-process/opencode.js), which writes its own configuration: { ok, message, setup }
+const addToOpencode = async () => {
+    const result = opencode.addToOpencode(helperConfig())
+    if(result.ok && !server && await start()) writeState({ on: true })
+    return { ...result, setup: setups() }
+}
+
+// whether each assistant has the biomovies tools (claudeCode: see setupState; opencode: opencode.js setupState)
+const setups = () => ({ claudeCode: setupState(), opencode: opencode.setupState() })
+
+// what the connection's window shows: on, the sessions connected by assistant ({ 'Claude Code': 1, opencode: 2 }; one
+// that has not said which yet counts as Claude Code's, as helpers older than this one), why it could not be turned on,
+// the setup command and lines, whether opencode gets pictures
+const status = () => {
+    const assistants = {}
+    for(const assistant of sockets.values()) {
+        const name = assistant || 'Claude Code'
+        assistants[name] = (assistants[name] || 0) + 1
+    }
+    return {
+        on: !!server,
+        sessions: sockets.size,
+        assistants,
+        error: server ? null : startError,
+        command: setupCommand(),
+        opencodeSnippet: opencode.snippet(helperConfig()),
+        pictures: { opencode: picturesFor('opencode') }
+    }
+}
 const mainWindow = () => shared.mainWindow && !shared.mainWindow.isDestroyed() ? shared.mainWindow : null
 const sendStatus = () => mainWindow()?.webContents.send('claude-code-status', status())
 
 // Assistant > Claude Code Connection...: the renderer's window (a window is made if there is none)
 const showConnectionWindow = async () => {
     const win = shared.ensureMainWindow ? await shared.ensureMainWindow() : mainWindow()
-    if(win && !win.isDestroyed()) win.webContents.send('show-claude-code', { ...status(), setup: setupState() })
+    if(win && !win.isDestroyed()) win.webContents.send('show-claude-code', { ...status(), setup: setups() })
 }
 
 // Debugging > Save Claude Code's Commands as Script...: the renderer gives what Claude Code ran (claudeCode.js)
@@ -259,17 +307,17 @@ const registerClaudeCodeHandlers = () => {
         const item = pending.get(id)
         if(!item) return
         pending.delete(id)
-        send(item.socket, { id: item.id, outcome })
+        send(item.socket, { id: item.id, outcome, pictures: picturesFor(sockets.get(item.socket)) })
     })
     ipcMain.handle('claude-code-save-script', async (event, script) => {
         const parent = shared.mainWindow && !shared.mainWindow.isDestroyed() ? shared.mainWindow : undefined
         if(!script) {
-            await dialog.showMessageBox(parent, { type: 'info', title: 'Claude Code', buttons: ['Ok'], message: 'Claude Code has not run any command since biomovies opened.' })
+            await dialog.showMessageBox(parent, { type: 'info', title: 'Assistant', buttons: ['Ok'], message: 'No assistant has run any command since biomovies opened.' })
             return null
         }
         const { canceled, filePath } = await dialog.showSaveDialog(parent, {
-            title: 'Save Claude Code\'s commands as script',
-            defaultPath: 'claude-code.json',
+            title: 'Save the assistant\'s commands as script',
+            defaultPath: 'assistant.json',
             filters: [{ name: 'biomovies script', extensions: ['json'] }]
         })
         if(canceled || !filePath) return null
@@ -289,6 +337,14 @@ const registerClaudeCodeHandlers = () => {
     })
     ipcMain.handle('claude-code-add', () => addToClaudeCode())
     ipcMain.handle('claude-code-copy', () => clipboard.writeText(setupCommand()))
+    ipcMain.handle('opencode-add', () => addToOpencode())
+    ipcMain.handle('opencode-copy', () => clipboard.writeText(opencode.snippet(helperConfig())))
+    // the window's switch: opencode gets the pictures or only their measurements (from its next call on)
+    ipcMain.handle('assistant-pictures', (event, on) => {
+        writeState({ pictures: { ...(readState().pictures || {}), opencode: !!on } })
+        sendStatus()
+        return status()
+    })
     // the renderer works on a request of Claude Code's (claudeCode.js): the editor's menu is locked meanwhile; sent again
     // after each call, for a menu replaced meanwhile (a project Claude Code created)
     ipcMain.on('claude-code-busy', (event, busy) => {

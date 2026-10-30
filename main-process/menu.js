@@ -7,14 +7,14 @@ const { isMdpositBusy } = require('./mdposit');
 const { runScriptFromMenu } = require('./scripts');
 const { showConnectionWindow, saveClaudeCodeScript } = require('./claudeCode');
 
-// the assistant (roadmap item 9): for now the Claude Code connection (main-process/claudeCode.js), on the start screen
+// the assistant (roadmap item 9): for now the connection of Claude Code and opencode (main-process/claudeCode.js), on the start screen
 // and in the editor
 const assistantMenu = {
     id: 'assistantMenu',
     label: 'Assistant',
     submenu: [
         {
-            label: 'Claude Code Connection…',
+            label: 'Connection…',
             click: () => showConnectionWindow()
         }
     ]
@@ -670,8 +670,8 @@ const template = [
                     click() { runScriptFromMenu() }
                 },
                 {
-                    // what Claude Code ran since the app opened (main-process/claudeCode.js)
-                    label: 'Save Claude Code\'s Commands as Script…',
+                    // what the assistant (Claude Code, opencode) ran since the app opened (main-process/claudeCode.js)
+                    label: 'Save the Assistant\'s Commands as Script…',
                     click() { saveClaudeCodeScript() }
                 },
                 {
@@ -1029,8 +1029,8 @@ const template2 = [
                     click() { runScriptFromMenu() }
                 },
                 {
-                    // what Claude Code ran since the app opened (main-process/claudeCode.js)
-                    label: 'Save Claude Code\'s Commands as Script…',
+                    // what the assistant (Claude Code, opencode) ran since the app opened (main-process/claudeCode.js)
+                    label: 'Save the Assistant\'s Commands as Script…',
                     click() { saveClaudeCodeScript() }
                 },
                 {

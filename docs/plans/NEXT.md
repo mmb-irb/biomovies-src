@@ -5,8 +5,8 @@ Short on purpose: read this at the start of a session instead of the plan files.
 references: read only the section you need (grep its heading), never whole.
 
 **Last updated:** 2026-10-30: item 9 in progress (phase 0 done; the order changed: the Claude Code connection first,
-its parts 1 and 2 done, tested by the user and committed; part 3 (labels and measurements commands, the `movie` and
-`paper` prompts) tested and committed; next part 4, the in-app panel). Item 21, option 2: a PDB entry shown as
+its parts 1 to 3 done, tested by the user and committed; opencode as a second assistant tested and committed; the in-app
+panel postponed). Item 21, option 2: a PDB entry shown as
 deposited by default, the "Biological assembly" box and describeEntry (tested by the user; committed).
 Update this file when an item is done, the plan changes or a release is made.
 
@@ -90,7 +90,12 @@ Update this file when an item is done, the plan changes or a release is made.
     helper): a plan or a storyboard first, the build when the user agrees. One word per argument (Claude Code splits
     on spaces and drops the rest; in VS Code's panel, Enter on the menu runs it at once and Claude asks, Tab waits for the
     word).
-  Next: part 4 the in-app panel (Anthropic's API or an OpenAI-compatible server). Then item 7.
+  - **A second assistant, opencode** (log, eighth and ninth entries of 2026-10-30; tested by the user; committed): the same
+    helper, set up from the window (Add to opencode writes `mcp.biomovies` into `~/.config/opencode/opencode.json`, with
+    a backup); one window, Assistant > Connection..., with the sessions by assistant; opencode gets the measurements
+    without the pictures unless the Pictures switch is on (its models often read text only).
+  Next: which other assistants (proposal of 2026-10-30, to decide); then item 7. The in-app panel (part 4: Anthropic's API or an
+  OpenAI-compatible server) is postponed by the user.
 - GitHub releases (binaries and notes) are published by the user on `github.com/gbayarri/biomovies-app`; the text of
   each is `docs/releases/vX.Y.Z.md`.
 - Release plan (roadmap, "Release plan"): **0.10.0** = items 9 and 7, hopefully the last 0.x; **1.0.0** = 8 + 13 (the one

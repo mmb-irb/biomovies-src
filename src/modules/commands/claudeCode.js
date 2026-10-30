@@ -1,10 +1,11 @@
-// The Claude Code connection, in the renderer (roadmap item 9): what Claude Code asks for through biomovies' MCP helper
-// (src/mcp/biomovies-mcp.js) reaches the main process (main-process/claudeCode.js), which passes each call here. The
-// calls run one after the other (Claude Code may ask for several at once), through the same runner as scripts
-// (commands/runner.js), on the start screen or in the editor. What Claude changes for one request is one undo step:
-// beginRequest starts a new one, and so does anything the user does (structureHistory.js openGroup). While Claude works
-// on a request the editor is locked (ClaudeCodeWorking.vue, and the menu: main-process/menuLock.js). What it ran is kept
-// for Debugging > Save Claude Code's Commands as Script.
+// The assistant connection, in the renderer (roadmap item 9): what an assistant (Claude Code, or opencode with the model
+// the user chose) asks for through biomovies' MCP helper (src/mcp/biomovies-mcp.js) reaches the main process
+// (main-process/claudeCode.js), which passes each call here, with the assistant's name. The calls run one after the
+// other (an assistant may ask for several at once), through the same runner as scripts (commands/runner.js), on the start
+// screen or in the editor. What the assistant changes for one request is one undo step: beginRequest starts a new one, and
+// so does anything the user does (structureHistory.js openGroup). While it works on a request the editor is locked
+// (ClaudeCodeWorking.vue, and the menu: main-process/menuLock.js). What it ran is kept for Debugging > Save the
+// Assistant's Commands as Script.
 import { reactive } from 'vue'
 import { runCommand, runScript } from '@/modules/commands/runner'
 import { validateInput } from '@/modules/commands/validate'
@@ -15,19 +16,24 @@ import structureHistory from '@/modules/structure/structureHistory'
 const GROUP = 'claude-code'
 const { closeHistoryGroup } = structureHistory()
 
-// the connection's state (main-process/claudeCode.js: on, sessions connected, why it could not be turned on, the setup
-// command, whether Claude Code has the biomovies tools), for its window (ModalClaudeCode.vue), which `visible` shows
-export const claudeCodeConnection = reactive({ visible: false, on: false, sessions: 0, error: null, command: '', setup: 'added' })
+// the connection's state (main-process/claudeCode.js: on, the sessions connected by assistant, why it could not be
+// turned on, the setup command and lines, whether each assistant has the biomovies tools, whether opencode gets
+// pictures), for its window (ModalClaudeCode.vue), which `visible` shows
+export const claudeCodeConnection = reactive({
+    visible: false, on: false, sessions: 0, assistants: {}, error: null, command: '', opencodeSnippet: '',
+    setup: { claudeCode: 'added', opencode: 'absent' }, pictures: { opencode: false }
+})
 
-// Claude working on a request (ClaudeCodeWorking.vue): from beginRequest (or a call that changes the movie) until
+// The assistant working on a request (ClaudeCodeWorking.vue): from beginRequest (or a call that changes the movie) until
 // endRequest ('end'), the user stopping Claude Code during a call ('cancelled': cancelClaudeCodeCall), IDLE without a call
 // ('idle': Claude forgot endRequest, or was stopped between calls, which Claude Code does not tell), the user's Esc in
 // biomovies while it waits for Claude ('user'), no session left or the connection turned off ('gone': App.vue).
-// `title`: the request's, `step`: what it is doing, `last`: what its last call did, said while Claude thinks about it (a
+// `assistant`: which ('Claude Code', 'opencode'), `title`: the request's, `step`: what it is doing, `last`: what its
+// last call did, said while it thinks about it (a
 // check takes a second: its own step flashes by), `waitingSince`: when its last call ended (null while one runs),
 // `idleAt`: when it unlocks by itself, `changed`: whether it changed the movie, `notice`: what happened when it stopped
 // (shown a few seconds)
-export const claudeCodeWork = reactive({ working: false, title: '', step: '', last: '', waitingSince: null, idleAt: null, changed: false, notice: '' })
+export const claudeCodeWork = reactive({ working: false, assistant: 'Claude Code', title: '', step: '', last: '', waitingSince: null, idleAt: null, changed: false, notice: '' })
 export const IDLE = 60000
 const NOTICE = 6000
 let idleTimer = null
@@ -43,13 +49,14 @@ const startWork = () => {
 }
 const UNDO = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform) ? '⌘Z' : 'Ctrl+Z'
 const noticeOf = (reason, detail) => {
+    const who = claudeCodeWork.assistant || 'The assistant'
     const kept = claudeCodeWork.changed ? ` What it did is kept: ${UNDO} undoes it.` : ''
     return {
-        end: `Claude Code finished.${claudeCodeWork.changed ? ` ${UNDO} undoes what it did.` : ''}`,
-        cancelled: `Claude Code was stopped${detail ? ` ${detail}` : ''}.${kept}`,
-        idle: `Claude Code sent nothing for a minute: the editor is unlocked.${kept}`,
-        user: `The editor is unlocked.${kept} If Claude Code goes on, it locks again.`,
-        gone: `Claude Code disconnected: the editor is unlocked.${kept}`
+        end: `${who} finished.${claudeCodeWork.changed ? ` ${UNDO} undoes what it did.` : ''}`,
+        cancelled: `${who} was stopped${detail ? ` ${detail}` : ''}.${kept}`,
+        idle: `${who} sent nothing for a minute: the editor is unlocked.${kept}`,
+        user: `The editor is unlocked.${kept} If ${who} goes on, it locks again.`,
+        gone: `${who} disconnected: the editor is unlocked.${kept}`
     }[reason] || ''
 }
 // `reason`: see claudeCodeWork; `detail`: where a stopped script stopped
@@ -104,7 +111,7 @@ const doneOf = (name, input, outcome) => {
 }
 
 // this session's record: the requests' titles and the commands that worked (a runScript's one by one), in order
-const session = { started: null, requests: [], commands: [] }
+const session = { started: null, assistant: null, requests: [], commands: [] }
 const record = (commands) => {
     if(!session.started) session.started = new Date()
     session.commands.push(...commands.map(({ name, input }) => ({ name, ...(input && Object.keys(input).length ? { input } : {}) })))
@@ -163,9 +170,12 @@ const runTool = async (name, input, id) => {
 
 // one call at a time, in the order they came
 let queue = Promise.resolve()
-export const handleClaudeCodeCall = ({ id, name, input }) => {
+export const handleClaudeCodeCall = ({ id, name, input, assistant }) => {
     queued.add(id)
     queue = queue.then(async () => {
+        // a helper older than the assistant's name is Claude Code's
+        claudeCodeWork.assistant = assistant || 'Claude Code'
+        session.assistant = claudeCodeWork.assistant
         let outcome
         if(cancelled.has(id)) outcome = { ok: false, error: 'Stopped by the user.' }
         else {
@@ -190,7 +200,7 @@ export const handleClaudeCodeCall = ({ id, name, input }) => {
             stopping = false
             stopWork('cancelled', /before command \d+ of \d+/.exec(outcome.error || '')?.[0] || '')
         } else if(claudeCodeWork.working) {
-            Object.assign(claudeCodeWork, { step: 'Waiting for Claude Code', last: doneOf(name, input ?? {}, outcome), waitingSince: Date.now(), idleAt: Date.now() + IDLE })
+            Object.assign(claudeCodeWork, { step: `Waiting for ${claudeCodeWork.assistant}`, last: doneOf(name, input ?? {}, outcome), waitingSince: Date.now(), idleAt: Date.now() + IDLE })
             setBusy(true)
             idleTimer = setTimeout(() => stopWork('idle'), IDLE)
         }
@@ -204,7 +214,7 @@ export const claudeCodeScript = () => {
     if(!session.commands.length) return null
     return {
         biomoviesScript: SCRIPT_VERSION,
-        title: `Claude Code, ${session.started.toLocaleString()}`,
+        title: `${session.assistant || 'Assistant'}, ${session.started.toLocaleString()}`,
         ...(session.requests.length ? { description: `The requests: ${session.requests.join('; ')}.` } : {}),
         commands: session.commands
     }

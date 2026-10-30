@@ -1261,7 +1261,7 @@ app.on('ready', async (event) => {
 
   // scripts of the editor's commands (Debugging > Run Script..., roadmap item 9)
   registerScriptHandlers()
-  // the Claude Code connection (Assistant > Claude Code Connection..., roadmap item 9): on again if it was on
+  // the assistant connection (Assistant > Connection...: Claude Code, opencode; roadmap item 9): on again if it was on
   registerClaudeCodeHandlers()
 
   // a warning the user can accept or not (e.g. a trajectory that does not seem to match its structure); resolves true

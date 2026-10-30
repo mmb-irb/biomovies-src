@@ -1,5 +1,5 @@
 <template>
-  <!-- Claude Code working on a request (commands/claudeCode.js claudeCodeWork): the start screen or the editor behind a
+  <!-- An assistant (Claude Code, opencode) working on a request (commands/claudeCode.js claudeCodeWork): the start screen or the editor behind a
        dim layer that takes the mouse and the keyboard, so nothing changes the movie while Claude builds it (the menu is
        locked too: main-process/menuLock.js). The movie stays in sight; the card is at the top, out of the stage's
        middle. Claude is stopped from Claude Code itself (Esc): during a call biomovies is told, and the editor is freed
@@ -11,11 +11,11 @@
     <template v-if="work.working">
       <ProgressSpinner strokeWidth="5" animationDuration=".8s" class="ccw-spinner" />
       <div class="ccw-text">
-        <div class="ccw-title">Claude Code is working</div>
+        <div class="ccw-title">{{ work.assistant }} is working</div>
         <div v-if="work.title" class="ccw-request">{{ work.title }}</div>
-        <!-- while it waits, what Claude's last call did first: "Checked the movie: 2 issues found · waiting for Claude Code… 4 s" -->
-        <div class="ccw-step"><template v-if="work.last">{{ work.last }} · waiting for Claude Code</template><template v-else>{{ work.step }}</template>…<span v-if="waited >= 1"> {{ waited }} s</span></div>
-        <div v-if="waited >= HINT_AFTER" class="ccw-hint">If you stopped Claude Code, press Esc to unlock the editor now (it unlocks by itself in {{ left }} s).</div>
+        <!-- while it waits, what the assistant's last call did first: "Checked the movie: 2 issues found · waiting for Claude Code… 4 s" -->
+        <div class="ccw-step"><template v-if="work.last">{{ work.last }} · waiting for {{ work.assistant }}</template><template v-else>{{ work.step }}</template>…<span v-if="waited >= 1"> {{ waited }} s</span></div>
+        <div v-if="waited >= HINT_AFTER" class="ccw-hint">If you stopped {{ work.assistant }}, press Esc to unlock the editor now (it unlocks by itself in {{ left }} s).</div>
       </div>
     </template>
     <template v-else>

@@ -71,6 +71,7 @@ A new movie from a PDB code starts with **describeEntry** (before beginRequest: 
    - what only the picture shows: a frame that is empty or nearly so, a text that is too long or wrong, the focus lost among atoms of the same colours (give it a colour of its own, unlike the chains'; show its surroundings as lines), the focus hidden behind other atoms (fade them: opacity), a clip where nothing changes.
    A title that starts in the middle and rises (atLastKeyframe) covers the overview for a moment: that is fine.
    Then previewMovie again. At most **two rounds** of corrections: then stop, and tell the user what is left. A detail: screenshot at that time (bigger, with focus).
+   When the result says the picture is not sent (an assistant that gets text only), check with the measurements and describeTimeline (the colours, the texts, what each clip shows), and tell the user you could not look at the pictures.
 7. **endRequest**, then **tell the user** what you made: each clip with its times and what it shows, what you checked and what you corrected, and what they could ask next. They can change anything in the editor too, and undo your whole request with one Cmd+Z. When you have to ask the user something before you can go on (e.g. to close a project), call endRequest first too.
 
 ## What makes a good molecular movie
@@ -102,38 +103,42 @@ ${JSON.stringify({ commands: EXAMPLE }, null, 1)}
 
 The selections are those of this structure: for another one, take them from describeStructure.`
 
-// The requests Claude Code offers as commands (MCP prompts: /biomovies:movie, /biomovies:paper, also typed
-// /mcp__biomovies__movie; roadmap item 9, part 3), put in the conversation as the user's message. Claude Code gives a
-// prompt the words typed after the command one per argument, split on spaces, and drops the rest (in its code: a
-// whitespace split zipped with the argument names; no quotes), so each takes one word, optional: the structure, the
-// paper; without it, Claude asks, and the answer is free text (a path with spaces). VS Code's Claude Code panel runs a
-// command picked in its menu with Enter at once, without its word (Tab puts it in the box to add one): the terminal's
-// waits. What the movie shows is agreed in the chat: a plan (a storyboard for a paper) the user approves before
-// anything is built.
+// The requests the assistants offer as commands (MCP prompts; roadmap item 9, part 3): Claude Code's /biomovies:movie
+// and /biomovies:paper (also typed /mcp__biomovies__movie), opencode's the same, put in the conversation as the user's
+// message. Each takes one optional argument, and its text reads well with a word, a sentence or nothing there:
+// - Claude Code gives a prompt the words typed after the command one per argument, split on spaces, and drops the rest
+//   (in its code: a whitespace split zipped with the argument names; no quotes): one word, or nothing (its text then
+//   without it). VS Code's Claude Code panel runs a command picked in its menu with Enter at once, without its word
+//   (Tab puts it in the box to add one); the terminal's waits.
+// - opencode asks for the text once with "$1" as the argument and puts there what the user typed after the command,
+//   all of it (several words), or nothing.
+// What the movie shows is agreed in the chat: a plan (a storyboard for a paper) the user approves before anything is
+// built.
 const BUILD = 'build it as the guide says: beginRequest, createProject, describeStructure (check the residue numbers you planned with against the file\'s, and tell me when they differ), one runScript, previewMovie with each clip\'s focus and its corrections (at most two rounds), endRequest'
+const asked = (value) => value ? ` What I asked for: ${value}` : ''
 export const PROMPTS = [
     {
         name: 'movie',
-        description: 'Make a movie of a structure in biomovies: Claude proposes a plan and builds it when you agree. Run it as it is and Claude asks what to make, or add the structure after it (Tab in the menu; one word: a PDB code, an AlphaFold or UniProt id, an MDposit id or a file path).',
+        description: 'Make a movie of a structure in biomovies: the assistant proposes a plan and builds it when you agree. Run it as it is and it asks what to make, or add the structure after it (Claude Code: one word, Tab in VS Code\'s menu; opencode: a sentence too), e.g. 1HSG.',
         arguments: [
-            { name: 'structure', description: 'A PDB code (1HSG), an AlphaFold or UniProt id, an MDposit id or the path of a file: one word', required: false }
+            { name: 'structure', description: 'A PDB code (1HSG), an AlphaFold or UniProt id, an MDposit id or the path of a file; in opencode, what the movie should show too', required: false }
         ],
-        text: ({ structure }) => `I want a molecular movie made in biomovies${structure ? ` of ${structure}` : ''}.
+        text: ({ structure }) => `I want a molecular movie made in biomovies.${asked(structure)}
 
-1. ${structure ? `If "${structure}" is not a structure biomovies can open (a PDB code, an AlphaFold DB or UniProt id, an MDposit simulation, or a file on this computer: a path with spaces arrives cut at the first one, so look for a file starting with it), ask me.` : 'Ask me which structure (a PDB code, an AlphaFold DB or UniProt id, an MDposit simulation, or a file on this computer) and what the movie should show, and wait for my answer.'} Read the guide (getGuide) unless you have it in this conversation. For a PDB code, describeEntry: when the structure as deposited and its biological assembly differ, the plan asks which.
-2. Propose a plan in a few lines and wait for my answer: what the movie tells (from what is known of this structure, or what I asked), its length (15 to 30 s unless I said), and each clip: what it shows, the camera, its text, any label or distance. Ask what I would change.
+1. If I named no structure biomovies can open (a PDB code, an AlphaFold DB or UniProt id, an MDposit simulation, or a file on this computer; a path with spaces may arrive cut at the first one: look for a file starting with it), ask me which, and what the movie should show, and wait for my answer. Read the guide (getGuide) unless you have it in this conversation. For a PDB code, describeEntry: when the structure as deposited and its biological assembly differ, the plan asks which.
+2. Propose a plan in a few lines and wait for my answer: what the movie tells (what I asked, or what is known of this structure), its length (15 to 30 s unless I said), and each clip: what it shows, the camera, its text, any label or distance. Ask what I would change.
 3. When I agree, ${BUILD}.
 4. Tell me what you made: each clip with its times, what you checked and what you corrected.`
     },
     {
         name: 'paper',
-        description: 'Make a movie of a paper in biomovies: Claude reads it, proposes a storyboard and builds it when you agree. Run it as it is and Claude asks for the paper, or add its PDF path or link after it (Tab in the menu; one word).',
+        description: 'Make a movie of a paper in biomovies: the assistant reads it, proposes a storyboard and builds it when you agree. Run it as it is and it asks for the paper, or add its PDF path or link after it (Claude Code: one word, Tab in VS Code\'s menu).',
         arguments: [
-            { name: 'paper', description: 'The path of the paper\'s PDF on this computer, or a link to it: one word', required: false }
+            { name: 'paper', description: 'The path of the paper\'s PDF on this computer, or a link to it', required: false }
         ],
-        text: ({ paper }) => `I want a molecular movie in biomovies of ${paper ? `the paper ${paper}` : 'a paper'}.
+        text: ({ paper }) => `I want a molecular movie in biomovies of a paper.${asked(paper)}
 
-1. ${paper ? `Read it: a PDF with your Read tool (in parts of up to 20 pages), a link by fetching it. A path with spaces arrives cut at the first one: look for a file starting with it, or ask me.` : 'Ask me for the paper (the path of its PDF, or a link) and wait; then read it: a PDF with your Read tool (in parts of up to 20 pages), a link by fetching it.'} Take what the structure shows from its abstract, results and figures, in the paper's own words.
+1. If I gave no paper (the path of its PDF, or a link), ask me for it and wait. Read it: a PDF with your file reading tool (in parts if it is long), a link by fetching it; a path with spaces may arrive cut at the first one: look for a file starting with it, or ask me. Take what the structure shows from its abstract, results and figures, in the paper's own words.
 2. Find its structure: the PDB code or MDposit simulation it deposited or used. When none is published (a paper under review), ask me for the file. A movie shows one structure: when the story compares two (with and without a drug, wild type and mutant), choose the one that tells it and say what is left out. Read the guide (getGuide) unless you have it in this conversation; for a PDB code, describeEntry (as deposited or as its biological assembly, when they differ: say which the story needs).
 3. Before building anything, propose a storyboard in the chat and wait for my answer:
    - the structure, and how it is shown;

@@ -305,6 +305,11 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
       /biomovies:paper <PDF path or link>, one word each (Claude Code splits what is typed on spaces and drops the rest);
       a plan (a storyboard for a paper: each clip's text from the paper, with its figure or section) proposed in the chat
       and approved before the build; the build from the storyboard, not the paper again.
+    - **A second assistant, opencode** (2026-10-30, user: "leave the panel postponed by now. Let's try to diversify the
+      current assistant"; log eighth entry): opencode (any model it reaches: the user's DeepSeek, Qwen, GLM) runs the same
+      MCP helper; Add to opencode writes its global configuration (with a backup); one window, Assistant > Connection...,
+      with the sessions by assistant; for opencode the pictures are replaced by a note (the measurements stay) unless the
+      Pictures switch is on. The in-app panel (part 4) is postponed.
     - The connection's window is the app's own (user, 2026-10-29, "a modal similar to the one of the exporting
       videos"): a switch and the sessions connected, kept up to date; the setup (Add to Claude Code, the terminal
       command if that fails) only while Claude Code does not have the tools (read from its configuration); with part 4

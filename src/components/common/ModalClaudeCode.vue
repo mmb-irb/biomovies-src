@@ -1,13 +1,14 @@
 <template>
-  <!-- Assistant > Claude Code Connection... (main-process/claudeCode.js 'show-claude-code'), on the start screen and in
-       the editor (App.vue): turning the connection on and off, with the Claude Code sessions connected (kept up to date,
-       'claude-code-status'). Only when Claude Code does not have the biomovies tools (or they run a copy of biomovies
-       that is gone): a button that gives them, and, if that fails, the command to run in a terminal. The same look as
-       the export window. -->
+  <!-- Assistant > Connection... (main-process/claudeCode.js 'show-claude-code'), on the start screen and in the editor
+       (App.vue): turning the connection on and off, with the sessions connected by assistant, Claude Code's and
+       opencode's (kept up to date, 'claude-code-status'). For each assistant, only what there is to do: when it does
+       not have the biomovies tools (or they run a copy of biomovies that is gone), a button that gives them, and, if that
+       fails, the command to run or the lines to paste; for opencode once it has them, whether it gets pictures (its
+       models often read text only). The same look as the export window. -->
   <div v-if="connection.visible" ref="root" class="cc-modal" tabindex="-1" @keydown.stop="onKey" @mousedown.self="close">
     <div class="cc-box">
       <div class="cc-head">
-        <span><i class="fa-solid fa-wand-magic-sparkles"></i> Claude Code</span>
+        <span><i class="fa-solid fa-wand-magic-sparkles"></i> Assistant</span>
         <i class="fa-solid fa-xmark" @click="close"></i>
       </div>
 
@@ -20,24 +21,48 @@
       </div>
       <div :class="['cc-status', statusKind]"><i :class="statusIcon"></i> {{ statusText }}</div>
 
-      <div class="cc-note">While it is on, Claude Code (in VS Code or a terminal) can make and change movies here when you ask it.</div>
+      <div class="cc-note">While it is on, Claude Code or opencode (in VS Code or a terminal) can make and change movies here when you ask them.</div>
 
-      <template v-if="connection.setup !== 'added' || added">
-        <div class="cc-setup">
-          <div v-if="!added || !added.ok" class="cc-note">{{ connection.setup === 'gone' ? 'Claude Code\'s biomovies tools run a copy of biomovies that is no longer there.' : 'Claude Code does not have the biomovies tools yet.' }}</div>
-          <div class="cc-actions">
-            <button type="button" :disabled="adding" @click="add"><i v-if="adding" class="fa-solid fa-spinner fa-spin"></i> {{ connection.setup === 'gone' ? 'Update Claude Code' : 'Add to Claude Code' }}</button>
-          </div>
-          <div v-if="added" :class="['cc-result', added.ok ? 'ok' : 'error']">{{ added.message }}</div>
-          <template v-if="added && !added.ok">
-            <div class="cc-note">Instead, run this in a terminal where the <code>claude</code> command works:</div>
-            <div class="cc-command">
-              <code>{{ connection.command }}</code>
-              <button type="button" class="cc-secondary" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</button>
-            </div>
-          </template>
+      <div v-if="connection.setup.claudeCode !== 'added' || added.claudeCode" class="cc-setup">
+        <div class="cc-section">Claude Code</div>
+        <div v-if="!added.claudeCode || !added.claudeCode.ok" class="cc-note">{{ connection.setup.claudeCode === 'gone' ? 'Its biomovies tools run a copy of biomovies that is no longer there.' : 'It does not have the biomovies tools yet.' }}</div>
+        <div class="cc-actions">
+          <button type="button" :disabled="adding.claudeCode" @click="add('claudeCode')"><i v-if="adding.claudeCode" class="fa-solid fa-spinner fa-spin"></i> {{ connection.setup.claudeCode === 'gone' ? 'Update Claude Code' : 'Add to Claude Code' }}</button>
         </div>
-      </template>
+        <div v-if="added.claudeCode" :class="['cc-result', added.claudeCode.ok ? 'ok' : 'error']">{{ added.claudeCode.message }}</div>
+        <template v-if="added.claudeCode && !added.claudeCode.ok">
+          <div class="cc-note">Instead, run this in a terminal where the <code>claude</code> command works:</div>
+          <div class="cc-command">
+            <code>{{ connection.command }}</code>
+            <button type="button" class="cc-secondary" @click="copy('claudeCode')">{{ copied === 'claudeCode' ? 'Copied' : 'Copy' }}</button>
+          </div>
+        </template>
+      </div>
+
+      <div v-if="connection.setup.opencode !== 'absent' || added.opencode" class="cc-setup">
+        <div class="cc-section">opencode</div>
+        <template v-if="connection.setup.opencode !== 'added' || added.opencode">
+          <div v-if="!added.opencode || !added.opencode.ok" class="cc-note">{{ connection.setup.opencode === 'gone' ? 'Its biomovies tools run a copy of biomovies that is no longer there.' : 'It does not have the biomovies tools yet.' }}</div>
+          <div class="cc-actions">
+            <button type="button" :disabled="adding.opencode" @click="add('opencode')"><i v-if="adding.opencode" class="fa-solid fa-spinner fa-spin"></i> {{ connection.setup.opencode === 'gone' ? 'Update opencode' : 'Add to opencode' }}</button>
+          </div>
+          <div v-if="added.opencode" :class="['cc-result', added.opencode.ok ? 'ok' : 'error']">{{ added.opencode.message }}</div>
+          <div v-if="added.opencode && !added.opencode.ok" class="cc-command">
+            <code class="cc-lines">{{ connection.opencodeSnippet }}</code>
+            <button type="button" class="cc-secondary" @click="copy('opencode')">{{ copied === 'opencode' ? 'Copied' : 'Copy' }}</button>
+          </div>
+        </template>
+        <template v-if="connection.setup.opencode === 'added'">
+          <div class="cc-row cc-gap">
+            <span class="cc-label">Pictures</span>
+            <button type="button" :class="['cc-switch', { on: connection.pictures.opencode }]" :disabled="switching" @click="turnPictures">
+              <span></span>
+            </button>
+            <span class="cc-state">{{ connection.pictures.opencode ? 'On' : 'Off' }}</span>
+          </div>
+          <div class="cc-note">{{ connection.pictures.opencode ? 'opencode gets the pictures of the movie it checks: for a model that sees images.' : 'opencode gets the measurements of the movie it checks (cut, small, under a text), not its pictures: for a model that reads text only.' }}</div>
+        </template>
+      </div>
 
       <div class="cc-actions cc-end">
         <button type="button" class="cc-secondary" @click="close">Close</button>
@@ -47,8 +72,14 @@
 </template>
 
 <script>
-import { ref, computed, watch, nextTick } from 'vue'
+import { ref, reactive, computed, watch, nextTick } from 'vue'
 import { claudeCodeConnection } from '@/modules/commands/claudeCode'
+
+// "1 Claude Code session and 2 opencode sessions"
+const sessionsText = (assistants) => {
+  const parts = Object.entries(assistants).map(([name, n]) => `${n} ${name} session${n === 1 ? '' : 's'}`)
+  return parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
+}
 
 export default {
   name: 'ModalClaudeCode',
@@ -57,16 +88,19 @@ export default {
     const connection = claudeCodeConnection
     const root = ref(null)
     const turning = ref(false)
-    const adding = ref(false)
-    // the last "Add to Claude Code" while the window is open: { ok, message }
-    const added = ref(null)
-    const copied = ref(false)
+    const switching = ref(false)
+    // per assistant ('claudeCode', 'opencode'): adding now, the last Add while the window is open ({ ok, message })
+    const adding = reactive({ claudeCode: false, opencode: false })
+    const added = reactive({ claudeCode: null, opencode: null })
+    // which was copied a moment ago
+    const copied = ref(null)
     let copiedTimer = null
 
     watch(() => connection.visible, (visible) => {
       if(!visible) return
-      added.value = null
-      copied.value = false
+      added.claudeCode = null
+      added.opencode = null
+      copied.value = null
       nextTick(() => root.value?.focus())
     })
 
@@ -74,9 +108,9 @@ export default {
     const statusIcon = computed(() => connection.error ? 'fa-solid fa-circle-exclamation' : 'fa-solid fa-circle')
     const statusText = computed(() => {
       if(connection.error) return `It could not be turned on: ${connection.error}.`
-      if(!connection.on) return 'Claude Code cannot use biomovies.'
-      if(connection.sessions) return `${connection.sessions} Claude Code session${connection.sessions === 1 ? ' is' : 's are'} connected.`
-      return 'No Claude Code session is connected.'
+      if(!connection.on) return 'No assistant can use biomovies.'
+      if(connection.sessions) return `${sessionsText(connection.assistants || {})} ${connection.sessions === 1 ? 'is' : 'are'} connected.`
+      return 'No assistant session is connected.'
     })
 
     const turn = async () => {
@@ -88,26 +122,35 @@ export default {
       }
     }
 
-    // also turns the connection on (main-process/claudeCode.js addToClaudeCode)
-    const add = async () => {
-      adding.value = true
-      added.value = null
+    const turnPictures = async () => {
+      switching.value = true
       try {
-        const { setup, ...result } = await ipcRenderer.invoke('claude-code-add')
-        added.value = result
-        connection.setup = setup
-      } catch(e) {
-        added.value = { ok: false, message: `It could not be added: ${e.message || e}` }
+        Object.assign(connection, await ipcRenderer.invoke('assistant-pictures', !connection.pictures.opencode))
       } finally {
-        adding.value = false
+        switching.value = false
       }
     }
 
-    const copy = async () => {
-      await ipcRenderer.invoke('claude-code-copy')
-      copied.value = true
+    // also turns the connection on (main-process/claudeCode.js addToClaudeCode, addToOpencode)
+    const add = async (assistant) => {
+      adding[assistant] = true
+      added[assistant] = null
+      try {
+        const { setup, ...result } = await ipcRenderer.invoke(assistant === 'opencode' ? 'opencode-add' : 'claude-code-add')
+        added[assistant] = result
+        connection.setup = setup
+      } catch(e) {
+        added[assistant] = { ok: false, message: `It could not be added: ${e.message || e}` }
+      } finally {
+        adding[assistant] = false
+      }
+    }
+
+    const copy = async (assistant) => {
+      await ipcRenderer.invoke(assistant === 'opencode' ? 'opencode-copy' : 'claude-code-copy')
+      copied.value = assistant
       clearTimeout(copiedTimer)
-      copiedTimer = setTimeout(() => { copied.value = false }, 2000)
+      copiedTimer = setTimeout(() => { copied.value = null }, 2000)
     }
 
     const close = () => {
@@ -118,7 +161,7 @@ export default {
       if(e.key === 'Escape') close()
     }
 
-    return { connection, root, turning, adding, added, copied, statusKind, statusIcon, statusText, turn, add, copy, close, onKey }
+    return { connection, root, turning, switching, adding, added, copied, statusKind, statusIcon, statusText, turn, turnPictures, add, copy, close, onKey }
   }
 }
 </script>
@@ -151,6 +194,9 @@ export default {
 .cc-note { margin-top: 10px; font-size: 12px; color: #9a9a9d; line-height: 1.45; }
 .cc-note code { color: #d6d6d6; }
 .cc-setup { margin-top: 14px; padding-top: 4px; border-top: 1px solid #333336; }
+.cc-section { margin-top: 8px; color: #e6e6e6; font-weight: 600; }
+.cc-row.cc-gap { margin-top: 8px; }
+.cc-command code.cc-lines { white-space: pre; word-break: normal; overflow-x: auto; }
 .cc-actions { display: flex; gap: 6px; margin-top: 10px; }
 .cc-actions.cc-end { justify-content: flex-end; margin-top: 16px; }
 .cc-result { margin-top: 6px; font-size: 12px; }

@@ -17,12 +17,12 @@ export default {
     // Debugging > Run Script... (main-process/scripts.js): a script of the editor's commands, on the start screen or in
     // the editor, so listened to here, where it is not removed with a project (roadmap item 9)
     window.ipcRenderer.on('run-script', (payload) => runScriptFile(payload))
-    // the Claude Code connection (main-process/claudeCode.js): its calls, and what it ran for Debugging > Save Claude
-    // Code's Commands as Script...
+    // the assistant connection (main-process/claudeCode.js: Claude Code, opencode): its calls, and what it ran for
+    // Debugging > Save the Assistant's Commands as Script...
     window.ipcRenderer.on('claude-code-call', (call) => handleClaudeCodeCall(call))
     window.ipcRenderer.on('claude-code-cancel', (id) => cancelClaudeCodeCall(id))
     window.ipcRenderer.on('claude-code-get-script', () => window.ipcRenderer.invoke('claude-code-save-script', claudeCodeScript()))
-    // its window (Assistant > Claude Code Connection...) and its state, kept up to date; with no session left, or the
+    // its window (Assistant > Connection...) and its state, kept up to date; with no session left, or the
     // connection off, nobody is working: the editor is unlocked
     const setConnection = (status) => {
       Object.assign(claudeCodeConnection, status)

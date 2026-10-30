@@ -44,6 +44,12 @@ const TOOLS = [
 // its connection off (so that biomovies' connection window counts this session), and at once by a call
 let connection = null
 let connecting = null
+// the MCP client running this helper ('claude-code', 'opencode'...), told to biomovies on each connection: its window
+// counts the sessions by assistant, and whether pictures are sent depends on it
+let clientName = null
+const hello = (socket) => {
+    if(socket && !socket.destroyed && clientName) socket.write(`${JSON.stringify({ type: 'hello', client: clientName })}\n`)
+}
 let retrying = null
 const waiting = new Map()
 let nextId = 1
@@ -57,6 +63,7 @@ const connect = () => new Promise((resolve) => {
     socket.setEncoding('utf8')
     socket.once('connect', () => {
         settled = true
+        hello(socket)
         resolve(socket)
     })
     socket.on('error', () => {
@@ -80,7 +87,7 @@ const connect = () => new Promise((resolve) => {
             const answer = waiting.get(message.id)
             if(answer) {
                 waiting.delete(message.id)
-                answer(message.outcome)
+                answer(message.outcome, message.pictures !== false)
             }
         }
     })
@@ -88,7 +95,7 @@ const connect = () => new Promise((resolve) => {
         if(connection === socket) connection = null
         for(const [id, answer] of waiting) {
             waiting.delete(id)
-            answer({ ok: false, error: CLOSED })
+            answer({ ok: false, error: CLOSED }, true)
         }
         retryLater()
     })
@@ -114,13 +121,14 @@ const retryLater = () => {
     if(!retrying) retrying = setTimeout(keepConnected, RETRY)
 }
 
-// `signal`: aborted when Claude Code cancels the call (the user stopped it): biomovies is told, and stops it
+// `signal`: aborted when the assistant cancels the call (the user stopped it): biomovies is told, and stops it.
+// Resolves to { outcome, pictures } (whether this assistant gets the pictures: biomovies says)
 const callBiomovies = async (name, input, signal) => {
     const socket = await getConnection()
-    if(!socket) return { ok: false, error: NOT_OPEN }
+    if(!socket) return { outcome: { ok: false, error: NOT_OPEN }, pictures: true }
     const id = nextId++
     return new Promise((resolve) => {
-        waiting.set(id, resolve)
+        waiting.set(id, (outcome, pictures) => resolve({ outcome, pictures }))
         socket.write(`${JSON.stringify({ type: 'call', id, name, input })}\n`)
         signal?.addEventListener('abort', () => {
             if(!socket.destroyed) socket.write(`${JSON.stringify({ type: 'cancel', id })}\n`)
@@ -128,15 +136,18 @@ const callBiomovies = async (name, input, signal) => {
     })
 }
 
-// An answer as MCP content: the result as JSON text, its pictures (the screenshot command's, also in a runScript's
-// results) as images Claude looks at
-const toContent = (outcome) => {
+// An answer as MCP content: the result as JSON text, its pictures (screenshot's and previewMovie's, also in a
+// runScript's results) as images the assistant looks at; without `pictures` (an assistant whose model reads text only:
+// opencode, unless the user turned them on in biomovies' window), a note in their place (`image`), the measurements kept
+const NO_PICTURE = 'not sent: this assistant gets text only (biomovies, Assistant > Connection). Rely on the measurements (focus, issues) and on describeTimeline.'
+const toContent = ({ outcome, pictures }) => {
     const images = []
     const withoutImage = (result) => {
         if(!result || typeof result !== 'object' || !result.image?.data) return result
-        images.push(result.image)
+        if(pictures) images.push(result.image)
         const rest = { ...result }
-        delete rest.image
+        if(pictures) delete rest.image
+        else rest.image = NO_PICTURE
         return rest
     }
     let result = outcome?.result
@@ -175,6 +186,11 @@ const main = async () => {
         if(!TOOLS.some(tool => tool.name === name)) return { content: [{ type: 'text', text: `There is no tool "${name}".` }], isError: true }
         return toContent(await callBiomovies(name, input ?? {}, extra?.signal))
     })
+    // the client is known once it has introduced itself: biomovies is told (now, and on every new connection)
+    server.oninitialized = () => {
+        clientName = server.getClientVersion()?.name || null
+        hello(connection)
+    }
     await server.connect(new StdioServerTransport())
     // Claude Code closed the session: the open connection to biomovies would keep the helper running
     process.stdin.once('end', () => process.exit(0))
