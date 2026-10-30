@@ -11083,3 +11083,19 @@ Next (release plan): 0.10.0 with 9 (the assistant) and 7 (updates); item 20 to d
 ## 2026-10-30 (ninth entry): opencode tested; commit
 **The user tested the eighth entry's list** (Add to opencode, Claude Code still working, opencode with DeepSeek making a movie, the stop, the saved script): "it passed commit". Asked what other assistants are worth supporting (Ollama, ChatGPT...): answered in the reply (a proposal, nothing built).
 - Committed as `140a35d` ("opencode as a second assistant (roadmap 9): ...").
+
+## 2026-10-30 (tenth entry): VS Code's Copilot as a third assistant (branch `feature/0.10.0-assistant`)
+**The question** (after the ninth entry): which other assistants are worth it (Ollama, ChatGPT...)? The proposal: the standard is MCP; Claude Desktop first, then a generic "other app" with the standard lines, VS Code's Copilot (free for academics with GitHub Education), LM Studio (local models with a window); Gemini CLI and Codex later; not ChatGPT itself (its connectors are remote only: biomovies would have to be reachable from the internet; Codex is OpenAI's local way); nothing for Ollama (a model server, used through opencode or such apps). **User:** "only vscode copilot, leave the rest for a future (I would need to update my macos for claude desktop and LM)".
+**Found** (VS Code 1.142 on the user's machine): MCP servers in the user folder's `mcp.json` (`servers.<name>`: type stdio, command, args, env); `code --add-mcp '<json>'` adds one to the user profile and replaces one of the same name (checked twice on a throwaway --user-data-dir: the second entry replaced the first); its MCP client is named after the product ("Visual Studio Code"); MCP prompts show in its chat as /mcp.biomovies.movie, the argument asked in a box.
+**Changes:**
+- `main-process/vscode.js` (new): VS Code's user folder and `mcp.json`, its command line (inside the app, the installers' places, the PATH), the setup state (the file read leaving out comments and trailing commas: VS Code's are JSONC), Add to VS Code (`code --add-mcp`; without the command line or on an error, the lines to paste, "MCP: Open User Configuration"), the lines.
+- `main-process/claudeCode.js`: "Visual Studio Code" is 'Copilot' (sessions, the card); its setup state; 'vscode-add', 'vscode-copy'; the lines in the status. Copilot gets pictures (its models see images).
+- `ModalClaudeCode.vue`: a "VS Code (Copilot)" section when VS Code is there and lacks the tools (Add / Update VS Code; on failure the lines and Copy); the note names the three assistants. `commands/claudeCode.js`: the state's fields.
+- `commands/guide.js`: the prompts' descriptions and notes for Copilot (a sentence as the argument).
+**Implied bump:** none beyond 0.10.0's minor.
+**Checks:** lint clean; `code --add-mcp` on a throwaway user folder (added, then replaced); vscode.js in node with a fake home: a configuration with comments and trailing commas and the entry -> 'added'; its helper gone -> 'gone'; no file -> 'missing' (VS Code installed); the lines; the user's real state: 'missing'. Build, packaged, signed. Not checked by me: Copilot itself. **Not yet tested by the user.**
+**To test:** the numbered list in the reply of this day.
+
+## 2026-10-30 (eleventh entry): commit of VS Code's Copilot, not yet tested
+**User:** "it seems that my vscode copilot does not work anymore in my macos, I must update it. commit and I will test as soon as I can".
+- Committed as `HASH` ("VS Code Copilot as a third assistant (roadmap 9): ..."), **not yet tested by the user** (the tenth entry's list stays to do).

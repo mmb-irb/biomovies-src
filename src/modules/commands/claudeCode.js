@@ -1,5 +1,5 @@
-// The assistant connection, in the renderer (roadmap item 9): what an assistant (Claude Code, or opencode with the model
-// the user chose) asks for through biomovies' MCP helper (src/mcp/biomovies-mcp.js) reaches the main process
+// The assistant connection, in the renderer (roadmap item 9): what an assistant (Claude Code, opencode with the model the
+// user chose, VS Code's Copilot) asks for through biomovies' MCP helper (src/mcp/biomovies-mcp.js) reaches the main process
 // (main-process/claudeCode.js), which passes each call here, with the assistant's name. The calls run one after the
 // other (an assistant may ask for several at once), through the same runner as scripts (commands/runner.js), on the start
 // screen or in the editor. What the assistant changes for one request is one undo step: beginRequest starts a new one, and
@@ -20,8 +20,8 @@ const { closeHistoryGroup } = structureHistory()
 // turned on, the setup command and lines, whether each assistant has the biomovies tools, whether opencode gets
 // pictures), for its window (ModalClaudeCode.vue), which `visible` shows
 export const claudeCodeConnection = reactive({
-    visible: false, on: false, sessions: 0, assistants: {}, error: null, command: '', opencodeSnippet: '',
-    setup: { claudeCode: 'added', opencode: 'absent' }, pictures: { opencode: false }
+    visible: false, on: false, sessions: 0, assistants: {}, error: null, command: '', opencodeSnippet: '', vscodeSnippet: '',
+    setup: { claudeCode: 'added', opencode: 'absent', vscode: 'absent' }, pictures: { opencode: false }
 })
 
 // The assistant working on a request (ClaudeCodeWorking.vue): from beginRequest (or a call that changes the movie) until

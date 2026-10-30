@@ -1,5 +1,5 @@
-// The assistant connection (roadmap item 9): Claude Code, signed in with the user's own Claude plan, or opencode, with the
-// model the user chooses (main-process/opencode.js), makes movies in the editor through biomovies' MCP helper
+// The assistant connection (roadmap item 9): Claude Code, signed in with the user's own Claude plan, opencode, with the
+// model the user chooses (main-process/opencode.js), or VS Code's Copilot (main-process/vscode.js), makes movies in the editor through biomovies' MCP helper
 // (src/mcp/biomovies-mcp.js, built into dist_electron/bundled/mcp and shipped in the app's resources), which they run with
 // this app's own binary as node (ELECTRON_RUN_AS_NODE). The helper reaches the app through a private socket in the user's
 // folder (a named pipe on Windows), open only while the user has the connection on (Assistant > Connection...;
@@ -16,6 +16,7 @@ const path = require('path')
 const shared = require('./shared-vars')
 const { lockMenu, unlockMenu } = require('./menuLock')
 const opencode = require('./opencode')
+const vscode = require('./vscode')
 
 const isWindows = process.platform === 'win32'
 
@@ -33,7 +34,8 @@ const helperPath = () => app.isPackaged
 let server = null
 // why the connection could not be turned on, if it could not
 let startError = null
-// each helper connected -> the assistant running it ('Claude Code', 'opencode', another's name; null until it says)
+// each helper connected -> the assistant running it ('Claude Code', 'opencode', 'Copilot', another's name; null until it
+// says)
 const sockets = new Map()
 // a call passed to the renderer -> the helper's socket and its own id for it
 const pending = new Map()
@@ -64,6 +66,8 @@ const assistantOf = (client) => {
     if(!client) return null
     if(/claude/i.test(client)) return 'Claude Code'
     if(/opencode/i.test(client)) return 'opencode'
+    // VS Code's MCP client is named after it ("Visual Studio Code"): its chat, Copilot
+    if(/visual studio code|vscode/i.test(client)) return 'Copilot'
     return String(client)
 }
 // whether an assistant gets the pictures of screenshot and previewMovie: opencode's models often read text only, so
@@ -266,8 +270,15 @@ const addToOpencode = async () => {
     return { ...result, setup: setups() }
 }
 
-// whether each assistant has the biomovies tools (claudeCode: see setupState; opencode: opencode.js setupState)
-const setups = () => ({ claudeCode: setupState(), opencode: opencode.setupState() })
+// the same for VS Code (main-process/vscode.js), with its own command line: { ok, message, setup }
+const addToVSCode = async () => {
+    const result = await vscode.addToVSCode(helperConfig())
+    if(result.ok && !server && await start()) writeState({ on: true })
+    return { ...result, setup: setups() }
+}
+
+// whether each assistant has the biomovies tools (claudeCode: see setupState; opencode.js, vscode.js setupState)
+const setups = () => ({ claudeCode: setupState(), opencode: opencode.setupState(), vscode: vscode.setupState() })
 
 // what the connection's window shows: on, the sessions connected by assistant ({ 'Claude Code': 1, opencode: 2 }; one
 // that has not said which yet counts as Claude Code's, as helpers older than this one), why it could not be turned on,
@@ -285,6 +296,7 @@ const status = () => {
         error: server ? null : startError,
         command: setupCommand(),
         opencodeSnippet: opencode.snippet(helperConfig()),
+        vscodeSnippet: vscode.snippet(helperConfig()),
         pictures: { opencode: picturesFor('opencode') }
     }
 }
@@ -339,6 +351,8 @@ const registerClaudeCodeHandlers = () => {
     ipcMain.handle('claude-code-copy', () => clipboard.writeText(setupCommand()))
     ipcMain.handle('opencode-add', () => addToOpencode())
     ipcMain.handle('opencode-copy', () => clipboard.writeText(opencode.snippet(helperConfig())))
+    ipcMain.handle('vscode-add', () => addToVSCode())
+    ipcMain.handle('vscode-copy', () => clipboard.writeText(vscode.snippet(helperConfig())))
     // the window's switch: opencode gets the pictures or only their measurements (from its next call on)
     ipcMain.handle('assistant-pictures', (event, on) => {
         writeState({ pictures: { ...(readState().pictures || {}), opencode: !!on } })

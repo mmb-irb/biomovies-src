@@ -112,6 +112,8 @@ The selections are those of this structure: for another one, take them from desc
 //   (Tab puts it in the box to add one); the terminal's waits.
 // - opencode asks for the text once with "$1" as the argument and puts there what the user typed after the command,
 //   all of it (several words), or nothing.
+// - VS Code's chat (Copilot) lists them as /mcp.biomovies.movie and asks for the argument in a box of its own (several
+//   words).
 // What the movie shows is agreed in the chat: a plan (a storyboard for a paper) the user approves before anything is
 // built.
 const BUILD = 'build it as the guide says: beginRequest, createProject, describeStructure (check the residue numbers you planned with against the file\'s, and tell me when they differ), one runScript, previewMovie with each clip\'s focus and its corrections (at most two rounds), endRequest'
@@ -119,9 +121,9 @@ const asked = (value) => value ? ` What I asked for: ${value}` : ''
 export const PROMPTS = [
     {
         name: 'movie',
-        description: 'Make a movie of a structure in biomovies: the assistant proposes a plan and builds it when you agree. Run it as it is and it asks what to make, or add the structure after it (Claude Code: one word, Tab in VS Code\'s menu; opencode: a sentence too), e.g. 1HSG.',
+        description: 'Make a movie of a structure in biomovies: the assistant proposes a plan and builds it when you agree. Run it as it is and it asks what to make, or give the structure with it (Claude Code: one word after it, Tab in VS Code\'s menu; opencode, Copilot: a sentence too), e.g. 1HSG.',
         arguments: [
-            { name: 'structure', description: 'A PDB code (1HSG), an AlphaFold or UniProt id, an MDposit id or the path of a file; in opencode, what the movie should show too', required: false }
+            { name: 'structure', description: 'A PDB code (1HSG), an AlphaFold or UniProt id, an MDposit id or the path of a file; in opencode and Copilot, what the movie should show too', required: false }
         ],
         text: ({ structure }) => `I want a molecular movie made in biomovies.${asked(structure)}
 
@@ -132,7 +134,7 @@ export const PROMPTS = [
     },
     {
         name: 'paper',
-        description: 'Make a movie of a paper in biomovies: the assistant reads it, proposes a storyboard and builds it when you agree. Run it as it is and it asks for the paper, or add its PDF path or link after it (Claude Code: one word, Tab in VS Code\'s menu).',
+        description: 'Make a movie of a paper in biomovies: the assistant reads it, proposes a storyboard and builds it when you agree. Run it as it is and it asks for the paper, or give its PDF path or link with it (Claude Code: one word after it, Tab in VS Code\'s menu).',
         arguments: [
             { name: 'paper', description: 'The path of the paper\'s PDF on this computer, or a link to it', required: false }
         ],

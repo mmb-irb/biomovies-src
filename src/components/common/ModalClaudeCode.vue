@@ -1,7 +1,7 @@
 <template>
   <!-- Assistant > Connection... (main-process/claudeCode.js 'show-claude-code'), on the start screen and in the editor
-       (App.vue): turning the connection on and off, with the sessions connected by assistant, Claude Code's and
-       opencode's (kept up to date, 'claude-code-status'). For each assistant, only what there is to do: when it does
+       (App.vue): turning the connection on and off, with the sessions connected by assistant, Claude Code's, opencode's
+       and VS Code's Copilot's (kept up to date, 'claude-code-status'). For each assistant, only what there is to do: when it does
        not have the biomovies tools (or they run a copy of biomovies that is gone), a button that gives them, and, if that
        fails, the command to run or the lines to paste; for opencode once it has them, whether it gets pictures (its
        models often read text only). The same look as the export window. -->
@@ -21,7 +21,7 @@
       </div>
       <div :class="['cc-status', statusKind]"><i :class="statusIcon"></i> {{ statusText }}</div>
 
-      <div class="cc-note">While it is on, Claude Code or opencode (in VS Code or a terminal) can make and change movies here when you ask them.</div>
+      <div class="cc-note">While it is on, Claude Code, opencode or VS Code's Copilot can make and change movies here when you ask them.</div>
 
       <div v-if="connection.setup.claudeCode !== 'added' || added.claudeCode" class="cc-setup">
         <div class="cc-section">Claude Code</div>
@@ -64,6 +64,19 @@
         </template>
       </div>
 
+      <div v-if="connection.setup.vscode && connection.setup.vscode !== 'absent' && (connection.setup.vscode !== 'added' || added.vscode)" class="cc-setup">
+        <div class="cc-section">VS Code (Copilot)</div>
+        <div v-if="!added.vscode || !added.vscode.ok" class="cc-note">{{ connection.setup.vscode === 'gone' ? 'Its biomovies tools run a copy of biomovies that is no longer there.' : 'Its chat (Copilot, in Agent mode) does not have the biomovies tools yet.' }}</div>
+        <div class="cc-actions">
+          <button type="button" :disabled="adding.vscode" @click="add('vscode')"><i v-if="adding.vscode" class="fa-solid fa-spinner fa-spin"></i> {{ connection.setup.vscode === 'gone' ? 'Update VS Code' : 'Add to VS Code' }}</button>
+        </div>
+        <div v-if="added.vscode" :class="['cc-result', added.vscode.ok ? 'ok' : 'error']">{{ added.vscode.message }}</div>
+        <div v-if="added.vscode && !added.vscode.ok" class="cc-command">
+          <code class="cc-lines">{{ connection.vscodeSnippet }}</code>
+          <button type="button" class="cc-secondary" @click="copy('vscode')">{{ copied === 'vscode' ? 'Copied' : 'Copy' }}</button>
+        </div>
+      </div>
+
       <div class="cc-actions cc-end">
         <button type="button" class="cc-secondary" @click="close">Close</button>
       </div>
@@ -89,9 +102,9 @@ export default {
     const root = ref(null)
     const turning = ref(false)
     const switching = ref(false)
-    // per assistant ('claudeCode', 'opencode'): adding now, the last Add while the window is open ({ ok, message })
-    const adding = reactive({ claudeCode: false, opencode: false })
-    const added = reactive({ claudeCode: null, opencode: null })
+    // per assistant ('claudeCode', 'opencode', 'vscode'): adding now, the last Add while the window is open ({ ok, message })
+    const adding = reactive({ claudeCode: false, opencode: false, vscode: false })
+    const added = reactive({ claudeCode: null, opencode: null, vscode: null })
     // which was copied a moment ago
     const copied = ref(null)
     let copiedTimer = null
@@ -100,6 +113,7 @@ export default {
       if(!visible) return
       added.claudeCode = null
       added.opencode = null
+      added.vscode = null
       copied.value = null
       nextTick(() => root.value?.focus())
     })
@@ -136,7 +150,7 @@ export default {
       adding[assistant] = true
       added[assistant] = null
       try {
-        const { setup, ...result } = await ipcRenderer.invoke(assistant === 'opencode' ? 'opencode-add' : 'claude-code-add')
+        const { setup, ...result } = await ipcRenderer.invoke({ opencode: 'opencode-add', vscode: 'vscode-add' }[assistant] || 'claude-code-add')
         added[assistant] = result
         connection.setup = setup
       } catch(e) {
@@ -147,7 +161,7 @@ export default {
     }
 
     const copy = async (assistant) => {
-      await ipcRenderer.invoke(assistant === 'opencode' ? 'opencode-copy' : 'claude-code-copy')
+      await ipcRenderer.invoke({ opencode: 'opencode-copy', vscode: 'vscode-copy' }[assistant] || 'claude-code-copy')
       copied.value = assistant
       clearTimeout(copiedTimer)
       copiedTimer = setTimeout(() => { copied.value = null }, 2000)

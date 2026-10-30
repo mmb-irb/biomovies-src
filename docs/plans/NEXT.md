@@ -5,8 +5,8 @@ Short on purpose: read this at the start of a session instead of the plan files.
 references: read only the section you need (grep its heading), never whole.
 
 **Last updated:** 2026-10-30: item 9 in progress (phase 0 done; the order changed: the Claude Code connection first,
-its parts 1 to 3 done, tested by the user and committed; opencode as a second assistant tested and committed; the in-app
-panel postponed). Item 21, option 2: a PDB entry shown as
+its parts 1 to 3 done, tested by the user and committed; opencode as a second assistant tested and committed; VS Code's
+Copilot as a third committed, not yet tested (the user's VS Code needs an update); the in-app panel postponed). Item 21, option 2: a PDB entry shown as
 deposited by default, the "Biological assembly" box and describeEntry (tested by the user; committed).
 Update this file when an item is done, the plan changes or a release is made.
 
@@ -94,7 +94,11 @@ Update this file when an item is done, the plan changes or a release is made.
     helper, set up from the window (Add to opencode writes `mcp.biomovies` into `~/.config/opencode/opencode.json`, with
     a backup); one window, Assistant > Connection..., with the sessions by assistant; opencode gets the measurements
     without the pictures unless the Pictures switch is on (its models often read text only).
-  Next: which other assistants (proposal of 2026-10-30, to decide); then item 7. The in-app panel (part 4: Anthropic's API or an
+  - **A third assistant, VS Code's Copilot** (log, tenth and eleventh entries of 2026-10-30; committed, not yet
+    tested: the user's Copilot needs a macOS / VS Code update): Add to VS Code in the window (`code --add-mcp`); its sessions and card say "Copilot"; it gets pictures.
+    Other assistants (Claude Desktop, LM Studio, a generic "other app" with the standard lines, Gemini CLI, Codex) left
+    for later by the user (Claude Desktop and LM Studio need a newer macOS on the user's machine).
+  Next: item 7; the user tests Copilot when it is updated (the tenth entry's list). The in-app panel (part 4: Anthropic's API or an
   OpenAI-compatible server) is postponed by the user.
 - GitHub releases (binaries and notes) are published by the user on `github.com/gbayarri/biomovies-app`; the text of
   each is `docs/releases/vX.Y.Z.md`.
