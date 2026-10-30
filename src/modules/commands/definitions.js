@@ -41,6 +41,19 @@ const SELECTION = {
     description: 'Atoms, as in the representation panel: a keyword (* all atoms, protein, nucleic, ligand, ion, water, sugar, polymer, backbone, sidechain, sidechainAttached, helix, sheet, ring) or custom text: a residue "10", a range "10-20", a chain ":A", residues in a chain "10-20:A", one atom "10:A.CA", several separated by commas, "not " in front to invert. Residue numbers and chain names are the file\'s; describeStructure gives ready selections (chains, ligands).'
 }
 const COLOR = { type: 'string', pattern: '^#[0-9a-fA-F]{6}$' }
+// a label's look (molstar/labelsAndMeasurements.js DEFAULT_LABEL_PROPS: white on grey, size 100)
+const LABEL_PROPERTIES = {
+    text: { type: 'string', description: 'What it says: short, e.g. "Asp25", "Cys145".' },
+    size: { type: 'number', minimum: 10, maximum: 200, description: 'Its size, 10 to 200 (100 by default; it scales with the zoom, as the atoms do).' },
+    color: { ...COLOR, description: 'Its text colour, "#rrggbb" (white by default).' },
+    background: { ...COLOR, description: 'Its background colour (grey by default).' },
+    backgroundVisible: { type: 'boolean', description: 'Whether the background is drawn (true by default).' }
+}
+// a measurement's look (molstar/labelsAndMeasurements.js DEFAULT_DISTANCE_PROPS, DEFAULT_ANGLE_PROPS)
+const MEASUREMENT_PROPERTIES = {
+    size: { type: 'number', minimum: 0, maximum: 10, description: 'The size of its value, 0 to 10 (2 by default; 0: the line without its value).' },
+    color: { ...COLOR, description: 'Its colour, "#rrggbb": the line and the background of its value, white text (black by default for a distance, which a dark background hides; green-grey for an angle).' }
+}
 const KEYFRAME = {
     type: 'string',
     enum: ['start', 'end', 'both'],
@@ -293,6 +306,100 @@ export const COMMANDS = [
                 representation: ref('A representation of the clip: its number in the clip (1 = the first) or its id.')
             },
             required: ['clip', 'representation']
+        }
+    },
+    {
+        name: 'addLabel',
+        description: 'Adds a label (a short text drawn in 3D at an atom) to a clip, and to the transition or fade on each side of it, where it fades with the clip. "at": one atom ("25:A.CG"), or a residue, ligand or any selection, whose atom nearest its centre takes it (the result says which). Shown while the clip is on screen. Returns the label with its number in the clip.',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+                structure: STRUCTURE,
+                clip: CLIP,
+                at: { ...SELECTION, description: `Where the label goes: one atom ("25:A.CG") or a group. ${SELECTION.description}` },
+                ...LABEL_PROPERTIES
+            },
+            required: ['clip', 'at', 'text']
+        }
+    },
+    {
+        name: 'updateLabel',
+        description: 'Changes a label of a clip (and its copies in the transitions next to it): its text, size, colours. To move it, remove it and add another. Returns the label.',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+                structure: STRUCTURE,
+                clip: CLIP,
+                label: ref('A label of the clip: its number in the clip (1 = the first) or its id.'),
+                ...LABEL_PROPERTIES
+            },
+            required: ['clip', 'label']
+        }
+    },
+    {
+        name: 'removeLabel',
+        description: 'Removes a label from a clip, and from the transitions next to it. The labels after it are renumbered: returns those left.',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+                structure: STRUCTURE,
+                clip: CLIP,
+                label: ref('A label of the clip: its number in the clip (1 = the first) or its id.')
+            },
+            required: ['clip', 'label']
+        }
+    },
+    {
+        name: 'addMeasurement',
+        description: 'Adds a measurement to a clip, and to the transition or fade on each side of it, where it fades with the clip: a distance (two atoms: a dashed line with its length in Å) or an angle (three atoms, the vertex second: an arc with its degrees). A distance between two groups (a ligand and a residue: "902:B" and "25:A") takes their closest pair of atoms, hydrogens only when there is nothing else (the result says which); an angle takes three single atoms. The value is Mol*\'s, live: on a trajectory it follows the frame. Returns the measurement with its number in the clip.',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+                structure: STRUCTURE,
+                clip: CLIP,
+                atoms: {
+                    type: 'array',
+                    minItems: 2,
+                    maxItems: 3,
+                    items: { ...SELECTION, description: `One atom ("25:A.OD1") or, for a distance, a group. ${SELECTION.description}` },
+                    description: 'Two (a distance) or three (an angle, the vertex second).'
+                },
+                ...MEASUREMENT_PROPERTIES
+            },
+            required: ['clip', 'atoms']
+        }
+    },
+    {
+        name: 'updateMeasurement',
+        description: 'Changes a measurement of a clip (and its copies in the transitions next to it): the size of its value, its colour. Returns the measurement.',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+                structure: STRUCTURE,
+                clip: CLIP,
+                measurement: ref('A measurement of the clip: its number in the clip (1 = the first) or its id.'),
+                ...MEASUREMENT_PROPERTIES
+            },
+            required: ['clip', 'measurement']
+        }
+    },
+    {
+        name: 'removeMeasurement',
+        description: 'Removes a measurement (a distance or an angle) from a clip, and from the transitions next to it. The measurements after it are renumbered: returns those left.',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+                structure: STRUCTURE,
+                clip: CLIP,
+                measurement: ref('A measurement of the clip: its number in the clip (1 = the first) or its id.')
+            },
+            required: ['clip', 'measurement']
         }
     },
     {

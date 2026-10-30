@@ -4,35 +4,11 @@ import useRepresentations from '@/modules/representations/useRepresentations'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureHistory from '@/modules/structure/structureHistory'
-// Lazily loaded, not statically imported: this composable is imported
-// unconditionally by DistancesList.vue/AnglesList.vue, and every molstar/* module
-// transitively pulls in the real `molstar` package.
-
-let molstarModulesPromise = null
-const getMolstarModules = () => {
-    if(!molstarModulesPromise) {
-        molstarModulesPromise = Promise.all([
-            import('@/modules/molstar/useMeasurements'),
-            import('@/modules/molstar/useEntityRefs'),
-            import('@/modules/molstar/useStage')
-        ]).then(([measurementsMod, entityRefsMod, stageMod]) => ({
-            ...measurementsMod.default(),
-            translateMeasurementProps: measurementsMod.translateMeasurementProps,
-            getMolstarRef: entityRefsMod.default().getRef,
-            removeMolstarRef: entityRefsMod.default().removeRef,
-            getMolstarStage: stageMod.default().getStage
-        }))
-    }
-    return molstarModulesPromise
-}
-
-// molstar/useMeasurements.js's translateMeasurementProps needs to know whether
-// it's translating a distance or an angle -- the LINE/shape color param it maps
-// `color` onto differs by kind (`linesColor` vs `color`, see its own comment).
-// `config.key` is 'distances'/'angles' (matches structureStorage.js's
-// getMeasurements own key convention); this mirrors that module's own
-// `k === 'distances' ? 'dist' : 'angle'` derivation.
-const MEASUREMENT_KIND_BY_KEY = { distances: 'dist', angles: 'angle' }
+// The changes themselves are molstar/labelsAndMeasurements.js's (shared with the Alt-clicks and the editor's commands),
+// loaded lazily, not statically imported: this composable is imported unconditionally by DistancesList.vue/
+// AnglesList.vue, and every molstar/* module transitively pulls in the real `molstar` package.
+let coresPromise = null
+const getCores = () => coresPromise || (coresPromise = import('@/modules/molstar/labelsAndMeasurements'))
 
 // shared editor logic for DistancesList.vue / AnglesList.vue: both lists edit a
 // measurement's label size/color/background and propagate the change to any
@@ -41,38 +17,14 @@ export default function useMeasurementEditor(config) {
     // config: { key: 'distances'|'angles', pathSegment: 'dist'|'angle', atomProp: 'atomPair'|'atomTriple',
     //           atomCount: 2|3, sizeMin: number, sizeMax: number, historyItemType: string }
 
-    const measurementKind = MEASUREMENT_KIND_BY_KEY[config.key]
     const { currentRepresentationName } = useRepresentations()
-    const { getMeasurements, removeMeasurementFromClip, checkTransAndDelDist, checkTransAndModifyDist, updateDistance } = structureStorage()
+    const { getMeasurements } = structureStorage()
     const { setSaved } = structureSettings()
     const { pushToHistory } = structureHistory()
 
     const currReprName = computed(() => currentRepresentationName.value)
     const list = computed(() => getMeasurements(config.key, 'clip').filter(item => item.repr === currReprName.value))
     let timeOut
-
-    // Phase 7e-i: applies an already-Molstar-shaped props object (built via
-    // translateMeasurementProps) to the live Molstar representation registered
-    // under `id`. Warns and no-ops rather than throwing when nothing is registered
-    // yet.
-    const applyMolstarMeasurementProps = (id, nglProps) => {
-        getMolstarModules().then(async (m) => {
-            const ref = m.getMolstarRef(id)
-            if(!ref) {
-                console.warn(`No Molstar representation registered for measurement "${id}" yet -- skipping live update`)
-                return
-            }
-            await m.updateMeasurement(m.getMolstarStage(), ref, m.translateMeasurementProps(nglProps, measurementKind))
-        })
-    }
-
-    // Applies the edit to the measurement and to its transition clones
-    // (trans.in/trans.out). checkTransAndModifyDist (called before this) already wrote
-    // the SAME property change into each clone's own storage entry, so this just
-    // re-applies the same props to each clone id too.
-    const applyMolstarMeasurementPropsWithClones = (id, trans, nglProps) => {
-        for(const target of [id, trans.in, trans.out].filter(Boolean)) applyMolstarMeasurementProps(target, nglProps)
-    }
 
     const scheduleHistoryPush = () => {
         clearTimeout(timeOut)
@@ -88,13 +40,9 @@ export default function useMeasurementEditor(config) {
         let val = e.value
         if(val < config.sizeMin) val = config.sizeMin
         if(val > config.sizeMax) val = config.sizeMax
-
-        updateDistance(currReprName.value, id, 'labelSize', val)
-        // check if associated transition -- writes the same change into each
-        // clone's own storage entry too, consumed below for both backends
-        const trans = checkTransAndModifyDist(currReprName.value, id, 'labelSize', val)
-
-        applyMolstarMeasurementPropsWithClones(id, trans, { labelSize: val })
+        const clip = currReprName.value
+        // in its copies in the clip's transitions too (labelsAndMeasurements.js changeMeasurement)
+        getCores().then(c => c.changeMeasurement(clip, id, { labelSize: val }))
         scheduleHistoryPush()
     }
 
@@ -116,17 +64,9 @@ export default function useMeasurementEditor(config) {
     const changeBackground = (color) => {
         const id = currentIndex
         const nc = (!color.startsWith('#') && color.length < 7) ? `#${color}` : color
-
-        updateDistance(currReprName.value, id, 'labelBackgroundColor', nc)
-        updateDistance(currReprName.value, id, 'labelBorderColor', nc)
-        updateDistance(currReprName.value, id, 'color', nc)
-        // check if associated transition -- writes the same change into each
-        // clone's own storage entry too, consumed below for both backends
-        checkTransAndModifyDist(currReprName.value, id, 'labelBackgroundColor', nc)
-        checkTransAndModifyDist(currReprName.value, id, 'labelBorderColor', nc)
-        const trans = checkTransAndModifyDist(currReprName.value, id, 'color', nc)
-
-        applyMolstarMeasurementPropsWithClones(id, trans, { labelBackgroundColor: nc, labelBorderColor: nc, color: nc })
+        const clip = currReprName.value
+        // the line's and the value's background (labelsAndMeasurements.js changeMeasurement), in its copies too
+        getCores().then(c => c.changeMeasurement(clip, id, { color: nc }))
         scheduleHistoryPush()
     }
 
@@ -138,25 +78,13 @@ export default function useMeasurementEditor(config) {
 
     const removeMeasurement = (id) => {
         currentIndex = null
-        removeMeasurementFromClip(currReprName.value, id)
-        const trans = checkTransAndDelDist(currReprName.value, id)
-
-        // removes the measurement and each of its transition clones (trans.in/trans.out)
-        getMolstarModules().then(async (m) => {
-            for(const target of [id, trans.in, trans.out].filter(Boolean)) {
-                const ref = m.getMolstarRef(target)
-                if(!ref) {
-                    console.warn(`No Molstar representation registered for measurement "${target}" yet -- skipping live removal`)
-                    continue
-                }
-                await m.removeMeasurement(m.getMolstarStage(), ref)
-                m.removeMolstarRef(target)
-            }
+        const clip = currReprName.value
+        getCores().then(c => {
+            // the storage changes at once (removeMeasurementEverywhere, before it waits for Mol*): the step has it
+            c.removeMeasurementEverywhere(clip, id)
+            setSaved(false)
+            pushToHistory('stage', { item_type: config.historyItemType, action: 'modify' })
         })
-
-        // set saved to false & update history
-        setSaved(false)
-        pushToHistory('stage', { item_type: config.historyItemType, action: 'modify' })
     }
 
     /* WATCHERS */

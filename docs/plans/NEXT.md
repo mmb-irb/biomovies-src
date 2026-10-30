@@ -5,7 +5,8 @@ Short on purpose: read this at the start of a session instead of the plan files.
 references: read only the section you need (grep its heading), never whole.
 
 **Last updated:** 2026-10-30: item 9 in progress (phase 0 done; the order changed: the Claude Code connection first,
-its parts 1 and 2 done, tested by the user and committed; next its part 3). Item 21, option 2: a PDB entry shown as
+its parts 1 and 2 done, tested by the user and committed; part 3's labels and measurements commands tested and
+committed; next the `movie` and `paper` prompts). Item 21, option 2: a PDB entry shown as
 deposited by default, the "Biological assembly" box and describeEntry (tested by the user; committed).
 Update this file when an item is done, the plan changes or a release is made.
 
@@ -80,8 +81,11 @@ Update this file when an item is done, the plan changes or a release is made.
     issues in words: cut, small, under a description; `commands/framing.js`), screenshot with a focus, the guide's
     check step (at most two rounds), the guide's example now 1HSG; `tests/scripts/preview.json`; the card says what
     Claude just did while it waits ("Checked the movie: 2 issues found").
-  Next: part 3 (labels and distances commands, the `movie` and `paper`
-  prompts), part 4 the in-app panel (Anthropic's API or an OpenAI-compatible server). Then item 7.
+  - **Part 3, labels and measurements** (log, third and fourth entries of 2026-10-30; tested by the user; committed):
+    addLabel / updateLabel / removeLabel, addMeasurement (a distance or an angle; two groups: their closest atoms) /
+    updateMeasurement / removeMeasurement, on `molstar/labelsAndMeasurements.js`, shared with the Alt-clicks and the
+    Labels and Measurements windows; describeTimeline lists them; the guide and its example; `tests/scripts/labels.json`.
+  Next: the rest of part 3 (the `movie` and `paper` prompts), part 4 the in-app panel (Anthropic's API or an OpenAI-compatible server). Then item 7.
 - GitHub releases (binaries and notes) are published by the user on `github.com/gbayarri/biomovies-app`; the text of
   each is `docs/releases/vX.Y.Z.md`.
 - Release plan (roadmap, "Release plan"): **0.10.0** = items 9 and 7, hopefully the last 0.x; **1.0.0** = 8 + 13 (the one

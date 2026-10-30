@@ -85,6 +85,28 @@ export const describeDescription = (caption, keyframes, number) => {
     return described
 }
 
+// a clip's labels and measurements (structureStorage.js addStorageLabel, addNewDistance) as the commands give them,
+// numbered in their order in the clip; their atoms as the commands take them ("145:A.SG": the stored "/0" left out)
+const atomOf = (stored) => String(stored || '').replace(/\/\d+$/, '')
+export const describeLabel = (label, number) => {
+    const p = label.properties || {}
+    return { number, id: label.id, at: atomOf(p.selection), text: p.text, size: p.size, color: p.color, background: p.background, backgroundVisible: p.opaque !== false }
+}
+export const describeMeasurement = (item, number) => {
+    const p = item.properties || {}
+    const angle = item.kind === 'angle'
+    const value = item[item.kind]
+    return {
+        number,
+        id: item.id,
+        kind: angle ? 'angle' : 'distance',
+        atoms: (p.atomPair?.[0] || p.atomTriple?.[0] || []).map(atomOf),
+        ...(value !== undefined ? { value: angle ? `${value}°` : `${value} Å` } : {}),
+        size: p.labelSize,
+        color: p.color
+    }
+}
+
 export const describeTimelineData = (project) => {
     const settings = project.settings || {}
     const entries = project.representations || []
@@ -111,10 +133,10 @@ export const describeTimelineData = (project) => {
             representations: (entry.list || []).map((item, j) => describeRepresentation(item, j + 1)),
             camera: cameraMove(kfs[0].orientation, kfs[1].orientation)
         }
-        const measurements = (entry.others || []).length
-        const labels = (entry.labels || []).length
-        if(measurements) clip.measurements = measurements
-        if(labels) clip.labels = labels
+        const labels = (entry.labels || []).map((item, j) => describeLabel(item, j + 1))
+        const measurements = (entry.others || []).map((item, j) => describeMeasurement(item, j + 1))
+        if(labels.length) clip.labels = labels
+        if(measurements.length) clip.measurements = measurements
         if(settings.isTraj && entry.trajectory) {
             const fit = entry.trajectory.settingsFit || {}
             clip.trajectory = { play: !!entry.trajectory.status, range: fit.range, step: fit.step, timeout: fit.timeout, reverse: !!fit.bounce }

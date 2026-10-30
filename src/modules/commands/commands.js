@@ -18,6 +18,7 @@ import { DESCRIPTION_HANDLERS } from '@/modules/commands/descriptionCommands'
 import { TRAJECTORY_HANDLERS } from '@/modules/commands/trajectoryCommands'
 import { SCENE_HANDLERS } from '@/modules/commands/sceneCommands'
 import { PROJECT_HANDLERS } from '@/modules/commands/projectCommands'
+import { ANNOTATION_HANDLERS } from '@/modules/commands/annotationCommands'
 import { SCREENSHOT_HANDLERS } from '@/modules/commands/screenshotCommands'
 
 const { getTimeline, getSettings, getProperty } = structureSettings()
@@ -61,6 +62,8 @@ export const COMMAND_HANDLERS = {
     ...TIMELINE_HANDLERS,
 
     ...REPRESENTATION_HANDLERS,
+
+    ...ANNOTATION_HANDLERS,
 
     ...CAMERA_HANDLERS,
 

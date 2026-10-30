@@ -52,27 +52,11 @@ import useRepresentations from '@/modules/representations/useRepresentations'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureHistory from '@/modules/structure/structureHistory'
-// Lazily loaded, not statically imported: this component is always mounted
-// (ModalLabels.vue), and every molstar/* module transitively pulls in the real
-// `molstar` package.
-
-let molstarModulesPromise = null
-const getMolstarModules = () => {
-    if(!molstarModulesPromise) {
-        molstarModulesPromise = Promise.all([
-            import('@/modules/molstar/useMeasurements'),
-            import('@/modules/molstar/useEntityRefs'),
-            import('@/modules/molstar/useStage')
-        ]).then(([measurementsMod, entityRefsMod, stageMod]) => ({
-            ...measurementsMod.default(),
-            translateLabelProps: measurementsMod.translateLabelProps,
-            getMolstarRef: entityRefsMod.default().getRef,
-            removeMolstarRef: entityRefsMod.default().removeRef,
-            getMolstarStage: stageMod.default().getStage
-        }))
-    }
-    return molstarModulesPromise
-}
+// The changes themselves are molstar/labelsAndMeasurements.js's (shared with the Alt-clicks and the editor's commands),
+// loaded lazily, not statically imported: this component is always mounted (ModalLabels.vue), and every molstar/*
+// module transitively pulls in the real `molstar` package.
+let coresPromise = null
+const getCores = () => coresPromise || (coresPromise = import('@/modules/molstar/labelsAndMeasurements'))
 
 export default {
     setup() {
@@ -81,41 +65,23 @@ export default {
 
         const { currentRepresentationName } = useRepresentations()
         const { setSaved } = structureSettings()
-        const { getLabels, getLabelById, removeStorageLabel, updateStorageLabel, checkTransAndDelLbl, checkTransAndModifyLbl } = structureStorage()
+        const { getLabels } = structureStorage()
         const { pushToHistory } = structureHistory()
 
         const currReprName = computed(() => currentRepresentationName.value)
         const labelsList = computed(() => getLabels().filter(item => item.repr === currReprName.value))
         let timeOutLb
 
-        // Re-reads the label's full current props from storage and re-renders the whole thing (rather
-        // than a per-field partial update) -- getLabelById(id).props is already the
-        // post-write value, since every mutator below writes to storage first. Warns
-        // and no-ops (not throws) when nothing is registered yet, same discipline as
-        // 7e-i's applyMolstarMeasurementProps -- real click-driven creation is 7e-iii's
-        // job, so under today's dev flag this can only be exercised via the Phase 4
-        // debug harness registering a ref by hand. Does NOT mirror into a transition
-        // clone -- no Molstar clip/transition system exists yet (same deferred gap
-        // 7e-i's own version of this comment already logged).
-        const applyMolstarLabelProps = (id) => {
-            getMolstarModules().then(async (m) => {
-                const ref = m.getMolstarRef(id)
-                if(!ref) {
-                    console.warn(`No Molstar representation registered for label "${id}" yet -- skipping live update`)
-                    return
-                }
-                const props = getLabelById(id).props
-                await m.updateMeasurement(m.getMolstarStage(), ref, m.translateLabelProps(props))
-            })
-        }
-
-        // Applies the edit to the label and to its transition clones (trans.in/trans.out).
-        // checkTransAndModifyLbl (called before this) already wrote the SAME property
-        // change into each clone's own storage entry -- getLabelById(transKey).props is
-        // already the post-write value -- so applyMolstarLabelProps just needs to be
-        // called again per clone id.
-        const applyMolstarLabelPropsWithClones = (id, trans) => {
-            for(const target of [id, trans.in, trans.out].filter(Boolean)) applyMolstarLabelProps(target)
+        // a property of a label changed, in its copies in the clip's transitions too (labelsAndMeasurements.js
+        // changeLabel); one undo step once the edits stop for a moment
+        const changeLabelProp = (id, prop, value) => {
+            const clip = currReprName.value
+            getCores().then(c => c.changeLabel(clip, id, { [prop]: value }))
+            clearTimeout(timeOutLb)
+            timeOutLb = setTimeout(() => {
+                setSaved(false)
+                pushToHistory('stage', { item_type: 'label', action: 'modify' })
+            }, globals.timeOutHistory)
         }
 
         let alt_cmd = ref('')
@@ -128,39 +94,11 @@ export default {
 
         /* LABEL TEXT */
 
-        const changeText = (id, txt) => {
-            updateStorageLabel(currReprName.value, id, 'text', txt)
-            const trans = checkTransAndModifyLbl(currReprName.value, id, 'text', txt)
-
-            applyMolstarLabelPropsWithClones(id, trans)
-
-            // set saved to false & update history
-            clearTimeout(timeOutLb)
-            timeOutLb = setTimeout(() => {
-                setSaved(false)
-                pushToHistory('stage', { item_type: 'label', action: 'modify' })
-            }, globals.timeOutHistory)
-        }
+        const changeText = (id, txt) => changeLabelProp(id, 'text', txt)
 
         /* LABEL SIZE */
 
-        const changeSize = (id, e) => {
-            //check min / max
-            let val = e.value
-            /*if(val < 10) val = 10
-            if(val > 40) val = 40*/
-            updateStorageLabel(currReprName.value, id, 'size', val)
-            const trans = checkTransAndModifyLbl(currReprName.value, id, 'size', val)
-
-            applyMolstarLabelPropsWithClones(id, trans)
-
-            // set saved to false & update history
-            clearTimeout(timeOutLb)
-            timeOutLb = setTimeout(() => {
-                setSaved(false)
-                pushToHistory('stage', { item_type: 'label', action: 'modify' })
-            }, globals.timeOutHistory)
-        }
+        const changeSize = (id, e) => changeLabelProp(id, 'size', e.value)
 
         /* COLOR */
 
@@ -176,19 +114,8 @@ export default {
         })
 
         const changeColor = (color) => {
-            const id = currentIndex
             const nc = (!color.startsWith('#') && color.length < 7) ? `#${color}` : color
-            updateStorageLabel(currReprName.value, id, 'color', nc)
-            const trans = checkTransAndModifyLbl(currReprName.value, id, 'color', nc)
-
-            applyMolstarLabelPropsWithClones(id, trans)
-
-            // set saved to false & update history
-            clearTimeout(timeOutLb)
-            timeOutLb = setTimeout(() => {
-                setSaved(false)
-                pushToHistory('stage', { item_type: 'label', action: 'modify' })
-            }, globals.timeOutHistory)
+            changeLabelProp(currentIndex, 'color', nc)
         }
 
         /* BACKGROUND */
@@ -207,19 +134,8 @@ export default {
         })
 
         const changeBackground = (color) => {
-            const id = currentIndex
             const nc = (!color.startsWith('#') && color.length < 7) ? `#${color}` : color
-            updateStorageLabel(currReprName.value, id, 'background', nc)
-            const trans = checkTransAndModifyLbl(currReprName.value, id, 'background', nc)
-
-            applyMolstarLabelPropsWithClones(id, trans)
-
-            // set saved to false & update history
-            clearTimeout(timeOutLb)
-            timeOutLb = setTimeout(() => {
-                setSaved(false)
-                pushToHistory('stage', { item_type: 'label', action: 'modify' })
-            }, globals.timeOutHistory)
+            changeLabelProp(currentIndex, 'background', nc)
         }
 
         const clickPicker = (id) => {
@@ -230,28 +146,15 @@ export default {
 
         const removeLabel = (id) => {
             currentIndex = null
-
-            removeStorageLabel(currReprName.value, id)
-            const trans = checkTransAndDelLbl(currReprName.value, id)
-
-            // removes the label and each of its transition clones (trans.in/trans.out)
-            getMolstarModules().then(async (m) => {
-                for(const target of [id, trans.in, trans.out].filter(Boolean)) {
-                    const ref = m.getMolstarRef(target)
-                    if(!ref) {
-                        console.warn(`No Molstar representation registered for label "${target}" yet -- skipping live removal`)
-                        continue
-                    }
-                    await m.removeMeasurement(m.getMolstarStage(), ref)
-                    m.removeMolstarRef(target)
-                }
-            })
-
-            // set saved to false & update history (as a distance's removal; it used to do neither): one step, an edit
-            // still waiting for its own goes in it
+            const clip = currReprName.value
+            // one step (as a distance's removal; it used to do neither), an edit still waiting for its own goes in it
             clearTimeout(timeOutLb)
-            setSaved(false)
-            pushToHistory('stage', { item_type: 'label', action: 'remove' })
+            getCores().then(c => {
+                // the storage changes at once (removeLabelFromClip, before it waits for Mol*): the step has it
+                c.removeLabelFromClip(clip, id)
+                setSaved(false)
+                pushToHistory('stage', { item_type: 'label', action: 'remove' })
+            })
         }
 
         /* WATCHERS COLORS */
@@ -266,19 +169,7 @@ export default {
 
         /* TRANSPARENCY */
 
-        const changeTransparency = (id, value) => {
-            updateStorageLabel(currReprName.value, id, 'opaque', value)
-            const trans = checkTransAndModifyLbl(currReprName.value, id, 'opaque', value)
-
-            applyMolstarLabelPropsWithClones(id, trans)
-
-            // set saved to false & update history
-            clearTimeout(timeOutLb)
-            timeOutLb = setTimeout(() => {
-                setSaved(false)
-                pushToHistory('stage', { item_type: 'label', action: 'modify' })
-            }, globals.timeOutHistory)
-        }
+        const changeTransparency = (id, value) => changeLabelProp(id, 'opaque', value)
 
 
         return { 

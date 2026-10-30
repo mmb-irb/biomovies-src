@@ -295,6 +295,12 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
     - parts: 1 the connection (with screenshots back to Claude as images); 2 Claude looking at them to correct
       itself (phase 2); 3 labels and distances, the `movie` and `paper` prompts (a PDF read by Claude Code, the
       storyboard in the chat, then the build); 4 the in-app panel.
+    - Part 3's labels and measurements as decided (2026-10-30, the user: "yes"): six commands (addLabel, updateLabel,
+      removeLabel, addMeasurement for a distance or an angle, updateMeasurement, removeMeasurement) on cores shared with
+      the Alt-clicks and the Labels and Measurements windows (`molstar/labelsAndMeasurements.js`); a place is an atom or
+      a group (a distance: the closest atoms of two groups; a label: the atom nearest a group's centre), saved as single
+      atoms as before (no file change); the label's text required; refused on an assembly's copies (log, third entry
+      of 2026-10-30).
     - The connection's window is the app's own (user, 2026-10-29, "a modal similar to the one of the exporting
       videos"): a switch and the sessions connected, kept up to date; the setup (Add to Claude Code, the terminal
       command if that fails) only while Claude Code does not have the tools (read from its configuration); with part 4

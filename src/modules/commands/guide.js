@@ -15,7 +15,8 @@ export const INSTRUCTIONS = `biomovies is a desktop editor of molecular movies (
 
 // A complete movie, built and checked in the app (roadmap item 9, part 2, log 2026-10-29): 1HSG, whose biological
 // assembly is the file itself (one copy of each chain; roadmap item 21). Colours that stand out from the chains' (teal and
-// orange in chainid): the ligand magenta, the residues it binds yellow; the pocket as lines, so the ligand is seen.
+// orange in chainid): the ligand magenta, the residues it binds yellow, with a distance to one (part 3, log 2026-10-30:
+// the two values overlapped); the pocket as lines, so the ligand is seen.
 const EXAMPLE = [
     { name: 'createProject', input: { code: '1HSG' } },
     { name: 'setScene', input: { background: '#101820' } },
@@ -35,11 +36,11 @@ const EXAMPLE = [
     { name: 'addDescription', input: { clip: 2, text: 'Indinavir fills the active site', appear: 'fade', fadeIn: 1, disappear: 'fade', fadeOut: 0.5 } },
     { name: 'addClip', input: { duration: 4, copy: true } },
     { name: 'addTransition', input: { from: 2, duration: 1 } },
-    { name: 'updateRepresentation', input: { clip: 3, representation: 2, interactions: true } },
     { name: 'addRepresentation', input: { clip: 3, selection: '25:A,25:B', style: 'ball+stick', color: '#ffd60a', radius: 3 } },
+    { name: 'addMeasurement', input: { clip: 3, atoms: ['902:B', '25:A'], color: '#ffd60a' } },
     { name: 'orbit', input: { clip: 3, degrees: 45 } },
     { name: 'zoom', input: { clip: 3, factor: 1.3 } },
-    { name: 'addDescription', input: { clip: 3, text: 'It binds both catalytic Asp25 (yellow)', size: 36, appear: 'fade', fadeIn: 0.6 } },
+    { name: 'addDescription', input: { clip: 3, text: 'Its hydroxyl binds both catalytic Asp25 (yellow)', size: 36, appear: 'fade', fadeIn: 0.6 } },
     { name: 'addFade', input: { clip: 3, side: 'out', duration: 1 } },
     { name: 'previewMovie', input: { focus: [{ clip: 1, selection: 'protein' }, { clip: 2, selection: '902:B' }, { clip: 3, selection: '902:B' }] } }
 ]
@@ -51,6 +52,7 @@ export const GUIDE = `# Making a movie in biomovies
 - A **transition** between two clips fades the first clip's representations into the second's while the camera flies from where the first ends to where the second starts: it is how a movie goes from the whole protein to its pocket.
 - A **fade** in (out) goes from (to) an empty stage.
 - **Descriptions** are texts over the movie, with their own times (usually those of a clip), effects to appear and disappear, and a place and size that can change along their time.
+- **Labels** (a short text at an atom) and **measurements** (a distance or an angle between atoms, with its value) belong to a clip: shown while it is on screen, fading with it in its transitions.
 - **Scene**: the background colour, the camera's projection, ambient occlusion: for the whole movie.
 - A new project has one clip of 1 s, every atom in ball+stick. A movie usually starts by making that clip longer, changing its representation and adding others.
 - **addClip with copy: true** gives a clip with the same representations, whose camera starts where the copied clip ends: change what differs, then a transition between them animates the change. It is the usual way to go on.
@@ -77,6 +79,7 @@ A new movie from a PDB code starts with **describeEntry** (before beginRequest: 
 - The camera: frameSelection points it at what matters and brings it to the right distance (margin: room around it, in Å; more when a text is in the middle of the frame). orbit 30 to 90 degrees during a clip gives the sense of 3D; zoom 1.2 to 1.5 makes a slow push in. Keep moves gentle: under 120 degrees per clip.
 - Colour: residueindex (a rainbow along the chain), sstruc or chainid for an overview; element for ball+stick (grey carbons); one strong colour (e.g. "#ff9f1c") for what the movie is about. A dark background (e.g. "#101820") makes colours stand out; a light one suits print.
 - Pockets and sites: a representation with within (e.g. 5 Å, wholeResidues: true) shows the residues around a ligand; interactions: true shows its hydrogen bonds, salt bridges and stacking as dashed lines.
+- Labels and distances: few, for what the movie explains. A distance shows a bond the movie talks about (a salt bridge, a hydrogen bond, a drug to a catalytic residue): addMeasurement with the two groups (the ligand and the residue) takes their closest atoms. A label names a residue that the text cannot point to ("Asp25"), in a word or two. Give them a colour that shows on the background (a distance is black by default: on a dark background, e.g. the colour of the residue it joins). They grow with the zoom: look at them in the preview (readable, not over the focus); two values on top of each other from the camera: keep one.
 - Text: short, a title under 8 words, a description under 12. A title can start in the middle, big (position mc, size 60), and move to the top while it shrinks (atLastKeyframe: position tc, size 36). Descriptions at the bottom centre (the default); appear with a fade of 0.5 to 1 s; typewriter for one key sentence. One text at a time.
 - Trajectories: setTrajectory with play: true and fit: true plays a range of frames in a clip of the right length; step makes it faster; reverse plays it backwards.
 - End with a fade out of about 1 s.
@@ -85,14 +88,15 @@ A new movie from a PDB code starts with **describeEntry** (before beginRequest: 
 - Times and durations in seconds, on the timeline's grid of 0.04 s.
 - Clips by number (in time order, 1 = the first) or by id (which the commands that make one return); representations by their number in the clip or their id; descriptions by number or id; any item, for setDuration and removeItem, as "clip 2", "transition 1", "fade 1", "description 3". Numbers follow time order: after addClip with before, use ids.
 - frameSelection, orbit and zoom act on a clip's keyframes: "start", "end" or "both". orbit and zoom change the last ("end", by default: a move during the clip); frameSelection both (by default).
-- addRepresentation and updateRepresentation also change the transitions and fades next to the clip.
+- addRepresentation and updateRepresentation also change the transitions and fades next to the clip; so do the labels and measurements commands.
+- Labels and measurements by their number in the clip or their id (describeTimeline lists them with their atoms). They are saved as single atoms: a group gives its atom nearest the centre (a label) or the closest pair (a distance), and the result says which.
 - Selections: a keyword (*, protein, nucleic, ligand, ion, water, sugar, polymer, backbone, sidechain, helix, sheet, ring...) or text: a residue "145", a range "10-20", a chain ":A", residues in a chain "10-20:A", one atom "145:A.SG", several separated by commas, "not " in front to invert.
-- A project has one structure: movies that compare structures (with and without a drug, normal and mutant) are not possible yet; say so. There are no labels, distances or sound yet.
-- A biological assembly may hold several copies of a chain, with the same chain names and residue numbers (6LU7's: two proteases, two N3). describeStructure says so (copies); a selection takes every copy (framing one ligand frames them all) and one copy cannot be chosen: frame the copies together and say so. For one copy the project has to show the structure as deposited (a new project).
+- A project has one structure: movies that compare structures (with and without a drug, normal and mutant) are not possible yet; say so. There is no sound yet.
+- A biological assembly may hold several copies of a chain, with the same chain names and residue numbers (6LU7's: two proteases, two N3). describeStructure says so (copies); a selection takes every copy (framing one ligand frames them all) and one copy cannot be chosen, nor labelled or measured: frame the copies together and say so. For one copy the project has to show the structure as deposited (a new project).
 - createProject only from the start screen (no project open). If one is open, ask the user to save and close it (Project > Close Project). Do not assume one is still open: createProject says so.
 
 ## A complete example
-HIV-1 protease with the drug indinavir (PDB 1HSG: the protease is two chains, A and B; indinavir is residue 902 of chain B, bound to the catalytic Asp25 of both chains), 17.7 s: the whole protease turning under a title that rises, a flight to indinavir in its pocket, its interactions and the two aspartates, a fade out; the check at the end. Colours that stand out from the chains' (chainid: teal and orange): the drug magenta, the aspartates yellow, the pocket as thin lines. As one runScript:
+HIV-1 protease with the drug indinavir (PDB 1HSG: the protease is two chains, A and B; indinavir is residue 902 of chain B, bound to the catalytic Asp25 of both chains), 17.7 s: the whole protease turning under a title that rises, a flight to indinavir in its pocket, the two aspartates and the distance of its hydroxyl to one of them (the other's value would sit on top of it from this camera), a fade out; the check at the end. Colours that stand out from the chains' (chainid: teal and orange): the drug magenta, the aspartates and the distance yellow, the pocket as thin lines. As one runScript:
 
 ${JSON.stringify({ commands: EXAMPLE }, null, 1)}
 

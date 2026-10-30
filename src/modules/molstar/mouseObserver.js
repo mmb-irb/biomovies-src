@@ -1,22 +1,16 @@
 import { computed, watch } from 'vue'
 import { useToast } from 'primevue/usetoast'
-import { Loci } from 'molstar/lib/mol-model/loci'
 import { StructureElement, StructureProperties } from 'molstar/lib/mol-model/structure/structure'
 import { Binding } from 'molstar/lib/mol-util/binding'
 import { ButtonsType, ModifiersKeys } from 'molstar/lib/mol-util/input/input-observer'
 import globals from '@/globals'
 import useFlags from '@/modules/common/useFlags'
 import structureSettings from '@/modules/structure/structureSettings'
-import structureStorage from '@/modules/structure/structureStorage'
 import structureHistory from '@/modules/structure/structureHistory'
-import vector3Utils from '@/modules/utils/vector3'
 import useRepresentations from '@/modules/representations/useRepresentations'
-import useMeasurements, { translateMeasurementProps, translateLabelProps } from '@/modules/molstar/useMeasurements'
-import useEntityRefs from '@/modules/molstar/useEntityRefs'
 import useLegend from '@/modules/viewport/useLegend'
 import useCameraActions from '@/modules/molstar/useCameraActions'
-import useStage from '@/modules/molstar/useStage'
-import { getCurrentStructureRef } from '@/modules/molstar/useComponents'
+import { pickOf, addMeasurementToClip, addLabelToClip } from '@/modules/molstar/labelsAndMeasurements'
 
 // Phase 7e-iii: real click-modifier creation wiring, the Molstar-side counterpart
 // of ngl/mouseObserver.js. Only ever imported by MolstarViewport.vue, which is
@@ -59,110 +53,8 @@ const LABEL_BINDING = Binding([Binding.Trigger(B.Primary, M({ alt: true, shift: 
 // checked before it in bindClickPicking below.
 const PLAIN_CLICK_BINDING = Binding([Binding.Trigger(B.Primary, M())], 'center-on-atom', 'Left click')
 
-// Sizes confirmed by the user's own manual testing against a real Molstar-rendered
-// measurement/label (Phase 7e-iii follow-up) -- the original 5/5/20 defaults (a
-// straight carry-over of NGL's own values, never itself visually verified against
-// Molstar's differently-scaled text geometry) rendered distances/angles too large
-// and labels too small.
-const DEFAULT_DISTANCE_PROPS = { labelSize: 2, color: '#000000', labelBackgroundColor: '#000000', labelBorderColor: '#000000' }
-const DEFAULT_ANGLE_PROPS = { labelSize: 2, color: '#5e826b', labelBackgroundColor: '#5e826b', labelBorderColor: '#5e826b' }
-// `size` retuned again, 50 -> 100 (LabelsList.vue's own max raised 80 -> 200 to
-// match) -- confirmed by the user's own manual testing that the earlier 50
-// default looked small once scaleByRadius:false (translateLabelProps,
-// useMeasurements.js) stopped amplifying it by the picked atom's own bounding-
-// sphere radius; the ratio itself (LABEL_SIZE_SCALE) is unchanged, only this
-// NGL-facing input value.
-const DEFAULT_LABEL_PROPS = { text: 'LABEL', background: '#7d7d7d', size: 100, opaque: true, color: '#ffffff' }
-
-// Phase 7e-iii: reconstructs the same NGL-shaped `properties` object
-// src/modules/structure/useMeasurements.js's own createDistance/createAngle would
-// have produced -- structureStorage.js compatibility only, so getMeasurements()'s
-// accessor (reused unchanged for the Molstar backend, see 7e-i) keeps working when
-// listing a Molstar-created measurement. Nothing on the Molstar rendering side ever
-// reads this shape back (Molstar resolves everything through
-// molstar/useEntityRefs.js's ref map instead, not by re-parsing stored props).
-// `sele`/`atomPair`/`atomTriple` entries are NOT real NGL selection syntax here --
-// they're a compact `resnum:chain.atom/model` string built from the picked Loci
-// directly (compactLociLabel below), a real, deliberate format divergence in
-// persisted data, the same posture Phase 7d's own `distSelection` gap already
-// accepted (not fixed because real save/load under the Molstar backend isn't
-// wired at all yet).
-const buildDistanceProperties = (id, sele, props) => ({
-    name: id,
-    atomPair: [ [ sele[0], sele[1] ] ],
-    labelSize: props.labelSize,
-    labelColor: 0xffffff,
-    color: props.color,
-    labelBorder: true,
-    labelBorderColor: props.labelBorderColor,
-    labelBorderWidth: .3,
-    labelBackground: true,
-    labelBackgroundColor: props.labelBackgroundColor,
-    labelBackgroundMargin: 2,
-    labelBackgroundOpacity: .5,
-    labelUnit: 'angstrom',
-    labelAttachment: 'middle-right',
-    linewidth: 10
-})
-
-const buildAngleProperties = (id, sele, props) => ({
-    name: id,
-    atomTriple: [ [ sele[0], sele[1], sele[2] ] ],
-    labelSize: props.labelSize,
-    labelColor: 0xffffff,
-    color: props.color,
-    labelBorder: true,
-    labelBorderColor: props.labelBorderColor,
-    labelBorderWidth: .3,
-    labelBackground: true,
-    labelBackgroundColor: props.labelBackgroundColor,
-    labelBackgroundMargin: 2,
-    labelBackgroundOpacity: .5,
-    labelAttachment: 'middle-right',
-    arcVisible: true,
-    linewidth: 10
-})
-
-// Phase 7e-iii follow-up: replaces an earlier draft that used Molstar's own
-// lociLabel() (mol-theme/label.js) for the storage `sele` display string --
-// confirmed via the user's own manual testing that lociLabel's output is far more
-// verbose than intended (built for a general-purpose UI label, not a compact atom
-// address: e.g. includes residue/chain English names and needed v-html to render
-// its embedded formatting at all). Replaced with the exact same compact
-// `resnum:chain.atomname/model` convention NGL's own mouseObserver.js already uses
-// for this (ngl/mouseObserver.js's `` `${resnum}:${chain}.${atomname}/${model}` ``)
-// -- StructureProperties.residue/chain/atom's `auth_*` accessors read the PDB
-// file's own ("author") ids, the same convention NGL's own pickingProxy.atom
-// fields already read, confirmed via mol-model/structure/structure/properties.js.
-//
-// A real off-by-one bug in that first draft, found by the user's own round-trip
-// testing (save under Molstar, reopen under NGL -- a label landed in the wrong
-// position, and distances didn't reload at all): this string isn't purely
-// display for labels -- NGL's own component.getCenterUntransformed(selection)
-// (useLabels.js) genuinely re-parses it as a real NGL selection string when a
-// project reloads, and NGL's own "distance"/"angle" representations similarly
-// re-resolve atomPair/atomTriple entries as selections when reconstructed from
-// persisted data. StructureProperties.unit.model_num reads the raw, 1-based
-// PDB/mmCIF model number (matching the field's own mmCIF-derived name), but
-// NGL's own `/model` selection suffix is 0-based -- confirmed by finding NGL's
-// own mmCIF-import code subtracting 1 from that same raw attribute before ever
-// building a selection string with it (`sele += '/' + (parseInt(getNamedItem(a,
-// 'model')) - 1)`, node_modules/ngl/dist/ngl.esm.js). Molstar's own raw model_num
-// was being used unconverted, silently pointing every selection at "model 1" --
-// nonexistent for any single-model file, since model 0 is the only one that
-// exists -- which is exactly the kind of selection NGL's own atom lookup fails
-// to resolve at all (explaining the missing distances) or falls back oddly for
-// (the mispositioned label).
-const compactLociLabel = (loci) => {
-    const loc = StructureElement.Loci.getFirstLocation(loci)
-    if(!loc) return ''
-    const resno = StructureProperties.residue.auth_seq_id(loc)
-    const chain = StructureProperties.chain.auth_asym_id(loc)
-    const atomName = StructureProperties.atom.auth_atom_id(loc)
-    // always model 0: the structure is one model, and for a trajectory `model_num` is the frame the atom was picked on,
-    // which made the selector match nothing on any other frame (useSelections.js createAtomSelectorQuery)
-    return `${resno}:${chain}.${atomName}/0`
-}
+// The labels and measurements made here (the defaults, the stored atom, the copies in the clip's transitions) are
+// molstar/labelsAndMeasurements.js's, shared with the Labels and Measurements windows and the editor's commands.
 
 // Tools.vue's own Tooltips button: mirrors NGL's own drawLegend (ngl/
 // mouseObserver.js) field-for-field, reading the same properties off a Loci's
@@ -189,14 +81,10 @@ const legendInfoForLoci = (loci) => {
 export default function mouseObserver() {
 
     const { flags, setFlagStatus } = useFlags()
-    const { currentRepresentationName, setRepresentationsVisibility, setLabelsVisibility } = useRepresentations()
+    const { currentRepresentationName } = useRepresentations()
     const { setSaved } = structureSettings()
     const { pushToHistory } = structureHistory()
     const { updateLegend } = useLegend()
-    const { addNewDistance, checkTransAndInsertDist, addStorageLabel, checkTransAndInsertLbl, nextEntityId } = structureStorage()
-    const { calculateDistance, calculateAngle } = vector3Utils()
-    const { createDistance, createAngle, createLabel, cloneDistance, cloneAngle, cloneLabel } = useMeasurements()
-    const { getRef } = useEntityRefs()
     const { saveOrientation, restoreFullClipping } = useCameraActions()
 
     const currReprName = computed(() => currentRepresentationName.value)
@@ -210,28 +98,6 @@ export default function mouseObserver() {
         atomTriple = []
     })
 
-    // Loci.getCenter (mol-model/loci.js) gives a single-atom Loci's own position as
-    // a Vec3 -- confirmed safe under useStage.js's own `granularity: 'element'`
-    // setting (Phase 7c-ii-a), which is what makes a click resolve to exactly one
-    // atom rather than a whole residue.
-    // Picked atoms belong to the structure of the clip whose representation was clicked (each clip has its own model +
-    // structure, molstar/useComponents.js); measurements and labels live on the SHARED structure (Molstar's measurement
-    // manager ties them to the structure of their loci, and the redraw paths build them there), so the loci is remapped
-    // to it -- same atom, same indices. Done again right before creating the measurement (the *Everywhere functions
-    // below): the shared structure is a new object after every frame change, and a distance/angle takes several
-    // clicks -- an atom picked before a frame update finished pointed to a structure no longer in the state tree, and
-    // Molstar's manager (which looks the structure's node up) returned nothing: "Failed to create distance measurement".
-    const toSharedStructure = (loci) => {
-        const plugin = useStage().getStage()
-        const shared = plugin?.state?.data?.cells?.get(getCurrentStructureRef())?.obj?.data
-        if(!shared || loci.structure === shared) return loci
-        try {
-            const remapped = StructureElement.Loci.remap(loci, shared)
-            return StructureElement.Loci.isEmpty(remapped) ? loci : remapped
-        } catch (e) {
-            return loci
-        }
-    }
     // a measurement/label that could not be created: say so instead of an uncaught promise (the clicks are reset, the
     // user can pick the atoms again)
     const toast = useToast()
@@ -246,110 +112,37 @@ export default function mouseObserver() {
         })
     }
 
-    const pickInfo = (raw) => {
-        const loci = toSharedStructure(raw)
-        return { loci, label: compactLociLabel(loci), center: Loci.getCenter(loci) }
-    }
-    const vec3ToXyz = (v) => ({ x: v[0], y: v[1], z: v[2] })
-
-    // Phase 7g-iii follow-up: found by the user's own manual testing -- a
-    // measurement/label added to a clip that already has an associated
-    // transition never showed up in that transition at all under the Molstar
-    // backend, unlike NGL (ngl/mouseObserver.js's own createDistanceEverywhere
-    // already draws `trans.in`/`trans.out` too). `checkTransAndInsertDist`'s
-    // return value used to be discarded entirely here -- real storage
-    // bookkeeping (a clone entry with the right id/copy_of) happened, but
-    // nothing ever created a matching live Molstar node for it. Fixed by
-    // reusing 7g-ii's own cloneDistance -- this measurement's own just-registered
-    // ref IS a real, live source node at this point, exactly what cloneDistance
-    // expects.
-    const createDistanceEverywhere = async (plugin, repr, a, b, dist) => {
-        const id = `id_${nextEntityId()}`
-        const props = buildDistanceProperties(id, [a.label, b.label], DEFAULT_DISTANCE_PROPS)
-        await createDistance(plugin, toSharedStructure(a.loci), toSharedStructure(b.loci), { labelParams: translateMeasurementProps(DEFAULT_DISTANCE_PROPS, 'dist') }, id)
-        addNewDistance(repr, id, props, 'dist', dist)
-        const trans = checkTransAndInsertDist(repr, props, 'dist')
-        const ref = getRef(id)
-        if(ref) {
-            for(const target of [trans.in, trans.out].filter(Boolean)) {
-                await cloneDistance(plugin, ref, DEFAULT_DISTANCE_PROPS, target.representation)
-            }
+    // Each pick is an atom (pickOf: remapped to the shared structure, labelsAndMeasurements.js toSharedStructure);
+    // the measurement is made when the last one is picked, in the clip under the cursor or selected
+    const addMeasurement = async (what, picks) => {
+        const repr = currReprName.value
+        let made
+        try {
+            made = await addMeasurementToClip(repr, picks)
+        } catch (e) {
+            reportFailure(what, e)
+            return
         }
-        return id
+        setSaved(false)
+        pushToHistory('stage', made.kind === 'dist' ? { item_type: 'dist', action: 'add', item_name: made.id, clip: repr } : { item_type: 'angle', action: 'add', item_name: made.id })
     }
 
     const getDistance = async (plugin, loci) => {
-        const repr = currReprName.value
-        if(!repr) return
-        atomPair.push(pickInfo(loci))
+        if(!currReprName.value) return
+        atomPair.push(pickOf(loci))
         if(atomPair.length < 2) return
-        const [a, b] = atomPair
+        const picks = atomPair
         atomPair = []
-        const dist = calculateDistance(vec3ToXyz(a.center), vec3ToXyz(b.center))
-        let id
-        try {
-            id = await createDistanceEverywhere(plugin, repr, a, b, dist)
-        } catch (e) {
-            reportFailure('distance', e)
-            return
-        }
-        // the copies in the clip's transitions are drawn visible: only the clip on the stage keeps its measurements shown
-        setRepresentationsVisibility(repr, true)
-        setSaved(false)
-        pushToHistory('stage', { item_type: 'dist', action: 'add', item_name: id, clip: repr })
-    }
-
-    // Phase 7g-iii follow-up: same fix, same reason, as createDistanceEverywhere
-    // above.
-    const createAngleEverywhere = async (plugin, repr, a, b, c, angle) => {
-        const id = `id_${nextEntityId()}`
-        const props = buildAngleProperties(id, [a.label, b.label, c.label], DEFAULT_ANGLE_PROPS)
-        await createAngle(plugin, toSharedStructure(a.loci), toSharedStructure(b.loci), toSharedStructure(c.loci), { labelParams: translateMeasurementProps(DEFAULT_ANGLE_PROPS, 'angle') }, id)
-        addNewDistance(repr, id, props, 'angle', angle)
-        const trans = checkTransAndInsertDist(repr, props, 'angle')
-        const ref = getRef(id)
-        if(ref) {
-            for(const target of [trans.in, trans.out].filter(Boolean)) {
-                await cloneAngle(plugin, ref, DEFAULT_ANGLE_PROPS, target.representation)
-            }
-        }
-        return id
+        await addMeasurement('distance', picks)
     }
 
     const getAngle = async (plugin, loci) => {
-        const repr = currReprName.value
-        if(!repr) return
-        atomTriple.push(pickInfo(loci))
+        if(!currReprName.value) return
+        atomTriple.push(pickOf(loci))
         if(atomTriple.length < 3) return
-        const [a, b, c] = atomTriple
+        const picks = atomTriple
         atomTriple = []
-        const angle = calculateAngle(vec3ToXyz(a.center), vec3ToXyz(b.center), vec3ToXyz(c.center))
-        let id
-        try {
-            id = await createAngleEverywhere(plugin, repr, a, b, c, angle)
-        } catch (e) {
-            reportFailure('angle', e)
-            return
-        }
-        setRepresentationsVisibility(repr, true)
-        setSaved(false)
-        pushToHistory('stage', { item_type: 'angle', action: 'add', item_name: id })
-    }
-
-    // Phase 7g-iii follow-up: same fix, same reason, as createDistanceEverywhere
-    // above.
-    const createLabelEverywhere = async (plugin, repr, info) => {
-        const id = `id_${nextEntityId()}`
-        await createLabel(plugin, toSharedStructure(info.loci), { labelParams: translateLabelProps(DEFAULT_LABEL_PROPS) }, id)
-        addStorageLabel({ name: id, repr, selection: info.label, props: { ...DEFAULT_LABEL_PROPS } })
-        const trans = checkTransAndInsertLbl(repr, { name: id, props: DEFAULT_LABEL_PROPS })
-        const ref = getRef(id)
-        if(ref) {
-            for(const target of [trans.in, trans.out].filter(Boolean)) {
-                await cloneLabel(plugin, ref, DEFAULT_LABEL_PROPS, target.representation)
-            }
-        }
-        return id
+        await addMeasurement('angle', picks)
     }
 
     const addNewLabel = async (plugin, loci) => {
@@ -357,13 +150,11 @@ export default function mouseObserver() {
         if(!repr) return
         let id
         try {
-            id = await createLabelEverywhere(plugin, repr, pickInfo(loci))
+            id = await addLabelToClip(repr, pickOf(loci))
         } catch (e) {
             reportFailure('label', e)
             return
         }
-        // the copies in the clip's transitions are drawn visible: only the clip on the stage keeps its labels shown
-        setLabelsVisibility(repr, true)
         setSaved(false)
         pushToHistory('stage', { item_type: 'label', action: 'add', item_name: id })
     }
