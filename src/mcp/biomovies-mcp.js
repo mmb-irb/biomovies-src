@@ -2,13 +2,15 @@
 // (ELECTRON_RUN_AS_NODE; the configuration comes from Assistant > Claude Code Connection..., main-process/claudeCode.js).
 // It lists the editor's commands as tools (commands/definitions.js, with the assistant's own: beginRequest, runScript,
 // and getGuide, answered here) and passes each call to the running biomovies through the socket given as --socket. The
-// tools are listed even when biomovies is closed: a call then says so. Built into one file by scripts/build-mcp.mjs.
+// tools are listed even when biomovies is closed: a call then says so. With them, two prompts, Claude Code's commands
+// /biomovies:movie and /biomovies:paper (commands/guide.js PROMPTS), answered here. Built into one file by
+// scripts/build-mcp.mjs.
 import net from 'net'
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
-import { ListToolsRequestSchema, CallToolRequestSchema } from '@modelcontextprotocol/sdk/types.js'
+import { ListToolsRequestSchema, CallToolRequestSchema, ListPromptsRequestSchema, GetPromptRequestSchema, McpError, ErrorCode } from '@modelcontextprotocol/sdk/types.js'
 import { COMMANDS, ASSISTANT_TOOLS } from '../modules/commands/definitions.js'
-import { INSTRUCTIONS, GUIDE } from '../modules/commands/guide.js'
+import { INSTRUCTIONS, GUIDE, PROMPTS } from '../modules/commands/guide.js'
 
 // set by scripts/build-mcp.mjs
 // eslint-disable-next-line no-undef
@@ -155,8 +157,18 @@ const toContent = (outcome) => {
 }
 
 const main = async () => {
-    const server = new Server({ name: 'biomovies', version: VERSION }, { capabilities: { tools: {} }, instructions: INSTRUCTIONS })
+    const server = new Server({ name: 'biomovies', version: VERSION }, { capabilities: { tools: {}, prompts: {} }, instructions: INSTRUCTIONS })
     server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }))
+    server.setRequestHandler(ListPromptsRequestSchema, async () => ({
+        prompts: PROMPTS.map(({ name, description, arguments: args }) => ({ name, description, arguments: args }))
+    }))
+    server.setRequestHandler(GetPromptRequestSchema, async (request) => {
+        const prompt = PROMPTS.find(item => item.name === request.params.name)
+        if(!prompt) throw new McpError(ErrorCode.InvalidParams, `There is no prompt "${request.params.name}".`)
+        // an argument not given, or given empty, is left out
+        const args = Object.fromEntries(Object.entries(request.params.arguments || {}).map(([key, value]) => [key, String(value ?? '').trim()]).filter(([, value]) => value))
+        return { description: prompt.description, messages: [{ role: 'user', content: { type: 'text', text: prompt.text(args) } }] }
+    })
     server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
         const { name, arguments: input } = request.params
         if(name === 'getGuide') return { content: [{ type: 'text', text: GUIDE }] }

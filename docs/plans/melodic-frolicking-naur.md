@@ -11044,3 +11044,24 @@ Next (release plan): 0.10.0 with 9 (the assistant) and 7 (updates); item 20 to d
 **The user tested the third entry's list** (the Alt-clicks, the two windows, save and reopen, Claude Code making a distance and a label, labels.json): "all pass, commit".
 - Committed as `be08b15` ("Labels and measurements commands (roadmap 9, part 3): ...").
 - Next: the rest of part 3 (the `movie` and `paper` prompts), part 4 (the in-app panel); then item 7. Item 21 option 1 still to decide.
+
+## 2026-10-30 (fifth entry): item 9, part 3 -- the movie and paper prompts (branch `feature/0.10.0-assistant`)
+**User:** "next" (the rest of part 3: the `movie` and `paper` prompts, roadmap `## 9.`, "A movie from a paper": a storyboard first, then the build from it).
+**How Claude Code passes a prompt's arguments** (its docs, code.claude.com/docs/en/mcp.md "Use MCP prompts as commands", and its own code in the VS Code extension's binary, 2.1.312): listed in the / menu as `/biomovies:movie (MCP)` (also `/mcp__biomovies__movie`) with the prompt's description; what is typed after it is split on whitespace (`split(/\s+/)`) and zipped with the declared argument names (lodash zipObject): one word each, the rest dropped, no quotes; a missing required argument is an error with the usage. Hence one optional one-word argument per prompt, and what the movie shows agreed in the chat.
+**Changes:**
+- `commands/guide.js` PROMPTS: **movie** (argument `structure`: a PDB code, an AlphaFold or UniProt id, an MDposit id or a file path): read the guide, describeEntry for a PDB code, propose a plan in a few lines (what the movie tells, its length, each clip with its camera, text, labels or distances) and wait; when the user agrees, build as the guide says (residue numbers checked against the file's), check, say what was made. **paper** (argument `paper`: a PDF's path or a link): read it (Read tool in parts of up to 20 pages; a link fetched), find its structure (a PDB code or MDposit simulation; a file when unpublished; one structure per movie: choose and say what is left out), describeEntry, a storyboard (the structure and how it is shown, the length, each clip with its text from the paper and the figure or section it comes from, labels or distances in the paper's numbering, what cannot be shown) and wait; then build from the storyboard (not the paper again), check, and say the texts are claims to check. Without the argument, Claude asks for it; a path cut at a space: Claude looks for the file starting with it, or asks.
+- `src/mcp/biomovies-mcp.js`: the prompts capability; prompts/list and prompts/get (one user message; an unknown prompt: an InvalidParams error).
+**Implied bump:** none beyond 0.10.0's minor.
+**Checks:** lint clean; the built helper driven by the MCP SDK's client over stdio: capabilities { prompts, tools }, the two prompts listed with their argument, each got with and without its argument (texts as above), an unknown prompt refused, 31 tools; build, packaged, signed. Not checked by me: Claude Code using them (a session on the user's account). **Not yet tested by the user.**
+**To test:** the numbered list in the reply of this day.
+
+## 2026-10-30 (sixth entry): the prompts picked from VS Code's menu
+**The user:** "When I write /biomo... I can select between biomovies:movie (MCP) and biomovies:paper (MCP), but when selecting one of both, the selected one automatically triggers claude, no way to select it and then add the code or the paper path unless I write all".
+**Why** (the Claude Code panel's own code, VS Code extension 2.1.312, webview/index.js): a command picked in the panel's menu with Enter is run at once; with Tab its name and a space are put in the box, to type the rest. The terminal's Claude Code waits after Enter for a prompt with arguments (its code: not submitted when `argNames` is not empty). Nothing for biomovies to change in the menu.
+**Change:** `commands/guide.js` PROMPTS' descriptions (shown in the menu) say both ways: run as it is and Claude asks (the answer is free text: several words, a path with spaces), or add the word after it (Tab in the menu).
+**Implied bump:** none. **Checks:** lint clean; the helper's prompts/list with the new descriptions (the MCP client); build, packaged, signed. **Not yet tested by the user.**
+
+## 2026-10-30 (seventh entry): the prompts tested; commit
+**The user tested the fifth and sixth entries' lists** (the menu, Tab and Enter in VS Code's panel, a movie, a paper, a path with spaces): "all ok, commit".
+- Committed as `HASH` ("Claude Code commands movie and paper (roadmap 9, part 3): ..."). Part 3 is done.
+- Next: part 4, the in-app panel (Anthropic's API with a key in safeStorage, or an OpenAI-compatible server such as the user's DeepSeek: to ask which model and how it is served); then item 7. Item 21 option 1 still to decide.

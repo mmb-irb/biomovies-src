@@ -301,6 +301,10 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
       a group (a distance: the closest atoms of two groups; a label: the atom nearest a group's centre), saved as single
       atoms as before (no file change); the label's text required; refused on an assembly's copies (log, third entry
       of 2026-10-30).
+    - Part 3's prompts as built (2026-10-30, log fifth entry): Claude Code's commands /biomovies:movie <structure> and
+      /biomovies:paper <PDF path or link>, one word each (Claude Code splits what is typed on spaces and drops the rest);
+      a plan (a storyboard for a paper: each clip's text from the paper, with its figure or section) proposed in the chat
+      and approved before the build; the build from the storyboard, not the paper again.
     - The connection's window is the app's own (user, 2026-10-29, "a modal similar to the one of the exporting
       videos"): a switch and the sessions connected, kept up to date; the setup (Add to Claude Code, the terminal
       command if that fails) only while Claude Code does not have the tools (read from its configuration); with part 4
