@@ -11130,3 +11130,5 @@ one across it gets longer: ripple.js planDescriptionsWarp cuts only when delta <
 1. Double click a clip bar: whole clip selected (both keyframes, panel on it, Remove enabled).
 2. Same on a description bar.
 3. Double click on a clip right where the cursor already is: also selected.
+
+**Commit.** The twelfth and thirteenth entries (items 22, 23, 25) committed as d60307e on feature/0.10.0-editor.
