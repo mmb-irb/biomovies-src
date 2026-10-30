@@ -11042,5 +11042,5 @@ Next (release plan): 0.10.0 with 9 (the assistant) and 7 (updates); item 20 to d
 
 ## 2026-10-30 (fourth entry): part 3's labels and measurements tested; commit
 **The user tested the third entry's list** (the Alt-clicks, the two windows, save and reopen, Claude Code making a distance and a label, labels.json): "all pass, commit".
-- Committed as `HASH` ("Labels and measurements commands (roadmap 9, part 3): ...").
+- Committed as `be08b15` ("Labels and measurements commands (roadmap 9, part 3): ...").
 - Next: the rest of part 3 (the `movie` and `paper` prompts), part 4 (the in-app panel); then item 7. Item 21 option 1 still to decide.
