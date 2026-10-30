@@ -1055,6 +1055,51 @@ export default function useTimeline() {
         return false
     }
 
+    // A whole clip (or transition, fade) or description selected: Ctrl + click (Cmd + click on macOS too: only Ctrl was
+    // read, roadmap item 22) or a double click on its bar. `target`: the library's group under the mouse (its keyframes,
+    // `val` the time clicked, where the cursor goes)
+    const selectKey = (args) => !!(args && (args.ctrlKey || args.metaKey))
+    const selectClipGroup = (target, timeline) => {
+        selectingGroupWithMouse.value = true
+        timeline.object.setTime(target.val)
+        clipSelected = true
+        timeline.object.select(target.keyframes)
+        setClip(target.keyframes[0].clip, target.keyframes[0].id)
+        setCurrentRepresentation(target.keyframes[0].clip)
+        // Enable "remove" right here instead of relying only on the library's Selected event
+        // (onSelected): after moving a keyframe the button stayed disabled when the same clip was
+        // selected again, until an empty part of the timeline was clicked. Same rule as onSelected:
+        // both keyframes of the same clip/transition, and something left (canRemove).
+        const kfInfo0 = getKeyframeInfo(target.keyframes[0].id)
+        const kfInfo1 = target.keyframes[1] ? getKeyframeInfo(target.keyframes[1].id) : null
+        if(kfInfo0 && kfInfo1 && kfInfo0.parentId === kfInfo1.parentId && canRemove(kfInfo0.parentKind)) {
+            setProperty('removeClip', { status: true, name: kfInfo0.parentId, kind: kfInfo0.parentKind })
+        }
+    }
+    const selectCaptionGroup = (target, timeline) => {
+        timeline.object.setTime(target.val)
+        captionSelected = true
+        timeline.object.select(target.keyframes)
+        setCaption(target.keyframes[0].caption, target.keyframes[0].id)
+        // same as for clips: do not depend on the library's Selected event to enable "remove"
+        if(target.keyframes.length === 2) setProperty('removeClip', { status: true, name: target.keyframes[0].caption, kind: 'caption' })
+    }
+    // A double click on a bar (the library's doubleClick: two presses within 400 ms and 3 px; the second press is not a
+    // mouse-down). On that press's release the library deselects everything and moves the cursor (its click), so the
+    // selection is made once the release is over.
+    const onDoubleClick = (obj, timeline) => {
+        // the first click moved the cursor under the mouse, and the library prefers it to the group as the target: the
+        // group is looked for among all the elements under the mouse
+        const target = (obj.elements || []).find(element => element.type === 'group' && element.keyframes?.length)
+        if(!target) return
+        const isCaption = target.row && target.row.id === globals.timeline.captions
+        const select = () => setTimeout(() => {
+            if(isCaption) selectCaptionGroup(target, timeline)
+            else selectClipGroup(target, timeline)
+        }, 0)
+        window.addEventListener('mouseup', select, { once: true })
+    }
+
     const onMouseDown = (obj, timeline, moment, timer) => {
 
         finishMultiDrag()
@@ -1066,52 +1111,16 @@ export default function useTimeline() {
 
             clicking.value = true
 
-            if(obj.target && obj.target.type === 'group' && obj.args.ctrlKey) {
-
-                selectingGroupWithMouse.value = true
-
-                // TODO (WHEN POSSIBLE): CHANGE GROUP COLOR ON SELECTED
-                //console.log(`Selecting ${obj.target.group.group} clip`)
-                // call to obj.preventDefault() only first time 
-                //if(!clipSelected) obj.preventDefault()
-                // *****************
-                //if(obj.args.ctrlKey) {
+            if(obj.target && obj.target.type === 'group' && selectKey(obj.args)) {
                 obj.preventDefault()
-                timeline.object.setTime(obj.target.val)
-                //}
-                // *****************
-
-                clipSelected = true
-                //console.log(obj.target.keyframes)
-                timeline.object.select(obj.target.keyframes)
-                //setClip(obj.target.group.group, obj.target.group.keyframes[0].model.id)
-                setClip(obj.target.keyframes[0].clip, obj.target.keyframes[0].id)
-                setCurrentRepresentation(obj.target.keyframes[0].clip)
-
-                // Enable "remove" right here instead of relying only on the library's Selected event
-                // (onSelected): after moving a keyframe the button stayed disabled when the same clip was
-                // selected again, until an empty part of the timeline was clicked. Same rule as onSelected:
-                // both keyframes of the same clip/transition, and something left (canRemove).
-                const kfInfo0 = getKeyframeInfo(obj.target.keyframes[0].id)
-                const kfInfo1 = obj.target.keyframes[1] ? getKeyframeInfo(obj.target.keyframes[1].id) : null
-                if(kfInfo0 && kfInfo1 && kfInfo0.parentId === kfInfo1.parentId && canRemove(kfInfo0.parentKind)) {
-                    setProperty('removeClip', { status: true, name: kfInfo0.parentId, kind: kfInfo0.parentKind })
-                }
-
-                //setKeyframeC(null)
-
-                //console.log([obj.target.keyframes[0].id, obj.target.keyframes[1].id])
-
-                //setProperty('kfPair', { kfs: [obj.target.keyframes[0].id, obj.target.keyframes[1].id], gap: true })
-
-                //console.log(timeline.object)
+                selectClipGroup(obj.target, timeline)
             } else if(obj.target && obj.target.type === 'keyframe') {
                 selectingGroupWithMouse.value = false
                 clipSelected = false
                 unsetClip()
                 // nothing at this moment?
                 deselectAllKeyFrames()
-            } else if(obj.target && obj.target.type === 'group' && !obj.args.ctrlKey) {
+            } else if(obj.target && obj.target.type === 'group' && !selectKey(obj.args)) {
                 selectingGroupWithMouse.value = false
                 clicking.value = false
                 clipSelected = false
@@ -1126,25 +1135,16 @@ export default function useTimeline() {
 
             clicking.value = true
 
-            if(obj.target && obj.target.type === 'group' && obj.args.ctrlKey) {
-                //if(!captionSelected) obj.preventDefault()
+            if(obj.target && obj.target.type === 'group' && selectKey(obj.args)) {
                 obj.preventDefault()
-                timeline.object.setTime(obj.target.val)
-                captionSelected = true
-                console.log('mouse down Captions group')
-                console.log(obj.target.keyframes[0])
-                timeline.object.select(obj.target.keyframes)
-                //console.log(obj.target.keyframes)
-                setCaption(obj.target.keyframes[0].caption, obj.target.keyframes[0].id)
-                // same as for clips above: do not depend on the library's Selected event to enable "remove"
-                if(obj.target.keyframes.length === 2) setProperty('removeClip', { status: true, name: obj.target.keyframes[0].caption, kind: 'caption' })
+                selectCaptionGroup(obj.target, timeline)
             } else if(obj.target && obj.target.type === 'keyframe') {
                 captionSelected = false
                 unsetCaption()
                 console.log('unset caption')
                 // nothing at this moment?
                 deselectAllKeyFramesC()
-            } else if(obj.target && obj.target.type === 'group' && !obj.args.ctrlKey) {
+            } else if(obj.target && obj.target.type === 'group' && !selectKey(obj.args)) {
                 clicking.value = false
                 captionSelected = false
                 unsetCaption()
@@ -1454,6 +1454,7 @@ export default function useTimeline() {
         onSelected,
         updateRemoveFromSelection,
         onMouseDown,
+        onDoubleClick,
         onDrag,
         finishMultiDrag,
         createRows,

@@ -163,20 +163,6 @@ const template = [
                 }
             },
             {
-                label: 'Load Trajectory from MDposit…',
-                accelerator: 'Alt+CommandOrControl+L',
-                click() {
-                    // the accession, frames and selection are chosen in the editor (ModalMdposit.vue), which then asks
-                    // the main process to download it ('mdposit-load-trajectory', background.js)
-                    if(!shared.projectStarted) return
-                    if(shared.isTraj) {
-                        dialog.showMessageBox({ title: 'Warning', buttons: ['Ok'], type: 'warning', message: 'This project already has a trajectory.' });
-                        return
-                    }
-                    shared.mainWindow.webContents.send('show-mdposit-trajectory')
-                }
-            },
-            {
                 label: 'Remove Trajectory…',
                 async click() {
                     // MolstarViewport.vue 'detach-trajectory' removes it and answers with 'trajectory-detached' (background.js)

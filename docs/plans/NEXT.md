@@ -98,18 +98,27 @@ Update this file when an item is done, the plan changes or a release is made.
     tested: the user's Copilot needs a macOS / VS Code update): Add to VS Code in the window (`code --add-mcp`); its sessions and card say "Copilot"; it gets pictures.
     Other assistants (Claude Desktop, LM Studio, a generic "other app" with the standard lines, Gemini CLI, Codex) left
     for later by the user (Claude Desktop and LM Studio need a newer macOS on the user's machine).
-  Next: item 7; the user tests Copilot when it is updated (the tenth entry's list). The in-app panel (part 4: Anthropic's API or an
+  Next: the user's list for 0.10.0 (items 25, 22, 23, then 24 and 26); the user tests Copilot when it is updated. The in-app panel (part 4: Anthropic's API or an
   OpenAI-compatible server) is postponed by the user.
 - GitHub releases (binaries and notes) are published by the user on `github.com/gbayarri/biomovies-app`; the text of
   each is `docs/releases/vX.Y.Z.md`.
-- Release plan (roadmap, "Release plan"): **0.10.0** = items 9 and 7, hopefully the last 0.x; **1.0.0** = 8 + 13 (the one
-  break of the project file); then 1.x minors: 14, 12, and 9 on several structures.
+- Release plan (roadmap, "Release plan"): **0.10.0** = items 9, 21 (option 2) and the user's list of 2026-10-30 (22-26);
+  **0.11.0** = 7 updates and 27 templates; **1.0.0** = 8 + 13 (the one break of the project file); then 1.x minors: 14,
+  12, and 9 on several structures.
+- `master` was fast-forwarded to `feature/0.10.0-assistant` (2026-10-30, `bbcb906`; not pushed): the assistant work is on
+  master, unreleased.
 
 ## Left to do (in this order)
 | # | What | Release | Read in the roadmap |
 |---|---|---|---|
+| 25 | **Project > Load Trajectory from MDposit removed** (the editor's menu only). Done 2026-10-30 (tested). | 0.10.0 | `## 25.` |
+| 22 | **A clip selected with a double click**; Cmd+click on macOS. Done 2026-10-30 (tested). | 0.10.0 | `## 22.` |
+| 23 | **Fit to the trajectory pushing what follows**, after asking. Done 2026-10-30 (tested). | 0.10.0 | `## 23.` |
+| 24 | **Labels set apart from their atom, with a line** (dragged, one colour, travelling with the atom). | 0.10.0 | `## 24.` |
+| 26 | **Sequences**: a strip that follows the clip, both ways (a design draft for several representations first). | 0.10.0 | `## 26.` |
+| 27 | **Ready-made templates** (scripts, inside the app) and a template applied to the open project. | 0.11.0 | `## 27.` |
 | 9 | **LLM assistant in the app.** Phase 0: a command layer in the renderer (createProject, describeStructure, describeTimeline, addClip, setRepresentation, addTransition, addFadeIn/Out, addCaption, frameSelection, orbit, zoom, setTrajectory, screenshot) calling the editor's own functions, each validated, JSON-schema definitions, an optional `structure` argument from the start; scripts of commands build movies (and become item 8's regression tests). Phase 1: assistant panel, Anthropic Messages API in the main process, the API key in `safeStorage` (or an OpenAI-compatible local model). Phase 2: screenshots for self-checks. Phase 3: MCP adapter, **now first** (the Claude Code connection, 2026-10-28). | 0.10.0 | `## 9.` |
-| 7 | **Updates.** In-app check of the GitHub releases (public API, no token), download the asset, open it, quit; no macOS auto-update without an Apple Developer ID. Also: revoke the GitHub token in `.env` (used by `main-process/updates.js`). | 0.10.0 | `## 7.` and "Separate finding (security)" |
+| 7 | **Updates** (now 0.11.0). In-app check of the GitHub releases (public API, no token), download the asset, open it, quit; no macOS auto-update without an Apple Developer ID. Also: revoke the GitHub token in `.env` (used by `main-process/updates.js`). | 0.11.0 | `## 7.` and "Separate finding (security)" |
 | 8 | **Several structures per project.** Data-model refactor (per-structure rows, `structureId` on entities, one Mol* model per structure), project JSON v1.0 with a one-way migration from 0.x. The largest item. | 1.0.0 | `## 8.` (and its brainstorm) |
 | 13 | **Project file v1:** an own container, as light as possible. | 1.0.0 | `## 13.` |
 | 14 | **Descriptions with several structures** (description tracks recommended). | 1.x | `## 14.` |

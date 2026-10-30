@@ -368,7 +368,7 @@ export default {
 </script>
 
 <style>
-/* same look as the MDposit window (ModalMdposit.vue / MdpositForm.vue) and the start dialog */
+/* same look as the MDposit form (MdpositForm.vue) and the start dialog */
 .exp-modal { position: fixed; inset: 0; z-index: 1100; background: rgba(0, 0, 0, .45); display: flex; align-items: center; justify-content: center; outline: none; }
 .exp-box { width: 520px; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); overflow-y: auto; background: #222224; border-radius: 6px; padding: 14px 18px 16px; box-shadow: 0 12px 40px rgba(0, 0, 0, .5); text-align: left; font-size: 13px; color: #d6d6d6; }
 .exp-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; color: #fff; font-size: 15px; font-weight: 600; user-select: none; }

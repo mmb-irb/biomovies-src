@@ -33,7 +33,7 @@ export default function useStatusBar() {
     // what the timeline does with the mouse, whatever is selected (useTimeline.js onMouseDown / onSelected, timelineZoom.js)
     const timelineMouseHints = [
         tmlHint('fa-solid fa-arrow-pointer', '<strong>Shift + click</strong>: select several'),
-        tmlHint('fa-solid fa-film', '<strong>Ctrl + click</strong>: whole clip or description'),
+        tmlHint('fa-solid fa-film', '<strong>Double click</strong> (or Ctrl / ⌘ + click): whole clip or description'),
         tmlHint('fa-solid fa-arrows-left-right', '<strong>Drag</strong> a selection to move it'),
         tmlHint('fa-solid fa-magnifying-glass', '<strong>Ctrl / ⌘ + wheel</strong>: zoom')
     ].join(' ')

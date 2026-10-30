@@ -1,6 +1,6 @@
 // MDposit (https://mdposit.mddbr.eu): look up a simulation and download its structure (PDB) and trajectory (XTC) into a
-// temporary folder, for "New Project from MDposit" (structure + trajectory, opened like "New project with trajectory")
-// and "Load Trajectory from MDposit" (trajectory only, attached like Project > Load Trajectory). See background.js.
+// temporary folder, for "New Project from MDposit" (structure + trajectory, opened like "New project with trajectory";
+// also the createProject command). See background.js.
 //
 // API notes (checked 2026-10-15 against the server's own OpenAPI description, /api/rest/docs):
 // - the global server answers every data request with a 302 to the node that holds the simulation; net.fetch follows it

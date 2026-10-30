@@ -1,7 +1,7 @@
 <template>
-  <!-- MDposit simulation picker, shared by the start screen (Home.vue, mode 'project': structure + trajectory for a new
-       project) and the editor (ModalMdposit.vue, mode 'trajectory': trajectory for the open project). The downloads
-       run in the main process (main-process/mdposit.js, handlers in background.js). -->
+  <!-- MDposit simulation picker of the start screen (Home.vue): structure + trajectory for a new project (the editor's
+       Load Trajectory from MDposit was removed in 0.10.0, roadmap item 25). The downloads run in the main process
+       (main-process/mdposit.js, handlers in background.js). -->
   <div class="mdp-form">
     <form class="mdp-row" @submit.prevent="lookUp">
       <input ref="accessionInput" v-model="accession" placeholder="Accession, e.g. MD-A00001" spellcheck="false" :disabled="busy" @input="info = null; error = null" />
@@ -26,8 +26,7 @@
       <label>Atoms
         <input v-model="selection" spellcheck="false" maxlength="1000" :disabled="busy" placeholder="all atoms" />
       </label>
-      <div class="mdp-note" v-if="mode === 'project'">NGL selection, e.g. <code>protein and not hydrogen</code>. The structure and the trajectory get the same atoms.</div>
-      <div class="mdp-note" v-else>NGL selection, e.g. <code>protein</code>. Leave it empty unless the structure of this project has exactly these atoms (e.g. it was downloaded from MDposit with the same selection).</div>
+      <div class="mdp-note">NGL selection, e.g. <code>protein and not hydrogen</code>. The structure and the trajectory get the same atoms.</div>
 
       <div :class="['mdp-estimate', `mdp-size-${sizeLevel}`]" v-if="estimateBytes !== null">
         {{ formatNumber(frameCount) }} frames, about {{ formatBytes(estimateBytes) }}{{ selection.trim() ? ' at most' : '' }}<span v-if="sizeLevel === 'large'"> — a large download, all of it loaded in memory</span><span v-if="sizeLevel === 'huge'"> — a very large download, likely too much to load in memory: consider fewer frames or atoms</span>
@@ -35,7 +34,7 @@
       <div class="mdp-error" v-if="framesInvalid">The frames can only contain numbers, <code>-</code>, <code>:</code> and commas.</div>
 
       <div class="mdp-actions">
-        <button type="submit" :disabled="busy || framesInvalid">{{ mode === 'project' ? 'Create project' : 'Load trajectory' }}</button>
+        <button type="submit" :disabled="busy || framesInvalid">Create project</button>
         <button v-if="busy" type="button" class="mdp-secondary" @click="cancel">Cancel</button>
       </div>
       <div class="mdp-progress" v-if="busy">{{ progressText }}</div>
@@ -58,12 +57,8 @@ const sizeLevelOf = (bytes) => (SIZE_LEVELS.find(([limit]) => bytes <= limit) ||
 
 export default {
   name: 'MdpositForm',
-  props: {
-    // 'project': structure + trajectory for a new project; 'trajectory': trajectory for the open project
-    mode: { type: String, default: 'project' }
-  },
   emits: ['done', 'busy'],
-  setup(props, { emit }) {
+  setup(_props, { emit }) {
     const ipcRenderer = window.ipcRenderer
 
     const accession = ref('')
@@ -124,8 +119,7 @@ export default {
       busy.value = true
       error.value = null
       progress.value = {}
-      const channel = props.mode === 'project' ? 'mdposit-new-project' : 'mdposit-load-trajectory'
-      const result = await ipcRenderer.invoke(channel, {
+      const result = await ipcRenderer.invoke('mdposit-new-project', {
         accession: info.value.accession,
         replica: info.value.replicas.length > 1 ? replica.value : null,
         frames: frames.value,

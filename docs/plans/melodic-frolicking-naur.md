@@ -11099,3 +11099,34 @@ Next (release plan): 0.10.0 with 9 (the assistant) and 7 (updates); item 20 to d
 ## 2026-10-30 (eleventh entry): commit of VS Code's Copilot, not yet tested
 **User:** "it seems that my vscode copilot does not work anymore in my macos, I must update it. commit and I will test as soon as I can".
 - Committed as `5ee1e05` ("VS Code Copilot as a third assistant (roadmap 9): ..."), **not yet tested by the user** (the tenth entry's list stays to do).
+
+## 2026-10-30 (twelfth entry): the user's list for 0.10.0 sized; items 25, 22, 23 built (branch `feature/0.10.0-editor`)
+**User:** "before updates: I have several enhancements that could be part of this release, how about merge and give you a list and you tell me how big is any of them?" `master` fast-forwarded to `feature/0.10.0-assistant` (`bbcb906`, not pushed); this branch from it. The list sized (two surveys of the code), then decided: 1 double click (roadmap 22), 2 fit pushing the timeline (23), 3 labels apart from the atom (24: dragged, one colour, travelling with the atom), 4 Project > Load Trajectory from MDposit removed (25), 7 sequences (26: a strip both ways; a design draft for several representations first) in 0.10.0; templates as scripts inside the app (27) and updates (7) in 0.11.0. Roadmap sections 22-27 and the release plan written; NEXT.md's table.
+**Changes:**
+- **25:** the editor's Project > Load Trajectory from MDposit... (`menu.js`), its window (`ModalMdposit.vue`, removed; `Main.vue`), its IPC ('mdposit-load-trajectory', `background.js`; the channel released at close, `MolstarViewport.vue`), the form's trajectory mode (`MdpositForm.vue`: one mode, Create project). Project > New Project from MDposit... (the start screen's menu) and the start screen's button unchanged.
+- **22:** `useTimeline.js`: the whole-clip / whole-description selection in one function each (selectClipGroup, selectCaptionGroup), used by Ctrl + click, now Cmd + click too (`metaKey`; only Ctrl was read), and by a double click on the bar (`onDoubleClick`, the library's doubleClick event, wired in `Timeline.vue`; the selection made after that press's release, on which the library deselects all and moves the cursor). The hints: the status bar ("Double click (or Ctrl / ⌘ + click): whole clip or description"), the Split tooltip and its notices (`useRepresentations.js`, `useCaptions.js`).
+- **23:** `TrajectoryWindow.vue` fit: when the next item leaves no room, a question (`background.js` 'confirm-dialog', a native one) "Move everything after 5.20 s later by 3.20 s?", with the descriptions that would become too short named; yes: the ripple of the setTrajectory command (`commands/timelineCommands.js` ripple), the stale selection cleared, one undo step.
+**Implied bump:** none beyond 0.10.0's minor (no project-file change).
+**Checks:** lint clean; build, packaged, signed. These are mouse and menu changes: not driven by me (no clicks through the socket). **Not yet tested by the user.**
+**To test:** the numbered list in the reply of this day.
+
+## 2026-10-30 (thirteenth entry): double click fixed (item 22)
+
+**What.** Double click on a clip or description did nothing. On the second press the library (animation-timeline-js
+`_findDraggableElement`) prefers the timeline cursor to a group as `target`, and the first click had moved the cursor
+under the mouse. `onDoubleClick` (src/modules/timeline/useTimeline.js) now looks for the group among `obj.elements` (all
+the elements under the mouse) instead of taking `obj.target`.
+
+**Fit question (item 23), checked, no change.** The user saw no description named in the question when a description
+came after the clip. That is right: moving things later never shortens a description (one after the point moves whole,
+one across it gets longer: ripple.js planDescriptionsWarp cuts only when delta < 0). The twelfth entry's To test step 5
+("expect it named") was wrong: nothing is removed when pushing later.
+
+**Bump.** None beyond the twelfth entry (UI only).
+
+**Checks.** eslint, electron-vite build, electron:build:mac, codesign sign and verify.
+
+**To test.**
+1. Double click a clip bar: whole clip selected (both keyframes, panel on it, Remove enabled).
+2. Same on a description bar.
+3. Double click on a clip right where the cursor already is: also selected.

@@ -41,7 +41,7 @@
               <i class="fa-solid fa-database"></i><span>New project from MDposit</span>
               <span class="ss-keys">⇧{{ ctrl_cmd }}M</span>
             </a>
-            <MdpositForm v-if="mdpositOpen" class="ss-mdposit" mode="project" @busy="mdpositBusy = $event" />
+            <MdpositForm v-if="mdpositOpen" class="ss-mdposit" @busy="mdpositBusy = $event" />
             <a id="btn-import-template" :class="['ss-item', { 'ss-disabled': startBusy }]" @click="importTemplate">
               <i class="fa-solid fa-file-import"></i><span>Import template</span>
               <span class="ss-keys">{{ import_trick }}{{ ctrl_cmd }}I</span>

@@ -328,7 +328,7 @@ export default function useRepresentations() {
             toast.add({
                 severity:'warn',
                 summary: 'No clip selected',
-                detail: `Select the clip to split with <strong>Ctrl + click</strong>, at the point where it must be cut: the cursor goes there. The clip ends at the cursor and an identical copy of it starts right after.`,
+                detail: `Select the clip to split with a <strong>double click</strong> (or Ctrl + click), at the point where it must be cut: the cursor goes there. The clip ends at the cursor and an identical copy of it starts right after.`,
                 group: 'timeline',
                 life: 10000
             });
@@ -358,8 +358,8 @@ export default function useRepresentations() {
                 severity:'warn',
                 summary: inside ? 'Too close to the end of the clip' : 'The cursor is not on the selected clip',
                 detail: inside
-                    ? `Each part of a split clip must last at least <strong>${min / 1000} s</strong>: Ctrl + click the clip further from its start and its end.`
-                    : `The clip is cut at the timeline cursor: <strong>Ctrl + click the clip</strong> where it must be cut (it selects the clip and moves the cursor there).`,
+                    ? `Each part of a split clip must last at least <strong>${min / 1000} s</strong>: double click the clip further from its start and its end.`
+                    : `The clip is cut at the timeline cursor: <strong>double click the clip</strong> (or Ctrl + click it) where it must be cut (it selects the clip and moves the cursor there).`,
                 group: 'timeline',
                 life: 10000
             });

@@ -107,7 +107,7 @@ export default {
     const { /*storedRepresentations,*/ getAllKeyframes, getAlignableKeyframes, getRowKeyframes, getLastKeyframe, getKeyframeInfo, getAllRepresentations, getJoinableClips, getJoinableCaptions, /*mapFrames,*/ checkTimer, checkTimerC, getTrajectoryStatus, getTrajectorySettingsPropFit } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty, setSaved, getControlFrames } = structureSettings()
-    const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDrag, finishMultiDrag, createRows, moveTimelineIntoTheBounds, moveFrames, recalculateAllMaxMin, applyOrientationToMolstar, updateRemoveFromSelection/*, moveFramesC*/ } = useTimeline()
+    const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDoubleClick, onDrag, finishMultiDrag, createRows, moveTimelineIntoTheBounds, moveFrames, recalculateAllMaxMin, applyOrientationToMolstar, updateRemoveFromSelection/*, moveFramesC*/ } = useTimeline()
     const { setFlagStatus } = useFlags()
     const { currentRepresentationName, removeClip, splitClip, joinClips, reorientFrames, associateClipTrans /*reorientClip, getRepresentationByName, setCurrentRepresentation*/ } = useRepresentations()
     const { removeTransition } = useTransitions()
@@ -116,7 +116,7 @@ export default {
 
     const tooltips = reactive({
       remove: 'Click twice to remove selected clip or transition',
-      split: 'Split the selected clip or description in two at the timeline cursor\n(Ctrl + click it where it must be cut)',
+      split: 'Split the selected clip or description in two at the timeline cursor\n(double click it, or Ctrl + click, where it must be cut)',
       join: 'Join two consecutive clips, or descriptions, in one\n(select the last keyframe of one, then Shift + click the first keyframe of the next one)',
       reset: `Reset timeline`,
       pan: [`Enable pan mode`, `Disable pan mode`],
@@ -424,6 +424,8 @@ export default {
       timeline.object.onSelected((obj) => onSelected(obj, timeline, moment, timer))
 
       timeline.object.onMouseDown((obj) => onMouseDown(obj, timeline, moment, timer))
+      // a double click on a clip's or description's bar selects it whole, as Ctrl / Cmd + click (roadmap item 22)
+      timeline.object.onDoubleClick((obj) => onDoubleClick(obj, timeline))
 
       timeline.object.onDrag((obj) => onDrag(obj, moment, momentC, timer, currKF, currRepr))
       timeline.object.onDragFinished(() => finishMultiDrag())

@@ -365,8 +365,8 @@ export default {
           "undo", "redo", "shortcut", "file-path", "traj-range", "background-log",
           "notify-updates", "change-theme", "modify-menu-theme", "status-bar", "view-stage",
           "view-timeline", "view-representations", "view-tools", "show-pdb-form", "attach-trajectory", "detach-trajectory",
-          // the editor's windows (ModalMdposit.vue, ModalExport.vue) register theirs again when the next project opens
-          "show-mdposit-trajectory", "show-export"
+          // the editor's export window (ModalExport.vue) registers it again when the next project opens
+          "show-export"
         ]) ipcRenderer.removeAllListeners(channel)
       }
       // the project cannot be opened (a structure Mol* cannot read, a trajectory that does not fit it, or the user chose

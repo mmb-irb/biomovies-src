@@ -6,7 +6,6 @@
     <ModalMeasurements v-if="stageLoaded" />
     <ModalLabels v-if="stageLoaded" />
     <ModalBlock />
-    <ModalMdposit v-if="stageLoaded" />
     <ModalExport v-if="stageLoaded" />
     <TrajectoryWindow v-if="stageLoaded && timelineLoaded" />
 
@@ -54,7 +53,6 @@ import LoaderProject from '@/components/common/LoaderProject'
 import ModalMeasurements from '@/components/representation/modals/ModalMeasurements'
 import ModalLabels from '@/components/representation/modals/ModalLabels'
 import ModalBlock from '@/components/representation/modals/ModalBlock'
-import ModalMdposit from '@/components/representation/modals/ModalMdposit'
 import ModalExport from '@/components/representation/modals/ModalExport'
 import TrajectoryWindow from '@/components/controls/TrajectoryWindow'
 // Lazy (async component) rather than a static import: it sidesteps the exact category
@@ -64,7 +62,7 @@ import TrajectoryWindow from '@/components/controls/TrajectoryWindow'
 const MolstarViewport = defineAsyncComponent(() => import('@/components/representation/MolstarViewport'))
 
 export default {
-  components: { MolstarViewport, Tools, Controls, Timeline, StatusBar, LoaderProject, ModalMeasurements, ModalLabels, ModalBlock, ModalMdposit, ModalExport, TrajectoryWindow },
+  components: { MolstarViewport, Tools, Controls, Timeline, StatusBar, LoaderProject, ModalMeasurements, ModalLabels, ModalBlock, ModalExport, TrajectoryWindow },
   props: ["path", "isProject", "isTraj", "isTemplate"],
   setup(props) {
 

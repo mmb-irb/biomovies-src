@@ -339,24 +339,39 @@ export default {
       return `The clip ends at frame <strong>${p.endFrame}</strong>: it needs <strong>${seconds(p.shortMs)}</strong> more to reach frame ${p.last}.`
     })
 
-    // "Fit the clip to the trajectory": once, all or nothing (useTimeline.js fitToTimeline). It replaces the "Fit clip in
-    // timeline" switch, which could not keep its promise when the next item was too close; the stored `fit` flag is no
-    // longer read.
-    const fit = () => {
+    // "Fit the clip to the trajectory" (useTimeline.js fitToTimeline). It replaces the "Fit clip in timeline" switch,
+    // which could not keep its promise when the next item was too close; the stored `fit` flag is no longer read. When
+    // the next item is in the way, the user is asked to make room: everything after the clip moves later (the
+    // setTrajectory command's ripple, commands/timelineCommands.js), the descriptions left too short removed, named in
+    // the question first (roadmap item 23). One undo step.
+    const fitted = () => {
+      redrawMoment()
+      setSaved(false)
+      pushToHistory('trajectories', { item_type: 'fit', action: 'modify' })
+    }
+    const fit = async () => {
       const result = fitToTimeline(clip.value, needMs.value)
-      if(result.fitted) {
-        redrawMoment()
-        setSaved(false)
-        pushToHistory('trajectories', { item_type: 'fit', action: 'modify' })
-        return
-      }
-      toast.add({
-        severity: 'warn',
-        summary: 'The clip cannot fit the trajectory',
-        detail: `With these settings the trajectory needs <strong>${seconds(result.needed)}</strong>, but there is room for <strong>${seconds(Math.max(0, result.room))}</strong> from the start of the clip to the next item. Make room after the clip, shorten the range, raise the step or lower the timeout.`,
-        group: 'timeline',
-        life: 15000
+      if(result.fitted) return fitted()
+      const [start, end] = clipTimes.value
+      const delta = (playback.value?.fitMs || needMs.value) - (end - start)
+      const [{ ripple }, { descriptionItems, clearStaleSelection, nameItem }, { planDescriptionsWarp }] = await Promise.all([
+        import('@/modules/commands/timelineCommands'),
+        import('@/modules/commands/context'),
+        import('@/modules/timeline/ripple')
+      ])
+      const descriptions = descriptionItems()
+      const lost = planDescriptionsWarp(descriptions.map(item => ({ id: item.id, start: item.start, end: item.end })), end, delta).removed
+      const lostNames = descriptions.filter(item => lost.includes(item.id)).map(nameItem)
+      const ok = await ipcRenderer.invoke('confirm-dialog', {
+        title: 'Fit the clip to the trajectory',
+        message: `Move everything after ${seconds(end)} later by ${seconds(delta)}?`,
+        detail: `With these settings the trajectory needs ${seconds(result.needed)}, but the next item leaves room for ${seconds(Math.max(0, result.room))} from the start of the clip. Moving what follows makes room for it.${lostNames.length ? `\n\nThese descriptions would become too short and be removed: ${lostNames.join(', ')}.` : ''}\n\nOne undo reverts it.`,
+        ok: 'Move and fit'
       })
+      if(!ok) return
+      ripple(end, delta)
+      clearStaleSelection()
+      fitted()
     }
 
     // ---- tooltips ----

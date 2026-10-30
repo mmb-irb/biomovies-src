@@ -54,8 +54,9 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions �
   split and join clips, the new timeline look, notices, descriptions before / after). 0.8.x: fixes to 0.8.0 only.
 - **0.9.0 (released 2026-10-22, tag `v0.9.0`):** 11 stereoscopic export, 15 animated descriptions (appear / disappear
   effects, position / size / opacity at the first and last keyframe), plus cloned, split and joined descriptions.
-- **0.10.0:** 9 the assistant, on the single-structure data model (see item 9 for what that implies for 8), and 7 updates.
-  Hopefully the last 0.x release.
+- **0.10.0:** 9 the assistant, on the single-structure data model (see item 9 for what that implies for 8), 21 (option 2),
+  and the user's list of 2026-10-30: 22, 23, 24, 25, 26.
+- **0.11.0:** 7 updates and 27 templates (decided 2026-10-30).
 - **1.0.0:** 8 several structures + 13 the own file container (the one format break). Then minors of 1.x: 14, 12, and 9's
   commands extended to several structures.
 - `0.10.0` is safe: versions are compared as numbers (`compareVersions`, main-process/common.js, since item 2) in the
@@ -728,6 +729,54 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions �
   kept 10 minutes for the createProject after it; describeStructure says `shown` and the `copies`; the guide: describeEntry
   first, ask the user when they differ. Still open: option 1 (a copy named in a selection) for an assembly with copies,
   and bug 3 there (labels and distances between copies); another assembly than the first (not asked).
+
+## 22. Select a clip with a double click; Cmd+click on macOS — small (added 2026-10-30)
+- The user's list (2026-10-30): "Select a clip doing double click (the current ctrl+click can be left)". animation-timeline-js
+  2.3.0 emits `doubleClick` (400 ms, 3 px) instead of the second mouse-down; on that click's mouse-up the library
+  deselects all and moves the cursor (`_performClick`), so the selection is made after it. Found with it: only `ctrlKey`
+  is checked (`useTimeline.js` onMouseDown), so Cmd+click does not select a clip on macOS. 0.10.0.
+
+## 23. Fit a clip to its trajectory pushing what follows — small (added 2026-10-30)
+- The user's list: "in trajectories, push all the timeline when there is no room for doing a fit clip. Warn or ask the
+  user." The trajectory window's Fit button refuses when the next item is closer than the frames need
+  (`useTimeline.js` fitToTimeline); the setTrajectory command already pushes what follows (`timelineCommands.js` ripple).
+  The window asks first ("Make room by moving everything after 12 s later by 3.2 s?", with the descriptions left too short
+  named), then ripples: one undo step. 0.10.0.
+
+## 24. Labels set apart from their atom, with a line — medium to large (added 2026-10-30)
+- The user's list: "labels are too much close to the atom they belong" (new-labels.png: the text out of the structure,
+  a thin line to a small ring on the atom). Mol*'s labels are 3D text at the atom, so this is drawn as an overlay (as the
+  descriptions), in the editor and in the export, from the atom's position projected every frame: the line follows
+  the camera, the transitions and the trajectory. Decided (2026-10-30): the text dragged into place on the stage; one
+  colour; the text travels with the atom (an offset from it on screen: a text placed beside the structure would see its
+  line cross the structure when it turns 180 degrees); the 3D label stays as an option. The ring is drawn even when the
+  atom is behind others. A new field in the project file with a default (minor). 0.10.0.
+
+## 25. Project > Load Trajectory from MDposit removed — small (added 2026-10-30)
+- The user's list: only the editor's Project > Load Trajectory from MDposit... goes (with its window, ModalMdposit.vue,
+  and its IPC 'mdposit-load-trajectory'); Project > New Project from MDposit... (the start screen's menu) and the start
+  screen's button stay. 0.10.0.
+
+## 26. Sequences — medium (added 2026-10-30)
+- The user's list: "Sequences. Molstar shows sequences, but I would need an UX proposal". Proposed (2026-10-30): our own
+  strip (Mol*'s SequenceView is React, looks unlike the app, and its clicks go through the plugin's interaction
+  behaviours that the app's picking uses), toggled from the tools strip, between the stage and the timeline: one row per
+  chain, one letter per residue; it follows the clip under the cursor (residues tinted by the representations that show
+  them, a mark per representation); both ways: hover a residue -> highlighted on the stage, a click keeps it; hover an
+  atom -> its residue lit in the strip; "Center on it" with the Center tool's rules; a range dragged -> "Use as
+  selection" for one representation (the one selected in the panel, or chosen from a list). Selecting in the strip
+  changes no representation by itself. The user: a design draft before building the several-representations part.
+  0.10.0.
+
+## 27. Ready-made templates; a template applied to the open project — large (added 2026-10-30)
+- The user's list: templates by default (for a structure and for a structure with its trajectory); on the start screen
+  an "Open template" window (as the export window) to choose the template and the structure (a file or a PDB code; a
+  file and its trajectory or MDposit); and a template applied to an open project (asking to save it first; the
+  structure kept; only templates of its kind offered). Found: a template today is a whole project without its
+  structure (`.tbiomovies`: project.json); applied to another structure, nothing checks its selections, only the cameras
+  are rescaled, and the frames check for a trajectory template was lost with NGL (`setAllFrameCount` unused).
+  Decided (2026-10-30): the ready-made templates are scripts of commands (keywords such as protein and ligand, cameras
+  framed on the structure loaded), kept inside the app; the user's own templates keep working. 0.11.0.
 
 ## TODO (open checks)
 - **Trajectory check, warning case untested** (item 5, 2026-10-14): no topology/trajectory pair with the SAME atom count but a different system (or atom order) was at hand to test the geometric warning of `checkCoordinatesMatch`

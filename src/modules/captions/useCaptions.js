@@ -292,7 +292,7 @@ export default function useCaptions() {
             toast.add({
                 severity:'warn',
                 summary: 'No description selected',
-                detail: `Select the description to split with <strong>Ctrl + click</strong>, at the point where it must be cut: the cursor goes there. The description ends at the cursor and a copy of it starts right after.`,
+                detail: `Select the description to split with a <strong>double click</strong> (or Ctrl + click), at the point where it must be cut: the cursor goes there. The description ends at the cursor and a copy of it starts right after.`,
                 group: 'timeline',
                 life: 10000
             });
@@ -321,7 +321,7 @@ export default function useCaptions() {
                 severity:'warn',
                 summary: inside ? 'Too close to the end of the description' : 'The cursor is not on the selected description',
                 detail: inside
-                    ? `Each part of a split description must last at least <strong>${min / 1000} s</strong>: Ctrl + click the description further from its start and its end.`
+                    ? `Each part of a split description must last at least <strong>${min / 1000} s</strong>: double click the description further from its start and its end.`
                     : `The description is cut at the timeline cursor: <strong>Ctrl + click the description</strong> where it must be cut (it selects it and moves the cursor there).`,
                 group: 'timeline',
                 life: 10000

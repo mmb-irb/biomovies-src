@@ -582,18 +582,13 @@ app.on('ready', async (event) => {
     if(fetched.error) return fetched
     return { kind: fetched.code.kind, id: fetched.code.id, name: fetched.file.name, content: fetched.file.content }
   })
-  // trajectory from MDposit for the open project: attached like Project > Load Trajectory (menu.js), and the answer
-  // ('trajectory-attached', below) resets the state if the trajectory does not fit the structure
-  ipcMain.handle('mdposit-load-trajectory', async (event, request) => {
-    if(!shared.projectStarted) return { error: 'There is no open project.' }
-    if(shared.isTraj) return { error: 'This project already has a trajectory.' }
-    const result = await downloadMdposit({ ...request, withStructure: false }, mdpositProgress(event))
-    if(result.error || result.cancelled) return result
-    if(!shared.projectStarted || shared.isTraj) return { error: 'The project changed during the download.' }
-    shared.isTraj = true
-    shared.trajPath = result.trajectory.path
-    shared.mainWindow.webContents.send('attach-trajectory', result.trajectory.path)
-    return { ok: true }
+
+  // a yes / no question of the renderer (e.g. the trajectory window's fit, which moves what follows the clip): true for
+  // the first button
+  ipcMain.handle('confirm-dialog', async (event, { title, message, detail, ok }) => {
+    const parent = shared.mainWindow && !shared.mainWindow.isDestroyed() ? shared.mainWindow : undefined
+    const { response } = await dialog.showMessageBox(parent, { type: 'question', title, message, detail, buttons: [ok || 'OK', 'Cancel'], defaultId: 0, cancelId: 1 })
+    return response === 0
   })
 
   // mock 'new-project' for test purpose
