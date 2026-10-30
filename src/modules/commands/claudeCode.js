@@ -67,9 +67,10 @@ export const unlockWhileWaiting = () => {
     if(claudeCodeWork.working && claudeCodeWork.waitingSince !== null) stopWork('user')
 }
 // calls that change nothing: outside a request, they do not lock the editor
-const READ_ONLY = ['describeStructure', 'describeTimeline', 'screenshot', 'previewMovie']
+const READ_ONLY = ['describeEntry', 'describeStructure', 'describeTimeline', 'screenshot', 'previewMovie']
 const stepOf = (name, input) => ({
     beginRequest: 'Starting',
+    describeEntry: `Looking at ${input?.code ? String(input.code).toUpperCase() : 'the entry'}`,
     describeStructure: 'Looking at the structure',
     describeTimeline: 'Looking at the movie',
     screenshot: `Taking a picture${input?.time !== undefined ? ` at ${input.time} s` : ''}`,
@@ -95,6 +96,7 @@ const doneOf = (name, input, outcome) => {
         return issues ? 'Checked the movie: no issues found' : 'Checked the movie'
     }
     return ({
+        describeEntry: `Looked at ${input?.code ? String(input.code).toUpperCase() : 'the entry'}`,
         describeStructure: 'Looked at the structure',
         describeTimeline: 'Looked at the movie',
         screenshot: `Took a picture${input?.time !== undefined ? ` at ${input.time} s` : ''}`

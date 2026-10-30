@@ -15,6 +15,8 @@ export const projectSource = (input) => {
     for(const key of ['code', 'file', 'trajectory']) {
         if(input[key] !== undefined && !String(input[key]).trim()) throw new CommandError(`"${key}" is empty.`)
     }
+    // a trajectory moves the atoms of the structure as deposited
+    if(input.assembly && (given[0] === 'mdposit' || input.trajectory !== undefined)) throw new CommandError('"assembly" goes with a code or a file without a trajectory: a structure with a trajectory is shown as deposited.')
     return given[0]
 }
 

@@ -1,7 +1,9 @@
 // The editor's command that starts a project (commands/definitions.js): createProject, from the start screen, as its
 // buttons do (a structure code, an MDposit simulation, a file and its trajectory: the main process gets it and opens it,
 // background.js 'command-create-project'). It waits until the editor is ready, so the commands after it in a script act
-// on the new project; the script's undo step then starts from the project's first state (commands/runner.js).
+// on the new project; the script's undo step then starts from the project's first state (commands/runner.js). And
+// describeEntry, before it: what a PDB entry holds as deposited and as its biological assembly (molstar/
+// entryAssemblies.js), for the assistant to ask the user which when they differ (roadmap item 21).
 import useFlags from '@/modules/common/useFlags'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureHistory from '@/modules/structure/structureHistory'
@@ -73,7 +75,7 @@ export const PROJECT_HANDLERS = {
             let request
             if(source === 'code') {
                 projectOpening.message = `Downloading ${input.code.trim()}…`
-                request = { code: input.code }
+                request = { code: input.code, assembly: !!input.assembly }
             } else if(source === 'mdposit') {
                 projectOpening.message = 'MDposit: looking up the simulation…'
                 listenToProgress()
@@ -83,7 +85,7 @@ export const PROJECT_HANDLERS = {
                     ? await mdpositInfo(`${info.accession}.${asked}`) : info
                 request = { mdposit: mdpositRequest(input.mdposit, info, replicaInfo) }
             } else {
-                request = { file: input.file, trajectory: input.trajectory, baseDir: context.baseDir || null }
+                request = { file: input.file, trajectory: input.trajectory, assembly: !!input.assembly, baseDir: context.baseDir || null }
             }
             const started = await window.ipcRenderer.invoke('command-create-project', request)
             projectOpening.message = null
@@ -95,6 +97,7 @@ export const PROJECT_HANDLERS = {
             const frames = settingsApi.getProperty('isTraj') ? (settingsApi.getProperty('controlFrames')?.frameCount || null) : null
             return {
                 structure: settingsApi.getProperty('currentFile') || started.name,
+                shown: settingsApi.getProperty('assembly') ? 'its biological assembly' : 'as deposited',
                 ...(frames ? { frames } : {}),
                 clip: clip ? { number: 1, id: clip.id, start: seconds(clip.start), end: seconds(clip.end) } : null,
                 note: 'describeStructure tells what the structure holds.'
@@ -103,6 +106,35 @@ export const PROJECT_HANDLERS = {
             projectOpening.active = false
             projectOpening.message = null
             projectOpening.failure = null
+        }
+    },
+
+    describeEntry: async (input) => {
+        const asked = String(input.code || '').trim()
+        if(!asked) throw new CommandError('"code" is empty.')
+        const answer = await window.ipcRenderer.invoke('command-entry-file', asked)
+        if(!answer || answer.error) throw new CommandError(answer?.error || `Nothing came back for ${asked}.`)
+        const code = asked.toUpperCase()
+        if(answer.kind === 'alphafold' || answer.kind === 'uniprot') {
+            return { code, holds: 'an AlphaFold DB model: one chain, shown as it is', same: true, note: 'Nothing to choose: createProject with this code.' }
+        }
+        const { describeEntryFile } = await import('@/modules/molstar/entryAssemblies')
+        let entry
+        try {
+            entry = await describeEntryFile(answer.content)
+        } catch (e) {
+            throw new CommandError(`${code}: ${e.message}`)
+        }
+        return {
+            code,
+            ...(entry.title ? { title: entry.title } : {}),
+            chains: entry.chains,
+            atoms: entry.atoms,
+            ...(entry.assemblies ? { biologicalAssembly: `${entry.oligomer ? `${entry.oligomer.toLowerCase()}, ` : ''}${entry.assemblies > 1 ? `the first of the ${entry.assemblies} the file defines` : 'as the file defines it'}` } : { biologicalAssembly: 'none in the file: the structure as deposited' }),
+            same: entry.same,
+            ...(entry.same
+                ? { note: 'As deposited and as its biological assembly it is the same: createProject with this code, nothing to choose.' }
+                : { differences: entry.differences, note: 'They differ. Unless the request says which, ask the user (say what each shows, e.g. one protease with its inhibitor, or the dimer with two); then createProject with assembly: true for the biological assembly, without it for the structure as deposited.' })
         }
     }
 

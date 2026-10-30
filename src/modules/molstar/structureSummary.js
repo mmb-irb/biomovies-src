@@ -100,6 +100,22 @@ const keywordCounts = (structure) => {
 
 // `extra`: what the structure itself does not say (the project's name for it, the trajectory's frames), and Mol*'s
 // asset manager for the secondary structure (none in node)
+// the chains shown more than once (a biological assembly's copies, each under its own operator): [{ chain, copies }]
+export const structureCopies = (structure) => {
+    const operators = new Map()
+    const location = StructureElement.Location.create(structure)
+    for(const unit of structure.units) {
+        if(!Unit.isAtomic(unit)) continue
+        location.unit = unit
+        location.element = unit.elements[0]
+        if(SP.entity.type(location) === 'water') continue
+        const chain = SP.chain.auth_asym_id(location)
+        if(!operators.has(chain)) operators.set(chain, new Set())
+        operators.get(chain).add(unit.conformation.operator.name)
+    }
+    return [...operators].filter(([, names]) => names.size > 1).map(([chain, names]) => ({ chain, copies: names.size }))
+}
+
 export const summarizeStructure = async (structure, { name = null, frames = null, assetManager } = {}) => {
     const hasSecondaryStructure = await attachSecondaryStructure(structure, assetManager)
     const chains = new Map()

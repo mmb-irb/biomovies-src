@@ -212,7 +212,10 @@ export default function useComponents() {
     const { snapshotToMatrix } = useCameraMigration()
     const { getFrameCount } = useTrajectories()
     const { storeNewRepresentation, updateRepresentationListProp, setTrajectorySettingsPropFit } = structureStorage()
-    const { setProperty, setControlFrames } = structureSettings()
+    const { setProperty, getProperty, setControlFrames } = structureSettings()
+    // the structure built from a model: as deposited, or its biological assembly (the project's `assembly`: Mol*'s
+    // default then, the file's first assembly when it has one, else the model)
+    const structureParams = () => getProperty('assembly') ? undefined : { name: 'model', params: {} }
 
     // Phase 7h-i: extracted out of loadFileToStage's own non-project branch
     // (unchanged otherwise -- see the comments below, all original) so
@@ -252,7 +255,7 @@ export default function useComponents() {
 
     const createBootstrapRepresentation = async (plugin, trajectory) => {
         const model = await plugin.builders.structure.createModel(trajectory)
-        const structure = await plugin.builders.structure.createStructure(model.ref)
+        const structure = await plugin.builders.structure.createStructure(model.ref, structureParams())
         const structureRef = structure.ref
         const initSettings = globals.representations.initSettings
         // initSettings.colorScheme.id ('sstruc') is biomovies' own scheme id, not
@@ -417,7 +420,7 @@ export default function useComponents() {
         let structureRef
         if(isProject === 'true') {
             const model = await plugin.builders.structure.createModel(trajectory)
-            const structure = await plugin.builders.structure.createStructure(model.ref)
+            const structure = await plugin.builders.structure.createStructure(model.ref, structureParams())
             structureRef = structure.ref
         } else {
             const bootstrap = await createBootstrapRepresentation(plugin, trajectory)
@@ -502,7 +505,7 @@ export default function useComponents() {
         let structureRef, modelRef
         if(isProject === 'true') {
             const projectModel = await plugin.builders.structure.createModel(trajectory)
-            const structure = await plugin.builders.structure.createStructure(projectModel.ref)
+            const structure = await plugin.builders.structure.createStructure(projectModel.ref, structureParams())
             structureRef = structure.ref
             modelRef = projectModel.ref
         } else {
@@ -577,7 +580,7 @@ export default function useComponents() {
             coordinatesRef: coords.ref
         }, { dependsOn: [modelRef, coords.ref] }).commit()
         const newModel = await plugin.builders.structure.createModel(trajectory)
-        const structure = await plugin.builders.structure.createStructure(newModel.ref)
+        const structure = await plugin.builders.structure.createStructure(newModel.ref, structureParams())
 
         currentStructureRef = structure.ref
         currentModelRef = newModel.ref
@@ -604,7 +607,7 @@ export default function useComponents() {
         if(coordinatesDataRef && coordinatesDataRef !== plugin.state.data.root.ref) update.delete(coordinatesDataRef)
         await update.commit()
 
-        const structure = await plugin.builders.structure.createStructure(params.modelRef)
+        const structure = await plugin.builders.structure.createStructure(params.modelRef, structureParams())
         currentStructureRef = structure.ref
         currentModelRef = params.modelRef
         setControlFrames(0, 'frameCount')

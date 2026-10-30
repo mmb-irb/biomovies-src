@@ -9,7 +9,7 @@ import { describeTimelineData } from '@/modules/commands/describeTimeline'
 // static, not loaded with the editor's Mol* modules below: imported only from here, a lazy import made it a chunk of
 // its own, splitting Mol*'s own re-exports (mol-model/structure) between two chunks (a Rollup warning). Mol* is in the
 // main chunk anyway (the router imports MolstarViewport.vue).
-import { summarizeStructure } from '@/modules/molstar/structureSummary'
+import { summarizeStructure, structureCopies } from '@/modules/molstar/structureSummary'
 import { CommandError, requireProject, checkStructure, getMolstar } from '@/modules/commands/context'
 import { TIMELINE_HANDLERS } from '@/modules/commands/timelineCommands'
 import { REPRESENTATION_HANDLERS } from '@/modules/commands/representationCommands'
@@ -43,11 +43,19 @@ export const COMMAND_HANDLERS = {
         const plugin = m.getStage()
         const structure = plugin?.state?.data?.cells?.get(m.getCurrentStructureRef())?.obj?.data
         if(!structure) throw new CommandError('The structure is not loaded yet: try again in a moment.')
-        return summarizeStructure(structure, {
+        const summary = await summarizeStructure(structure, {
             name: getProperty('currentFile'),
             frames: getProperty('isTraj') ? getProperty('controlFrames')?.frameCount : null,
             assetManager: plugin.managers?.asset
         })
+        // an assembly's copies share chain names and residue numbers: the chains above add them up
+        const copies = structureCopies(structure)
+        const counts = [...new Set(copies.map(item => item.copies))]
+        return {
+            ...summary,
+            shown: getProperty('assembly') ? 'its biological assembly' : 'as deposited',
+            ...(copies.length ? { copies: `${counts.length === 1 ? `${counts[0]} copies of chain${copies.length === 1 ? '' : 's'} ${copies.map(item => item.chain).join(', ')}` : copies.map(item => `${item.copies} copies of chain ${item.chain}`).join(', ')}, with the same chain names and residue numbers: every selection takes all copies (the counts above add them up), and one copy cannot be framed alone` } : {})
+        }
     },
 
     ...TIMELINE_HANDLERS,

@@ -662,7 +662,7 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
   decide later ("note this as an enhancement to decide in a future", 2026-10-22). See the migration log, 2026-10-22
   (fifth entry).
 
-## 21. Copies of a biological assembly â€” feasible, to decide (added 2026-10-29)
+## 21. Copies of a biological assembly â€” option 2 built as deposited by default (2026-10-30); option 1 later (added 2026-10-29)
 - **Found by Claude Code** making a movie of 6LU7 (log, second entry of 2026-10-29): biomovies shows Mol*'s default
   structure, the first biological assembly when the entry has one ('auto' in `createStructure`). 6LU7's file holds one
   protease (chain A) and one N3 (chain C); its assembly 1 is the dimer: two copies of each, with the same chain names
@@ -692,6 +692,21 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
     open project).
   - **Recommended:** the description and option 1 in 0.10.0; option 2 later if asked, or with item 8 (which reworks
     loading). Also to decide: the wording ("copy 1", or e.g. "#1").
+- **Decided (2026-10-30, the user):** option 2, with the structure **as deposited by default**. The user's idea: "download
+  the Asymmetric Unit by default and add a checkbox (unchecked by default) ... for downloading the biological assembly";
+  for the MCP, Claude asks which when both exist. The file downloaded already is the deposited entry (with the recipe
+  of its assemblies): only what Mol* builds from it changes. Files opened from disk are shown as deposited too; done
+  before part 3 of item 9.
+- **As built (2026-10-30, log first entry):** `settings.assembly` (false: `createStructure(model, { name: 'model' })`;
+  true: Mol*'s default, the first assembly) in the five places a structure is built (`useComponents.js`
+  structureParams); saved in the project file; a file saved before has none and reopens as the assembly, as it was
+  made (`setStructureSettings`, `?? true`: no migration needed). The start screen's code form: a "Biological
+  assembly" box, unticked; createProject `assembly` (a code or a file, not with a trajectory or MDposit; its result says
+  `shown`); **describeEntry** (new, read-only): an entry's chains as deposited and in its first assembly, from the
+  file's recipe (`molstar/entryAssemblies.js`: 6LU7 two copies, 1AKE chain B left out, 1HSG the same), the download
+  kept 10 minutes for the createProject after it; describeStructure says `shown` and the `copies`; the guide: describeEntry
+  first, ask the user when they differ. Still open: option 1 (a copy named in a selection) for an assembly with copies,
+  and bug 3 there (labels and distances between copies); another assembly than the first (not asked).
 
 ## TODO (open checks)
 - **Trajectory check, warning case untested** (item 5, 2026-10-14): no topology/trajectory pair with the SAME atom count but a different system (or atom order) was at hand to test the geometric warning of `checkCoordinatesMatch`

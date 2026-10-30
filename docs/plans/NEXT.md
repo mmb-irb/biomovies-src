@@ -4,9 +4,9 @@ Short on purpose: read this at the start of a session instead of the plan files.
 (`docs/plans/enhancements-roadmap.md`, ~120 KB) and the log (`docs/plans/melodic-frolicking-naur.md`, ~790 KB) are
 references: read only the section you need (grep its heading), never whole.
 
-**Last updated:** 2026-10-29: item 9 in progress (phase 0 done; the order changed: the Claude Code connection first,
-its parts 1 and 2 done, tested by the user and committed; next its part 3). The copies of an assembly
-(6LU7) are item 21, to decide.
+**Last updated:** 2026-10-30: item 9 in progress (phase 0 done; the order changed: the Claude Code connection first,
+its parts 1 and 2 done, tested by the user and committed; next its part 3). Item 21, option 2: a PDB entry shown as
+deposited by default, the "Biological assembly" box and describeEntry (tested by the user; committed).
 Update this file when an item is done, the plan changes or a release is made.
 
 ## Where things are
@@ -96,12 +96,13 @@ Update this file when an item is done, the plan changes or a release is made.
 | 13 | **Project file v1:** an own container, as light as possible. | 1.0.0 | `## 13.` |
 | 14 | **Descriptions with several structures** (description tracks recommended). | 1.x | `## 14.` |
 | 12 | **VR player:** the movie played live in a headset (WebXR, Mol*'s xr-manager). | 1.x | `## 12.` |
-| 21 | **Copies of a biological assembly** (6LU7 is shown as its dimer; selections take every copy). In any case: describeStructure says the copies. To decide: (1) a selection names a copy, "1-6:C copy 1" (recommended, also fixes the label / distance bug below), or (2) the project loads the assembly or the deposited file. | to decide (0.10.0 if 1) | `## 21.` |
+| 21 | **Copies of a biological assembly.** Option 2 built (2026-10-30, tested, committed): a PDB entry as deposited by default, the start screen's "Biological assembly" box, createProject `assembly`, describeEntry (Claude asks when the two differ), describeStructure says the copies. Left: option 1 (a selection names a copy, "1-6:C copy 1") for an assembly with copies, which also fixes the label / distance bug below there. | 0.10.0 (option 1: to decide) | `## 21.` |
 | 20 | **Fades inside the clips**, as the descriptions' (proposal written 2026-10-22). The user decides later: (A) replace the Fade In / Fade Out items, or (B) keep both. | to decide | `## 20.` |
 
 ## Open checks and known issues
-- Labels and distances on a structure shown with several copies (an assembly, e.g. 6LU7) are drawn midway between the
-  copies once made again from the file (reopen, undo / redo): checked in node, not yet seen in the app (roadmap `## 21.`).
+- Labels and distances on a structure shown with several copies (an assembly, e.g. 6LU7 with the box ticked, or a
+  project made before 0.10.0) are drawn midway between the copies once made again from the file (reopen, undo / redo):
+  checked in node, not yet seen in the app (roadmap `## 21.`).
 - Item 11: 3D videos not yet watched on a VR headset (anaglyph checked; no 3D TV at hand).
 - Item 5: the warning for a trajectory with the same atom count but another system is untested (roadmap "TODO").
 - From the Mol* migration (2026-10-09, may be stale; check before relying on them): the "Show interactions" overlay does

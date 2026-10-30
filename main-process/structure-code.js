@@ -196,10 +196,17 @@ const fetchUniprot = async (accession, followedFrom = null) => {
     throw new CodeError(`AlphaFold DB has no model for the UniProt entry ${record.primaryAccession || base}${merged}${about ? ` (${about})` : ''}.${experimental}`)
 }
 
-// resolves to { path, name } or { error } with a message for the user
-module.exports.downloadStructureCode = async (rawCode) => {
+// the last file downloaded, for a while: the describeEntry command (what a PDB entry holds, before a project is made of
+// it) and the createProject that follows download it once
+const RECENT_MS = 10 * 60 * 1000
+let recent = null
+
+// resolves to { code: { kind, id }, file: { name, content } } or { error } with a message for the user
+const fetchStructureCode = async (rawCode) => {
     const code = classify(rawCode)
     if(!code) return { error: `"${String(rawCode || '').trim()}" is not a structure code. Please type a PDB ID (e.g. 2ci2), an AlphaFold DB ID (e.g. AF-P69905-F1) or a UniProt accession (e.g. P69905).` }
+    const key = `${code.kind}:${code.id}`
+    if(recent && recent.key === key && Date.now() - recent.at < RECENT_MS) return { code, file: recent.file }
     if(!net.isOnline()) return { error: 'No network connection: a structure cannot be downloaded right now.' }
 
     let file
@@ -212,6 +219,16 @@ module.exports.downloadStructureCode = async (rawCode) => {
         if(e instanceof CodeError) return { error: e.message }
         return { error: `The structure could not be downloaded (${e.message}).` }
     }
+    recent = { key, at: Date.now(), file }
+    return { code, file }
+}
+module.exports.fetchStructureCode = fetchStructureCode
+
+// resolves to { path, name } or { error } with a message for the user
+module.exports.downloadStructureCode = async (rawCode) => {
+    const fetched = await fetchStructureCode(rawCode)
+    if(fetched.error) return fetched
+    const { file } = fetched
 
     try {
         // same place opened projects are unpacked to: removed when the project is closed (removeTmpFolder)

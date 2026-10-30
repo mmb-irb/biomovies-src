@@ -30,6 +30,10 @@
                 <input ref="codeInput" v-model="codeForm.code" maxlength="40" placeholder="e.g. 2ci2, AF-P69905-F1, P69905" spellcheck="false" :disabled="codeForm.busy || mdpositBusy" />
                 <button type="submit" :disabled="codeForm.busy || mdpositBusy || codeForm.code.trim().length < 4">{{ codeForm.busy ? 'Downloading…' : 'Open' }}</button>
               </div>
+              <!-- a PDB entry is shown as deposited unless this is ticked (settings.assembly) -->
+              <label class="ss-code-check" title="A PDB entry's biological assembly (e.g. the dimer of 6LU7) instead of the structure as deposited. AlphaFold models have none.">
+                <input type="checkbox" v-model="codeForm.assembly" :disabled="codeForm.busy || mdpositBusy" />Biological assembly
+              </label>
               <div v-if="codeForm.error" class="ss-code-error">{{ codeForm.error }}</div>
               <div v-else class="ss-code-note">A PDB ID (from the PDBe), an AlphaFold DB ID or a UniProt accession (its AlphaFold model), in mmCIF.</div>
             </form>
@@ -130,7 +134,7 @@ export default {
     // new project from a structure code (PDB ID, AlphaFold DB ID, UniProt accession): the code is typed here, the main
     // process checks it and downloads the structure (main-process/structure-code.js) and,
     // when it works, opens it like a structure chosen in "New project" ('file-open')
-    const codeForm = reactive({ open: false, code: '', busy: false, error: null })
+    const codeForm = reactive({ open: false, code: '', assembly: false, busy: false, error: null })
     const codeInput = ref(null)
     const toggleCodeForm = async (forceOpen = false) => {
       if(startBusy.value) return
@@ -145,7 +149,7 @@ export default {
       if(codeForm.busy) return
       codeForm.busy = true
       codeForm.error = null
-      const result = await ipcRenderer.invoke('new-project-code', codeForm.code)
+      const result = await ipcRenderer.invoke('new-project-code', { code: codeForm.code, assembly: codeForm.assembly })
       codeForm.busy = false
       if(result && result.error) codeForm.error = result.error
       else codeForm.open = false
@@ -206,7 +210,8 @@ export default {
     })
 
     // get initial pdb 
-    ipcRenderer.on("file-open", async (path_structure, /*path_trajectory = null,*/ json = null, template = false) => {
+    // `options` of a new project: { assembly } (background.js startNewProject); a project or a template has its own
+    ipcRenderer.on("file-open", async (path_structure, /*path_trajectory = null,*/ json = null, template = false, options = null) => {
 
       //ipcRenderer.removeAllListeners("file-open")
 
@@ -270,6 +275,8 @@ export default {
         }, 100)
       } else {
         isProject = false
+        // as deposited, unless the biological assembly was asked for
+        setProperty('assembly', !!options?.assembly)
         // set to false when new project
         setSaved(false)
         setProperty('lastSaved', `Remember to save your project!`)
@@ -435,6 +442,8 @@ export default {
 .ss-code input:focus { outline: none; border-color: #8aa596; }
 .ss-code button { background: #4c6b5e; border: none; border-radius: 4px; color: #fff; padding: 5px 12px; cursor: pointer; }
 .ss-code button:disabled { opacity: .5; cursor: default; }
+.ss-code-check { display: flex; align-items: center; gap: 6px; width: fit-content; margin-top: 7px; font-size: 13px; color: #b8b8bb; cursor: pointer; user-select: none; }
+.ss-code .ss-code-check input { flex: none; width: 14px; height: 14px; margin: 0; padding: 0; accent-color: #4c6b5e; cursor: pointer; }
 .ss-code-error { margin-top: 5px; font-size: 12px; color: #e8a0a0; }
 .ss-code-note { margin-top: 5px; font-size: 12px; color: #77777a; }
 .ss-mdposit { margin: 2px 0 8px 28px; }

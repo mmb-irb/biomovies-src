@@ -129,7 +129,7 @@ const DESCRIPTION_PROPERTIES = {
 export const COMMANDS = [
     {
         name: 'createProject',
-        description: 'Starts a new project from a structure: a code downloaded from the PDB ("1CRN"), the AlphaFold DB ("AF-P69905-F1") or a UniProt accession ("P69905"); an MDposit simulation, with its trajectory; or a file on this computer, with an optional trajectory. Give exactly one of code, mdposit or file. Only from the start screen: a project open in the editor has to be closed first. The project starts with one clip of 1 s showing every atom in ball+stick; the command ends when the editor has it open. Returns the structure\'s name, its frames (with a trajectory) and the first clip.',
+        description: 'Starts a new project from a structure: a code downloaded from the PDB ("1CRN"), the AlphaFold DB ("AF-P69905-F1") or a UniProt accession ("P69905"); an MDposit simulation, with its trajectory; or a file on this computer, with an optional trajectory. Give exactly one of code, mdposit or file. The structure is shown as deposited, or as its biological assembly with assembly: true (describeEntry tells whether they differ). Only from the start screen: a project open in the editor has to be closed first. The project starts with one clip of 1 s showing every atom in ball+stick; the command ends when the editor has it open. Returns the structure\'s name, how it is shown, its frames (with a trajectory) and the first clip.',
         input_schema: {
             type: 'object',
             additionalProperties: false,
@@ -147,8 +147,19 @@ export const COMMANDS = [
                     required: ['accession']
                 },
                 file: { type: 'string', description: 'A structure file on this computer (.pdb, .cif, .mmcif, .mcif); relative to the script\'s folder when it is not absolute.' },
-                trajectory: { type: 'string', description: 'With file: a trajectory of that structure (.xtc, .dcd, .nc, .netcdf).' }
+                trajectory: { type: 'string', description: 'With file: a trajectory of that structure (.xtc, .dcd, .nc, .netcdf).' },
+                assembly: { type: 'boolean', description: 'With code or file (no trajectory): show the biological assembly (the first one the file defines) instead of the structure as deposited (the default). An assembly may hold several copies of a chain, with the same chain names and residue numbers: a selection then takes every copy.' }
             }
+        }
+    },
+    {
+        name: 'describeEntry',
+        description: 'Before createProject with a PDB code: what the entry holds, chain by chain, as deposited and as its biological assembly (the first one the file defines), and whether they differ. E.g. 6LU7: one protease with its inhibitor as deposited, two of each as its assembly (the same chain names: a selection takes both); 1AKE: two copies (chains A and B) as deposited, one as its assembly; 1HSG: the same. Downloads the entry once (createProject then uses that download). Changes nothing; with or without a project open.',
+        input_schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: { code: { type: 'string', description: 'A PDB ID, e.g. "6LU7".' } },
+            required: ['code']
         }
     },
     {

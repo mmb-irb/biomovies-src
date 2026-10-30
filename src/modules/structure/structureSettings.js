@@ -49,6 +49,11 @@ let settings = reactive({
     projecTitle: null,
     initAsAProject: false,
     isTraj: false,
+    // the structure shown as its biological assembly (Mol*'s default: the file's first assembly, when it has one), not as
+    // deposited (molstar/useComponents.js structureParams): chosen when the project is made (the start screen's box
+    // under a structure code, createProject's `assembly`), saved with it; projects saved before 0.10.0 have none and were
+    // made with the assembly (setStructureSettings)
+    assembly: false,
     fitFrames: true,
     controlFrames: {
         frameCount: 0,
@@ -306,6 +311,8 @@ export default function structureSettings() {
         settings.projecTitle = _settings.projecTitle
         settings.initAsAProject = false
         settings.isTraj = _settings.isTraj
+        // a project saved before 0.10.0 showed its structure as the assembly
+        settings.assembly = _settings.assembly ?? true
         settings.fitFrames = _settings.fitFrames
         settings.controlFrames = {
             frameCount: _settings.controlFrames.frameCount,
@@ -376,6 +383,7 @@ export default function structureSettings() {
         settings.projecTitle = null
         settings.initAsAProject = false
         settings.isTraj = false
+        settings.assembly = false
         settings.fitFrames = true
         settings.controlFrames = {
             frameCount: 0,

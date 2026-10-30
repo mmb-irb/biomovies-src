@@ -18,7 +18,7 @@ const { openMainWindow, resizeWindow, onWindowClose, onNewWindow } = require('..
 const { loadRoute } = require('../main-process/routing')
 const { checkVersion, getResourceDirectory } = require('../main-process/common');
 const { addRecent, getRecent } = require('../main-process/recent');
-const { downloadStructureCode } = require('../main-process/structure-code');
+const { downloadStructureCode, fetchStructureCode, classify } = require('../main-process/structure-code');
 const { getMdpositInfo, downloadMdposit, cancelMdposit, isMdpositBusy } = require('../main-process/mdposit');
 const { registerScriptHandlers } = require('../main-process/scripts');
 const { registerClaudeCodeHandlers } = require('../main-process/claudeCode');
@@ -480,24 +480,25 @@ app.on('ready', async (event) => {
 
   // A new project from a structure file (and its trajectory) on this computer, once it is there: the start screen opens
   // it ('file-open', Home.vue) and the window takes the editor's size. A structure code, an MDposit simulation and the
-  // createProject command (below).
-  const startNewProject = (structurePath, name, trajectoryPath = null) => {
+  // createProject command (below). `assembly`: the structure shown as its biological assembly, not as deposited (the
+  // start screen's box under a structure code; createProject's option)
+  const startNewProject = (structurePath, name, trajectoryPath = null, { assembly = false } = {}) => {
     const win = shared.mainWindow
     shared.isTraj = !!trajectoryPath
     shared.trajPath = trajectoryPath
     shared.projectStarted = true
-    win.webContents.send('file-open', structurePath)
+    win.webContents.send('file-open', structurePath, null, false, { assembly })
     win.webContents.send('file-path', name)
     resizeWindow(win, 1)
   }
 
   // new project from a structure code (start screen): download it (PDB, AlphaFold DB), then open it like 'new-project'
-  ipcMain.handle('new-project-code', async (event, id) => {
+  ipcMain.handle('new-project-code', async (event, { code: id, assembly = false }) => {
     if(shared.projectStarted) return { error: 'Before creating a new project, please save and close the current one.' }
     if(isMdpositBusy()) return { error: 'An MDposit download is in progress.' }
     const result = await downloadStructureCode(id)
     if(result.error) return result
-    startNewProject(result.path, result.name)
+    startNewProject(result.path, result.name, null, { assembly })
     return { ok: true }
   })
 
@@ -542,7 +543,7 @@ app.on('ready', async (event) => {
       const result = await downloadStructureCode(request.code)
       if(result.error) return result
       if(shared.projectStarted) return elsewhere
-      startNewProject(result.path, result.name)
+      startNewProject(result.path, result.name, null, { assembly: !!request.assembly })
       return { ok: true, name: result.name }
     }
     if(request.mdposit) {
@@ -569,8 +570,17 @@ app.on('ready', async (event) => {
     if(structure.error) return structure
     const trajectory = request.trajectory ? located(request.trajectory, 'trajectory', settings.trajectory_extensions) : null
     if(trajectory && trajectory.error) return trajectory
-    startNewProject(structure.path, path.basename(structure.path), trajectory ? trajectory.path : null)
+    startNewProject(structure.path, path.basename(structure.path), trajectory ? trajectory.path : null, { assembly: !!request.assembly && !trajectory })
     return { ok: true, name: path.basename(structure.path) }
+  })
+  // the describeEntry command: the text of a PDB entry's file (downloaded once for the createProject that follows), to
+  // tell what it holds as deposited and as its biological assembly; an AlphaFold model has nothing to choose
+  ipcMain.handle('command-entry-file', async (event, rawCode) => {
+    const code = classify(rawCode)
+    if(code && (code.kind === 'alphafold' || code.kind === 'uniprot')) return { kind: code.kind, id: code.id }
+    const fetched = await fetchStructureCode(rawCode)
+    if(fetched.error) return fetched
+    return { kind: fetched.code.kind, id: fetched.code.id, name: fetched.file.name, content: fetched.file.content }
   })
   // trajectory from MDposit for the open project: attached like Project > Load Trajectory (menu.js), and the answer
   // ('trajectory-attached', below) resets the state if the trajectory does not fit the structure

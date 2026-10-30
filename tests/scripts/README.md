@@ -33,6 +33,9 @@ Each file here is a script of the editor's commands (roadmap item 9, `src/module
 - `preview.json`: the check of a movie (roadmap item 9, part 2): a movie with two planted flaws (a title over the
   protein, a close-up zoomed in until it is cut), previewMovie with each clip's focus listing them, the corrections,
   previewMovie again with none left.
+- `assembly.json`: a PDB entry as deposited or as its biological assembly (roadmap item 21): describeEntry on 1HSG
+  (the same), 1AKE (the assembly leaves out chain B) and 6LU7 (two copies), then 6LU7 made as its assembly, with its
+  copies said by describeStructure and seen in a picture. Needs the network.
 - `undo.json`: on the project open in the editor, two copies of its last clip added at the end: to check that the
   undo of a script puts the cursor back where it was before it (and redo where it ended).
 - `examples/`: short complete movies, each made by one script, with pictures to check them (what the assistant of

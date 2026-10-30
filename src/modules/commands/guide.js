@@ -10,6 +10,7 @@ export const INSTRUCTIONS = `biomovies is a desktop editor of molecular movies (
 - Build with runScript (a list of commands in one call); correct with single commands. A command that cannot run says why (e.g. a selection that matches no atoms): read it and correct.
 - Check what you built with previewMovie, giving each clip's focus: correct the issues it reports and what you see wrong in its picture, at most two rounds, then say what you checked and changed.
 - createProject works only from the start screen: when a project is open, ask the user to save and close it; never assume they want it gone. Whether one is open: call createProject (it says so); do not go by what was open earlier in the conversation, the user may have closed it.
+- A new movie from a PDB code: describeEntry first, before beginRequest. When the entry as deposited and its biological assembly differ and the request does not say which, ask the user which they want, then createProject (assembly: true for the assembly).
 - Times are seconds on a 0.04 s grid. Files: absolute paths.`
 
 // A complete movie, built and checked in the app (roadmap item 9, part 2, log 2026-10-29): 1HSG, whose biological
@@ -56,8 +57,9 @@ export const GUIDE = `# Making a movie in biomovies
 - Adding or lengthening something pushes what follows later; removing or shortening pulls it earlier (descriptions too).
 
 ## How to work
+A new movie from a PDB code starts with **describeEntry** (before beginRequest: it changes nothing). A project shows the structure as deposited unless createProject gets assembly: true, and for some entries the two differ: copies (6LU7: one protease with its N3 as deposited, the dimer with two of each as its assembly), or chains the assembly leaves out (1AKE: two copies as deposited, one as its assembly). When they differ and the request does not say which, ask the user, saying what each shows and what it means for the movie (a close-up of one copy is possible only as deposited), and wait for the answer. When they are the same (1HSG), just build.
 1. **beginRequest** (each request of the user that changes the movie): the editor is locked for the user until endRequest.
-2. A new movie: **createProject** (from the start screen: a PDB code, an AlphaFold or UniProt id, an MDposit simulation, or a file). A change to the movie open: **describeTimeline** first.
+2. A new movie: **createProject** (from the start screen: a PDB code, an AlphaFold or UniProt id, an MDposit simulation, or a file; with assembly: true when the user chose the biological assembly). A change to the movie open: **describeTimeline** first.
 3. **describeStructure**: chains, ligands, ions, with selections ready to use. Residue numbers and chain names are the file's: a paper's or the user's numbering may differ, and an error that a selection matches no atoms is often that; check with describeStructure, and tell the user when you had to map one numbering to the other.
 4. **Plan** before building: 2 to 5 clips, one idea each, 3 to 6 s each, transitions of 1 to 2 s, 10 to 40 s in all unless asked otherwise. Say the plan in a few lines when the request is open; just build when it is precise.
 5. **Build** with one **runScript**. When a command fails, the result says which and why; what ran before it stays: fix that command and go on from there (another runScript, or single commands).
@@ -86,7 +88,7 @@ export const GUIDE = `# Making a movie in biomovies
 - addRepresentation and updateRepresentation also change the transitions and fades next to the clip.
 - Selections: a keyword (*, protein, nucleic, ligand, ion, water, sugar, polymer, backbone, sidechain, helix, sheet, ring...) or text: a residue "145", a range "10-20", a chain ":A", residues in a chain "10-20:A", one atom "145:A.SG", several separated by commas, "not " in front to invert.
 - A project has one structure: movies that compare structures (with and without a drug, normal and mutant) are not possible yet; say so. There are no labels, distances or sound yet.
-- A structure from a code is shown as its biological assembly. Some entries' assembly holds several copies of a chain, with the same chain names and residue numbers (e.g. 6LU7: two proteases, two N3); describeStructure does not say so yet, and a selection takes every copy (framing one ligand frames them all). previewMovie shows it: frame the copies together and say so, or tell the user (choosing one copy is not possible yet). A file downloaded from the PDB is shown the same way (its assembly records), so it does not help.
+- A biological assembly may hold several copies of a chain, with the same chain names and residue numbers (6LU7's: two proteases, two N3). describeStructure says so (copies); a selection takes every copy (framing one ligand frames them all) and one copy cannot be chosen: frame the copies together and say so. For one copy the project has to show the structure as deposited (a new project).
 - createProject only from the start screen (no project open). If one is open, ask the user to save and close it (Project > Close Project). Do not assume one is still open: createProject says so.
 
 ## A complete example
