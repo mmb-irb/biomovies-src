@@ -11023,5 +11023,5 @@ Next (release plan): 0.10.0 with 9 (the assistant) and 7 (updates); item 20 to d
 
 ## 2026-10-30 (second entry): item 21 (option 2) tested; commit of the structure as deposited by default
 **The user tested the first entry's list:** "The rest is ok"; (5), 6LU7 from Claude Code: "I think it worked fine". Its session (the transcript): getGuide, describeEntry 6LU7, then a question to the user before beginRequest (one protease with one N3 as deposited, for a close-up of a single N3, or the dimer), the answer, createProject 6LU7 without assembly, the movie built and checked (N3 recoloured against the magenta helices, drawn thicker; N3 about three quarters of the frame's height in the close-up). (6), 1HSG: describeEntry, then built at once, no question.
-- Committed as `HASH` ("A PDB entry is shown as deposited by default (roadmap 21): ...").
+- Committed as `08a6e63` ("A PDB entry is shown as deposited by default (roadmap 21): ...").
 - Next: item 9, part 3 (labels and distances commands, the `movie` and `paper` prompts); item 21 option 1 (a copy named in a selection) still to decide.
