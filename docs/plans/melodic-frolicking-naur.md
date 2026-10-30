@@ -11198,3 +11198,5 @@ sign and verify.
    many labels and measurements, no console errors for them.
 2. A project that draws fine: no toast.
 3. Import template: the column framed in green with the yellow prompt; Back returns to the normal start screen.
+
+**Commit.** The fourteenth and fifteenth entries (item 28, the missing-atoms notice) committed as 64b1698 on feature/0.10.0-editor. Next session: item 24, callout labels.
