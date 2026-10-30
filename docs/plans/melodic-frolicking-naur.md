@@ -11063,5 +11063,5 @@ Next (release plan): 0.10.0 with 9 (the assistant) and 7 (updates); item 20 to d
 
 ## 2026-10-30 (seventh entry): the prompts tested; commit
 **The user tested the fifth and sixth entries' lists** (the menu, Tab and Enter in VS Code's panel, a movie, a paper, a path with spaces): "all ok, commit".
-- Committed as `HASH` ("Claude Code commands movie and paper (roadmap 9, part 3): ..."). Part 3 is done.
+- Committed as `abe1f6b` ("Claude Code commands movie and paper (roadmap 9, part 3): ..."). Part 3 is done.
 - Next: part 4, the in-app panel (Anthropic's API with a key in safeStorage, or an OpenAI-compatible server such as the user's DeepSeek: to ask which model and how it is served); then item 7. Item 21 option 1 still to decide.
