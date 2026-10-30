@@ -11098,4 +11098,4 @@ Next (release plan): 0.10.0 with 9 (the assistant) and 7 (updates); item 20 to d
 
 ## 2026-10-30 (eleventh entry): commit of VS Code's Copilot, not yet tested
 **User:** "it seems that my vscode copilot does not work anymore in my macos, I must update it. commit and I will test as soon as I can".
-- Committed as `HASH` ("VS Code Copilot as a third assistant (roadmap 9): ..."), **not yet tested by the user** (the tenth entry's list stays to do).
+- Committed as `5ee1e05` ("VS Code Copilot as a third assistant (roadmap 9): ..."), **not yet tested by the user** (the tenth entry's list stays to do).
