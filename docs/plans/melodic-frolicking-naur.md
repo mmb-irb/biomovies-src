@@ -11082,4 +11082,4 @@ Next (release plan): 0.10.0 with 9 (the assistant) and 7 (updates); item 20 to d
 
 ## 2026-10-30 (ninth entry): opencode tested; commit
 **The user tested the eighth entry's list** (Add to opencode, Claude Code still working, opencode with DeepSeek making a movie, the stop, the saved script): "it passed commit". Asked what other assistants are worth supporting (Ollama, ChatGPT...): answered in the reply (a proposal, nothing built).
-- Committed as `HASH` ("opencode as a second assistant (roadmap 9): ...").
+- Committed as `140a35d` ("opencode as a second assistant (roadmap 9): ...").
