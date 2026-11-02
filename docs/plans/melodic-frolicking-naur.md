@@ -11329,3 +11329,5 @@ at 50001), above the 10000 given. The panel is now at 50001 as the colour picker
 To test: the Style list opens above the Labels window.
 The labels of a cloned clip (a position changed in the original does not reach them): documented in the roadmap's item
 24 with the options proposed; not to be built for now (the user).
+
+**Commit.** The callout labels (item 24, the 2026-11-02 entries) committed as 7048be0 on feature/0.10.0-editor.
