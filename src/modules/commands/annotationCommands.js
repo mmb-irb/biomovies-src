@@ -56,12 +56,15 @@ const checkNamesOne = (c, pick) => {
 // the atoms of a selection asked for (checked: one that matches nothing says so)
 const atomsOf = (c, asked) => c.atomsOfSelection(askedSelection(asked))
 
-const LABEL_CHANGES = { text: 'text', size: 'size', color: 'color', background: 'background', backgroundVisible: 'opaque' }
+const LABEL_CHANGES = { text: 'text', size: 'size', color: 'color', background: 'background', backgroundVisible: 'opaque', callout: 'callout', placement: 'placement', gap: 'gap', offset: 'offset' }
 const labelChanges = (input) => {
     const changes = {}
     for(const [key, prop] of Object.entries(LABEL_CHANGES)) {
         if(input[key] !== undefined) changes[prop] = input[key]
     }
+    // an offset is where a fixed callout's text goes
+    if(changes.offset && changes.placement === undefined) changes.placement = 'fixed'
+    if(changes.offset && changes.placement === 'auto') throw new CommandError('"offset" places a "fixed" callout; an "auto" one places itself ("gap": how far out of the structure).')
     if(changes.text !== undefined && !String(changes.text).trim()) throw new CommandError('"text" is empty: a label says something (to remove it, removeLabel).')
     return changes
 }
@@ -98,7 +101,7 @@ export const ANNOTATION_HANDLERS = {
         const label = resolveIn(clip, input.label, 'label', clipLabels(clip))
         const asked = labelChanges(input)
         const stored = clipEntry(clip).labels.find(item => item.id === label.id).properties
-        const changes = Object.fromEntries(Object.entries(asked).filter(([prop, value]) => stored[prop] !== value))
+        const changes = Object.fromEntries(Object.entries(asked).filter(([prop, value]) => JSON.stringify(stored[prop]) !== JSON.stringify(value)))
         if(Object.keys(changes).length) {
             await showClip(clip)
             const c = await getCores()

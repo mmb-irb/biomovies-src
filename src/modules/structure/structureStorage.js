@@ -1443,7 +1443,14 @@ export default function structureStorage() {
                     background: label.properties.background,
                     size: label.properties.size,
                     opaque: label.properties.opaque,
-                    color: label.properties.color
+                    color: label.properties.color,
+                    // set apart from its atom (molstar/calloutLabels.js); none before 0.10.0: 3D text at the atom
+                    callout: !!label.properties.callout,
+                    // where its text goes: by itself out of the structure ('auto': `turn`, `gap`) or `offset` ('fixed')
+                    placement: label.properties.placement === 'fixed' ? 'fixed' : 'auto',
+                    offset: label.properties.offset,
+                    turn: label.properties.turn,
+                    gap: label.properties.gap
                 },
                 type: entry.type === 'trans' ? 'trans' : undefined,
                 initial: label.initial,

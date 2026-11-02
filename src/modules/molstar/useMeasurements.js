@@ -259,5 +259,9 @@ export const translateLabelProps = (props) => {
         out.background = !!props.opaque
         out.backgroundOpacity = props.opaque ? 0.5 : 0
     }
+    // A callout (roadmap item 24: molstar/calloutLabels.js draws it over the picture): the 3D text is kept, fully
+    // transparent (Mol* skips an alpha of exactly 0), so the clips' visibility and the transitions' fades still go
+    // through it. Always written: a label turned back into a 3D one shows again.
+    out.alpha = props.callout ? 0 : 1
     return out
 }

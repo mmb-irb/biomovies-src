@@ -23,8 +23,10 @@
            changed the wrapper's size, the observer never fired and the canvas kept its old
            height (dragging the stage/timeline divider, fullscreen) while horizontal resizes
            worked, since a block's width always follows its container. -->
-      <div style="width: 100%; height: 100%;">
+      <div style="width: 100%; height: 100%; position: relative;">
         <canvas ref="canvasEl" style="width: 100%; height: 100%; display: block;"></canvas>
+        <!-- the labels set apart from their atom, drawn over Mol*'s canvas (roadmap item 24) -->
+        <CalloutLabels v-if="stageLoaded" />
       </div>
     </div>
     <!-- Tools.vue's own Tooltips/Rotations buttons: real Viewport.vue's own
@@ -91,6 +93,7 @@ import LetterboxingMattes from '@/components/representation/LetterboxingMattes'
 // viewport/useLegend.js; KFActions.vue: Molstar-aware as of this same pass).
 import Legend from '@/components/representation/Legend'
 import KFActions from '@/components/representation/KFActions'
+import CalloutLabels from '@/components/representation/CalloutLabels'
 import TimelineNotice from '@/components/custom/TimelineNotice'
 import useStage from '@/modules/molstar/useStage'
 import useMolstarEntityRefs from '@/modules/molstar/useEntityRefs'
@@ -108,7 +111,7 @@ import useTrajectories from '@/modules/molstar/useTrajectories'
 
 export default {
   name: 'MolstarViewport',
-  components: { LetterboxingMattes, Legend, KFActions, TimelineNotice },
+  components: { LetterboxingMattes, Legend, KFActions, TimelineNotice, CalloutLabels },
   props: ["path", "trajPath", "isProject", "isTraj", "isTemplate"],
   setup(props) {
     const canvasEl = ref(null)

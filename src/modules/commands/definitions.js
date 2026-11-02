@@ -44,10 +44,23 @@ const COLOR = { type: 'string', pattern: '^#[0-9a-fA-F]{6}$' }
 // a label's look (molstar/labelsAndMeasurements.js DEFAULT_LABEL_PROPS: white on grey, size 100)
 const LABEL_PROPERTIES = {
     text: { type: 'string', description: 'What it says: short, e.g. "Asp25", "Cys145".' },
-    size: { type: 'number', minimum: 10, maximum: 200, description: 'Its size, 10 to 200 (100 by default; it scales with the zoom, as the atoms do).' },
+    size: { type: 'number', minimum: 10, maximum: 200, description: 'Its size, 10 to 200 (100 by default). A callout keeps its size on the picture (100: about 1/40 of its height); a 3D label scales with the zoom, as the atoms do.' },
     color: { ...COLOR, description: 'Its text colour, "#rrggbb" (white by default).' },
     background: { ...COLOR, description: 'Its background colour (grey by default).' },
-    backgroundVisible: { type: 'boolean', description: 'Whether the background is drawn (true by default).' }
+    backgroundVisible: { type: 'boolean', description: 'Whether the background is drawn (true by default).' },
+    callout: { type: 'boolean', description: 'true (the default for a new label): a callout, its text set apart from the atom, with a line from a ring on the atom; it travels with the atom as the structure turns. false: the text in 3D at the atom.' },
+    placement: { type: 'string', enum: ['auto', 'fixed'], description: 'Where a callout\'s text goes. "auto" (the default): by itself, just outside the structure as the picture shows it, on the side of its atom, as the structure turns. "fixed": at "offset" from its atom.' },
+    gap: { type: 'number', minimum: 0, maximum: 0.5, description: 'An "auto" callout: how far outside the structure its text goes, in heights of the picture (0.03 by default).' },
+    offset: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+            x: { type: 'number', minimum: -1, maximum: 1, description: 'To the right (negative: to the left).' },
+            y: { type: 'number', minimum: -1, maximum: 1, description: 'Down (negative: up).' }
+        },
+        required: ['x', 'y'],
+        description: 'A "fixed" callout\'s text, from its atom, in heights of the picture (e.g. {"x": 0.1, "y": -0.1}: up and to the right); giving it makes the callout "fixed". Put it where it covers nothing the clip shows.'
+    }
 }
 // a measurement's look (molstar/labelsAndMeasurements.js DEFAULT_DISTANCE_PROPS, DEFAULT_ANGLE_PROPS)
 const MEASUREMENT_PROPERTIES = {
@@ -310,7 +323,7 @@ export const COMMANDS = [
     },
     {
         name: 'addLabel',
-        description: 'Adds a label (a short text drawn in 3D at an atom) to a clip, and to the transition or fade on each side of it, where it fades with the clip. "at": one atom ("25:A.CG"), or a residue, ligand or any selection, whose atom nearest its centre takes it (the result says which). Shown while the clip is on screen. Returns the label with its number in the clip.',
+        description: 'Adds a label (a short text naming an atom: by default a callout, set apart from it with a line; or 3D text at it) to a clip, and to the transition or fade on each side of it, where it fades with the clip. "at": one atom ("25:A.CG"), or a residue, ligand or any selection, whose atom nearest its centre takes it (the result says which). Shown while the clip is on screen. Returns the label with its number in the clip.',
         input_schema: {
             type: 'object',
             additionalProperties: false,

@@ -35,6 +35,7 @@ import { isStereo, stereoGeometry, applyEye, resetEye, anaglyph } from '@/module
 import { captionStateAt, captionBoxAt } from '@/modules/captions/captionAnimation'
 import { slideOffset } from '@/modules/captions/captionEffects'
 import { captionBackground } from '@/modules/captions/captionDom'
+import { drawCalloutsNow } from '@/modules/molstar/calloutLabels'
 import watermarkUrl from '@/assets/watermark.png'
 
 // Output sizes (16:9) and frame rates. Frame rates divide the timeline's 25 steps per second (40 ms), so every
@@ -284,6 +285,10 @@ const drawCaptions = (ctx, W, H, scale, time) => {
     return boxes
 }
 
+// The callout labels (molstar/calloutLabels.js) as the frame shows them: from the stage's camera, which the image pass
+// copied to render it, at `scale` output px per stage px (as the captions); drawn before the captions, which cover them
+const drawFrameCallouts = (plugin, ctx, W, H, scale) => drawCalloutsNow(plugin, ctx, W, H, scale)
+
 // the logo, bottom right, 20 % opaque, 15 % of the height (20 % in GIFs), as the ffmpeg recipes drew it
 const drawLogo = (ctx, logo, W, H, relHeight) => {
     const lh = H * relHeight
@@ -352,7 +357,10 @@ export const renderStereoPreview = async (stereo, target, { width = 640, time = 
         await pass.updateBackground()
         const stageH = plugin.canvas3d.webgl.gl.canvas.clientHeight || H
         const now = timeline.object?.getTime() ?? 0
-        await renderStereoFrame(plugin, pass, ctx, W, H, stereo, geometry, buffers, (c) => drawCaptions(c, W, H, H / stageH, now))
+        await renderStereoFrame(plugin, pass, ctx, W, H, stereo, geometry, buffers, (c) => {
+            drawFrameCallouts(plugin, c, W, H, H / stageH)
+            drawCaptions(c, W, H, H / stageH, now)
+        })
     } finally {
         releaseImagePass(pass)
     }
@@ -398,6 +406,7 @@ export const renderStill = async (time, { width = 640 } = {}) => {
     }
     ctx.putImageData(buffer.image, 0, 0)
     const stageH = plugin.canvas3d.webgl.gl.canvas.clientHeight || H
+    drawFrameCallouts(plugin, ctx, W, H, H / stageH)
     const captions = drawCaptions(ctx, W, H, H / stageH, time)
     drawLogo(ctx, logo, W, H, 0.15)
     const viewport = { x: 0, y: 0, width: W, height: H }
@@ -530,12 +539,14 @@ export const renderVideo = async (opts, onFrame = () => {}) => {
             await settle(plugin)
             if(geometry) {
                 await renderStereoFrame(plugin, pass, ctx, W, H, stereo, geometry, stereoBuffers, (c) => {
+                    drawFrameCallouts(plugin, c, W, H, captionScale)
                     drawCaptions(c, W, H, captionScale, times[i])
                     drawLogo(c, logo, W, H, 0.15)
                 })
             } else {
                 await renderFrame(plugin, pass, W, H, frameBuffer.pixels)
                 ctx.putImageData(frameBuffer.image, 0, 0)
+                drawFrameCallouts(plugin, ctx, W, H, captionScale)
                 drawCaptions(ctx, W, H, captionScale, times[i])
                 drawLogo(ctx, logo, W, H, gif ? 0.2 : 0.15)
             }

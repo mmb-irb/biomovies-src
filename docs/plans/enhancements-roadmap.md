@@ -751,6 +751,16 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
   colour; the text travels with the atom (an offset from it on screen: a text placed beside the structure would see its
   line cross the structure when it turns 180 degrees); the 3D label stays as an option. The ring is drawn even when the
   atom is behind others. A new field in the project file with a default (minor). 0.10.0.
+- Built 2026-11-02 (log, "callout labels"): callouts placed by themselves out of the structure (option C: 'auto' with
+  `turn` and `gap`, the gap on the picture; crossing the middle, the text slides across with its atom) or where they
+  were dragged ('fixed', `offset`); the Labels window's Style.
+- Open, not to be built for now (the user, 2026-11-02): a label's position changed in a clip does not reach the labels
+  of a clone of that clip (cloning copies them, unlinked). Options proposed: A, "Apply to the other clips" in the
+  Labels window (the labels on the same atom take this one's style and position; small); B, a notice after a drag on
+  the stage, "Also move it in N other clips? [Apply]" (small, shares A's code); C, clones linked as a transition's
+  copies are, with an unlink (medium; changes in clips not on screen); D, copy and paste of a label's settings. Proposed:
+  A, with B if labels are dragged on the stage a lot. To decide then: whether "the same label" is the same atom, or the
+  same atom and text.
 
 ## 25. Project > Load Trajectory from MDposit removed â€” small (added 2026-10-30)
 - The user's list: only the editor's Project > Load Trajectory from MDposit... goes (with its window, ModalMdposit.vue,

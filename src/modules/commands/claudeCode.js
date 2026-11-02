@@ -204,7 +204,14 @@ export const handleClaudeCodeCall = ({ id, name, input, assistant }) => {
             setBusy(true)
             idleTimer = setTimeout(() => stopWork('idle'), IDLE)
         }
-        await window.ipcRenderer.invoke('claude-code-result', { id, outcome })
+        // an outcome holding something IPC cannot copy (e.g. a reactive object of the project) goes as plain JSON
+        // rather than leaving the assistant without an answer
+        try {
+            await window.ipcRenderer.invoke('claude-code-result', { id, outcome })
+        } catch (e) {
+            console.error(`${name}: its answer could not be sent as it is (${e.message}): sent as plain JSON`)
+            await window.ipcRenderer.invoke('claude-code-result', { id, outcome: JSON.parse(JSON.stringify(outcome)) })
+        }
     })
     return queue
 }

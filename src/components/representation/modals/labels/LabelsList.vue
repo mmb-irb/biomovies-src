@@ -1,6 +1,8 @@
 <template>
     <p v-if="labelsList.length > 0" class="margin-bottom-30">The list below shows all the labels found in the current clip. You can remove them and modify text, size and 
-        background color. 
+        background color. A <strong>callout</strong> label is set apart from its atom, with a line to it. <em>Placed by itself</em>: its text keeps
+        just outside the structure as it turns; drag it to choose the side and how far out. <em>Where I drag it</em>: its text stays where you drop it,
+        beside its atom. <em>3D text at the atom</em>: no line.
             To create a new one, <strong>
             you must press {{ alt_cmd }} and &#8679; keys and click on an atom with the <u>mouse left button</u></strong>, the label will be positioned near this atom.
     </p>
@@ -11,16 +13,17 @@
     <div v-if="labelsList.length > 0" class="measurements-list">
         <div class="grid margin-bottom-10 bold">
             <div class="col-2 dialog-table-header"> Atom position </div>
-            <div class="col-4 dialog-table-header"> Text </div>
+            <div class="col-2 dialog-table-header"> Text </div>
             <div class="col-2 dialog-table-header"> Label size </div>
             <div class="col-1 dialog-table-header"> Color </div>
             <div class="col-2 dialog-table-header"> Background </div>
+            <div class="col-2 dialog-table-header"> Style </div>
             <div class="col-1 dialog-table-header">  </div>
         </div>
         <div v-for="(item, index) in labelsList" :key="item.name" :class="'grid ' + ((index % 2 === 0) ? 'even-line' : 'odd-line')">
             <div class="col-2" style="font-size:.875rem; padding-top:.6rem; user-select:none; " v-html="item.selection">
             </div>
-            <div class="col-4">
+            <div class="col-2">
                 <div class="p-inputgroup">
                     <InputText type="text" v-model="item.props.text" placeholder="Label text" @input="changeText(item.name, item.props.text)" />
                 </div>
@@ -34,6 +37,10 @@
             <div class="col-2 bg-color" style="">
                 <ColorPicker v-model="item.props.background" class="custom-panel" @click="clickPicker(item.name)" />
                 <InputSwitch v-model="item.props.opaque" @change="changeTransparency(item.name, item.props.opaque)" />
+            </div>
+            <div class="col-2">
+                <Dropdown :modelValue="styleOf(item)" :options="styles" optionLabel="label" optionValue="value" class="label-style" panelClass="label-style-panel"
+                          @update:modelValue="changeStyle(item.name, $event)" />
             </div>
             <div class="col-1" style="">
                 <Button 
@@ -171,6 +178,26 @@ export default {
 
         const changeTransparency = (id, value) => changeLabelProp(id, 'opaque', value)
 
+        /* STYLE: a callout, set apart from its atom (molstar/calloutLabels.js), placed by itself or fixed; or 3D text */
+
+        const styles = [
+            { label: 'Callout, placed by itself', value: 'auto' },
+            { label: 'Callout, where I drag it', value: 'fixed' },
+            { label: '3D text at the atom', value: '3d' }
+        ]
+        const styleOf = (item) => item.props.callout ? item.props.placement : '3d'
+        const changeStyle = (id, value) => {
+            const clip = currReprName.value
+            const changes = value === '3d' ? { callout: false } : { callout: true, placement: value }
+            clearTimeout(timeOutLb)
+            getCores().then(c => {
+                // the storage changes at once (changeLabel, before it waits for Mol*): the step has it
+                c.changeLabel(clip, id, changes)
+                setSaved(false)
+                pushToHistory('stage', { item_type: 'label', action: 'modify' })
+            })
+        }
+
 
         return { 
             alt_cmd,
@@ -179,7 +206,10 @@ export default {
             changeSize,
             clickPicker,
             removeLabel,
-            changeTransparency
+            changeTransparency,
+            styles,
+            styleOf,
+            changeStyle
         }
     }
 
@@ -190,6 +220,12 @@ export default {
     /* switch TODO */
     .bg-color { padding: 0.26rem!important; }
     .bg-color .p-inputswitch.p-component { position:relative; top:.35rem; left:1rem; }
+    /* the Style list: as the window's other fields; its panel above the window, as the colour picker's (main.css puts
+       every window's mask at 50000 and the colour picker's panel at 50001) */
+    .label-style.p-dropdown { width: 100%; height: 1.75rem; font-size: .75rem; background: var(--input-background); border-color: var(--common-grey); }
+    .label-style .p-dropdown-label { font-size: .75rem; padding: .3rem .4rem; color: var(--input-color); }
+    .label-style .p-dropdown-trigger { color: var(--input-color); }
+    .label-style-panel { z-index: 50001 !important; font-size: .75rem; }
     /*.bg-color .p-inputswitch .p-inputswitch-slider:before { background:#ced4da; border: 3px solid #fff;width:1rem; height:1rem; margin-top:-.7rem; }
     .bg-color .p-inputswitch.p-inputswitch-checked .p-inputswitch-slider { background:#ffffff!important;}
     .bg-color .p-inputswitch.p-inputswitch-checked .p-inputswitch-slider:before { background:#6b9080; border-color:#6b9080; }*/

@@ -18,6 +18,7 @@ import useEntityRefs from '@/modules/molstar/useEntityRefs'
 import useSelections from '@/modules/molstar/useSelections'
 import useStage from '@/modules/molstar/useStage'
 import { getCurrentStructureRef } from '@/modules/molstar/useComponents'
+import { calloutOffsetFor, lastCalloutOffsets } from '@/modules/molstar/calloutLabels'
 
 // Sizes confirmed by the user's own manual testing against a real Molstar-rendered
 // measurement/label (Phase 7e-iii follow-up) -- the original 5/5/20 defaults (a
@@ -32,7 +33,11 @@ export const DEFAULT_ANGLE_PROPS = { labelSize: 2, color: '#5e826b', labelBackgr
 // useMeasurements.js) stopped amplifying it by the picked atom's own bounding-
 // sphere radius; the ratio itself (LABEL_SIZE_SCALE) is unchanged, only this
 // NGL-facing input value.
-export const DEFAULT_LABEL_PROPS = { text: 'LABEL', background: '#7d7d7d', size: 100, opaque: true, color: '#ffffff' }
+// `callout`: the text set apart from its atom, with a line (molstar/calloutLabels.js; roadmap item 24): new labels are
+// callouts, those saved before 0.10.0 have none and stay 3D text at their atom.
+// A callout places its text by itself just outside the structure (`placement` 'auto', with `turn` and `gap` once
+// dragged), or where it was dragged ('fixed', `offset`).
+export const DEFAULT_LABEL_PROPS = { text: 'LABEL', background: '#7d7d7d', size: 100, opaque: true, color: '#ffffff', callout: true, placement: 'auto' }
 
 // Phase 7e-iii: reconstructs the same NGL-shaped `properties` object
 // src/modules/structure/useMeasurements.js's own createDistance/createAngle would
@@ -165,13 +170,15 @@ export const addMeasurementToClip = async (clip, picks, style = {}) => {
 }
 
 // A label at one pick in `clip`, with its copies in the clip's transitions and fades; `props`: { text, size, color,
-// background, opaque } over the defaults. Resolves to its id.
+// background, opaque, callout, offset } over the defaults. A callout's text goes away from the structure's middle as the
+// stage shows it, unless `offset` says where. Resolves to its id.
 export const addLabelToClip = async (clip, pick, props = {}) => {
     const { addStorageLabel, checkTransAndInsertLbl, nextEntityId } = structureStorage()
     const { createLabel, cloneLabel } = useMeasurements()
     const { getRef } = useEntityRefs()
     const plugin = useStage().getStage()
     const labelProps = { ...DEFAULT_LABEL_PROPS, ...props }
+    if(labelProps.callout && !labelProps.offset) labelProps.offset = calloutOffsetFor(plugin, pick.center)
     const id = `id_${nextEntityId()}`
     await createLabel(plugin, toSharedStructure(pick.loci), { labelParams: translateLabelProps(labelProps) }, id)
     addStorageLabel({ name: id, repr: clip, selection: pick.label, props: { ...labelProps } })
@@ -203,9 +210,11 @@ const drawLabelProps = async (ids) => {
     }
 }
 
-// A label of `clip` changed: `changes` { text, size, color, background, opaque } (any of them), in its copies too
+// A label of `clip` changed: `changes` { text, size, color, background, opaque, callout, placement, offset, turn, gap }
+// (any of them), in its copies too. A callout made fixed without an offset stays where it was last drawn.
 export const changeLabel = async (clip, id, changes) => {
     const { updateStorageLabel, checkTransAndModifyLbl } = structureStorage()
+    if(changes.placement === 'fixed' && !changes.offset && lastCalloutOffsets.has(id)) changes = { ...changes, offset: lastCalloutOffsets.get(id) }
     let trans = {}
     for(const [prop, value] of Object.entries(changes)) {
         updateStorageLabel(clip, id, prop, value)

@@ -494,6 +494,11 @@ export default {
       }
     }
   },
+  // where a callout label's text goes from its atom when it has no offset of its own, in heights of the picture
+  // (molstar/calloutLabels.js)
+  calloutOffset: { x: 0.08, y: -0.08 },
+  // how far outside the structure a callout label placed by itself puts its text, in heights of the picture
+  calloutGap: 0.03,
   web: 'https://gbayarri.github.io/biomovies/',
   repo: 'https://github.com/gbayarri/biomovies-app/',
   readthedocs: 'https://biomovies-documentation.readthedocs.io/',

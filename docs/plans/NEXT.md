@@ -98,7 +98,7 @@ Update this file when an item is done, the plan changes or a release is made.
     tested: the user's Copilot needs a macOS / VS Code update): Add to VS Code in the window (`code --add-mcp`); its sessions and card say "Copilot"; it gets pictures.
     Other assistants (Claude Desktop, LM Studio, a generic "other app" with the standard lines, Gemini CLI, Codex) left
     for later by the user (Claude Desktop and LM Studio need a newer macOS on the user's machine).
-  Next: item 24 (callout labels, next session), then 26 (sequences, design draft first); 25, 22, 23 and 28 done; the user tests Copilot when it is updated. The in-app panel (part 4: Anthropic's API or an
+  Next: item 26 (sequences, design draft first); 22, 23, 24, 25 and 28 done; the user tests Copilot when it is updated. The in-app panel (part 4: Anthropic's API or an
   OpenAI-compatible server) is postponed by the user.
 - GitHub releases (binaries and notes) are published by the user on `github.com/gbayarri/biomovies-app`; the text of
   each is `docs/releases/vX.Y.Z.md`.
@@ -114,7 +114,7 @@ Update this file when an item is done, the plan changes or a release is made.
 | 25 | **Project > Load Trajectory from MDposit removed** (the editor's menu only). Done 2026-10-30 (tested). | 0.10.0 | `## 25.` |
 | 22 | **A clip selected with a double click**; Cmd+click on macOS. Done 2026-10-30 (tested). | 0.10.0 | `## 22.` |
 | 23 | **Fit to the trajectory pushing what follows**, after asking. Done 2026-10-30 (tested). | 0.10.0 | `## 23.` |
-| 24 | **Labels set apart from their atom, with a line** (dragged, one colour, travelling with the atom). | 0.10.0 | `## 24.` |
+| 24 | **Labels set apart from their atom, with a line** (placed by themselves out of the structure, or where dragged; one colour; travelling with the atom). Done 2026-11-02 (tested). | 0.10.0 | `## 24.` |
 | 26 | **Sequences**: a strip that follows the clip, both ways (a design draft for several representations first). | 0.10.0 | `## 26.` |
 | 28 | **A template opened with a downloaded structure** (PDBe code or MDposit, besides local files; only the two sources that fit the template; missing atoms in one notice). Done 2026-10-30 (tested). | 0.10.0 | `## 28.` |
 | 27 | **Ready-made templates** (scripts, inside the app) and a template applied to the open project. | 0.11.0 | `## 27.` |

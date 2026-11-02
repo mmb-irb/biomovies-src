@@ -4,6 +4,7 @@
 // state as generateStructure (utils/common.js) makes it, the object saved in the project file and in every undo step:
 // checked in node on project files.
 import matrixUtils from '@/modules/utils/matrix'
+import globals from '@/globals'
 
 const { decomposeMatrix4 } = matrixUtils()
 
@@ -88,9 +89,13 @@ export const describeDescription = (caption, keyframes, number) => {
 // a clip's labels and measurements (structureStorage.js addStorageLabel, addNewDistance) as the commands give them,
 // numbered in their order in the clip; their atoms as the commands take them ("145:A.SG": the stored "/0" left out)
 const atomOf = (stored) => String(stored || '').replace(/\/\d+$/, '')
+// a callout's placement: by itself out of the structure (with its gap) or fixed (with its offset), as plain numbers
+const calloutOf = (p) => p.placement === 'fixed'
+    ? { placement: 'fixed', offset: { x: (p.offset || globals.calloutOffset).x, y: (p.offset || globals.calloutOffset).y } }
+    : { placement: 'auto', gap: p.gap ?? globals.calloutGap }
 export const describeLabel = (label, number) => {
     const p = label.properties || {}
-    return { number, id: label.id, at: atomOf(p.selection), text: p.text, size: p.size, color: p.color, background: p.background, backgroundVisible: p.opaque !== false }
+    return { number, id: label.id, at: atomOf(p.selection), text: p.text, size: p.size, color: p.color, background: p.background, backgroundVisible: p.opaque !== false, callout: !!p.callout, ...(p.callout ? calloutOf(p) : {}) }
 }
 export const describeMeasurement = (item, number) => {
     const p = item.properties || {}

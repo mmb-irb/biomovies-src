@@ -11200,3 +11200,132 @@ sign and verify.
 3. Import template: the column framed in green with the yellow prompt; Back returns to the normal start screen.
 
 **Commit.** The fourteenth and fifteenth entries (item 28, the missing-atoms notice) committed as 64b1698 on feature/0.10.0-editor. Next session: item 24, callout labels.
+
+## 2026-11-02: callout labels (item 24)
+
+**What.** A label can be a callout: its text set apart from its atom, with a line from a small ring on the atom. The text
+keeps its offset from the atom on the screen (it travels with the atom when the structure turns, as decided 2026-10-30);
+it is dragged on the stage to place it (one undo step). One colour (the label's) for text, line and ring, with a dark
+edge; the label's background box when it has one. New labels are callouts, their text placed away from the structure's
+middle as the stage shows it (0.12 of the picture's height); labels saved before stay 3D text at the atom. The Labels
+window has a Callout switch per label.
+
+**How.**
+- src/modules/molstar/calloutLabels.js (new): `calloutsNow` (the callouts shown: each label's Mol* node gives whether it
+  shows and its fade, `repr.state.visible`/`alphaFactor`, and its atom, from its selection's bundle on the structure as it
+  is now), `pictureProjector` (the stage camera as the image pass uses it: snapshot copied, viewport W x H, updated),
+  `drawCallouts` (2D canvas), `calloutOffsetFor` (a new label's offset).
+- The Mol* label node stays (visibility, fades, copies, undo all unchanged): translateLabelProps writes `alpha: 0` for a
+  callout, 1 otherwise (useMeasurements.js).
+- components/representation/CalloutLabels.vue (new), over Mol*'s canvas in MolstarViewport.vue: redrawn on
+  `canvas3d.didDraw`; the mouse goes through except over a clip's callout text (dragged; the wheel passed on to Mol*); a
+  transition's copies are not dragged. Cleared while a video is made.
+- videos/useExport.js: the callouts under the descriptions in videos, GIFs, PNG frames, the 3D still and the assistant's
+  screenshots (drawFrameCallouts). In 3D videos they are drawn at the screen plane, as the descriptions.
+- Storage: label `properties.callout` (boolean) and `properties.offset` ({ x, y } in heights of the picture, y down);
+  getLabels lists them; globals.calloutOffset the default. No migration: a missing `callout` is a 3D label.
+- Commands: addLabel / updateLabel take `callout` and `offset`; describeTimeline gives them; the guide says so.
+
+**Bump.** Minor (0.10.0): a new field with a default.
+
+**Checks.** eslint, electron-vite build, electron:build:mac, codesign sign and verify. Driving the dev app over the socket
+was cut short (its window was closed); not checked on screen.
+
+**To test.**
+1. Alt+Shift+click an atom: a callout, its text away from the structure, a line to a ring on the atom.
+2. Turn the structure: the text keeps its place beside the atom.
+3. Drag the text: it moves; Cmd+Z puts it back.
+4. Labels window: the Callout switch off gives the 3D text at the atom; on again, the callout.
+5. A transition after the clip: the callout fades with the clip.
+6. A project saved before: its labels unchanged (3D).
+7. Export a short video (and a GIF): the callouts as on the stage, under the descriptions.
+8. A trajectory project: the ring follows the atom while it plays.
+
+## 2026-11-02 (second entry): callouts, first round of the user's test
+
+The user: it looks good; the wheel over a callout's text did nothing; a border like the line; an error from the
+assistant ("An object could not be cloned", screenshotCommands.js -> claudeCode.js).
+
+- **Wheel.** The overlay took the mouse over a text and passed the wheel on (a WheelEvent dispatched to Mol*'s canvas),
+  which did not zoom. Now the overlay never takes the mouse (pointer-events: none); its parent catches a plain press on
+  a clip's callout text in the capture phase, before Mol*'s canvas (mol-util/input/input-observer.js listens to mousedown
+  and wheel on the canvas), so the wheel reaches Mol* untouched. A press with Alt, Shift, Ctrl or Cmd stays Mol*'s (Alt+
+  Shift+click adds a label). The move cursor is set on Mol*'s canvas while over a text.
+- **Border.** The text's box gets the line's stroke (dark edge, then the label's colour).
+- **Error.** describeLabel gave the stored `offset` object itself, a reactive proxy, which IPC cannot copy: the
+  assistant's call got no answer. It now gives a plain { x, y }. claudeCode.js sends an answer that cannot be copied as
+  plain JSON instead (logged), so the assistant always gets one.
+- Asked (not built): labels that keep out of the structure by themselves, or keyframed positions: a proposal in the
+  reply.
+
+**Checks.** eslint, electron-vite build, electron:build:mac, codesign sign and verify.
+
+**To test.** The wheel over a callout's text zooms; dragging still works; Alt+Shift+click on a text adds a label; the
+border; the assistant's describeTimeline / previewMovie with callouts answer.
+
+## 2026-11-02 (third entry): callouts placed by themselves (item 24, option C)
+
+The user: the wheel over a text is not wanted (dropped: the overlay lets every mouse action through, as the rest of the
+stage); Alt+Shift+click on a text is not wanted either; the border looks nice; go with C, the gap on the picture.
+
+**What.** A callout's text is placed by itself (new labels; 'auto') or where it was dragged ('fixed', as before). Placed
+by itself: on the line from the structure's middle through its atom, just outside the structure's outline as the
+picture shows it, plus a gap (0.03 of the picture's height by default). Dragging it chooses the side (`turn`, up to 90
+degrees from that line) and the distance out (`gap`); it goes on placing itself as the structure turns. Near the
+middle the direction turns smoothly towards up (over 0.35 of the outline's radius), so an atom passing in front of the
+middle swings its text over the top instead of making it jump across. A text placed by itself that would cover one
+drawn before it moves further out. The Labels window's Style: "Callout, placed by itself" / "Callout, where I drag it"
+(the text stays where it was last drawn) / "3D text at the atom".
+
+**How.** calloutLabels.js: outlineNow (the atoms of the structure representations shown now, from Mol*'s state:
+`PluginStateObject.Molecule.Structure.Representation3D` cells visible with alphaFactor > 0, their structure sampled up
+to 4000 atoms and kept per structure object; projected; mean and convex hull), exitDistance (ray from the middle),
+autoCentre, autoPlacementAt (the inverse, for a drop), drawCalloutsNow (layout and drawing in one, for the stage and the
+export), lastCalloutOffsets. Storage: `placement`, `turn`, `gap` (globals.calloutGap); a callout without `placement` is
+'auto'. Commands: placement, gap; an offset makes it fixed; describeTimeline gives placement with gap or offset.
+
+**Checks.** eslint, build, package, codesign. In node (the geometry copied out): a drop gives back a turn and gap that
+put the text within 0.4 px of it (200 random cases); through the middle the text moves at most 6.7 px per px of the
+atom (15.9 with a zone of 0.15).
+
+**To test.**
+1. Add a label: its text just outside the structure; turn the structure: it stays outside, on its atom's side.
+2. Drag it further out or to a side: it keeps that as the structure turns; Cmd+Z.
+3. Style "Callout, where I drag it": it stays where it is; dragging it fixes it there; back to "placed by itself".
+4. Two labels close together: their texts do not cover each other.
+5. A clip showing only part of the structure: the text keeps out of what is shown.
+6. Export: as on the stage.
+
+## 2026-11-02 (fourth entry): callouts crossing the middle; the Style list
+
+The user: the swing over the top is too much (posA -> jump -> posB): the text should pass over the structure until it
+lands on the other side; the Labels window's Style list opened behind the window.
+
+- **Crossing.** calloutLabels.js: within NEAR_MIDDLE (now 0.5) of the outline's radius from the middle, the text is on
+  the straight line through the middle between the places it would have on either side, in step with the atom (the
+  distance out scaled by the atom's distance over that radius); no turn towards up any more. autoPlacementAt inverts it.
+  Node check: across the middle the text moves straight (its height changes by a few px), at most 2.7 px per px of the
+  atom; a drop gives back a turn and gap within 0.4 px (300 random cases).
+- **Style list.** Its panel (appended to the page) had a lower z-index than the Dialog (base 2001): panelClass with
+  z-index 3000; the field styled as the window's other inputs (it was white with light text).
+
+**Checks.** eslint, build, package, codesign.
+
+**To test.** Turn the structure so the label's atom crosses the middle: the text slides across over the structure and
+lands outside on the other side; the Style list opens above the window and can be chosen.
+
+## 2026-11-02 (fifth entry): the Style list, again
+
+The user: the crossing looks fantastic; the Style list still opened under the window. The Dialog's mask gets
+ZIndexUtils 'modal': its baseZIndex 2001 + PrimeVue's 1100 (primevue/dialog/Dialog.vue), above the panel's 3000: the
+panel is now at 10000. eslint, build, package, codesign. To test: the Style list opens above the Labels window.
+Asked: a label's position changed in a clip, and the same label in a clone of the clip: options proposed in the reply,
+not built.
+
+## 2026-11-02 (sixth entry): the Style list, third try
+
+Still under the window: main.css puts every `.p-dialog-mask` at z-index 50000 !important (and the colour picker's panel
+at 50001), above the 10000 given. The panel is now at 50001 as the colour picker's. eslint, build, package, codesign.
+To test: the Style list opens above the Labels window.
+The labels of a cloned clip (a position changed in the original does not reach them): documented in the roadmap's item
+24 with the options proposed; not to be built for now (the user).
