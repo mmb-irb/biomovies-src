@@ -44,6 +44,11 @@
       </div>
       <!-- the representations' slider (opacity-slider, DynamicRepresentation.vue) -->
       <Slider v-model="rangeModel" range :min="1" :max="frameCount" :step="1" class="opacity-slider trj-slider" @mousedown="startPreview" @slideend="endPreview" />
+      <!-- what the clip shows, under the same frames as the slider: green the whole range, yellow the part a clip too short
+           for it shows, orange how long it then stays on its last frame (the frames it would go on to meanwhile) -->
+      <div v-if="coverage" class="trj-coverage" :title="coverage.tip">
+        <span v-for="(segment, i) in coverage.segments" :key="i" :class="['trj-cover', `trj-cover-${segment.kind}`]" :style="{ left: segment.left, width: segment.width }"></span>
+      </div>
       <div class="trj-hint">Drag a handle to see its frame on the stage.</div>
 
       <div class="trj-pair">
@@ -87,7 +92,7 @@ import useRepresentations from '@/modules/representations/useRepresentations'
 import useTimeline, { isTimelinePlaying, previewClipFrame } from '@/modules/timeline/useTimeline'
 import { trajectoryWindow, closeTrajectoryWindow } from '@/modules/timeline/trajectoryWindow'
 import { timelineRevision, cursorItem } from '@/modules/timeline/cursorClip'
-import { trajectoryPlayback } from '@/modules/timeline/trajectoryFrames'
+import { trajectoryPlayback, clipFrameCoverage } from '@/modules/timeline/trajectoryFrames'
 import { changeClipTrajectory } from '@/modules/timeline/clipTrajectory'
 import { transitionFixes, lastFrameOfRange } from '@/modules/timeline/transitionFrames'
 import { transitionNoticeRequest } from '@/modules/timeline/transitionNotice'
@@ -328,6 +333,25 @@ export default {
     // how the clip plays its range (trajectoryFrames.js trajectoryPlayback, as the setTrajectory command tells it):
     // the time the settings need, the speed, whether the clip's length fits
     const playback = computed(() => settingsFit.value ? trajectoryPlayback({ ...settingsFit.value, range: range.value }, clipTimes.value[0], clipTimes.value[1]) : null)
+    // the line under the slider (clipFrameCoverage): its segments, in % of the slider's width, and what they mean
+    const coverage = computed(() => {
+      if(!settingsFit.value) return null
+      const c = clipFrameCoverage({ ...settingsFit.value, range: range.value }, clipTimes.value[0], clipTimes.value[1])
+      const span = Math.max(1, frameCount.value - 1)
+      const at = (frame) => (frame - 1) / span * 100
+      const segment = (kind, [a, b]) => ({ kind, left: `${at(a)}%`, width: `max(3px, ${at(b) - at(a)}%)` })
+      const frames = ([a, b]) => a === b ? `frame ${a}` : `frames ${a} to ${b}`
+      const segments = [segment(c.state === 'short' ? 'cut' : 'whole', c.shown)]
+      let tip = c.state === 'short'
+        ? `The clip shows ${frames(c.shown)} of the range (${range.value[0]} to ${range.value[1]}): it is too short for the rest.`
+        : `The clip shows the whole range (${frames(c.shown)}).`
+      if(c.hold) {
+        segments.push(segment('hold', c.hold))
+        const last = settingsFit.value.bounce ? c.shown[0] : c.shown[1]
+        tip += ` Then it stays on frame ${last} for the rest of the clip, as long as ${frames(c.hold)} would take.`
+      }
+      return { segments, tip }
+    })
     const needMs = computed(() => playback.value?.needMs || 0)
     const speed = computed(() => playback.value?.speed || 0)
     const fits = computed(() => playback.value?.state === 'fits')
@@ -479,7 +503,7 @@ export default {
     return {
       root, visible, pos, startMove, close,
       clipInfo, message, transition,
-      frameCount, rangeModel, range0, range1, startPreview, endPreview,
+      frameCount, rangeModel, range0, range1, startPreview, endPreview, coverage,
       stepModel, timeoutModel, bounceModel,
       clipMs, needMs, frames, speed, fits, status, seconds, fit,
       trange, tstep, ttimeout, tbounce
@@ -522,6 +546,11 @@ export default {
   .trj-window .opacity-slider.trj-slider { margin: .45rem 5% .2rem; }
   .trj-column { display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; }
   .trj-hint { font-size: 11px; color: var(--notice-sub); }
+  .trj-coverage { position: relative; height: 5px; margin: .1rem 5% .35rem; }
+  .trj-cover { position: absolute; top: 0; height: 5px; border-radius: 3px; }
+  .trj-cover-whole { background: #4caf50; }
+  .trj-cover-cut { background: #e6b800; }
+  .trj-cover-hold { background: #f28e2b; }
   .trj-pair { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: .2rem; }
   .trj-pair > div { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
   .trj-pair .p-inputnumber.trj-stepper { width: 100%; height: 1.5rem; }

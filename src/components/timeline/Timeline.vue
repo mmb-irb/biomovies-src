@@ -38,7 +38,9 @@
         <SelectButton v-model="frameRate" :options="frameOptions"  optionLabel="name" @change="changeFrameRate" />
       </div>-->
 
-      <div v-if="isTraj == 'true' && modelFitFrames && trjIsActive" class="numfr">{{ currTrjFrame }} / {{ totalTrjFrames }} <span>[ {{ trjRange[0] }} - {{ trjRange[1]}} ]</span></div>
+      <!-- the cursor's place among the frames the clip shows, over how many it shows (a range cut by a short clip: the
+           frames that fit); the trajectory's own frame number in the tooltip -->
+      <div v-if="isTraj == 'true' && modelFitFrames && trjIsActive" class="numfr" v-tooltip.top="clipFrames ? clipFrames.tip : ''">{{ clipFrames ? clipFrames.position : currTrjFrame }} / {{ clipFrames ? clipFrames.count : totalTrjFrames }}</div>
 
       <div v-if="isTraj == 'true' && modelFitFrames && !trjIsActive" class="numfr numfr-disabled">{{ currTrjFrame }} / {{ totalTrjFrames }} </div>
 
@@ -93,7 +95,8 @@ import installTimelineLook from '@/modules/timeline/timelineLook'
 import installTimelineZoom from '@/modules/timeline/timelineZoom'
 import installTrajectoryTooltip from '@/modules/timeline/trajectoryTooltip'
 import { requestTransitionNotice } from '@/modules/timeline/transitionNotice'
-import { installCursorItemRefresh, resetCursorRest } from '@/modules/timeline/cursorClip'
+import { installCursorItemRefresh, resetCursorRest, timelineRevision } from '@/modules/timeline/cursorClip'
+import { clipFrameCoverage } from '@/modules/timeline/trajectoryFrames'
 import { exploration, leaveExploration, keyframeAtCursor, useExploredView, resetExploration } from '@/modules/timeline/exploration'
 import { toggleExploration } from '@/modules/timeline/useTimeline'
 export default {
@@ -104,7 +107,7 @@ export default {
     const ipcRenderer = window.ipcRenderer
 
     const { convertMsToMinutesSecondsMs } = commonUtils()
-    const { /*storedRepresentations,*/ getAllKeyframes, getAlignableKeyframes, getRowKeyframes, getLastKeyframe, getKeyframeInfo, getAllRepresentations, getJoinableClips, getJoinableCaptions, /*mapFrames,*/ checkTimer, checkTimerC, getTrajectoryStatus, getTrajectorySettingsPropFit } = structureStorage()
+    const { /*storedRepresentations,*/ getAllKeyframes, getAlignableKeyframes, getRowKeyframes, getLastKeyframe, getKeyframeInfo, getAllRepresentations, getJoinableClips, getJoinableCaptions, /*mapFrames,*/ checkTimer, checkTimerC, getTrajectoryStatus, getTrajectorySettingsPropFit, getTrajectoryClip } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty, setSaved, getControlFrames } = structureSettings()
     const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDoubleClick, onDrag, finishMultiDrag, createRows, moveTimelineIntoTheBounds, moveFrames, recalculateAllMaxMin, applyOrientationToMolstar, updateRemoveFromSelection/*, moveFramesC*/ } = useTimeline()
@@ -205,6 +208,32 @@ export default {
         return getTrajectoryStatus(currTimelineClip.value)
       } catch(e) {
         return false
+      }
+    })
+
+    // what the clip under the cursor shows of its range (trajectoryFrames.js clipFrameCoverage), from its keyframes as
+    // drawn (timelineRevision follows the redraws)
+    const clipFrames = computed(() => {
+      void timelineRevision.value
+      const clp = currTimelineClip.value
+      if(!clp || !trjIsActive.value) return null
+      let settingsFit
+      try {
+        settingsFit = getTrajectoryClip(clp)?.settingsFit
+      } catch(e) {
+        return null
+      }
+      if(!settingsFit?.range) return null
+      const row = timelineModel.rows.find(item => item.id === getProperty('currentFile'))
+      const times = (row?.keyframes || []).filter(kf => kf.clip === clp).map(kf => kf.val).sort((a, b) => a - b)
+      if(times.length < 2) return null
+      const coverage = clipFrameCoverage(settingsFit, times[0], times[times.length - 1])
+      const frame = currTrjFrame.value
+      const shownText = coverage.shown[0] === coverage.shown[1] ? `frame ${coverage.shown[0]}` : `frames ${coverage.shown[0]} to ${coverage.shown[1]}`
+      return {
+        position: coverage.positionOf(frame),
+        count: coverage.count,
+        tip: `Trajectory frame ${frame} of ${settingsFit.frameCount || totalTrjFrames.value}; the clip shows ${coverage.count} frame${coverage.count > 1 ? 's' : ''} (${shownText})`
       }
     })
 
@@ -758,7 +787,7 @@ export default {
     return {
       exploring, kfAtCursor, useViewTip, useView, leaveExploring,
       ...toRefs(tooltips),
-      currTrjFrame, totalTrjFrames, trjRange, currTimelineClip, trjIsActive,
+      currTrjFrame, totalTrjFrames, trjRange, currTimelineClip, trjIsActive, clipFrames,
       deleteClip, splitItem, splitEnabled, joinItems, joinEnabled, remClip, multKfs, multKfsPush, multKfsPushC,
       resetTimeline,
       panTimeline, panning, zoomTimeline, zooming,

@@ -48,3 +48,31 @@ export const trajectoryPlayback = (settingsFit, clipStart, clipEnd) => {
     if(clipMs > needMs) return { ...playback, state: 'holds', restMs: clipMs - needMs }
     return { ...playback, state: 'short', endFrame: fitFrameAt(settingsFit, clipStart, clipEnd), shortMs: needMs - clipMs }
 }
+
+// What of its range a clip from `clipStart` to `clipEnd` shows (trajectoryPlayback): `shown` [from, to] (from <= to),
+// the frames it goes through, the whole range unless it is 'short'; `hold` [from, to] or null, when it 'holds': the
+// frames it would go on to at its speed while it stays on its last one (past the range's end, or before its start in
+// reverse; cut at the trajectory's ends, a single frame there when none is left); `count`, how many frames it shows (one every `step`); `positionOf(frame)`, a
+// frame's place among them (1 to count). The timeline's frame counter (Timeline.vue) and the trajectory window's line.
+export const clipFrameCoverage = (settingsFit, clipStart, clipEnd) => {
+    const playback = trajectoryPlayback(settingsFit, clipStart, clipEnd)
+    const [r0, r1] = settingsFit.range
+    const step = settingsFit.step || 1
+    const total = settingsFit.frameCount || r1
+    const bounce = !!settingsFit.bounce
+    let shown = [r0, r1]
+    if(playback.state === 'short') shown = bounce ? [Math.min(r1, playback.endFrame), r1] : [r0, Math.max(r0, playback.endFrame)]
+    let hold = null
+    if(playback.state === 'holds') {
+        const frames = Math.round((playback.restMs / globals.timeline.step) * (step / (settingsFit.timeout || 1)))
+        if(frames > 0) {
+            hold = bounce ? [Math.max(1, r0 - frames), r0 - 1] : [r1 + 1, Math.min(total, r1 + frames)]
+            // no frame left past the range (it ends at the trajectory's end): a mark at that end
+            if(hold[0] > hold[1]) hold = bounce ? [1, 1] : [total, total]
+        }
+    }
+    const count = Math.floor((shown[1] - shown[0]) / step) + 1
+    const start = bounce ? shown[1] : shown[0]
+    const positionOf = (frame) => Math.max(1, Math.min(count, Math.round(Math.abs(frame - start) / step) + 1))
+    return { state: playback.state, shown, hold, count, positionOf }
+}

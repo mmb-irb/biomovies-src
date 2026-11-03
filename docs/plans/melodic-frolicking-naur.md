@@ -11571,3 +11571,36 @@ on the left gently, with no stretch and snap of the line; drag a label in the mi
 is dropped.
 
 **Commit.** The callouts to the sides (the eighth and ninth entries of 2026-11-03) committed as 1ea5304 on feature/0.10.0-editor.
+
+## 2026-11-03 (tenth entry): the frames a clip shows, in the timeline and the trajectory window
+
+The user: the timeline's counter showed the trajectory's frame over its total and the range ("10/200 [1-200]"): show
+the cursor's place among the frames the clip shows over how many it shows ("10/89" when only 89 fit). The trajectory
+window: under the range, a line of what the clip shows: yellow the part of a range a short clip shows (1-89 of 1-200),
+green a range shown whole (30-119), and for a range shorter than the clip (1-44 in room for 89) green 1-44 and orange
+45-89, the clip then staying on frame 44. Asked "what do you think" about green there: agreed (the whole range is
+shown; the orange says how long it then stands still).
+
+- trajectoryFrames.js clipFrameCoverage(settingsFit, clipStart, clipEnd), on trajectoryPlayback: `shown` (the whole range,
+  or the part a short clip reaches; the end part in reverse), `hold` (the frames it would go on to at its speed while it
+  stays on its last one, past the range's end or before its start in reverse, cut at the trajectory's ends, a single
+  frame there when none is left), `count` (one every `step`), `positionOf(frame)`.
+- Timeline.vue: the counter "position / count" of the clip under the cursor (its keyframes as drawn), the trajectory's
+  frame and what the clip shows in its tooltip; the range gone. A clip not playing its trajectory: as before.
+- TrajectoryWindow.vue: the line under the slider, on its scale (green #4caf50, yellow #e6b800, orange #f28e2b), its
+  meaning in a tooltip.
+
+**Bump.** None beyond 0.10.0's minor (display only).
+
+**Checks.** eslint, build, package, codesign. In node (a clip with room for 89 frames, 200 in the trajectory): 1-200 short,
+shown 1-89, 89 frames; 1-44 holds, shown 1-44 and hold 45-89, 44 frames; 1-200 in reverse shown 112-200; 150-180 in
+reverse hold 92-149; 190-200 hold a mark at 200; step 2 counts every other frame (89 in 1-177).
+
+**To test.**
+1. A clip of a 200-frame trajectory with room for 89 frames, range 1-200: the timeline reads "1 / 89" at the clip's
+   start, "89 / 89" at its end; hover it: "Trajectory frame 89 of 200; the clip shows 89 frames (frames 1 to 89)".
+   The window: a yellow line under 1-89 of the slider.
+2. Range 30-118 (or Fit the clip): the line green under 30-118.
+3. Range 1-44: green under 1-44, orange 45-89; the timeline reads at most 44 / 44.
+4. Play in reverse with 1-44: green 1-44 and a small orange mark at frame 1 (no frame before it); with 150-180:
+   orange to the left of 150.
