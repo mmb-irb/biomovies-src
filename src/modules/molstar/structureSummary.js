@@ -83,13 +83,18 @@ const attachSecondaryStructure = async (structure, assetManager) => {
     }
 }
 
+// how many atoms a keyword of the selection list matches (also a script command's "needs", commands/runner.js)
+export const keywordAtomCount = (structure, keyword) => {
+    const { resolveSelectionQuery } = useSelections()
+    return StructureSelection.unionStructure(resolveSelectionQuery(keyword).query(new QueryContext(structure))).elementCount
+}
+
 // how many atoms each keyword of the selection list matches (only those that match some)
 const keywordCounts = (structure) => {
-    const { resolveSelectionQuery } = useSelections()
     const counts = {}
     for(const keyword of SELECTION_KEYWORDS) {
         try {
-            const atoms = StructureSelection.unionStructure(resolveSelectionQuery(keyword).query(new QueryContext(structure))).elementCount
+            const atoms = keywordAtomCount(structure, keyword)
             if(atoms > 0) counts[keyword] = atoms
         } catch (e) {
             console.warn(`describeStructure: keyword ${keyword}: ${e.message}`)

@@ -838,6 +838,12 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
   are rescaled, and the frames check for a trajectory template was lost with NGL (`setAllFrameCount` unused).
   Decided (2026-10-30): the ready-made templates are scripts of commands (keywords such as protein and ligand, cameras
   framed on the structure loaded), kept inside the app; the user's own templates keep working. 0.11.0.
+- Step 1 (2026-11-03, log thirteenth entry): the two templates written by Claude Code from a prompt and tested on five
+  structures (`tests/scripts/templates/structure.json`, `trajectory.json`); with them, a script command's `"needs":
+  "<keyword>"` (skipped when no atom matches: the ligand close-up on a structure without ligands; a mark, not "skip what
+  fails", since a skipped addClip shifts the clip numbers) and setTrajectory `maxDuration` (the step chosen from the
+  frames: the trajectory clip about as long on any trajectory). Left for later: several ligands far apart (the close-up
+  frames them all). Next: the scripts inside the app, the "Open template" window, a template applied to the open project.
 
 ## 28. A template opened with a downloaded structure â€” small (added 2026-10-30)
 - The user's request: Import template asks today for local files only (main-process/fs-module.js openTemplate: an info

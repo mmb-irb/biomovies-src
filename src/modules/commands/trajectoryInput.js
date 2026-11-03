@@ -2,8 +2,10 @@
 // and settingsFit, timeline/clipTrajectory.js), and what its result says of how the clip plays its frames and of the
 // transitions next to it. What cannot be is a CommandError naming it. Pure: checked in node.
 import { CommandError } from '@/modules/commands/errors'
+import { trajectoryNeedMs } from '@/modules/timeline/trajectoryFrames'
 
-const GIVEN = ['play', 'range', 'step', 'timeout', 'reverse', 'fit']
+const GIVEN = ['play', 'range', 'step', 'timeout', 'reverse', 'fit', 'maxDuration']
+const MAX_STEP = 500
 const SETTINGS = ['range', 'step', 'timeout', 'bounce']
 
 const secs = (v) => Math.round(v / 10) / 100
@@ -31,6 +33,7 @@ export const trajectoryChanges = (input, trajectory) => {
     }
     if(input.step !== undefined) changes.step = input.step
     if(input.timeout !== undefined) changes.timeout = input.timeout
+    if(input.maxDuration !== undefined) changes.step = stepWithin(input, changes, current)
     if(input.reverse !== undefined) changes.bounce = input.reverse
     const status = changes.status !== undefined ? changes.status : !!trajectory.status
     if(input.fit && !status) {
@@ -39,6 +42,19 @@ export const trajectoryChanges = (input, trajectory) => {
     const settings = { ...current }
     for(const key of SETTINGS) if(changes[key] !== undefined) settings[key] = changes[key]
     return { changes, status, settings }
+}
+
+// maxDuration (seconds): the smallest step that plays the range (the one given, else the clip's) in at most that long,
+// at the timeout given or the clip's (a template's trajectory clip, of about the same length on any trajectory)
+const stepWithin = (input, changes, current) => {
+    if(input.step !== undefined) throw new CommandError('"step" and "maxDuration" both set the step: give one of them.')
+    const range = changes.range || current.range
+    const timeout = changes.timeout || current.timeout || 1
+    const ms = input.maxDuration * 1000
+    for(let step = 1; step <= MAX_STEP; step++) {
+        if(trajectoryNeedMs({ range, timeout, step }) <= ms) return step
+    }
+    throw new CommandError(`Frames ${range[0]} to ${range[1]} cannot be played in ${input.maxDuration} s, even ${MAX_STEP} at a time: give a longer "maxDuration" or a shorter "range".`)
 }
 
 // how the clip plays its frames, from timeline/trajectoryFrames.js trajectoryPlayback (as the trajectory window says it)

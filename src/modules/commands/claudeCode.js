@@ -92,8 +92,8 @@ const doneOf = (name, input, outcome) => {
         const results = outcome.result?.results || []
         if(!results.length) return 'runScript failed'
         const last = results[results.length - 1]
-        if(last.ok && READ_ONLY.includes(last.name)) return doneOf(last.name, input.commands[results.length - 1].input, last)
-        const ran = results.filter(item => item.ok).length
+        if(last.ok && !last.skipped && READ_ONLY.includes(last.name)) return doneOf(last.name, input.commands[results.length - 1].input, last)
+        const ran = results.filter(item => item.ok && !item.skipped).length
         return outcome.ok ? `Ran ${ran} command${ran === 1 ? '' : 's'}` : `Ran ${ran} of ${input.commands.length} commands: ${last.name} failed`
     }
     if(!outcome.ok) return `${name} failed`
@@ -158,7 +158,7 @@ const runTool = async (name, input, id) => {
             claudeCodeWork.step = READ_ONLY.includes(command.name) ? stepOf(command.name, command.input) : `Building: command ${i + 1} of ${count} (${command.name})`
         }
         const outcome = await runScript({ commands: input.commands }, { historyGroup: GROUP, onProgress, isCancelled: () => cancelled.has(id) })
-        record(input.commands.filter((command, i) => outcome.results[i]?.ok))
+        record(input.commands.filter((command, i) => outcome.results[i]?.ok && !outcome.results[i].skipped))
         return outcome.ok
             ? { ok: true, result: { results: outcome.results } }
             : { ok: false, error: outcome.error, result: { results: outcome.results } }

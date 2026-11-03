@@ -18,6 +18,10 @@
 
 // the keywords of the representation panel's selection list (molstar/useSelections.js KEYWORD_TO_QUERY)
 export const SELECTION_KEYWORDS = ['*', 'protein', 'nucleic', 'ligand', 'ion', 'water', 'sugar', 'polymer', 'backbone', 'sidechain', 'sidechainAttached', 'helix', 'sheet', 'ring']
+
+// what a command of a script can need (its "needs", commands/scriptFormat.js; roadmap item 27, the templates): a keyword
+// that must match some atoms of the structure, or the command is skipped
+export const NEEDS = SELECTION_KEYWORDS.filter(keyword => keyword !== '*')
 // the panel's styles drawn by Mol* (molstar/drawRepresentation.js), and their Radius slider (globals.js style)
 export const STYLES = ['cartoon', 'ball+stick', 'spacefill', 'surface', 'backbone', 'line']
 // the panel's colour schemes drawn by Mol* (molstar/useRepresentations.js COLOR_SCHEME_BY_ID)
@@ -514,7 +518,8 @@ export const COMMANDS = [
                 step: { type: 'integer', minimum: 1, maximum: 500, description: 'Frames advanced at each step (1 on a new clip).' },
                 timeout: { type: 'integer', minimum: 1, maximum: 500, description: 'Timeline steps (0.04 s) between steps (1 on a new clip): it plays 25 x step / timeout frames per second.' },
                 reverse: { type: 'boolean', description: 'Plays the range from its last frame to its first.' },
-                fit: { type: 'boolean', description: 'Gives the clip the length that plays its range exactly, longer or shorter (everything after it moves, as with setDuration). The clip must play its trajectory.' }
+                fit: { type: 'boolean', description: 'Gives the clip the length that plays its range exactly, longer or shorter (everything after it moves, as with setDuration). The clip must play its trajectory.' },
+                maxDuration: { type: 'number', minimum: 0.08, description: 'Seconds: sets the step, the smallest that plays the range in at most this long (instead of giving step; with fit, the clip gets that length). For a movie that works on trajectories of any length.' }
             },
             required: ['clip']
         }
@@ -596,7 +601,7 @@ export const ASSISTANT_TOOLS = [
     },
     {
         name: 'runScript',
-        description: 'Runs several commands in order and stops at the first that fails: a whole movie, or a part of it, in one call. Returns each command\'s result, or which one failed and why (what ran before it stays). Use it to build; single commands to correct.',
+        description: 'Runs several commands in order and stops at the first that fails: a whole movie, or a part of it, in one call. Returns each command\'s result, or which one failed and why (what ran before it stays). Use it to build; single commands to correct. A command with "needs" (a selection keyword) is skipped when the structure has no atoms matching it (for a template that works on any structure).',
         input_schema: {
             type: 'object',
             additionalProperties: false,
@@ -609,7 +614,8 @@ export const ASSISTANT_TOOLS = [
                         additionalProperties: false,
                         properties: {
                             name: { type: 'string', enum: COMMAND_NAMES, description: 'A command (one of the other tools; not runScript, beginRequest or endRequest).' },
-                            input: { type: 'object', description: 'Its input, as that tool takes it.' }
+                            input: { type: 'object', description: 'Its input, as that tool takes it.' },
+                            needs: { type: 'string', enum: NEEDS, description: 'Run it only when the structure has atoms matching this keyword (e.g. "ligand"), else skip it.' }
                         },
                         required: ['name']
                     }

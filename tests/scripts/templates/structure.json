@@ -1,0 +1,30 @@
+{
+    "biomoviesScript": 1,
+    "title": "Template: structure only",
+    "description": "Run right after a structure is loaded (no createProject here: the user picks the structure). About 18 s on a dark background, with placeholder texts to replace: clip 1 (5 s) shows the whole structure (every polymer, protein, DNA or RNA, as a cartoon by chain, the ligands as magenta spheres) turning 90 degrees under a title that starts in the middle and rises to the top; a transition of 1.5 s flies to clip 2 (5 s), a close-up of the ligands (magenta ball+stick, the residues within 5 Å as faint lines, the rest of the structure faded) turning 60 degrees, with a text at the bottom; a transition of 1.5 s goes back to clip 3 (4 s), the whole structure again, turning 60 degrees with a closing text; then a fade out of 1 s. The commands marked \"needs\": \"ligand\" are skipped on a structure without ligands: the ligands' spheres in the overviews (commands 3 and 10) and the whole close-up (commands 15 to 23: clip 2 is added last, before clip 3, so that its commands are one block, with both transitions); the two overviews then follow each other as one continuous turn, about 10 s. Every command needs a polymer (protein, DNA or RNA). A structure with a single chain is shown in a single colour (chainid). When the structure has several ligands far apart, the close-up frames them all and may not be close.",
+    "commands": [
+        { "name": "setScene", "input": { "background": "#101820", "camera": "perspective", "ambientOcclusion": false } },
+        { "name": "updateRepresentation", "input": { "clip": 1, "representation": 1, "selection": "polymer", "style": "cartoon", "colorScheme": "chainid", "opacity": 1, "visible": true } },
+        { "needs": "ligand", "name": "addRepresentation", "input": { "clip": 1, "selection": "ligand", "style": "spacefill", "color": "#f72585", "opacity": 1 } },
+        { "name": "setDuration", "input": { "item": 1, "duration": 5 } },
+        { "name": "frameSelection", "input": { "clip": 1, "selection": "polymer", "margin": 4 } },
+        { "name": "orbit", "input": { "clip": 1, "degrees": 90 } },
+        { "name": "addDescription", "input": { "clip": 1, "text": "Title of the movie", "position": "mc", "size": 60, "appear": "fade", "fadeIn": 1, "disappear": "fade", "fadeOut": 0.5, "atLastKeyframe": { "position": "tc", "size": 36 } } },
+        { "name": "addClip", "input": { "duration": 4 } },
+        { "name": "updateRepresentation", "input": { "clip": 2, "representation": 1, "selection": "polymer", "style": "cartoon", "colorScheme": "chainid", "opacity": 1, "visible": true } },
+        { "needs": "ligand", "name": "addRepresentation", "input": { "clip": 2, "selection": "ligand", "style": "spacefill", "color": "#f72585", "opacity": 1 } },
+        { "name": "frameSelection", "input": { "clip": 2, "selection": "polymer", "margin": 4 } },
+        { "name": "orbit", "input": { "clip": 2, "degrees": 60 } },
+        { "name": "addDescription", "input": { "clip": 2, "text": "Closing message", "appear": "fade", "fadeIn": 0.8, "disappear": "fade", "fadeOut": 0.5 } },
+        { "name": "addFade", "input": { "clip": 2, "side": "out", "duration": 1 } },
+        { "needs": "ligand", "name": "addClip", "input": { "before": 2, "duration": 5 } },
+        { "needs": "ligand", "name": "updateRepresentation", "input": { "clip": 2, "representation": 1, "selection": "polymer", "style": "cartoon", "colorScheme": "chainid", "opacity": 0.3, "visible": true } },
+        { "needs": "ligand", "name": "addRepresentation", "input": { "clip": 2, "selection": "ligand", "style": "ball+stick", "color": "#f72585", "radius": 4.5, "opacity": 1 } },
+        { "needs": "ligand", "name": "addRepresentation", "input": { "clip": 2, "selection": "ligand", "within": { "distance": 5, "wholeResidues": true }, "style": "line", "colorScheme": "element", "opacity": 0.45 } },
+        { "needs": "ligand", "name": "frameSelection", "input": { "clip": 2, "selection": "ligand", "margin": 8 } },
+        { "needs": "ligand", "name": "orbit", "input": { "clip": 2, "degrees": 60 } },
+        { "needs": "ligand", "name": "addDescription", "input": { "clip": 2, "text": "What happens here", "appear": "fade", "fadeIn": 0.8, "disappear": "fade", "fadeOut": 0.5 } },
+        { "needs": "ligand", "name": "addTransition", "input": { "from": 2, "duration": 1.5 } },
+        { "needs": "ligand", "name": "addTransition", "input": { "from": 1, "duration": 1.5 } }
+    ]
+}

@@ -49,3 +49,8 @@ Each file here is a script of the editor's commands (roadmap item 9, `src/module
   - `ci2.json`: chymotrypsin inhibitor 2 (`2ci2.pdb`): the inhibitor, then its reactive loop (10.8 s);
   - `protein-trajectory.json`: a small protein and its trajectory (`top.pdb`, `traj.netcdf`), played forwards and
     back (6.6 s).
+- `templates/`: the ready-made templates (roadmap item 27), run right after a structure is loaded (no createProject):
+  - `structure.json`: an overview, a close-up of the ligands, the whole again, a fade out (about 18 s); its ligand
+    commands have `"needs": "ligand"` and are skipped on a structure without ligands (about 10 s then);
+  - `trajectory.json`: a still overview, the trajectory played in at most 5 s (`"maxDuration": 5` chooses the step), an
+    ending played backwards, a fade out.

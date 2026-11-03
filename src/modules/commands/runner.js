@@ -5,12 +5,14 @@
 //
 // A script is a JSON file: { "biomoviesScript": 1, "commands": [ { "name": "addClip", "input": { ... } }, ... ] }, the
 // shape of the API's tool calls (so a conversation with the assistant can be saved as one). It stops at the first error.
+// A command with "needs" (a selection keyword) is skipped when the structure has no atoms matching it: its result says
+// so ({ ok: true, skipped }), and the script goes on (roadmap item 27, the templates).
 // Its changes make one undo step (structureHistory.js batch); after a createProject in it, that step follows the new
 // project's first state. Its results are written next to it, as <script>.results.json, and its screenshots too, as
 // <script>.screenshot-<n>.png (n: the command's number); in the console, a screenshot is shown there.
 import { validateCommand } from '@/modules/commands/validate'
 import { COMMANDS } from '@/modules/commands/definitions'
-import { COMMAND_HANDLERS } from '@/modules/commands/commands'
+import { COMMAND_HANDLERS, missingNeed } from '@/modules/commands/commands'
 import structureHistory from '@/modules/structure/structureHistory'
 import useFlags from '@/modules/common/useFlags'
 import { notify } from '@/modules/common/notify'
@@ -50,8 +52,27 @@ export const runCommand = async (name, input = {}, context = {}, { historyGroup 
     }
 }
 
-// runs a parsed script: { ok, results: [{ name, ok, result | error }], failedAt? (index), error? }. `isCancelled`: asked
-// before each command (Claude Code stopped by the user: what ran stays)
+// a script command's "needs": null when it can run, the reason it is skipped, or { error } (no project open)
+const skipReason = async (command) => {
+    if(command.needs === undefined) return null
+    try {
+        return await missingNeed(command.needs)
+    } catch (e) {
+        if(e.name === 'CommandError') return { error: `${command.name}: ${e.message}` }
+        throw e
+    }
+}
+
+// what a script's skipped commands were for: one line, by what they needed ("3 commands skipped: no atoms match
+// "ligand" in the structure"), or ''
+export const skippedNote = (results) => {
+    const reasons = new Map()
+    results.filter(item => item.skipped).forEach(item => reasons.set(item.skipped, (reasons.get(item.skipped) || 0) + 1))
+    return [...reasons.entries()].map(([reason, count]) => `${count} command${count === 1 ? '' : 's'} skipped: ${reason}`).join('; ')
+}
+
+// runs a parsed script: { ok, results: [{ name, ok, result | error | skipped }], failedAt? (index), error? }.
+// `isCancelled`: asked before each command (Claude Code stopped by the user: what ran stays)
 export const runScript = async (script, { context = {}, onProgress = null, historyGroup = null, isCancelled = null } = {}) => {
     if(running) return { ok: false, error: 'Commands are already running: wait until they finish.', results: [] }
     running = true
@@ -62,7 +83,12 @@ export const runScript = async (script, { context = {}, onProgress = null, histo
         for(const [i, command] of script.commands.entries()) {
             if(isCancelled && isCancelled()) return { ok: false, failedAt: i, cancelled: true, error: `Stopped by the user before command ${i + 1} of ${script.commands.length}.`, results }
             if(onProgress) onProgress(i, command)
-            const outcome = await execute(command.name, command.input, context)
+            const skipped = await skipReason(command)
+            if(typeof skipped === 'string') {
+                results.push({ name: command.name, ok: true, skipped })
+                continue
+            }
+            const outcome = skipped ? { ok: false, ...skipped } : await execute(command.name, command.input, context)
             results.push({ name: command.name, ...outcome })
             if(!outcome.ok) return { ok: false, failedAt: i, error: `Command ${i + 1} of ${script.commands.length} failed. ${outcome.error}`, results }
         }
@@ -103,8 +129,9 @@ export const runScriptFile = async ({ name, dir, content }) => {
     const parsed = parseScript(content)
     const outcome = parsed.error ? { ok: false, error: parsed.error, results: [] } : await runScript(parsed.script, { context: { baseDir: dir } })
     await saveImages(outcome.results, name)
-    const done = outcome.results.filter(item => item.ok).length
-    const message = outcome.ok ? `Script ${name}: ${done} command${done === 1 ? '' : 's'} run.` : outcome.error
+    const done = outcome.results.filter(item => item.ok && !item.skipped).length
+    const skipped = skippedNote(outcome.results)
+    const message = outcome.ok ? `Script ${name}: ${done} command${done === 1 ? '' : 's'} run${skipped ? ` (${skipped})` : ''}.` : outcome.error
     const { flags } = useFlags()
     const inEditor = flags.stageLoaded && flags.timelineLoaded
     const file = await window.ipcRenderer.invoke('script-finished', {

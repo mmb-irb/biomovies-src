@@ -1,7 +1,10 @@
 // The format of a script of the editor's commands (roadmap item 9; run by commands/runner.js): a JSON object
 // { "biomoviesScript": 1, "title"?, "description"?, "commands": [ { "name": "addClip", "input": { ... } }, ... ] },
-// each command in the shape of the API's tool calls (a conversation with the assistant can be saved as a script). Pure:
-// checked in node.
+// each command in the shape of the API's tool calls (a conversation with the assistant can be saved as a script). A
+// command can also have "needs": a selection keyword (definitions.js NEEDS) the structure must have atoms of, or it is
+// skipped (roadmap item 27: a template made for any structure, its close-up of the ligands left out when there are
+// none). Pure: checked in node.
+import { NEEDS } from '@/modules/commands/definitions'
 
 export const SCRIPT_VERSION = 1
 
@@ -21,8 +24,11 @@ export const parseScript = (text) => {
     if(unknown) return { error: `Unknown property "${unknown}" in the script (it can have: biomoviesScript, title, description, commands).` }
     for(const [i, command] of script.commands.entries()) {
         if(!command || typeof command !== 'object' || typeof command.name !== 'string') return { error: `Command ${i + 1} has no "name".` }
-        const extra = Object.keys(command).find(key => !['name', 'input'].includes(key))
-        if(extra) return { error: `Command ${i + 1} (${command.name}) has an unknown property "${extra}" (a command has a name and an input).` }
+        const extra = Object.keys(command).find(key => !['name', 'input', 'needs'].includes(key))
+        if(extra) return { error: `Command ${i + 1} (${command.name}) has an unknown property "${extra}" (a command has a name, an input and what it needs).` }
+        if(command.needs !== undefined && !NEEDS.includes(command.needs)) {
+            return { error: `Command ${i + 1} (${command.name}): "needs" is a selection keyword, one of ${NEEDS.join(', ')} (got ${JSON.stringify(command.needs)}).` }
+        }
     }
     return { script }
 }

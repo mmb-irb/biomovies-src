@@ -11659,3 +11659,44 @@ on their first copy.
 - Commit "Release 0.10.0", annotated tag `v0.10.0` ("biomovies 0.10.0"). Not pushed (not asked).
 Next (release plan): 0.11.0 with 7 (updates) and 27 (ready-made templates, a template applied to the open project); 20
 to decide; the user tests Copilot when VS Code is updated.
+
+## 2026-11-03 (thirteenth entry): templates, step 1: the two scripts, "needs" and "maxDuration" (roadmap 27)
+**User:** after 0.10.0 was published, item 27 begins with two basic templates (a structure; a structure with its
+trajectory), built by Claude Code from a prompt (given in the reply): keywords only, every representation set, cameras
+framed with frameSelection, placeholder texts, no labels; built on 1HSG and top.pdb + traj.netcdf, tested on 2CI2 (no
+ligand), 1BNA (DNA) and MD-A00008. Claude wrote `tests/scripts/templates/structure.json` and `trajectory.json`; the
+user saved the five results as projects and templates in ~/Downloads/templates (A 1HSG 18.2 s, B 2CI2 and C 1BNA 10.1 s
+without the ligand block, D top 13 s, E MD-A00008 17 s, its trajectory clip 8 s for 200 frames). All five looked right
+to the user. Found: (1) a template with a ligand close-up stops at its first command on a structure without ligands
+(a script stops at the first error); Claude dropped those commands by hand for B and C; (2) the trajectory clip lasts
+frames / 25 s (40 s for 1000 frames), its step to be set by hand. Proposed and agreed: "needs" and "maxDuration".
+
+**What.**
+- A script's command can have `"needs": "<keyword>"` (definitions.js NEEDS: the selection keywords but `*`): the runner
+  (runner.js skipReason, commands.js missingNeed, structureSummary.js keywordAtomCount, shared with describeStructure's
+  counts) skips it when no atom of the structure matches the keyword; its result `{ ok: true, skipped: "no atoms match
+  "ligand" in the structure" }`, the script goes on. Run Script's message says them in one line ("17 commands run (11
+  commands skipped: ...)", runner.js skippedNote). scriptFormat.js accepts and checks it; the assistants' runScript takes it
+  too (schema), Claude Code's card and saved commands leave skipped ones out.
+  Why a mark and not "skip whatever fails": a skipped addClip would make every later "clip 3" another clip.
+- setTrajectory `maxDuration` (seconds): the step is the smallest (1 to 500) that plays the range in at most that long
+  (trajectoryInput.js stepWithin, on trajectoryFrames.js trajectoryNeedMs), at the timeout given or the clip's; with
+  `step` too, an error; a range too long even at 500, an error naming it.
+- The templates: structure.json's commands 3, 10 and 15-23 `"needs": "ligand"`; trajectory.json's clip 2 `"maxDuration": 5`
+  instead of `"step": 1` (99 frames: step 1, 3.92 s; 200: step 2, 4 s; 1000: step 8). Their descriptions say it.
+
+**Bump.** Minor (0.11.0): new script and command input; an older biomovies rejects a script with "needs" (unknown
+property) or "maxDuration". The project file is unchanged.
+
+**Checks.** eslint, build, package, codesign. In node: both templates parse (23 commands, 11 with needs; 18); a wrong
+"needs" ("Ligand") and an unknown property give their messages; maxDuration 5 s: 99 frames step 1, 200 step 2, 1000 step
+8, 5000 step 40; 1 s on 200 frames step 8; with step, and 0.08 s on 100000 frames, the errors.
+
+**To test.**
+1. Open a project from 2CI2, Debugging > Run Script... on `tests/scripts/templates/structure.json`: it runs to the end,
+   the toast says 12 commands run and 11 skipped (no atoms match "ligand"); two clips, about 10 s.
+2. The same on 1HSG: no command skipped, three clips, the close-up on the ligand, about 18 s.
+3. A project from MD-A00008 (MDposit), Run Script on `trajectory.json`: clip 2 lasts about 4 s, the trajectory window
+   says step 2. On top.pdb + traj.netcdf: step 1, 3.92 s.
+4. Ask Claude Code for a runScript with a "needs" on a structure without that (e.g. "needs": "nucleic" on 1HSG): the
+   command is skipped and the result says why.

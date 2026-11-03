@@ -4,11 +4,11 @@ Short on purpose: read this at the start of a session instead of the plan files.
 (`docs/plans/enhancements-roadmap.md`, ~120 KB) and the log (`docs/plans/melodic-frolicking-naur.md`, ~790 KB) are
 references: read only the section you need (grep its heading), never whole.
 
-**Last updated:** 2026-11-03: **0.10.0 released** (master, tag v0.10.0, not pushed): items 9 (the assistants), 21 (as deposited by default; labels keeping their copy), 22-26 and 28, the trajectory window's line and frame counter. Next: 0.11.0 (items 7 and 27); item 20 to decide; Copilot to be tested by the user.
+**Last updated:** 2026-11-03: item 27 step 1 on `feature/0.11.0-templates`. **0.10.0 released** (master, tag v0.10.0, published by the user): items 9 (the assistants), 21 (as deposited by default; labels keeping their copy), 22-26 and 28, the trajectory window's line and frame counter. Next: 0.11.0 (items 7 and 27); item 20 to decide; Copilot to be tested by the user.
 Update this file when an item is done, the plan changes or a release is made.
 
 ## Where things are
-- `master` = **v0.10.0** (tag `v0.10.0`, 2026-11-03), not yet pushed to origin (`git@github.com:gbayarri/biomovies-src.git`); v0.9.0 is the last pushed.
+- `master` = **v0.10.0** (tag `v0.10.0`, 2026-11-03); the release is online (the user, 2026-11-03).
 - **Item 9, released in 0.10.0** (the in-app panel, part 4, postponed; history below). Its phases: 0 the commands (done), 1 the assistant panel, 2
   self-checks with screenshots, 3 an MCP adapter (optional); each explained in the roadmap, `## 9.`, "Phases". Phase 0
   decided (roadmap `## 9.`, "Phase 0 as decided"; log 2026-10-23). Done so far:
@@ -114,7 +114,7 @@ Update this file when an item is done, the plan changes or a release is made.
 | 24 | **Labels set apart from their atom, with a line** (placed by themselves out of the structure, or where dragged; one colour; travelling with the atom). Done 2026-11-02 (tested). | 0.10.0 | `## 24.` |
 | 26 | **Sequences**: a strip under the stage (Sequence button); a representation selected in the panel shows its residues in a lane and is edited from it (its selection becomes a custom list; `water:A`, `ligand:B`, negative numbers in the text). Done 2026-11-03 (tested). | 0.10.0 | `## 26.` |
 | 28 | **A template opened with a downloaded structure** (PDBe code or MDposit, besides local files; only the two sources that fit the template; missing atoms in one notice). Done 2026-10-30 (tested). | 0.10.0 | `## 28.` |
-| 27 | **Ready-made templates** (scripts, inside the app) and a template applied to the open project. | 0.11.0 | `## 27.` |
+| 27 | **Ready-made templates** (scripts, inside the app) and a template applied to the open project. Step 1 done 2026-11-03 (on `feature/0.11.0-templates`): the two scripts (`tests/scripts/templates/`), `needs` on script commands, setTrajectory `maxDuration`; to be tested. Next: the scripts in the app, the Open template window, applied to the open project. | 0.11.0 | `## 27.` |
 | 9 | **LLM assistant in the app.** Phase 0: a command layer in the renderer (createProject, describeStructure, describeTimeline, addClip, setRepresentation, addTransition, addFadeIn/Out, addCaption, frameSelection, orbit, zoom, setTrajectory, screenshot) calling the editor's own functions, each validated, JSON-schema definitions, an optional `structure` argument from the start; scripts of commands build movies (and become item 8's regression tests). Phase 1: assistant panel, Anthropic Messages API in the main process, the API key in `safeStorage` (or an OpenAI-compatible local model). Phase 2: screenshots for self-checks. Phase 3: MCP adapter, **now first** (the Claude Code connection, 2026-10-28). | 0.10.0 | `## 9.` |
 | 7 | **Updates** (now 0.11.0). In-app check of the GitHub releases (public API, no token), download the asset, open it, quit; no macOS auto-update without an Apple Developer ID. Also: revoke the GitHub token in `.env` (used by `main-process/updates.js`). | 0.11.0 | `## 7.` and "Separate finding (security)" |
 | 8 | **Several structures per project.** Data-model refactor (per-structure rows, `structureId` on entities, one Mol* model per structure), project JSON v1.0 with a one-way migration from 0.x. The largest item. | 1.0.0 | `## 8.` (and its brainstorm) |

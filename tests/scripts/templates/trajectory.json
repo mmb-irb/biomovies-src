@@ -1,0 +1,25 @@
+{
+    "biomoviesScript": 1,
+    "title": "Template: structure with a trajectory",
+    "description": "Run right after a structure with its trajectory is loaded (no createProject here: the user picks the structure). On a dark background, with placeholder texts to replace, every polymer (protein, DNA or RNA) as a rainbow cartoon along the sequence: clip 1 (4 s) is a still overview of the first frame, camera fixed, under a title that starts in the middle and rises to the top; clip 2, a copy right after it, plays every frame of the trajectory in at most 5 s (\"maxDuration\": the step is chosen from the number of frames: 1 for 99 frames, 3.92 s; 2 for 200, 4 s), its length fitted to them, while the camera turns 45 degrees, with a text at the bottom; clip 3 (4 s), another copy, is the ending: it plays the trajectory backwards two frames at a time (it stays on frame 1 if it gets there before the end, or ends before it on a long trajectory: no jump either way) while the camera turns 30 degrees and backs out, with a closing text; then a fade out of 1 s. No frame numbers are given: each clip plays all the frames. Only for a structure with a trajectory (commands 3, 8 and 13 need one). Every command needs a polymer.",
+    "commands": [
+        { "name": "setScene", "input": { "background": "#101820", "camera": "perspective", "ambientOcclusion": false } },
+        { "name": "updateRepresentation", "input": { "clip": 1, "representation": 1, "selection": "polymer", "style": "cartoon", "colorScheme": "residueindex", "opacity": 1, "visible": true } },
+        { "name": "setTrajectory", "input": { "clip": 1, "play": false } },
+        { "name": "setDuration", "input": { "item": 1, "duration": 4 } },
+        { "name": "frameSelection", "input": { "clip": 1, "selection": "polymer", "margin": 4 } },
+        { "name": "addDescription", "input": { "clip": 1, "text": "Title of the movie", "position": "mc", "size": 60, "appear": "fade", "fadeIn": 1, "disappear": "fade", "fadeOut": 0.5, "atLastKeyframe": { "position": "tc", "size": 36 } } },
+        { "name": "addClip", "input": { "copy": true } },
+        { "name": "setTrajectory", "input": { "clip": 2, "play": true, "reverse": false, "timeout": 1, "maxDuration": 5, "fit": true } },
+        { "name": "frameSelection", "input": { "clip": 2, "selection": "polymer", "margin": 4 } },
+        { "name": "orbit", "input": { "clip": 2, "degrees": 45 } },
+        { "name": "addDescription", "input": { "clip": 2, "text": "What happens here", "appear": "fade", "fadeIn": 0.8, "disappear": "fade", "fadeOut": 0.5 } },
+        { "name": "addClip", "input": { "duration": 4, "copy": true } },
+        { "name": "setTrajectory", "input": { "clip": 3, "play": true, "reverse": true, "step": 2, "timeout": 1 } },
+        { "name": "frameSelection", "input": { "clip": 3, "selection": "polymer", "margin": 4 } },
+        { "name": "orbit", "input": { "clip": 3, "degrees": 30 } },
+        { "name": "zoom", "input": { "clip": 3, "factor": 0.85 } },
+        { "name": "addDescription", "input": { "clip": 3, "text": "Closing message", "appear": "fade", "fadeIn": 0.8, "disappear": "fade", "fadeOut": 0.5 } },
+        { "name": "addFade", "input": { "clip": 3, "side": "out", "duration": 1 } }
+    ]
+}
