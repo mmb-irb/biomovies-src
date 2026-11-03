@@ -11569,3 +11569,5 @@ atom's height all the way, at most 1.85 px per px; 300 random drops given back w
 **To test.** Play the clip of 01-06: the label leaves the right side gently, crosses at its atom's height and settles
 on the left gently, with no stretch and snap of the line; drag a label in the middle of its crossing: it stays where it
 is dropped.
+
+**Commit.** The callouts to the sides (the eighth and ninth entries of 2026-11-03) committed as 1ea5304 on feature/0.10.0-editor.
