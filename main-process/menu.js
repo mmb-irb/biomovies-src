@@ -189,6 +189,15 @@ const template = [
                 }
             },
             {
+                // the templates window (main-process/templateImport.js): a new project from this one's structure, with
+                // the template chosen (of the project's kind)
+                label: 'Apply Template…',
+                click() {
+                    if(!shared.projectStarted || shared.exporting) return
+                    shared.mainWindow.webContents.send('show-templates', { apply: true, trajectory: !!shared.isTraj })
+                }
+            },
+            {
                 label: 'Export Project As Template',
                 accelerator: 'CommandOrControl+Shift+E',
                 click() {

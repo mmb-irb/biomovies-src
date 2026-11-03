@@ -113,6 +113,7 @@ import commonUtils from '@/modules/utils/common'
 import projectMigrations from '@/modules/structure/projectMigrations'
 import { projectOpening } from '@/modules/commands/projectOpening'
 import { runTemplate } from '@/modules/templates/templateRun'
+import { projectFiles } from '@/modules/templates/templateWindow'
 
 export default {
   components: { LoaderProject, EditorBackdrop, StartBanner, MdpositForm },
@@ -240,6 +241,8 @@ export default {
       if(props.closing) {
         // if I come from closing a project, reset vars???
         setTimeout(() => {
+          // a project opened meanwhile (Apply Template opens one right after closing this) keeps its loader
+          if($router.currentRoute.value.name !== 'Home') return
           setLoading(false)
           closingProject.value = false
         }, 1000)
@@ -276,6 +279,7 @@ export default {
       //console.log(path_structure,trj_path.value)
 
       str_path.value = path_structure
+      projectFiles.structure = path_structure
       //console.warn(str_path.value)
       // passing only path
       setLoading(true)

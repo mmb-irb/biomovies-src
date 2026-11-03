@@ -851,6 +851,8 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
   template", the scripts in `src/templates/` run on the new project, a file's contents and warnings, a file's frames
   fitted to another trajectory. Previews: `src/templates/structure.mp4`, `trajectory.mp4` (exported by the user).
   Next, 2b: Project > Apply Template... in the editor.
+- Step 2b (2026-11-03, log fifteenth entry): Project > Apply Template...: the window with the templates of the
+  project's kind; the project's files copied, asked to be saved, closed, and the template opened on the copies.
 
 ## 28. A template opened with a downloaded structure â€” small (added 2026-10-30)
 - The user's request: Import template asks today for local files only (main-process/fs-module.js openTemplate: an info

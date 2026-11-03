@@ -39,7 +39,11 @@ export default {
     window.ipcRenderer.on('claude-code-status', setConnection)
     window.ipcRenderer.invoke('claude-code-status').then(setConnection)
     // the templates window (main-process/templateImport.js)
-    window.ipcRenderer.on('show-templates', () => { templateWindow.visible = true })
+    window.ipcRenderer.on('show-templates', (options) => {
+      Object.assign(templateWindow, { visible: true, apply: !!options?.apply, trajectory: !!options?.trajectory })
+    })
+    // Apply Template: the project is closing for the new one
+    window.ipcRenderer.on('templates-hide', () => { templateWindow.visible = false })
   }
 }
 </script>

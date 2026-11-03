@@ -140,6 +140,35 @@ const saveBeforeClosing = async (win) => {
   })
 }
 
+// A project closed, back to the start screen (Close Project, and Apply Template, main-process/templateImport.js): the
+// renderer leaves the editor ('project-close', MolstarViewport.vue) and the project's temporary folder is removed
+const closeProject = (win) => {
+  shared.projectStarted = false
+  shared.projectCreated = false
+  shared.currPath = null
+  shared.openPath = null
+  shared.trajPath = null
+  shared.isTraj = false
+  resizeWindow(win, 2)
+  win.webContents.send('project-close')
+  removeTmpFolder()
+}
+
+// Before a project that is not `saved` closes: Save (it closes once saved, saveBeforeClosing), Don't Save or Cancel.
+// True when it may close.
+const confirmClose = async (win, saved) => {
+  if(saved) return true
+  const { response } = await dialog.showMessageBox({
+    type: 'warning',
+    title: 'Confirmation',
+    message: 'Please, before closing the current project, save it or your changes will be lost.',
+    buttons: ['Save', 'Don\'t Save', 'Cancel']
+  })
+  if(response === 2) return false
+  if(response === 0) return await saveBeforeClosing(win)
+  return true
+}
+
 const setMainWindowHandlers = (wndw) => {
       if(wndw.__biomoviesHandlers) return
       wndw.__biomoviesHandlers = true
@@ -687,7 +716,7 @@ app.on('ready', async (event) => {
 
   // New Project from Template: the templates window, then the template's structure from the start screen
   // (main-process/templateImport.js)
-  registerTemplateHandlers({ startNewProject })
+  registerTemplateHandlers({ startNewProject, closeProject, confirmClose })
 
   // mock 'import-template' for test purpose
   ipcMain.on('import-template-test', (event, filePath, structure, json) => {
@@ -1067,92 +1096,10 @@ app.on('ready', async (event) => {
 
   });
 
-  // check from renderer if project has been saved
+  // check from renderer if project has been saved (Close Project): asked to save it first when it is not
   ipcMain.on('is-saved-project', async(event, obj) => {
-
-    let win = shared.mainWindow
-
-    const saved = obj.saved
-
-    event.preventDefault()
-
-    if(!saved) {
-      // if not saved, show dialog
-      console.log('project not saved (closing)!');
-
-      const { response } = await dialog.showMessageBox( {
-          'type': 'warning',
-          'title': 'Confirmation',
-          'message': 'Please, before closing the current project, save it or your changes will be lost.',
-          'buttons': [
-              'Save',
-              'Don\'t Save',
-              'Cancel'
-          ]
-      })
-
-      if(response === 0) {
-        console.log("Save project (before closing)");
-
-        // the project closes once it is saved (saveBeforeClosing); a cancelled or failed save keeps it open
-        if(!(await saveBeforeClosing(win))) return
-
-        shared.projectStarted = false;
-        shared.projectCreated = false;
-        shared.currPath = null
-        shared.openPath = null
-        shared.trajPath = null
-        shared.isTraj = false
-
-        resizeWindow(win, 2)
-        win.webContents.send('project-close')
-
-        removeTmpFolder()
-
-      }
-
-      if(response === 1) {
-        console.log("Close without saving (closing)");
-
-        shared.projectStarted = false;
-        shared.projectCreated = false;
-        shared.currPath = null
-        shared.openPath = null
-        shared.trajPath = null
-        shared.isTraj = false
-
-        // if closing without saving, resize window and send close project to the renderer
-
-        resizeWindow(win, 2)
-        win.webContents.send('project-close')
-
-        removeTmpFolder()
-
-      }
-
-      if(response === 2) {
-        console.log("Do nothing, keep window working (closing)");
-      }
-
-    } else {
-      // if saved, resize window and send close project to the renderer
-
-      console.log("closing project")
-
-      shared.projectStarted = false;
-      shared.projectCreated = false;
-      shared.currPath = null
-      shared.openPath = null
-      shared.trajPath = null
-      shared.isTraj = false
-
-      resizeWindow(win, 2)
-      win.webContents.send('project-close')
-
-      removeTmpFolder()
-
-    }
-
+    const win = shared.mainWindow
+    if(await confirmClose(win, obj.saved)) closeProject(win)
   })
 
   // warning when template and current trajectory number of frames don't fit

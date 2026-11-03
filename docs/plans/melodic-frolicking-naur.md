@@ -11755,3 +11755,63 @@ ready-made and file templates, showing the errors when there are, especially for
 6. Cancel and Esc close the window; Back in the column returns to the start screen.
 
 **Commit.** Templates step 2a (the fourteenth entry of 2026-11-03) committed as c6522d7 on feature/0.11.0-templates (tested by the user; with the preview videos the user exported, src/templates/structure.mp4 and trajectory.mp4).
+
+## 2026-11-03 (fifteenth entry): templates, step 2b: Project > Apply Template... (roadmap 27)
+**User:** "next" (2b as decided: a new project from the open one's structure, saved first if asked; ready-made templates
+and files, of the project's kind).
+
+**What.**
+- Editor menu, Project > Apply Template... (above Export Project As Template): the templates window in `apply` mode
+  ('show-templates' { apply, trajectory }): title "Apply template", a line saying a new project is made from this
+  project's structure (and trajectory) and that this one is not changed (asked to be saved first); only the ready-made
+  templates of the project's kind; a template file of the other kind shows why it cannot be applied (Apply greyed).
+  Its button: Apply (a spinner while it works; Cancel, Esc and the cross wait).
+- 'template-apply' (main-process/templateImport.js): checks the kind again; copies the structure (its file from the
+  renderer, templateWindow.js projectFiles, set by Home.vue 'file-open') and the trajectory (shared.trajPath) to a new
+  temporary folder (the open project's own, a project's extracted files or a download, is removed when it closes);
+  Save / Don't Save / Cancel when not saved (background.js confirmClose, shared with Close Project; a cancelled or
+  failed save keeps the project open and the window); hides the window ('templates-hide'), closes the project
+  (background.js closeProject, shared with Close Project, whose handler is now these two), waits for the start screen
+  ('start-screen-ready'), makes the copies' folder the temporary one, and opens the template on the copies as on the
+  start screen (the assembly setting kept; a ready-made one runs its script, a file is opened as a template).
+- Choosing a template file no longer makes its folder the temporary one (fs-module.js decompressTemplate did): the open
+  project's (or a download's) is kept; the template's folder is removed once it is opened (only its project.json, read).
+- Home.vue: the loader timer after a close (1 s) leaves the loader alone when a project opened meanwhile.
+
+**Bump.** Minor (0.11.0, with steps 1 and 2a). The project file is unchanged.
+
+**Checks.** eslint, build, package, codesign. The window and the flow not seen yet.
+
+**To test.**
+1. Open 2CI2 (or any structure project), change something, Project > Apply Template...: the window says "Apply
+   template", lists only Structure (and From a file...). Apply: asked to save; Cancel: the window and the project stay.
+2. Apply again, Don't Save: the editor closes, the start screen shows briefly, a new project from 2CI2 opens with the
+   template built (the notice: no ligands). The old project's file is unchanged.
+3. On a saved project opened from a .biomovies file (e.g. ~/Downloads/templates/1hsg.biomovies): no question; the new
+   project is from 1HSG, with the close-up.
+4. On a trajectory project (top.pdb + traj.netcdf): only Structure and trajectory is listed; Apply: the new project has
+   the trajectory and the template.
+5. From a file... on 2CI2: templateD.tbiomovies (a trajectory template) says it needs a trajectory, Apply greyed;
+   templateA applies.
+6. A project shown as its biological assembly (6LU7 with the box ticked): the new project shows the assembly too.
+
+## 2026-11-03 (sixteenth entry): step 2b tested; start screen listeners piling up; Cmd+W with the Apply window open
+**User:** the rest of 2b is OK. Two findings:
+1. After several templates opened and closed: "MaxListenersExceededWarning: ... 11 show-mdposit-form listeners added"
+   (Home.vue:217). Home.vue registers its channels at each mount (the start screen comes back after every close), and
+   MolstarViewport.vue's releaseChannels, which drops them when a project closes, did not list three of them:
+   show-code-form, show-mdposit-form (since 0.9.0) and template-chosen (item 28). Now listed. Apply Template made the
+   cycles frequent enough to see it.
+2. Cmd+W with Project > Apply Template's window open closed the project but left the window over the start screen.
+   ModalTemplates.vue now closes in apply mode when the stage goes (flags.stageLoaded false), not while applying (that
+   hides it itself), and drops a template file it showed.
+
+**Bump.** None beyond 0.11.0.
+
+**Checks.** eslint, build, package, codesign.
+
+**To test.**
+1. Open and close projects (or apply templates) a dozen times with the DevTools console open: no
+   MaxListenersExceededWarning.
+2. Project > Apply Template..., then Cmd+W (Don't Save if asked): the start screen, without the window. With Cancel in
+   the save question, the project and the window stay.

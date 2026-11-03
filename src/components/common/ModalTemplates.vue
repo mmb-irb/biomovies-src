@@ -2,14 +2,18 @@
   <!-- New Project from Template (roadmap item 27; main-process/templateImport.js 'show-templates', App.vue): the ready-made
        templates (modules/templates/readyTemplates.js), each with a preview video of it made on an example structure, and
        a template file (.tbiomovies), with what it holds and what may not work on another structure
-       (modules/templates/templateInfo.js). Use: the start screen asks for the template's structure (Home.vue). The look
-       of the export window. -->
+       (modules/templates/templateInfo.js). Use: the start screen asks for the template's structure (Home.vue). From
+       Project > Apply Template... (`apply`): only the templates of the open project's kind, and Use makes a new project
+       from its structure with the template (main-process/templateImport.js 'template-apply'). The look of the export
+       window. -->
   <div v-if="win.visible" ref="root" class="tp-modal" tabindex="-1" @keydown.stop="onKey" @mousedown.self="close">
     <div class="tp-box">
       <div class="tp-head">
-        <span><i class="fa-solid fa-shapes"></i> New project from template</span>
+        <span><i class="fa-solid fa-shapes"></i> {{ win.apply ? 'Apply template' : 'New project from template' }}</span>
         <i class="fa-solid fa-xmark" @click="close"></i>
       </div>
+
+      <div v-if="win.apply" class="tp-intro">A new project is made from this project's structure{{ win.trajectory ? ' and trajectory' : '' }}, with the template. This project is not changed: if it has changes, you are asked to save it first.</div>
 
       <div class="tp-body">
         <div class="tp-list">
@@ -44,6 +48,7 @@
               <div v-if="file.error" class="tp-error"><i class="fa-solid fa-circle-exclamation"></i> It cannot be used. {{ file.error }}</div>
               <template v-else-if="file.info">
                 <div class="tp-facts">{{ fileFacts }}</div>
+                <div v-if="kindError" class="tp-error"><i class="fa-solid fa-circle-exclamation"></i> {{ kindError }}</div>
                 <div v-for="(text, i) in fileWarnings" :key="i" class="tp-warn"><i class="fa-solid fa-triangle-exclamation"></i><span>{{ text }}</span></div>
                 <div class="tp-note">Its cameras were set on the structure it was made with: they are scaled to the new one, not aimed at its parts.</div>
               </template>
@@ -55,7 +60,7 @@
       <div v-if="useError" class="tp-error tp-foot-error"><i class="fa-solid fa-circle-exclamation"></i> {{ useError }}</div>
       <div class="tp-foot">
         <button type="button" class="tp-secondary" @click="close">Cancel</button>
-        <button type="button" :disabled="!usable" @click="use">Use this template</button>
+        <button type="button" :disabled="!usable || applying" @click="use"><i v-if="applying" class="fa-solid fa-spinner fa-spin"></i> {{ win.apply ? 'Apply' : 'Use this template' }}</button>
       </div>
     </div>
   </div>
@@ -63,7 +68,9 @@
 
 <script>
 import { ref, reactive, computed, watch, nextTick } from 'vue'
-import { templateWindow } from '@/modules/templates/templateWindow'
+import structureSettings from '@/modules/structure/structureSettings'
+import useFlags from '@/modules/common/useFlags'
+import { templateWindow, projectFiles } from '@/modules/templates/templateWindow'
 import { READY_TEMPLATES, readyTemplate } from '@/modules/templates/readyTemplates'
 import { templateFileInfo } from '@/modules/templates/templateInfo'
 
@@ -76,9 +83,12 @@ export default {
     const ipcRenderer = window.ipcRenderer
     const win = templateWindow
     const root = ref(null)
-    const ready = READY_TEMPLATES
+    const { getProperty } = structureSettings()
+    // in the editor, those of the project's kind
+    const ready = computed(() => win.apply ? READY_TEMPLATES.filter(item => item.trajectory === win.trajectory) : READY_TEMPLATES)
     // a ready-made template's id, or 'file'
-    const chosen = ref(ready[0].id)
+    const chosen = ref(ready.value[0].id)
+    const applying = ref(false)
     // the template file shown (opened in the main process until it is used or the window closes)
     const file = reactive({ busy: false, name: null, info: null, warning: null, error: null })
     const useError = ref(null)
@@ -86,7 +96,8 @@ export default {
     const clearFile = () => Object.assign(file, { busy: false, name: null, info: null, warning: null, error: null })
     watch(() => win.visible, (visible) => {
       if(!visible) return
-      chosen.value = ready[0].id
+      chosen.value = ready.value[0].id
+      applying.value = false
       clearFile()
       useError.value = null
       nextTick(() => root.value?.focus())
@@ -149,10 +160,17 @@ export default {
       return warnings
     })
 
-    const usable = computed(() => !!entry.value || (!!file.info && !file.error && !file.busy))
+    // a template file of the other kind cannot be applied to the open project
+    const kindError = computed(() => {
+      if(!win.apply || !file.info || file.info.trajectory === win.trajectory) return null
+      return file.info.trajectory ? 'It needs a trajectory, and this project has none.' : 'It is for a structure without a trajectory, and this project has one.'
+    })
+
+    const usable = computed(() => !!entry.value || (!!file.info && !file.error && !file.busy && !kindError.value))
 
     // the template file opened but not used is dropped in the main process
     const close = () => {
+      if(applying.value) return
       if(file.info) ipcRenderer.send('template-cancel')
       win.visible = false
     }
@@ -160,6 +178,18 @@ export default {
     const use = async () => {
       if(!usable.value) return
       const builtin = entry.value ? { id: entry.value.id, name: entry.value.name, trajectory: entry.value.trajectory } : null
+      if(win.apply) {
+        applying.value = true
+        useError.value = null
+        try {
+          // the window is hidden once the project closes ('templates-hide'); a save cancelled leaves it open
+          const result = await ipcRenderer.invoke('template-apply', { builtin, structure: projectFiles.structure, assembly: !!getProperty('assembly'), saved: !!getProperty('saved') })
+          if(result?.error) useError.value = result.error
+        } finally {
+          applying.value = false
+        }
+        return
+      }
       // the other way round: a ready-made template chosen drops the file shown
       const result = await ipcRenderer.invoke('template-use', builtin)
       if(result?.error) {
@@ -169,12 +199,19 @@ export default {
       win.visible = false
     }
 
+    // Apply Template's window goes with its project when that closes another way (Close Project, Cmd+W)
+    const { flags } = useFlags()
+    watch(() => flags.stageLoaded, (loaded) => {
+      if(!loaded && win.visible && win.apply && !applying.value) close()
+    })
+
     const onKey = (e) => {
+      if(applying.value) return
       if(e.key === 'Escape') close()
       else if(e.key === 'Enter' && usable.value) use()
     }
 
-    return { win, root, ready, chosen, entry, file, useError, fileFacts, fileWarnings, usable, choose, chooseFile, close, use, onKey }
+    return { win, root, ready, chosen, applying, entry, file, useError, fileFacts, fileWarnings, kindError, usable, choose, chooseFile, close, use, onKey }
   }
 }
 </script>
@@ -187,6 +224,7 @@ export default {
 .tp-head i.fa-xmark { color: #9a9a9d; cursor: pointer; }
 .tp-head i.fa-xmark:hover { color: #fff; }
 .tp-head span i { margin-right: 4px; color: #b9b9bc; }
+.tp-intro { margin: -4px 0 12px; font-size: 12px; color: #9a9a9d; line-height: 1.45; }
 .tp-body { display: flex; gap: 16px; min-height: 330px; }
 .tp-list { flex: 0 0 190px; user-select: none; }
 .tp-item { display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: 4px; color: #d6d6d6; cursor: pointer; }

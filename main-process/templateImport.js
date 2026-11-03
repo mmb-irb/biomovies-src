@@ -6,7 +6,10 @@
 // template waits here (`pending`: a file's in settings.tmpPath, or a ready-made one's id) until one of them is given
 // ('template-source') or the user goes back ('template-cancel'). A ready-made template opens as a new project with its
 // id ('file-open' options.template), and the renderer runs its script once the editor is ready (templateRun.js).
-const { ipcMain, dialog } = require('electron')
+// Project > Apply Template... (the same window, in the editor): a new project from the open one's structure (and
+// trajectory, and whether it shows the biological assembly), with the template; the open one is asked to be saved first
+// and closed ('template-apply').
+const { app, ipcMain, dialog } = require('electron')
 const fs = require('fs')
 const path = require('path')
 const settings = require('./settings')
@@ -20,8 +23,10 @@ const { downloadMdposit, isMdpositBusy } = require('./mdposit')
 // { builtin: id, name, trajectory } (a ready-made template) or a template file opened (fs-module.js decompressTemplate,
 // with `chosen`: false while the window only shows it, true once it is used)
 let pending = null
-// background.js's: opens a structure (and trajectory) as a new project
+// background.js's: opens a structure (and trajectory) as a new project; closes the open one; asks to save it first
 let startNewProject = null
+let closeProject = null
+let confirmClose = null
 
 // what the start screen shows of the template waiting for its structure
 const describe = (status) => status.builtin
@@ -62,6 +67,8 @@ const openWith = (structure, trajectory = null, assembly = false) => {
         startNewProject(structure, path.basename(structure), trajectory, { assembly, template: status.builtin })
         return
     }
+    // the template's folder holds only its project.json, read already
+    if(settings.tmpPath !== status.tmp_path) fs.rmSync(status.tmp_path, { recursive: true, force: true })
     const json = status.files.json
     status.files.structure = structure
     json.structure = path.basename(structure)
@@ -93,8 +100,32 @@ const confirmWholeSystem = async (atoms) => {
     return response === 0
 }
 
+// Apply Template: the open project's structure (and trajectory) copied to a folder of their own, which becomes the new
+// project's temporary folder: the open project's own (a project opened, a download) is removed when it closes
+const copyProjectFiles = (structure, trajectory) => {
+    const folder = fs.mkdtempSync(path.join(app.getPath('temp'), 'biomovies-'))
+    const copy = (file) => {
+        const to = path.join(folder, path.basename(file))
+        fs.copyFileSync(file, to)
+        return to
+    }
+    try {
+        return { folder, structure: copy(structure), trajectory: trajectory ? copy(trajectory) : null }
+    } catch(error) {
+        fs.rmSync(folder, { recursive: true, force: true })
+        throw error
+    }
+}
+
+// the start screen back after a project closed, listening again (Home.vue 'start-screen-ready')
+const startScreenReady = () => new Promise((resolve) => {
+    const timer = setTimeout(() => { ipcMain.removeListener('start-screen-ready', onReady); resolve() }, 15000)
+    const onReady = () => { clearTimeout(timer); resolve() }
+    ipcMain.once('start-screen-ready', onReady)
+})
+
 const registerTemplateHandlers = (options) => {
-    startNewProject = options.startNewProject
+    ({ startNewProject, closeProject, confirmClose } = options)
     ipcMain.on('import-template', () => importTemplate())
     ipcMain.on('template-cancel', () => dropPending())
     ipcMain.handle('template-pending', () => waiting() ? describe(pending) : null)
@@ -103,7 +134,11 @@ const registerTemplateHandlers = (options) => {
     // warning? } | { error } (it cannot be used: not a template, too old or too new) | { cancelled }
     ipcMain.handle('template-file-choose', () => {
         dropPending()
+        // opening it makes its folder the temporary one (fs-module.js decompressTemplate): the open project's (Apply
+        // Template), or a download's, is kept
+        const tmpPath = settings.tmpPath
         const status = chooseTemplate(settings.template_extensions)
+        settings.tmpPath = tmpPath
         if(status === undefined) return { cancelled: true }
         if(status.error) return { error: `It could not be opened: ${status.msg}` }
         const problem = versionProblem(status.files.json.version)
@@ -127,6 +162,41 @@ const registerTemplateHandlers = (options) => {
             pending.chosen = true
         }
         event.sender.send('template-chosen', describe(pending))
+        return { ok: true }
+    })
+
+    // Apply Template: { builtin } (a ready-made template) or the template file shown, on a new project from the open
+    // one's `structure` (its file, from the renderer; the trajectory is shared.trajPath) and `assembly`, after `saved`
+    // or asking to save it. { ok } | { error } | { cancelled } (the save cancelled or failed: the project stays open)
+    ipcMain.handle('template-apply', async (event, request) => {
+        if(!shared.projectStarted) return { error: 'No project is open.' }
+        if(shared.exporting) return { error: 'A video is being made: wait until it finishes.' }
+        if(!request.builtin && (!pending || pending.builtin)) return { error: 'No template file is open: choose it again.' }
+        const needsTrajectory = request.builtin ? !!request.builtin.trajectory : 'trajectory' in pending.files.json
+        if(needsTrajectory !== !!shared.isTraj) {
+            return { error: needsTrajectory ? 'This template needs a trajectory, and this project has none.' : 'This template is for a structure without a trajectory, and this project has one.' }
+        }
+        let copies
+        try {
+            copies = copyProjectFiles(request.structure, shared.isTraj ? shared.trajPath : null)
+        } catch(error) {
+            return { error: `The project's files could not be copied: ${error.message}` }
+        }
+        const win = shared.mainWindow
+        if(!(await confirmClose(win, request.saved))) {
+            fs.rmSync(copies.folder, { recursive: true, force: true })
+            return { cancelled: true }
+        }
+        event.sender.send('templates-hide')
+        const ready = startScreenReady()
+        closeProject(win)
+        await ready
+        settings.tmpPath = copies.folder
+        if(request.builtin) {
+            dropPending()
+            pending = { builtin: request.builtin.id, name: request.builtin.name, trajectory: needsTrajectory }
+        }
+        openWith(copies.structure, copies.trajectory, !!request.assembly)
         return { ok: true }
     })
 
