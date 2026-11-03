@@ -11518,3 +11518,5 @@ leaving it showed it again. DynamicRepresentation.vue: the error of a custom tex
 
 **To test.** Type `water:Z, 25:A` in a Custom text and press Enter: one warning; close it: no second one; click elsewhere:
 none; change the text to another wrong one and leave the field: its warning.
+
+**Commit.** The sequence strip, step 2 (item 26, the fifth to seventh entries of 2026-11-03) committed as 94067f3 on feature/0.10.0-editor.
