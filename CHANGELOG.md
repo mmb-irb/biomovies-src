@@ -4,6 +4,60 @@ All notable changes to biomovies. Versions follow the policy in `docs/plans/enha
 PATCH = fixes and UI, no project-file change; MINOR = features, project-file changes only additive or migrated (every 0.x
 from 0.6.0 stays compatible); MAJOR = breaking project-file change, with a one-way migration.
 
+## [0.10.0] - 2026-11-03
+
+AI assistants and the editor. Claude Code, opencode and VS Code's Copilot make and change movies in the running editor;
+a sequence strip shows and edits what each representation draws; labels can stand apart from their atom with a line. The
+project file gains optional settings (the structure shown as deposited or as its biological assembly, the callout labels,
+the copy an atom of a label or a distance is on, new terms in custom selections): projects from 0.6.x to 0.9.x open
+unchanged, as they were made (a PDB entry as its biological assembly). Older versions open 0.10.0 projects after a warning:
+callout labels as 3D labels on their atom, and a selection or a label using the new terms or a copy is not drawn.
+
+### Added
+- AI assistants in the editor (Assistant > Connection): Claude Code, opencode (with the model of your choice) and VS
+  Code's Copilot (Agent mode) connect to the running app through a helper shipped with it and build or change the open
+  movie: clips, representations, transitions and fades, descriptions, labels and measurements, the camera, the
+  trajectory, the scene. What the assistant does for one request is one undo step; the editor is locked while it works
+  (Esc lets it go). It checks what it built on a preview of the key moments and corrects it. Claude Code commands
+  /biomovies:movie (a movie of a structure) and /biomovies:paper (a movie from a paper: a storyboard first).
+  Debugging > Run Script... runs a list of commands; Debugging > Save the Assistant Commands as Script saves the last ones.
+- Sequence strip (the tools strip's Sequence button): every chain's sequence under the stage, two chains high, with
+  ligands and waters as blocks and a Go to field. A representation selected in the panel (a click on its card) shows its
+  residues in a lane; a click adds or removes a residue, a drag a range, and the selection becomes a custom list.
+  Hovering a letter lights the residue on the stage and the other way round.
+- Callout labels: a label set apart from its atom, with a line from a ring on the atom, placed by itself beside the
+  structure at its atom's height (crossing over the structure as it turns), or where it is dragged; in the videos too.
+  Labels Style list: callout placed by itself, callout where dragged, or 3D text at the atom.
+- A template opened with a downloaded structure: after Import template, a structure code (PDBe, AlphaFold DB) or an
+  MDposit simulation besides local files, only the sources that fit the template.
+- PDB entries shown as deposited by default, with a Biological assembly box on the start screen; the choice is saved
+  with the project.
+- Custom selections: a keyword among the terms and in one chain (ligand, water:A), negative residue numbers (-7--6:I)
+  and insertion codes (52A:H). A text with a term that matches no atoms says which one.
+- The trajectory window draws what the clip shows of its range (green: all of it; yellow: the part a short clip shows;
+  orange: how long it then stays on its last frame).
+- Labels, distances and angles added with the cursor resting on a clip, with no keyframe selected.
+- A double click on a clip or a description selects it whole; Cmd+click on macOS as Ctrl+click.
+- Fit the clip to the trajectory, when the next item is in the way, offers to move everything after the clip later.
+
+### Changed
+- Undo and redo first take the cursor to where the change was made, and leave it where it was before (undo) or after
+  (redo) the change.
+- The timeline's frame counter reads the cursor's place among the frames the clip shows (10 / 89), the trajectory frame
+  in its tooltip.
+- Project > Load Trajectory from MDposit removed from the editor (New Project from MDposit stays).
+- A selection is checked before it is stored: one that matches no atoms is refused with a message naming it.
+
+### Fixed
+- A custom selection that matched no atoms was stored, and the representation was lost at the next redraw; a
+  distance-based selection disappeared when the project was reopened or a change undone.
+- Labels and distances on a structure shown as its biological assembly were drawn midway between the copies after
+  reopening the project or undoing a change.
+- The Rotations tool stored the camera from before the click; Center and Center in atom made two undo steps.
+- Hide all / Show all changed the panel but not the stage.
+- Editing a label changed the defaults of the next one, and removing a label could not be undone.
+- Closing a project, the window or the app with Save did not wait for the save.
+
 ## [0.9.0] - 2026-10-22
 
 3D videos and animated descriptions. The project file gains optional settings for descriptions (how they appear and

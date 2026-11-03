@@ -4,15 +4,12 @@ Short on purpose: read this at the start of a session instead of the plan files.
 (`docs/plans/enhancements-roadmap.md`, ~120 KB) and the log (`docs/plans/melodic-frolicking-naur.md`, ~790 KB) are
 references: read only the section you need (grep its heading), never whole.
 
-**Last updated:** 2026-10-30: item 9 in progress (phase 0 done; the order changed: the Claude Code connection first,
-its parts 1 to 3 done, tested by the user and committed; opencode as a second assistant tested and committed; VS Code's
-Copilot as a third committed, not yet tested (the user's VS Code needs an update); the in-app panel postponed). Item 21, option 2: a PDB entry shown as
-deposited by default, the "Biological assembly" box and describeEntry (tested by the user; committed).
+**Last updated:** 2026-11-03: **0.10.0 released** (master, tag v0.10.0, not pushed): items 9 (the assistants), 21 (as deposited by default; labels keeping their copy), 22-26 and 28, the trajectory window's line and frame counter. Next: 0.11.0 (items 7 and 27); item 20 to decide; Copilot to be tested by the user.
 Update this file when an item is done, the plan changes or a release is made.
 
 ## Where things are
-- `master` = **v0.9.0** (`b5e47c6`), pushed to origin (`git@github.com:gbayarri/biomovies-src.git`) with its tag.
-- **In progress: item 9 on `feature/0.10.0-assistant`.** Its phases: 0 the commands (done), 1 the assistant panel, 2
+- `master` = **v0.10.0** (tag `v0.10.0`, 2026-11-03), not yet pushed to origin (`git@github.com:gbayarri/biomovies-src.git`); v0.9.0 is the last pushed.
+- **Item 9, released in 0.10.0** (the in-app panel, part 4, postponed; history below). Its phases: 0 the commands (done), 1 the assistant panel, 2
   self-checks with screenshots, 3 an MCP adapter (optional); each explained in the roadmap, `## 9.`, "Phases". Phase 0
   decided (roadmap `## 9.`, "Phase 0 as decided"; log 2026-10-23). Done so far:
   - the selection fixes found while exploring (bugs 2, 3, 4, 6 of the log's list; committed);

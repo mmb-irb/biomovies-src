@@ -11637,3 +11637,25 @@ on their first copy.
 3. The same with the box unticked: as before.
 
 **Commit.** Labels and distances keeping their copy (the eleventh entry of 2026-11-03) committed as fcb280c on feature/0.10.0-editor.
+
+## 2026-11-03 (twelfth entry): release 0.10.0
+**User:** "all ok, commit, merge and build 0.10.0".
+- Labels and distances keeping their copy committed (fcb280c, log 18b3eb6).
+- `feature/0.10.0-editor` (on top of the assistant work already in `master`, bbcb906) fast-forwarded into `master`.
+- Version bumped with `npm version 0.10.0 --no-git-tag-version` (package.json and the two root entries of package-lock.json).
+- CHANGELOG entry: the assistants (item 9: Claude Code, opencode, VS Code Copilot; the movie and paper commands; scripts),
+  the sequence strip (26), callout labels (24), templates with a downloaded structure (28), entries as deposited and the
+  Biological assembly box (21, option 2; labels keeping their copy, option B), the new selection terms, the trajectory
+  window's line and the frame counter, double click and Cmd+click (22), Fit pushing what follows (23), Load Trajectory
+  from MDposit removed (25), undo / redo taking the cursor to the change; the fixes that reached 0.9.0 (selections with no
+  atoms, distance-based selections, labels between copies, Rotations / Center undo steps, Hide all / Show all, label
+  defaults and removal, Save on close). Compatibility: optional settings; projects from 0.6.x to 0.9.x unchanged (an entry
+  saved before as its assembly); older versions open 0.10.0 projects after their "Newer file" warning, callouts as 3D
+  labels, the new selection terms and atoms with a copy not drawn.
+- GitHub release text: `docs/releases/v0.10.0.md` (style of docs/releases/README.md); the Copilot connection said to be the
+  least tested (not yet tested by the user).
+- Checked on `master` before tagging: eslint, build, package (biomovies-0.10.0-arm64.dmg and -mac.zip, bundle version
+  0.10.0), codesign OK.
+- Commit "Release 0.10.0", annotated tag `v0.10.0` ("biomovies 0.10.0"). Not pushed (not asked).
+Next (release plan): 0.11.0 with 7 (updates) and 27 (ready-made templates, a template applied to the open project); 20
+to decide; the user tests Copilot when VS Code is updated.
