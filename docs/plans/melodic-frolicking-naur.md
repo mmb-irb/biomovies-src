@@ -11815,3 +11815,5 @@ and files, of the project's kind).
    MaxListenersExceededWarning.
 2. Project > Apply Template..., then Cmd+W (Don't Save if asked): the start screen, without the window. With Cancel in
    the save question, the project and the window stay.
+
+**Commit.** Templates step 2b and the two fixes (the fifteenth and sixteenth entries of 2026-11-03) committed as c14014b on feature/0.11.0-templates (tested by the user). Item 27 is done.
