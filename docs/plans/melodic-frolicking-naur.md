@@ -11635,3 +11635,5 @@ on their first copy.
 2. Save, close and reopen: the label and the distance are on the atoms picked, not midway between the copies. Undo /
    redo something: the same.
 3. The same with the box unticked: as before.
+
+**Commit.** Labels and distances keeping their copy (the eleventh entry of 2026-11-03) committed as fcb280c on feature/0.10.0-editor.
