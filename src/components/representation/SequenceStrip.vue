@@ -5,17 +5,21 @@
        the room of one lane, filled with the residues of the representation selected in the clip's panel
        (DynamicRepresentation.vue; lighter where it draws part of a residue). In a transition or a fade, the lane of
        the representation selected in the nearest clip, faint. Hovering a letter lights its residue on the stage, and
-       hovering an atom on the stage lights its letter; Go to scrolls to a residue. Only the chains in view are drawn. -->
+       hovering an atom on the stage lights its letter; Go to scrolls to a residue. Only the chains in view are drawn.
+       The strip edits the selected representation (not in a transition): a click adds a residue or removes it (a
+       residue it draws, even in part), a drag a range (as its first residue), Shift+click from the last one; a ligand's
+       block as a residue, the waters block as the chain's waters. Its selection becomes the custom list of the
+       residues it draws (molstar/sequenceStrip.js selectionTextOf); one undo step each. -->
   <div id="sequence-strip">
     <div class="seq-bar">
       <span v-if="status.kind === 'repr'" class="seq-status seq-repr">
         <i :style="{ background: laneColor }"></i><b>{{ status.name }}</b> · {{ status.selection }}<span v-if="status.note" class="seq-note"> · {{ status.note }}</span>
       </span>
       <span v-else :class="['seq-status', status.kind === 'hint' ? 'seq-hint' : 'seq-muted']">{{ status.text }}</span>
-      <span :class="['seq-line', { 'seq-line-error': lineError }]" :title="line">{{ line }}</span>
+      <span :class="['seq-line', lineKind ? `seq-line-${lineKind}` : '']" :title="line">{{ line }}</span>
       <input v-model="goto" class="seq-goto" :placeholder="gotoPlaceholder" aria-label="Go to a residue" @keydown.enter="goTo" @keydown.esc="goto = ''" />
     </div>
-    <div ref="rowsEl" class="seq-rows" :style="{ maxHeight: rowsMaxHeight }" @mouseover="onOver" @mouseleave="onLeave">
+    <div ref="rowsEl" :class="['seq-rows', { 'seq-editable': editable }]" :style="{ maxHeight: rowsMaxHeight }" @mouseover="onOver" @mouseleave="onLeave" @mousedown="startEdit">
       <div v-if="!chains.length" class="seq-empty">No chains to show.</div>
       <div
         v-for="chain in chains"
@@ -54,13 +58,15 @@ import { ref, reactive, computed, watch, nextTick, onMounted, onBeforeUnmount } 
 import useStage from '@/modules/molstar/useStage'
 import useSelections from '@/modules/molstar/useSelections'
 import { getCurrentStructureRef, findOwnerStructureRef } from '@/modules/molstar/useComponents'
-import { sequencesOf, drawnResidues, lociOfResidues, residueOfLoci } from '@/modules/molstar/sequenceStrip'
+import { sequencesOf, drawnResidues, lociOfResidues, residueOfLoci, selectionTextOf } from '@/modules/molstar/sequenceStrip'
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import { stripRepresentationOf, stripColorOf } from '@/modules/representations/sequenceSelection'
 import { selectionOfProperties } from '@/modules/structure/stageDiff'
 import { cursorItem, timelineRevision } from '@/modules/timeline/cursorClip'
+import structureHistory from '@/modules/structure/structureHistory'
+import globals from '@/globals'
 
 // sizes (px): the column of the chain names, a residue, the room between the letters and the blocks and between
 // blocks, a block's letter, a chain (ruler + letters + lane + room under it)
@@ -69,6 +75,10 @@ const CELL = 12
 const GAP = 8
 const BLOCK_CHAR = 6.6
 const CHAIN_H = 40
+// a notice or an error under the mouse stays this long before hovering replaces it (ms)
+const LINE_KEEP = 4000
+const CUSTOM = globals.selection.find(item => item.id === 'custom')
+const EVERYTHING = globals.selection.find(item => item.id === '*')
 
 export default {
   name: 'SequenceStrip',
@@ -76,14 +86,23 @@ export default {
     const { getStage } = useStage()
     const { resolveRepresentationSelection } = useSelections()
     const { getAllRepresentations, getStoredRepresentationsList, getClipRepresentations } = structureStorage()
-    const { timeline } = structureSettings()
-    const { currentRepresentationName } = useRepresentations()
+    const { timeline, setSaved } = structureSettings()
+    const { currentRepresentationName, changeSelectionRepresentation } = useRepresentations()
+    const { pushToHistory } = structureHistory()
 
     const rowsEl = ref(null)
     const inView = reactive({})
     const goto = ref('')
+    // the line in the strip's bar: what is under the mouse, or what an edit or Go to did ('notice', 'error')
     const line = ref('')
-    const lineError = ref(false)
+    const lineKind = ref('')
+    let lineKeptUntil = 0
+    const say = (text, kind = '', { fromHover = false } = {}) => {
+      if(fromHover && Date.now() < lineKeptUntil) return
+      line.value = text
+      lineKind.value = kind
+      lineKeptUntil = kind ? Date.now() + LINE_KEEP : 0
+    }
 
     const plugin = () => getStage()
     const sharedStructure = () => plugin()?.state?.data?.cells?.get(getCurrentStructureRef())?.obj?.data || null
@@ -183,21 +202,28 @@ export default {
       return chain ? `Go to ${chain.residues[Math.min(9, chain.residues.length - 1)].seq}:${chain.id}` : 'Go to'
     })
 
-    // ---- the lane: runs of residues drawn alike (whole or in part), a block each
+    // ---- the lane: runs of residues drawn alike (whole or in part), a block each; a drag shows what it will do
     const drawn = ref(new Map())
+    const preview = ref(null)
+    const shownDrawn = computed(() => {
+      if(!preview.value) return drawn.value
+      const map = new Map(drawn.value)
+      preview.value.keys.forEach(key => preview.value.add ? map.set(key, 'whole') : map.delete(key))
+      return map
+    })
     const lanes = computed(() => {
       const out = {}
       chains.value.forEach(chain => {
         const bars = []
         let run = null
         chain.residues.forEach((res, i) => {
-          const how = drawn.value.get(res.key)
+          const how = shownDrawn.value.get(res.key)
           if(!how) { run = null; return }
           if(run && run.how === how && run.end === i - 1) { run.end = i; run.w += CELL; return }
           bars.push(run = { x: res.x, w: CELL, part: how === 'part', how, end: i })
         })
         chain.blocks.forEach(block => {
-          const how = drawn.value.get(block.key)
+          const how = shownDrawn.value.get(block.key)
           if(how) bars.push({ x: block.x, w: block.w, part: how === 'part' })
         })
         out[chain.id] = bars
@@ -258,7 +284,9 @@ export default {
       const how = drawn.value.get(key)
       const repr = selectedRepr.value
       const inRepr = !repr ? '' : how === 'whole' ? ' · in it' : how === 'part' ? ' · in part in it' : ' · not in it'
-      return `${at.name} · chain ${at.chain.id || '(no name)'}${inRepr}`
+      const water = sequences.value?.chains.some(chain => chain.water?.key === key)
+      const click = !editable.value ? '' : ` · a click ${how ? 'removes' : 'adds'} ${water ? 'the chain\'s waters' : 'it'}`
+      return `${at.name} · chain ${at.chain.id || '(no name)'}${inRepr}${click}`
     }
     const lightOnStage = (key) => {
       const p = plugin()
@@ -278,13 +306,13 @@ export default {
       const key = event.target.closest?.('[data-k]')?.dataset.k || null
       if(key === hovered) return
       setHovered(key)
-      lineError.value = false
-      line.value = key ? describe(key) : ''
+      if(drag && key) dragTo(key)
+      say(key ? describe(key) : '', '', { fromHover: true })
       lightOnStage(key)
     }
     const onLeave = () => {
       setHovered(null)
-      line.value = ''
+      say('', '', { fromHover: true })
       lightOnStage(null)
     }
     // an atom under the mouse on the stage lights its letter (its chain's water block for a water)
@@ -311,8 +339,7 @@ export default {
       }
       if(!key) {
         const list = chains.value.map(c => c.residues.length ? `${c.id || '(no name)'} (${c.residues[0].seq} to ${c.residues[c.residues.length - 1].seq})` : (c.id || '(no name)')).join(', ')
-        lineError.value = true
-        line.value = `No residue "${text}" in this structure. Its chains: ${list}.`
+        say(`No residue "${text}" in this structure. Its chains: ${list}.`, 'error')
         return
       }
       const at = where.value.get(key)
@@ -326,8 +353,85 @@ export default {
         el.classList.add('seq-flash')
         setTimeout(() => el.classList.remove('seq-flash'), 1200)
       })
-      lineError.value = false
-      line.value = describe(key)
+      say(describe(key))
+    }
+
+    // ---- editing the selected representation from the strip
+    const editable = computed(() => !!selectedRepr.value && !readOnly.value)
+    let drag = null
+    let anchor = null
+    // the residues from `a` to `b` in one chain's sequence; a block alone
+    const between = (a, b) => {
+      const from = where.value.get(a)
+      const to = where.value.get(b)
+      if(!from || !to || from.chain !== to.chain) return [b]
+      const residues = from.chain.residues
+      const i = residues.findIndex(res => res.key === a)
+      const j = residues.findIndex(res => res.key === b)
+      if(i < 0 || j < 0) return [b]
+      return residues.slice(Math.min(i, j), Math.max(i, j) + 1).map(res => res.key)
+    }
+    const startEdit = (event) => {
+      const key = event.target.closest?.('[data-k]')?.dataset.k
+      if(!key || event.button !== 0 || !editable.value) return
+      event.preventDefault()
+      // a residue it draws (even in part) is removed, one it does not is added
+      const add = !drawn.value.has(key)
+      if(event.shiftKey && anchor) {
+        const keys = between(anchor, key)
+        anchor = key
+        applyEdit(keys, add)
+        return
+      }
+      anchor = key
+      drag = { from: key, add }
+      preview.value = { keys: new Set([key]), add }
+      window.addEventListener('mouseup', endEdit)
+    }
+    const dragTo = (key) => {
+      const keys = new Set(between(drag.from, key))
+      preview.value = { keys, add: drag.add }
+    }
+    const endEdit = () => {
+      window.removeEventListener('mouseup', endEdit)
+      if(!drag) return
+      const keys = [...(preview.value?.keys || [])]
+      const add = drag.add
+      drag = null
+      applyEdit(keys, add).finally(() => { preview.value = null })
+    }
+    // `keys` (residues; a water block: its chain's waters) added to or removed from the representation: its selection
+    // becomes the custom list of the residues it draws then (Everything when it is all of them)
+    const applyEdit = async (keys, add) => {
+      const repr = selectedRepr.value
+      if(!repr || readOnly.value || !sequences.value) return
+      const { info, chains: list } = sequences.value
+      const targets = keys.flatMap(key => list.find(chain => chain.water?.key === key)?.water.keys || [key])
+      const before = drawn.value
+      const partial = [...before.values()].some(how => how === 'part')
+      const next = new Set([...before.keys()].filter(key => info.has(key)))
+      if(!partial && targets.every(key => add ? next.has(key) : !next.has(key))) return
+      targets.forEach(key => add ? next.add(key) : next.delete(key))
+      const name = status.value.name || 'The representation'
+      if(!next.size) {
+        say(`${name} would draw nothing: to remove it, use its bin in the panel.`, 'error')
+        return
+      }
+      const props = repr.item.properties
+      const was = selectionLabel(props)
+      const wasList = props.selection.id === 'custom' && !props.distBased
+      const text = selectionTextOf(ownerStructure(shown.value.clip) || sharedStructure(), next)
+      const changes = text === null ? { selection: EVERYTHING, distBased: false } : { selection: CUSTOM, selectionText: text, distBased: false }
+      const result = await changeSelectionRepresentation(shown.value.clip, repr.item.id, changes, { now: true })
+      if(!result.ok) {
+        say(result.error, 'error')
+        return
+      }
+      setSaved(false)
+      pushToHistory('representations', { item_type: 'selection', action: 'modify' })
+      const what = targets.length === 1 ? describe(targets[0]).split(' · ').slice(0, 2).join(' · ') : `${targets.length} residues`
+      if(!wasList && text !== null) say(`${add ? 'Added' : 'Removed'} ${what}. "${was}" is now a custom list of residues${partial ? ', whole residues (their side chains too)' : ''}; Undo brings it back.`, 'notice')
+      else say(`${add ? 'Added' : 'Removed'} ${what}.`)
     }
 
     let retry = null
@@ -345,12 +449,13 @@ export default {
       if(retry) clearInterval(retry)
       observer?.disconnect()
       hoverSubscription?.unsubscribe()
+      window.removeEventListener('mouseup', endEdit)
       plugin()?.managers?.interactivity?.lociHighlights?.clearHighlights()
     })
 
     return {
-      HEAD, rowsEl, inView, chains, rowsMaxHeight, lanes, laneColor, readOnly, status, line, lineError, goto, gotoPlaceholder,
-      onOver, onLeave, goTo
+      HEAD, rowsEl, inView, chains, rowsMaxHeight, lanes, laneColor, readOnly, status, line, lineKind, goto, gotoPlaceholder,
+      editable, onOver, onLeave, goTo, startEdit
     }
   }
 }
@@ -367,6 +472,8 @@ export default {
   .seq-repr .seq-note { color: var(--button-light-grey); }
   .seq-line { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--button-light-grey); }
   .seq-line-error { color: var(--notice-error); }
+  .seq-line-notice { color: var(--notice-warn); }
+  .seq-editable .seq-res, .seq-editable .seq-block { cursor: pointer; }
   .seq-goto { flex: none; width: 110px; font: inherit; font-family: monospace; background: var(--input-background); color: var(--input-color); border: 1px solid var(--common-grey); border-radius: 3px; padding: 1px 5px; }
   .seq-goto:focus { outline: 1px solid var(--notice-info); }
   .seq-rows { overflow: auto; padding: 2px 0; }

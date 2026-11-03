@@ -11441,3 +11441,80 @@ EditorBackdrop.vue's copy). Decided for step 2: a keyword limited to a chain in 
 in the editor and on the start screen's picture.
 
 **Commit.** The sequence strip, step 1 (item 26, the 2026-11-03 entries) committed as 47a518b on feature/0.10.0-editor.
+
+## 2026-11-03 (fifth entry): the sequence strip, step 2: editing from the strip (roadmap item 26)
+
+- **Editing** (SequenceStrip.vue): with a representation selected and the cursor in a clip (not in a transition), a click
+  on a letter adds the residue to it or removes it (a residue it draws, even only in part, is removed); a drag adds or
+  removes a range of one chain, as its first residue (the lane shows it while dragging); Shift+click from the last
+  residue clicked. A ligand's block adds or removes it as a residue, the waters block all the chain's waters. Its
+  selection becomes the custom list of the residues it then draws, through the panel's own path
+  (useRepresentations.js changeSelectionRepresentation: checked, stored, its transition copies, drawn), one undo step
+  ('representations', item_type 'selection'); Everything when every residue is in; a distance selection becomes a fixed
+  list. Not done: removing the last residue (the line says to use the bin). A keyword or distance selection turned into a
+  list says so in yellow ("Protein" is now a custom list of residues; whole residues, their side chains too, from
+  Backbone or Side chains; Undo brings it back). The line keeps a notice or an error 4 s before hovering replaces it.
+- **The text written** (molstar/sequenceStrip.js selectionTextOf): residues by chain as ranges of residue numbers, a range
+  only where no residue left out (ligands and waters included) has a number in it, so it means exactly those residues;
+  a chain's waters as `water:A` when they are all in; a residue alone with an insertion code `52A:H`; never `:B` (it takes
+  the chain's ligands and waters); or `not ` and the residues left out, when that is shorter (`not 25:A`). Limit: when
+  only some of the residues sharing a number are in (insertion codes), the plain one is written by its number, which
+  takes them all.
+- **The selection text** (useSelections.js; the panel's tooltip, CUSTOM_SYNTAX, the guide and the command definitions
+  say it): negative residue numbers (`-5`, `-7--6:I`, atoms `-5:I.P`), one residue with its insertion code (`52A:H`),
+  keywords among the terms (`ligand, 25:A`) and limited to a chain (`water:A`, `ligand:B`: intersectBy the chain).
+
+**Bump.** Minor (with the strip); the project file does not change: selections were already text. An older biomovies
+cannot read a selection with the new terms (a project saved with `water:A` opened in 0.9: the representation fails with
+its selection error).
+
+**Checks.** eslint, build, package, codesign. In node (sequenceStrip.js and useSelections.js bundled, on 2ci2.pdb and
+test.pdb, Mpro with N3): `water:A` 84 waters, `ligand` 6, `ligand:A` none (N3 is chain C), `Water:A` as `water:A`,
+`20-30:A, water:A` 95, `protein, water:A` 390; 600 random residue sets (scattered, runs, all but a run) written and read
+back: the same residues every time (e.g. `36-66:I`, `not 109-132:I`, `not 401-438:A, 6:C`).
+
+**To test.**
+1. Show the strip, select a card with Protein, click Asp25 of chain A: the residue goes from the stage and the lane; the
+   card turns Custom `1-24:A, 26-99:A, 1-99:B` (with 1HSG); a yellow line says Protein is now a custom list. Undo: back
+   to Protein.
+2. Click 25:A again: it comes back (the text without the gap).
+3. Drag across 40-50 of chain B on a Ball+stick of Ligand: the lane shows the range while dragging; let go: the residues
+   appear on the stage; the card reads `40-50:B, 902:B`.
+4. Click 52, then Shift+click 60 (both drawn): 52-60 removed.
+5. A Backbone card: click any residue: the card turns Custom with whole residues; the line says side chains too.
+6. Click the waters block of chain A on a Ball+stick of Ligand: the waters of A appear; the card reads `..., water:A`.
+7. A representation of one residue: click it: a red line, nothing changes.
+8. Type `water:A, 25:A` and `-5` (a structure numbered from negative values, e.g. a nucleosome's DNA) in a card's Custom
+   text: accepted; a wrong one (`water:Z`) says no atoms match.
+9. Cursor in a transition: clicking letters does nothing (the faint lane).
+
+## 2026-11-03 (sixth entry): step 2 tested; a term that matches nothing
+
+The user tested step 2: all fine but
+- Test 1 gave `not 25:A`, not the list: the card was All (`*`, a new representation's default), and the shortest exact
+  text is then `not 25:A` (it keeps the ligand and the waters). With Protein the list is written. As designed.
+- Test 5 (Backbone): the dashed lane is "drawn in part" (only the backbone atoms of each residue; glycines solid: all
+  their atoms are backbone); after a click the whole selection is a list of whole residues, so every lane turns solid
+  and the side chains appear (as designed in proposal 2). Explained; an alternative proposed (keep the keyword on the
+  residues, `backbone in 1-57:A, ...`), waiting for the user.
+- Test 8: `water:Z, 25:A` drew 25:A and said nothing. useSelections.js checkSelection: with more than one term, each
+  term of a custom text (a distance selection's base too) must match atoms, else "No atoms match "water:Z" (in
+  "water:Z, 25:A") in this structure. Its chains: ...". Only where a selection is checked (the panel, the strip, the
+  commands); drawing a stored representation (a project, a template) is unchanged.
+
+**Checks.** eslint, build, package, codesign. In node on test.pdb: `water:Z` and `water:Z, 25:A` and `not water:Z, 25:A`
+refused naming water:Z, a distance base `25:A, 999:A` naming 999:A; `25:A, water:A` (91 atoms), `ligand`, `protein`,
+`25:A` accepted.
+
+**To test.** A card's Custom text `water:Z, 25:A`: a warning naming water:Z, the representation unchanged;
+`25:A, water:A`: accepted.
+
+## 2026-11-03 (seventh entry): one toast for a custom text error
+
+The user: Backbone edited from the strip stays as it is (a list of whole residues; option A, the alternative not built).
+The warning of `water:Z, 25:A` came twice: Enter showed it, then closing the toast took the focus out of the field, and
+leaving it showed it again. DynamicRepresentation.vue: the error of a custom text is shown once until the text changes
+(showTextError). No bump. eslint, build, package, codesign.
+
+**To test.** Type `water:Z, 25:A` in a Custom text and press Enter: one warning; close it: no second one; click elsewhere:
+none; change the text to another wrong one and leave the field: its warning.

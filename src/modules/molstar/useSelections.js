@@ -13,7 +13,7 @@ export class SelectionError extends Error {
 }
 
 // the syntax of a custom selection, said in the errors (the panel's tooltip says the same, DynamicRepresentation.vue)
-const CUSTOM_SYNTAX = 'Use a residue (10), a range (10-20), a chain (:A), residues in a chain (10-20:A) or one atom (10:A.C2); separate terms with commas and start with "not" to invert the selection.'
+const CUSTOM_SYNTAX = 'Use a residue (10, -5, 52A:H), a range (10-20, -7--6), a chain (:A), residues in a chain (10-20:A), one atom (10:A.C2) or a keyword, in one chain too (ligand, water:A); separate terms with commas and start with "not" to invert the selection.'
 
 // Only the 14 biomovies selection keywords (globals.js) with a confirmed 1:1 match in
 // Molstar's built-in StructureSelectionQueries registry. The other 16 (mostly
@@ -65,13 +65,15 @@ export default function useSelections() {
     // `residueRange` (Phase 7d, [min, max]) uses core.rel.inRange instead of eq --
     // takes priority over `residue` if both are somehow given (callers only ever
     // pass one or the other).
-    const createAtomGroupSelection = ({ chain, residue, residueRange } = {}) => {
+    // `insCode`: one residue's insertion code (52A: 52 and A), else any
+    const createAtomGroupSelection = ({ chain, residue, residueRange, insCode } = {}) => {
         const tests = {}
         if(chain !== undefined) tests['chain-test'] = MS.core.rel.eq([MS.ammp('auth_asym_id'), chain])
         if(residueRange !== undefined) {
             tests['residue-test'] = MS.core.rel.inRange([MS.ammp('auth_seq_id'), Number(residueRange[0]), Number(residueRange[1])])
         } else if(residue !== undefined) {
-            tests['residue-test'] = MS.core.rel.eq([MS.ammp('auth_seq_id'), Number(residue)])
+            const number = MS.core.rel.eq([MS.ammp('auth_seq_id'), Number(residue)])
+            tests['residue-test'] = insCode ? MS.core.logic.and([number, MS.core.rel.eq([MS.ammp('pdbx_PDB_ins_code'), insCode])]) : number
         }
 
         const residueLabel = residueRange ? `${residueRange[0]}-${residueRange[1]}` : (residue ?? '*')
@@ -95,11 +97,17 @@ export default function useSelections() {
     //   term is independently one of the shapes below.
     // - one atom within one residue/chain ('10:A.C2'), on top of the
     //   pre-existing residue/range/chain-only term shape.
-    const RANGE_CHAIN_PATTERN = /^(?:(\d+)(?:-(\d+))?)?(?::(\w+))?$/
+    // Residue numbers can be negative (a nucleosome's DNA, -73 to 73: "-7--6" is -7 to -6), and one residue can carry
+    // its insertion code ("52A:H"; roadmap item 26, the sequence strip writes them).
+    const RANGE_CHAIN_PATTERN = /^(?:(-?\d+)([A-Za-z]?)(?:-(-?\d+))?)?(?::(\w+))?$/
+    // A keyword among the terms, alone ("ligand, 25:A") or limited to one chain ("water:A": the waters of chain A;
+    // roadmap item 26).
+    const KEYWORD_TERM_PATTERN = /^([A-Za-z*]+)(?::(\w+))?$/
+    const KEYWORD_IDS = Object.fromEntries(Object.keys(KEYWORD_TO_QUERY).map(id => [id.toLowerCase(), id]))
     // Atom name only excludes ',' (a term separator) and '.' (this pattern's
     // own field separator) -- otherwise deliberately permissive, real atom
     // names use characters like "'" and "*" (e.g. "C1'", "O5*").
-    const ATOM_TERM_PATTERN = /^(\d+):(\w+)\.([^.,]+)$/
+    const ATOM_TERM_PATTERN = /^(-?\d+):(\w+)\.([^.,]+)$/
 
     // One atom, identified the same way parseAtomSelector's own
     // createAtomSelectorQuery does -- `label_atom_id`, not `auth_atom_id`,
@@ -118,19 +126,32 @@ export default function useSelections() {
         ]))
     )
 
+    // a keyword's atoms, those of one chain when it is given
+    const createKeywordSelection = (keyword, chain) => {
+        const query = KEYWORD_TO_QUERY[keyword]
+        if(chain === undefined) return query
+        return StructureSelectionQuery(`${query.label} / Chain ${chain}`, MS.struct.modifier.intersectBy({
+            0: query.expression,
+            by: MS.struct.generator.atomGroups({ 'chain-test': MS.core.rel.eq([MS.ammp('auth_asym_id'), chain]) })
+        }))
+    }
+
     const parseSelectionTerm = (term) => {
         const atomMatch = term.match(ATOM_TERM_PATTERN)
         if(atomMatch) {
             const [, residue, chain, atomName] = atomMatch
             return createAtomNameSelection({ chain, residue, atomName })
         }
+        const keywordMatch = term.match(KEYWORD_TERM_PATTERN)
+        const keyword = keywordMatch && KEYWORD_IDS[keywordMatch[1].toLowerCase()]
+        if(keyword) return createKeywordSelection(keyword, keywordMatch[2])
         const match = term.match(RANGE_CHAIN_PATTERN)
-        if(!match || (match[1] === undefined && match[3] === undefined)) {
+        if(!match || (match[1] === undefined && match[4] === undefined) || (match[2] && match[3] !== undefined)) {
             throw new SelectionError(`"${term}" is not a valid selection. ${CUSTOM_SYNTAX}`)
         }
-        const [, resiStart, resiEnd, chain] = match
+        const [, resiStart, insCode, resiEnd, chain] = match
         if(resiStart === undefined) return createAtomGroupSelection({ chain })
-        if(resiEnd === undefined) return createAtomGroupSelection({ chain, residue: resiStart })
+        if(resiEnd === undefined) return createAtomGroupSelection({ chain, residue: resiStart, insCode: insCode || undefined })
         return createAtomGroupSelection({ chain, residueRange: [resiStart, resiEnd] })
     }
 
@@ -405,15 +426,28 @@ export default function useSelections() {
             const chains = chainIds(structure).map(id => id || '(no name)')
             return new SelectionError(`No atoms match "${(asked || '').trim()}" in this structure. Its chains: ${chains.join(', ')}.`)
         }
+        // each term of a custom text matches atoms: "water:Z, 25:A" drew 25:A and said nothing of water:Z
+        const checkTerms = (text) => {
+            const trimmed = (text || '').trim()
+            if(!structure || !trimmed || KEYWORD_TO_QUERY[trimmed]) return
+            const terms = trimmed.replace(NOT_PREFIX_PATTERN, '').split(',').map(t => t.trim()).filter(t => t.length > 0)
+            if(terms.length < 2) return
+            const empty = terms.find(term => count(parseSelectionTerm(term)) === 0)
+            if(empty === undefined) return
+            const chains = chainIds(structure).map(id => id || '(no name)')
+            throw new SelectionError(`No atoms match "${empty}" (in "${trimmed}") in this structure. Its chains: ${chains.join(', ')}.`)
+        }
         if(isDistanceSelection(selection)) {
             const base = resolveSelectionQuery(selection.base)
             if(count(base) === 0) throw noAtoms(selection.base)
+            checkTerms(selection.base)
             const atoms = count(createDistanceBasedSelection(base, selection.distance, selection.wholeRes))
             if(atoms === 0) throw new SelectionError(`No atoms are within ${selection.distance} Å of "${(selection.base || '').trim() || 'All'}" in this structure.`)
             return atoms
         }
         const atoms = count(resolveSelectionQuery(selection))
         if(atoms === 0) throw noAtoms(selection)
+        checkTerms(selection)
         return atoms
     }
 

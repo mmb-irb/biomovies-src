@@ -822,6 +822,8 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
       keyword, with the other terms: `water:A, 25-27:A`), so that one chain's waters or ligands can be selected; with it
       step 2 edits the waters block from the strip (writing `water:A`). To build with step 2. The Sequence button's icon:
       fa-bars-staggered.
+    - Step 2 tested (2026-11-03): an edit of a Backbone / Side chains representation turns it into a list of whole
+      residues, side chains included (kept, option A); keeping the atom part (`backbone in 1-57:A, ...`) not built.
 
 ## 27. Ready-made templates; a template applied to the open project â€” large (added 2026-10-30)
 - The user's list: templates by default (for a structure and for a structure with its trajectory); on the start screen

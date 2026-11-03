@@ -166,7 +166,7 @@ export default {
             tclone: 'Clone representation',
             tcenter: 'Center in this representation',
             tremove: 'Remove representation',
-            tselection: ['Predefined structure selection', 'Custom structure selection. Residue (10), range (10-20), chain (:A), residues in a chain (10-20:A) or atom (10:A.C2). Separate terms with commas; start with "not" to invert the selection'],
+            tselection: ['Predefined structure selection', 'Custom structure selection. Residue (10, -5, 52A:H), range (10-20, -7--6), chain (:A), residues in a chain (10-20:A), atom (10:A.C2) or a keyword, in one chain too (ligand, water:A). Separate terms with commas; start with "not" to invert the selection'],
             ssel: 'Go back to standard selection',
             dsel: ['Distance-based selection: gets the atoms that are within a certain distance of the selection', 'Common selection: gets the atoms indicated in the selection'],
             twhole: ['Enable to select the whole residue for all the selected atoms', 'Disable to elect only the selected atoms'],
@@ -375,6 +375,7 @@ export default {
             get: () => customText.value,
             set: val => {
                 customText.value = val
+                toastedTextError = null
                 clearTimeout(typingTimer)
                 const clip = props.parentName
                 const repr = settings.value.id
@@ -389,6 +390,14 @@ export default {
         })
         // Leaving the custom field (blur, Enter): a text still waiting is checked at once, and a text that is not stored
         // says why. Not when the focus goes to the field's own buttons (back to the list, distance-based): they take over.
+        // the error of a custom text is shown once until the text changes: Enter showed it, then closing its toast took
+        // the focus out of the field, and leaving the field showed it again
+        let toastedTextError = null
+        const showTextError = (error) => {
+            if(error === toastedTextError) return
+            toastedTextError = error
+            showSelectionError(error)
+        }
         const leaveCustomText = async (e) => {
             const toOwnButton = !!e?.relatedTarget?.classList?.contains('switch-sel')
             if(typingTimer) {
@@ -397,10 +406,10 @@ export default {
                 const commit = pendingText
                 pendingText = null
                 const result = await commit()
-                if(!result.ok && !toOwnButton) showSelectionError(result.error)
+                if(!result.ok && !toOwnButton) showTextError(result.error)
                 return
             }
-            if(selectionError.value && !toOwnButton) showSelectionError(selectionError.value)
+            if(selectionError.value && !toOwnButton) showTextError(selectionError.value)
         }
 
         // back from the custom field to the list: the keyword chosen before (or All) is applied again, unless no custom

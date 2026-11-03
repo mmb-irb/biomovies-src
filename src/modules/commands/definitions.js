@@ -38,7 +38,7 @@ const ref = (description) => ({ anyOf: [{ type: 'integer', minimum: 1 }, { type:
 const CLIP = ref('A clip: its number in time order (1 = the first) or its id.')
 const SELECTION = {
     type: 'string',
-    description: 'Atoms, as in the representation panel: a keyword (* all atoms, protein, nucleic, ligand, ion, water, sugar, polymer, backbone, sidechain, sidechainAttached, helix, sheet, ring) or custom text: a residue "10", a range "10-20", a chain ":A", residues in a chain "10-20:A", one atom "10:A.CA", several separated by commas, "not " in front to invert. Residue numbers and chain names are the file\'s; describeStructure gives ready selections (chains, ligands).'
+    description: 'Atoms, as in the representation panel: a keyword (* all atoms, protein, nucleic, ligand, ion, water, sugar, polymer, backbone, sidechain, sidechainAttached, helix, sheet, ring) or custom text: a residue "10" (negative "-5", with an insertion code "52A:H"), a range "10-20" ("-7--6"), a chain ":A", residues in a chain "10-20:A", one atom "10:A.CA", a keyword in one chain "water:A" / "ligand:B", several separated by commas (keywords too: "ligand, 25:A"), "not " in front to invert. Residue numbers and chain names are the file\'s; describeStructure gives ready selections (chains, ligands).'
 }
 const COLOR = { type: 'string', pattern: '^#[0-9a-fA-F]{6}$' }
 // a label's look (molstar/labelsAndMeasurements.js DEFAULT_LABEL_PROPS: white on grey, size 100)

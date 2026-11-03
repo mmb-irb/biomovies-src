@@ -36,14 +36,16 @@ const letterOf = (comp) => {
     return getRnaOneLetterCode(comp)
 }
 
-// { chains: [{ id, residues: [{ key, seq, letter, comp }], others: [{ key, label }], water: { key, keys } | null }],
-//   atoms: Map(key -> atoms in the structure), waterOf: Map(water residue key -> its chain's water block key) }
+// { chains: [{ id, residues: [{ key, seq, num, letter, comp }], others: [{ key, label, comp }], water: { key, keys } | null }],
+//   atoms: Map(key -> atoms in the structure), waterOf: Map(water residue key -> its chain's water block key),
+//   info: Map(key -> { chain, num, ins, water }), ordered: Map(chain -> its residues' keys by number and insertion code) }
 const sequences = new WeakMap()
 export const sequencesOf = (structure) => {
     if(sequences.has(structure)) return sequences.get(structure)
     const chains = new Map()
     const atoms = new Map()
     const waterOf = new Map()
+    const info = new Map()
     eachResidue(structure, (location, unit, start, end) => {
         const key = keyAt(location)
         const seen = atoms.has(key)
@@ -56,6 +58,7 @@ export const sequencesOf = (structure) => {
         const comp = SP.atom.label_comp_id(location)
         const seq = SP.residue.auth_seq_id(location)
         const ins = SP.residue.pdbx_PDB_ins_code(location)
+        info.set(key, { chain: id, num: seq, ins: ins || '', water: type === 'water' })
         if(type === 'polymer') chain.residues.push({ key, seq: `${seq}${ins || ''}`, num: seq, letter: letterOf(comp), comp })
         else if(type === 'water') {
             if(!chain.water) chain.water = { key: waterKey(id), keys: [] }
@@ -63,7 +66,10 @@ export const sequencesOf = (structure) => {
             waterOf.set(key, chain.water.key)
         } else chain.others.push({ key, label: `${comp} ${seq}${ins || ''}`, comp })
     })
-    const result = { chains: [...chains.values()], atoms, waterOf }
+    const ordered = new Map([...chains.keys()].map(id => [id, []]))
+    info.forEach((residue, key) => ordered.get(residue.chain).push(key))
+    ordered.forEach(keys => keys.sort((a, b) => info.get(a).num - info.get(b).num || (info.get(a).ins < info.get(b).ins ? -1 : info.get(a).ins > info.get(b).ins ? 1 : 0)))
+    const result = { chains: [...chains.values()], atoms, waterOf, info, ordered }
     sequences.set(structure, result)
     return result
 }
@@ -114,4 +120,56 @@ export const residueOfLoci = (loci) => {
     const location = StructureElement.Loci.getFirstLocation(loci)
     if(!location || !Unit.isAtomic(location.unit)) return null
     return keyAt(location)
+}
+
+// The residues `keys` (a Set of residue keys) as custom selection text, the shortest of:
+// - the residues, by chain: ranges of residue numbers ("1-24:A, 26-99:A, 902:B"; a range only where no residue left out
+//   has a number in it, ligands and waters included), a chain's waters as "water:A" when they are all in, a residue
+//   with an insertion code alone as "52A:H";
+// - "not " and the residues left out, written the same way.
+// Never a whole chain as ":B" (it takes the chain's ligands and waters too). null: every residue of the structure (the
+// "Everything" keyword). When only some of the residues sharing a number are in (insertion codes), the plain one is
+// written by its number, which takes them all.
+export const selectionTextOf = (structure, keys) => {
+    const { chains, info, ordered } = sequencesOf(structure)
+    const outside = new Set([...info.keys()].filter(key => !keys.has(key)))
+    if(!outside.size) return null
+    const termsOf = (set) => {
+        const terms = []
+        chains.forEach(chain => {
+            const where = chain.id ? `:${chain.id}` : ''
+            const waters = chain.water?.keys || []
+            const allWaters = waters.length > 0 && waters.every(key => set.has(key))
+            let run = null
+            const flush = () => {
+                if(!run) return
+                terms.push(run.from === run.to ? `${run.from}${run.ins}${where}` : `${run.from}-${run.to}${where}`)
+                run = null
+            }
+            // the chain's residues in groups of one number
+            const list = ordered.get(chain.id).filter(key => !(allWaters && info.get(key).water))
+            for(let i = 0; i < list.length;) {
+                const num = info.get(list[i]).num
+                let j = i
+                while(j < list.length && info.get(list[j]).num === num) j++
+                const group = list.slice(i, j)
+                const taken = group.filter(key => set.has(key))
+                if(taken.length === group.length) {
+                    // a residue alone in its run keeps its insertion code; in a longer run its number is enough
+                    if(run) { run.to = num; run.ins = '' }
+                    else run = { from: num, to: num, ins: group.length === 1 ? info.get(group[0]).ins : '' }
+                } else {
+                    flush()
+                    taken.forEach(key => terms.push(`${num}${info.get(key).ins}${where}`))
+                }
+                i = j
+            }
+            flush()
+            if(allWaters) terms.push(`water${where}`)
+        })
+        return terms.join(', ')
+    }
+    const inside = termsOf(keys)
+    const notOutside = `not ${termsOf(outside)}`
+    return notOutside.length < inside.length ? notOutside : inside
 }
