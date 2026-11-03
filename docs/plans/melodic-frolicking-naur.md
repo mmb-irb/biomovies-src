@@ -11606,3 +11606,32 @@ reverse hold 92-149; 190-200 hold a mark at 200; step 2 counts every other frame
    orange to the left of 150.
 
 **Commit.** The frames a clip shows (the tenth entry of 2026-11-03) committed as 09333f8 on feature/0.10.0-editor.
+
+## 2026-11-03 (eleventh entry): labels and distances keep their copy (roadmap item 21, option B)
+
+Item 21 explained to the user (a biological assembly with copies: a selection takes every copy; a label's or distance's
+saved atom "145:A.SG/0" matched one atom per copy, and drawn again from the file it went midway between them). Options:
+A, a selection names a copy ("copy N") with labels keeping theirs; B, only the labels and distances; C, nothing. The user
+chose B.
+
+- labelsAndMeasurements.js compactLociLabel: on a structure where the atom's unit has copies (another unit with its
+  invariantId), the stored atom gets the copy's Mol* operator name: `145:A.SG/0@ASM_2`. A structure with one copy (as
+  deposited): as before, no suffix.
+- useSelections.js: ATOM_SELECTOR_PATTERN takes an optional `@operator`; createAtomSelectorQuery tests operatorName with
+  the atom name; getLociForAtomSelector gives one atom, the first when several match (a selector saved before, without
+  its copy, on a structure with copies: the first copy, not the middle). Selections in the panel unchanged (every copy).
+
+**Bump.** Minor (with 0.10.0): an older biomovies reads a stored atom with `@...` as not valid (the label or distance
+not drawn; a project saved with the assembly shown and a label on it). No migration needed: old atoms read as before,
+on their first copy.
+
+**Checks.** eslint, build, package, codesign. In node on 6LU7 (mmCIF from RCSB): as deposited (3 units), Cys145 SG saved
+`145:A.SG/0`, found again, 1 atom, 0.00 Å; as assembly 1 (6 units, 5000 atoms), the SG of each copy saved
+`145:A.SG/0@ASM_1` / `@ASM_2`, each found again on its own atom (1 atom, 0.00 Å); an old `145:A.SG/0`: 1 atom.
+
+**To test.**
+1. A new project from 6LU7 with the Biological assembly box ticked: Alt+Shift+click an atom of one protease to label it,
+   and a distance between atoms of the two copies.
+2. Save, close and reopen: the label and the distance are on the atoms picked, not midway between the copies. Undo /
+   redo something: the same.
+3. The same with the box unticked: as before.

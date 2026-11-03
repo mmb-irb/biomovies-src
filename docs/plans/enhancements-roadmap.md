@@ -729,6 +729,10 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
   kept 10 minutes for the createProject after it; describeStructure says `shown` and the `copies`; the guide: describeEntry
   first, ask the user when they differ. Still open: option 1 (a copy named in a selection) for an assembly with copies,
   and bug 3 there (labels and distances between copies); another assembly than the first (not asked).
+- **Decided (2026-11-03, the user): option B** (labels and distances keep their copy; selections still take every
+  copy). Built: a stored atom on a structure with copies gets its Mol* operator, `145:A.SG/0@ASM_2`; one saved before
+  without it takes the first copy (log, eleventh entry of 2026-11-03). Option 1 ("copy N" in a selection) not built;
+  the sequence strip shows a chain's copies as one chain.
 
 ## 22. Select a clip with a double click; Cmd+click on macOS â€” small (added 2026-10-30)
 - The user's list (2026-10-30): "Select a clip doing double click (the current ctrl+click can be left)". animation-timeline-js

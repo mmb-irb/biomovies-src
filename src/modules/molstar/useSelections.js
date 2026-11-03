@@ -1,6 +1,7 @@
 import { MolScriptBuilder as MS } from 'molstar/lib/mol-script/language/builder'
 import { StructureSelectionQuery, StructureSelectionQueries } from 'molstar/lib/mol-plugin-state/helpers/structure-selection-query'
 import { QueryContext, StructureSelection, StructureElement, StructureProperties, Unit } from 'molstar/lib/mol-model/structure'
+import { OrderedSet } from 'molstar/lib/mol-data/int'
 import globals from '@/globals'
 
 // A selection that is not valid or matches no atoms. Its message names what was asked, as the user wrote or chose it
@@ -271,13 +272,16 @@ export default function useSelections() {
     // occasionally do have negative residue numbers (engineered constructs,
     // pro-peptide numbering). Model index deliberately stays unsigned --
     // nothing produces a negative one.
-    const ATOM_SELECTOR_PATTERN = /^(-?\d+):([^.]+)\.([^/]+)\/(\d+)$/
+    // A structure shown with several copies (a biological assembly; roadmap item 21, option B): `@operator` names the
+    // copy the atom is on ("145:A.SG/0@ASM_2", Mol*'s operator names); a selector without it (saved before, or on a
+    // structure with one copy) takes the first copy (it used to take every copy: a label drawn midway between them).
+    const ATOM_SELECTOR_PATTERN = /^(-?\d+):([^.]+)\.([^/]+)\/(\d+)(?:@(\S+))?$/
 
     const parseAtomSelector = (selector) => {
         const match = (selector || '').match(ATOM_SELECTOR_PATTERN)
         if(!match) throw new Error(`"${selector}" is not a supported atom selector (see molstar-migration plan, Phase 7i)`)
-        const [, residue, chain, atomName, model] = match
-        return { residue: Number(residue), chain: chain === 'unnamed' ? '' : chain, atomName, model: Number(model) }
+        const [, residue, chain, atomName, model, operator] = match
+        return { residue: Number(residue), chain: chain === 'unnamed' ? '' : chain, atomName, model: Number(model), operator: operator || null }
     }
 
     // Phase 7i follow-up: `auth_atom_id` (this pass's own first draft) turned
@@ -332,12 +336,13 @@ export default function useSelections() {
     // another frame (e.g. on reopening the project, at frame 0). Saved selectors keep their `/model` part (still
     // parsed); mouseObserver.js now writes 0 there.
     const createAtomSelectorQuery = (selector) => {
-        const { residue, chain, atomName } = parseAtomSelector(selector)
+        const { residue, chain, atomName, operator } = parseAtomSelector(selector)
+        const atom = MS.core.rel.eq([MS.ammp('label_atom_id'), atomName])
         return StructureSelectionQuery(`Atom ${selector}`, MS.struct.modifier.union([
             MS.struct.generator.atomGroups({
                 'chain-test': MS.core.rel.eq([MS.ammp('auth_asym_id'), chain]),
                 'residue-test': MS.core.rel.eq([MS.ammp('auth_seq_id'), residue]),
-                'atom-test': MS.core.rel.eq([MS.ammp('label_atom_id'), atomName])
+                'atom-test': operator ? MS.core.logic.and([atom, MS.core.rel.eq([MS.acp('operatorName'), operator])]) : atom
             })
         ]))
     }
@@ -359,7 +364,11 @@ export default function useSelections() {
         const query = createAtomSelectorQuery(selector)
         const result = query.query(new QueryContext(structureData))
         if(StructureSelection.isEmpty(result)) throw new SelectionError(`Atom selector "${selector}" matched 0 atoms in this structure`)
-        return StructureSelection.toLociWithSourceUnits(result)
+        const loci = StructureSelection.toLociWithSourceUnits(result)
+        // one atom: of several copies, the first
+        if(StructureElement.Loci.size(loci) <= 1) return loci
+        const first = loci.elements[0]
+        return StructureElement.Loci(loci.structure, [{ unit: first.unit, indices: OrderedSet.ofSingleton(OrderedSet.start(first.indices)) }])
     }
 
     // Real bug found by the user's own manual testing: a custom residue/chain

@@ -82,7 +82,7 @@ const buildAngleProperties = (id, sele, props) => ({
     linewidth: 10
 })
 
-// An atom as stored: `resnum:chain.atomname/model`, the convention NGL's own mouseObserver.js used (the file's own,
+// An atom as stored: `resnum:chain.atomname/model` (and `@operator` on a structure with copies), the convention NGL's own mouseObserver.js used (the file's own,
 // "author", residue number, chain and atom name). The model is always 0: the structure is one model, and for a
 // trajectory `model_num` is the frame the atom was picked on, which made the selector match nothing on any other frame
 // (useSelections.js createAtomSelectorQuery, which reads it back).
@@ -92,7 +92,10 @@ export const compactLociLabel = (loci) => {
     const resno = StructureProperties.residue.auth_seq_id(loc)
     const chain = StructureProperties.chain.auth_asym_id(loc)
     const atomName = StructureProperties.atom.auth_atom_id(loc)
-    return `${resno}:${chain}.${atomName}/0`
+    // on a structure with several copies of its unit (a biological assembly), the copy it is on (useSelections.js
+    // parseAtomSelector): drawn again from the file, it stays on its atom, not midway between the copies
+    const copies = loci.structure.units.some(unit => unit.invariantId === loc.unit.invariantId && unit.id !== loc.unit.id)
+    return `${resno}:${chain}.${atomName}/0${copies ? `@${StructureProperties.unit.operator_name(loc)}` : ''}`
 }
 
 const sharedStructure = () => useStage().getStage()?.state?.data?.cells?.get(getCurrentStructureRef())?.obj?.data

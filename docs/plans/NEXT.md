@@ -124,13 +124,12 @@ Update this file when an item is done, the plan changes or a release is made.
 | 13 | **Project file v1:** an own container, as light as possible. | 1.0.0 | `## 13.` |
 | 14 | **Descriptions with several structures** (description tracks recommended). | 1.x | `## 14.` |
 | 12 | **VR player:** the movie played live in a headset (WebXR, Mol*'s xr-manager). | 1.x | `## 12.` |
-| 21 | **Copies of a biological assembly.** Option 2 built (2026-10-30, tested, committed): a PDB entry as deposited by default, the start screen's "Biological assembly" box, createProject `assembly`, describeEntry (Claude asks when the two differ), describeStructure says the copies. Left: option 1 (a selection names a copy, "1-6:C copy 1") for an assembly with copies, which also fixes the label / distance bug below there. | 0.10.0 (option 1: to decide) | `## 21.` |
+| 21 | **Copies of a biological assembly.** Option 2 built (2026-10-30, tested, committed): a PDB entry as deposited by default, the start screen's "Biological assembly" box, createProject `assembly`, describeEntry (Claude asks when the two differ), describeStructure says the copies. Then option B (2026-11-03): labels and distances keep their copy (`145:A.SG/0@ASM_2`), which fixes the label / distance bug; a selection naming a copy (option 1) not built. | 0.10.0 | `## 21.` |
 | 20 | **Fades inside the clips**, as the descriptions' (proposal written 2026-10-22). The user decides later: (A) replace the Fade In / Fade Out items, or (B) keep both. | to decide | `## 20.` |
 
 ## Open checks and known issues
-- Labels and distances on a structure shown with several copies (an assembly, e.g. 6LU7 with the box ticked, or a
-  project made before 0.10.0) are drawn midway between the copies once made again from the file (reopen, undo / redo):
-  checked in node, not yet seen in the app (roadmap `## 21.`).
+- Labels and distances on a structure with several copies: fixed 2026-11-03 (they keep their copy; old ones take the
+  first), checked in node on 6LU7, to be tested in the app (roadmap `## 21.`).
 - Item 11: 3D videos not yet watched on a VR headset (anaglyph checked; no 3D TV at hand).
 - Item 5: the warning for a trajectory with the same atom count but another system is untested (roadmap "TODO").
 - From the Mol* migration (2026-10-09, may be stale; check before relying on them): the "Show interactions" overlay does
