@@ -260,7 +260,7 @@ const controlOpenDirect = (event, filePath) => {
           title: 'Warning',
           buttons: ['Ok'],
           type: 'warning',
-          message: fileExt === `t${name}` ? `For opening a template, please click the "Import template" button` : `Incorrect extension, please try with a .${name} file.`,
+          message: fileExt === `t${name}` ? `For a template, please use "New project from template" (its "From a file" entry)` : `Incorrect extension, please try with a .${name} file.`,
         });
       }
 
@@ -299,7 +299,7 @@ app.on('open-file', async (event, filePath) => {
           title: 'Warning',
           buttons: ['Ok'],
           type: 'warning',
-          message: fileExt === `t${name}` ? `For opening a template, please click the "Import template" button` : `Incorrect extension, please try with a .${name} file.`,
+          message: fileExt === `t${name}` ? `For a template, please use "New project from template" (its "From a file" entry)` : `Incorrect extension, please try with a .${name} file.`,
         });
       }
 
@@ -412,7 +412,7 @@ app.on('ready', async (event) => {
             title: 'Warning',
             buttons: ['Ok'],
             type: 'warning',
-            message: fileExt === `t${name}` ? `For opening a template, please click the "Import template" button` : `Incorrect extension, please try with a .${name} file.`,
+            message: fileExt === `t${name}` ? `For a template, please use "New project from template" (its "From a file" entry)` : `Incorrect extension, please try with a .${name} file.`,
           });
         }
 
@@ -452,7 +452,7 @@ app.on('ready', async (event) => {
         title: 'Warning',
         buttons: ['Ok'],
         type: 'warning',
-        message: fileExt === `t${name}` ? `For opening a template, please click the "Import template" button` : `Incorrect extension, please try with a .${name} file.`,
+        message: fileExt === `t${name}` ? `For a template, please use "New project from template" (its "From a file" entry)` : `Incorrect extension, please try with a .${name} file.`,
       });
     } else {
 
@@ -483,12 +483,13 @@ app.on('ready', async (event) => {
   // it ('file-open', Home.vue) and the window takes the editor's size. A structure code, an MDposit simulation and the
   // createProject command (below). `assembly`: the structure shown as its biological assembly, not as deposited (the
   // start screen's box under a structure code; createProject's option)
-  const startNewProject = (structurePath, name, trajectoryPath = null, { assembly = false } = {}) => {
+  // `template`: a ready-made template's id, its script run once the editor is ready (main-process/templateImport.js)
+  const startNewProject = (structurePath, name, trajectoryPath = null, { assembly = false, template = null } = {}) => {
     const win = shared.mainWindow
     shared.isTraj = !!trajectoryPath
     shared.trajPath = trajectoryPath
     shared.projectStarted = true
-    win.webContents.send('file-open', structurePath, null, false, { assembly })
+    win.webContents.send('file-open', structurePath, null, false, { assembly, template })
     win.webContents.send('file-path', name)
     resizeWindow(win, 1)
   }
@@ -684,8 +685,9 @@ app.on('ready', async (event) => {
     resizeWindow(win, 1)
   })
 
-  // Import template: the template file, then its structure from the start screen (main-process/templateImport.js)
-  registerTemplateHandlers()
+  // New Project from Template: the templates window, then the template's structure from the start screen
+  // (main-process/templateImport.js)
+  registerTemplateHandlers({ startNewProject })
 
   // mock 'import-template' for test purpose
   ipcMain.on('import-template-test', (event, filePath, structure, json) => {

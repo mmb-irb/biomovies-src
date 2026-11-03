@@ -491,7 +491,7 @@ module.exports.openProject = (win, extensions) => {
     
 }
 
-// Import template, its first step (main-process/templateImport.js): the template file chosen and opened, or undefined
+// The templates window's "From a file" (main-process/templateImport.js): the template file chosen and opened, or undefined
 // when the dialog was closed. Its structure (and trajectory) come after, from the start screen (roadmap item 28).
 module.exports.chooseTemplate = (t_extensions) => {
     const paths = dialog.showOpenDialogSync({

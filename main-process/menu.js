@@ -878,19 +878,19 @@ const template2 = [
                 type: 'separator'
             },
             {
-                label: 'Import Template',
+                label: 'New Project from Template…',
                 accelerator: !settings.isMac ? 'CommandOrControl+Alt+I' : 'CommandOrControl+Shift+I',
                 click: async () => {
                     if(isMdpositBusy()) return downloadInProgress()
                     if(!shared.projectStarted) {
-                        // the template chosen here, its structure on the start screen
+                        // the templates window, then the template's structure on the start screen
                         await importTemplate()
                     } else {
                         dialog.showMessageBox({
                             title: 'Warning',
                             buttons: ['Ok'],
                             type: 'warning',
-                            message: 'Before import a template, please save and close the current project.',
+                            message: 'Before starting a project from a template, please save and close the current one.',
                         });
                     }
                 }

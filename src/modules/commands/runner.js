@@ -85,7 +85,7 @@ export const runScript = async (script, { context = {}, onProgress = null, histo
             if(onProgress) onProgress(i, command)
             const skipped = await skipReason(command)
             if(typeof skipped === 'string') {
-                results.push({ name: command.name, ok: true, skipped })
+                results.push({ name: command.name, ok: true, skipped, needs: command.needs })
                 continue
             }
             const outcome = skipped ? { ok: false, ...skipped } : await execute(command.name, command.input, context)

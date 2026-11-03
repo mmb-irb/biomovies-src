@@ -61,6 +61,15 @@ module.exports.checkVersion = (v) => {
     return true;
 }
 
+// The same rules as checkVersion in words, without its dialogs or resetting the project open (the templates window,
+// main-process/templateImport.js, shows them): { error } (refused), { warning } (a newer minor or patch) or {}
+module.exports.versionProblem = (v) => {
+    if(!v || compareVersions(v, MIN_SUPPORTED_VERSION) < 0) return { error: `It was saved with ${name} ${v || 'an unknown version'}; ${name} ${version} opens files saved with version ${MIN_SUPPORTED_VERSION} or later.` }
+    if(majorOf(v) > majorOf(version)) return { error: `It was saved with ${name} ${v}, a newer major version: update ${name} to ${majorOf(v)}.x to use it.` }
+    if(compareVersions(v, version) > 0) return { warning: `It was saved with ${name} ${v}, newer than this version (${version}): what it uses that this version does not know is ignored.` }
+    return {}
+}
+
 module.exports.getResourceDirectory = (internal = '', type = '') => {
     return process.env.NODE_ENV === "development"
       ? path.join(process.cwd(), internal)

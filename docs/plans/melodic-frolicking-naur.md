@@ -11702,3 +11702,54 @@ property) or "maxDuration". The project file is unchanged.
    command is skipped and the result says why.
 
 **Commit.** Templates step 1 (the thirteenth entry of 2026-11-03) committed as 8f14c36 on feature/0.11.0-templates.
+
+## 2026-11-03 (fourteenth entry): templates, step 2a: the templates window, ready-made templates in the app (roadmap 27)
+**User:** the proposal (a list in the start screen's column; Apply Template making a new project from the same structure;
+both kinds offered) answered: (a) keep a window with a preview, to see beforehand how the movie looks; (b) fine; (c) both
+ready-made and file templates, showing the errors when there are, especially for files. Step 2a is the start screen;
+2b (Project > Apply Template... in the editor) next.
+
+**What.**
+- The two scripts moved into the app: `src/templates/structure.json`, `trajectory.json` (git mv from tests/scripts/templates).
+  `src/modules/templates/readyTemplates.js`: their list (name, kind, summary, length, the structure the preview was made
+  on, notes, what skipped commands leave out) and previews `src/templates/<id>.mp4` (import.meta.glob: none until the
+  file is there; the window says "No preview yet").
+- The templates window, `src/components/common/ModalTemplates.vue` (App.vue, `templateWindow.js`), the export window's
+  look: the ready-made templates on the left with "From a file..."; on the right a looping preview video, the summary,
+  length, what it needs, notes; for a file, "Choose a file...", then what it holds (clips, transitions, fades,
+  descriptions, length, what it needs, the version that made it; `templateInfo.js`, pure, on describeTimelineData) and
+  warnings: selections that are not keywords only (residues, chains, atoms, "water:A"; up to 4 named), labels and
+  measurements on atoms, the trajectory length it was made with, a newer version; a file that cannot be used says why
+  (old or newer major: main-process/common.js versionProblem, the checkVersion rules without its dialogs). Use this
+  template / Cancel / Esc / Enter.
+- The start screen's "Import template" is "New project from template" (and the start menu's item, same shortcut): it
+  opens the window (main-process/templateImport.js 'show-templates'), or the column of the template already waiting.
+  Use: 'template-use' (a ready-made one: { id, name, trajectory }; a file: the one shown) -> the column asks for the
+  structure as in item 28 (a shapes icon for a ready-made one).
+- A ready-made template opens as a new project with its id (background.js startNewProject options.template, passed to
+  registerTemplateHandlers); Home.vue's 'file-open' calls templateRun.js runTemplate: once the editor is ready
+  (projectCommands.js waitForEditor, now exported) its script runs (one undo step back to the bare project), then a
+  notice: applied, what was left out ("The structure has no ligands: the close-up of the ligands was left out.", from
+  skipNotes by the keyword the skipped commands needed; runner.js results now carry `needs`), "Replace the placeholder
+  texts"; or which command failed.
+- A template file on a trajectory of another length: MolstarViewport.vue fitTemplateFrames (structureStorage.js
+  fitAllTrajectoryRanges): every clip, transition and fade gets the new frame count, ranges past the end are cut there,
+  and a notice says it ("It was made with a trajectory of 200 frames, and this one has 99: ..."). Representations,
+  labels and measurements that cannot be drawn keep their notice (item 28).
+
+**Bump.** Minor (0.11.0, with step 1). The project file is unchanged.
+
+**Checks.** eslint, build, package, codesign. In node: templateFileInfo on the five templates of ~/Downloads/templates
+(A: 3 clips, 2 transitions, 1 fade, 3 descriptions, 18.24 s, no specific selection; D: trajectory, 99 frames; E: 200);
+"25-30:B", "water:A", "145:A.SG" named, "not water" and "ligand, ion" not; both scripts parse. The window not seen yet.
+
+**To test.**
+1. Start screen: "New project from template" opens the window; Structure is chosen, "No preview yet" (no videos yet).
+2. Use this template, then a structure code 2CI2: the editor opens and the template builds; the notice says the
+   close-up was left out (no ligands). Undo: the structure alone.
+3. The same with 1HSG: three clips, the notice without what was left out.
+4. Structure and trajectory, then MDposit MD-A00008 (or top.pdb + traj.netcdf): the trajectory template builds.
+5. From a file...: templateA.tbiomovies shows 3 clips, 2 transitions..., no warnings but the camera note; templateE
+   shows "Made with a trajectory of 200 frames". Use templateE with top.pdb + traj.netcdf: the notice about 200 and 99
+   frames.
+6. Cancel and Esc close the window; Back in the column returns to the start screen.

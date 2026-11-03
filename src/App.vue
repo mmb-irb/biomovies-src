@@ -3,6 +3,8 @@
   <!-- the Claude Code connection's window and the lock while Claude works: on the start screen and in the editor -->
   <ClaudeCodeWorking />
   <ModalClaudeCode />
+  <!-- New Project from Template (roadmap item 27) -->
+  <ModalTemplates />
 </template>
 
 <script>
@@ -10,9 +12,11 @@ import { runScriptFile } from '@/modules/commands/runner'
 import { handleClaudeCodeCall, cancelClaudeCodeCall, claudeCodeScript, claudeCodeConnection, stopWork } from '@/modules/commands/claudeCode'
 import ModalClaudeCode from '@/components/common/ModalClaudeCode'
 import ClaudeCodeWorking from '@/components/common/ClaudeCodeWorking'
+import ModalTemplates from '@/components/common/ModalTemplates'
+import { templateWindow } from '@/modules/templates/templateWindow'
 
 export default {
-  components: { ModalClaudeCode, ClaudeCodeWorking },
+  components: { ModalClaudeCode, ClaudeCodeWorking, ModalTemplates },
   setup() {
     // Debugging > Run Script... (main-process/scripts.js): a script of the editor's commands, on the start screen or in
     // the editor, so listened to here, where it is not removed with a project (roadmap item 9)
@@ -34,6 +38,8 @@ export default {
     })
     window.ipcRenderer.on('claude-code-status', setConnection)
     window.ipcRenderer.invoke('claude-code-status').then(setConnection)
+    // the templates window (main-process/templateImport.js)
+    window.ipcRenderer.on('show-templates', () => { templateWindow.visible = true })
   }
 }
 </script>

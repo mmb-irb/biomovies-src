@@ -1,52 +1,50 @@
-// Import template (start screen button, Project menu; roadmap item 28): the template file is chosen and opened here,
-// then the start screen (Home.vue) asks for its structure from the sources that fit it: a structure file or a structure
-// code (PDBe, AlphaFold DB) for a structure template; structure and trajectory files or an MDposit simulation for a
-// trajectory template. The template waits here (`pending`, its files in settings.tmpPath) until one of them is given
-// ('template-source') or the user goes back ('template-cancel').
+// New Project from Template (start screen button, Project menu; roadmap items 27 and 28): the templates window
+// (src/components/common/ModalTemplates.vue) chooses a ready-made template (a script inside the app, src/modules/
+// templates/readyTemplates.js) or a template file (.tbiomovies, chosen and opened here); then the start screen
+// (Home.vue) asks for its structure from the sources that fit it: a structure file or a structure code (PDBe, AlphaFold
+// DB) for a structure template; structure and trajectory files or an MDposit simulation for a trajectory template. The
+// template waits here (`pending`: a file's in settings.tmpPath, or a ready-made one's id) until one of them is given
+// ('template-source') or the user goes back ('template-cancel'). A ready-made template opens as a new project with its
+// id ('file-open' options.template), and the renderer runs its script once the editor is ready (templateRun.js).
 const { ipcMain, dialog } = require('electron')
 const fs = require('fs')
 const path = require('path')
 const settings = require('./settings')
 const shared = require('./shared-vars')
-const { chooseTemplate, chooseTemplateFiles, removeTmpFolder } = require('./fs-module')
+const { chooseTemplate, chooseTemplateFiles } = require('./fs-module')
 const { resizeWindow } = require('./windows-module')
-const { checkVersion } = require('./common')
+const { versionProblem } = require('./common')
 const { downloadStructureCode } = require('./structure-code')
 const { downloadMdposit, isMdpositBusy } = require('./mdposit')
 
+// { builtin: id, name, trajectory } (a ready-made template) or a template file opened (fs-module.js decompressTemplate,
+// with `chosen`: false while the window only shows it, true once it is used)
 let pending = null
+// background.js's: opens a structure (and trajectory) as a new project
+let startNewProject = null
 
 // what the start screen shows of the template waiting for its structure
-const describe = (status) => ({ name: path.basename(status.path), trajectory: 'trajectory' in status.files.json })
+const describe = (status) => status.builtin
+    ? { name: status.name, trajectory: status.trajectory, builtin: true }
+    : { name: path.basename(status.path), trajectory: 'trajectory' in status.files.json }
+const waiting = () => pending && (pending.builtin || pending.chosen)
 
+// the button and the menu: the template waiting is shown again, else the templates window
 const importTemplate = async () => {
     const win = await shared.ensureMainWindow()
-    // already chosen: shown again
-    if(pending) {
+    if(waiting()) {
         win.webContents.send('template-chosen', describe(pending))
         return
     }
-    const status = chooseTemplate(settings.template_extensions)
-    if(status === undefined) return
-    if(status.error) {
-        console.log(`Error: ${status.msg}`)
-        dialog.showErrorBox('Error', `Error: ${status.msg}`)
-        return
-    }
-    if(!checkVersion(status.files.json.version)) {
-        removeTmpFolder()
-        return
-    }
-    console.log(`template ${status.path} waiting for its structure`)
-    pending = status
-    win.webContents.send('template-chosen', describe(status))
+    win.webContents.send('show-templates')
 }
 
-// its own folder only: settings.tmpPath may be another project's by then
+// a template file's own folder only: settings.tmpPath may be another project's by then
 const dropPending = () => {
     if(!pending) return
-    const folder = pending.tmp_path
+    const folder = pending.builtin ? null : pending.tmp_path
     pending = null
+    if(!folder) return
     try {
         fs.rmSync(folder, { recursive: true, force: true })
     } catch(error) {
@@ -60,6 +58,10 @@ const dropPending = () => {
 const openWith = (structure, trajectory = null, assembly = false) => {
     const status = pending
     pending = null
+    if(status.builtin) {
+        startNewProject(structure, path.basename(structure), trajectory, { assembly, template: status.builtin })
+        return
+    }
     const json = status.files.json
     status.files.structure = structure
     json.structure = path.basename(structure)
@@ -91,17 +93,49 @@ const confirmWholeSystem = async (atoms) => {
     return response === 0
 }
 
-const registerTemplateHandlers = () => {
+const registerTemplateHandlers = (options) => {
+    startNewProject = options.startNewProject
     ipcMain.on('import-template', () => importTemplate())
     ipcMain.on('template-cancel', () => dropPending())
-    ipcMain.handle('template-pending', () => pending ? describe(pending) : null)
+    ipcMain.handle('template-pending', () => waiting() ? describe(pending) : null)
+
+    // the templates window: a template file chosen and opened, to show what it holds before it is used. { name, json,
+    // warning? } | { error } (it cannot be used: not a template, too old or too new) | { cancelled }
+    ipcMain.handle('template-file-choose', () => {
+        dropPending()
+        const status = chooseTemplate(settings.template_extensions)
+        if(status === undefined) return { cancelled: true }
+        if(status.error) return { error: `It could not be opened: ${status.msg}` }
+        const problem = versionProblem(status.files.json.version)
+        if(problem.error) {
+            pending = status
+            dropPending()
+            return { name: path.basename(status.path), error: problem.error }
+        }
+        pending = { ...status, chosen: false }
+        return { name: path.basename(status.path), json: status.files.json, warning: problem.warning || null }
+    })
+    // the templates window's Use: the template file shown, or a ready-made one ({ id, name, trajectory }); the start
+    // screen then asks for its structure
+    ipcMain.handle('template-use', (event, builtin = null) => {
+        if(builtin) {
+            dropPending()
+            pending = { builtin: builtin.id, name: builtin.name, trajectory: !!builtin.trajectory }
+        } else if(!pending || pending.builtin) {
+            return { error: 'No template file is open: choose it again.' }
+        } else {
+            pending.chosen = true
+        }
+        event.sender.send('template-chosen', describe(pending))
+        return { ok: true }
+    })
 
     // the template's structure: { kind: 'files' } (a file, or a structure and a trajectory, chosen here), { kind: 'code',
     // code, assembly }, { kind: 'mdposit', request } (the MDposit form's). { ok } | { error } | { cancelled }; nothing
     // when a file dialog is closed
     ipcMain.handle('template-source', async (event, source) => {
-        if(!pending) return { error: 'No template is waiting for a structure: import it again.' }
-        if(shared.projectStarted) return { error: 'Before importing a template, please save and close the current project.' }
+        if(!waiting()) return { error: 'No template is waiting for a structure: choose it again.' }
+        if(shared.projectStarted) return { error: 'Before using a template, please save and close the current project.' }
         const trajectory = describe(pending).trajectory
         if(source.kind === 'files') {
             const files = chooseTemplateFiles(trajectory, settings.structure_extensions, settings.trajectory_extensions)
@@ -114,7 +148,7 @@ const registerTemplateHandlers = () => {
             if(trajectory) return { error: 'This template needs a trajectory: choose its files or an MDposit simulation.' }
             const result = await downloadStructureCode(source.code)
             if(result.error) return result
-            if(!pending || shared.projectStarted) return { error: 'Another project was opened during the download.' }
+            if(!waiting() || shared.projectStarted) return { error: 'Another project was opened during the download.' }
             openWith(result.path, null, !!source.assembly)
             return { ok: true }
         }
@@ -123,7 +157,7 @@ const registerTemplateHandlers = () => {
             const progress = (p) => { if(!event.sender.isDestroyed()) event.sender.send('mdposit-progress', p) }
             const result = await downloadMdposit({ ...source.request, withStructure: true }, progress, confirmWholeSystem)
             if(result.error || result.cancelled) return result
-            if(!pending || shared.projectStarted) return { error: 'Another project was opened during the download.' }
+            if(!waiting() || shared.projectStarted) return { error: 'Another project was opened during the download.' }
             openWith(result.structure.path, result.trajectory.path)
             return { ok: true }
         }
@@ -131,4 +165,4 @@ const registerTemplateHandlers = () => {
     })
 }
 
-module.exports = { importTemplate, registerTemplateHandlers, templatePending: () => !!pending }
+module.exports = { importTemplate, registerTemplateHandlers, templatePending: () => !!waiting() }

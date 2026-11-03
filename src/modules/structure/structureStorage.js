@@ -2866,6 +2866,34 @@ export default function structureStorage() {
         })
     }
 
+    // a template file made with a trajectory of another length (roadmap item 27): every clip, transition and fade gets
+    // this one's frame count `fc`, and a range past its end is cut at it. { made: the frame count the template was made
+    // with, null when the same; cut: how many clips, transitions and fades had their range cut }
+    const fitAllTrajectoryRanges = (fc) => {
+        let made = null
+        let cut = 0
+        const fit = (block) => {
+            if(!block) return
+            let changed = false
+            for(const settings of [block.settings, block.settingsFit]) {
+                if(!settings) continue
+                if(settings.frameCount && settings.frameCount !== fc) made = settings.frameCount
+                settings.frameCount = fc
+                if(Array.isArray(settings.range) && (settings.range[0] > fc || settings.range[1] > fc)) {
+                    settings.range = [Math.min(settings.range[0], fc), Math.min(settings.range[1], fc)]
+                    changed = true
+                }
+            }
+            if(changed) cut++
+        }
+        representations.value.forEach(rpr => {
+            fit(rpr.trajectory)
+            fit(rpr.init_traj)
+            fit(rpr.end_traj)
+        })
+        return { made, cut }
+    }
+
     // the trajectory was removed from the project (Project > Remove Trajectory): every clip, transition and fade goes
     // back to the trajectory settings of a project without one
     const resetAllTrajectorySettings = () => {
@@ -3327,6 +3355,7 @@ export default function structureStorage() {
         getTrajectorySettingsPropFit,
         setAllFrameCount,
         setAllTrajectoryRanges,
+        fitAllTrajectoryRanges,
         resetAllTrajectorySettings,
         adjustTrajectorySettings,
         moveTransOutToClip,

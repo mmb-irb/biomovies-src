@@ -844,6 +844,13 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
   fails", since a skipped addClip shifts the clip numbers) and setTrajectory `maxDuration` (the step chosen from the
   frames: the trajectory clip about as long on any trajectory). Left for later: several ligands far apart (the close-up
   frames them all). Next: the scripts inside the app, the "Open template" window, a template applied to the open project.
+- Decided (2026-11-03): a window with a preview video of each ready-made template (the user: seeing beforehand how the
+  movie looks matters); Apply Template makes a new project from the open one's structure (saved first if asked); both
+  ready-made templates and files offered, with what may not work shown (especially for files).
+- Step 2a (2026-11-03, log fourteenth entry): the window (ModalTemplates.vue) from the start screen's "New project from
+  template", the scripts in `src/templates/` run on the new project, a file's contents and warnings, a file's frames
+  fitted to another trajectory. Previews: `src/templates/structure.mp4`, `trajectory.mp4` (exported by the user).
+  Next, 2b: Project > Apply Template... in the editor.
 
 ## 28. A template opened with a downloaded structure â€” small (added 2026-10-30)
 - The user's request: Import template asks today for local files only (main-process/fs-module.js openTemplate: an info

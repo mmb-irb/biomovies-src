@@ -42,7 +42,7 @@ const mdpositInfo = async (accession) => {
 // The editor ready (MolstarViewport.vue, Timeline.vue, Controls.vue: the stage, the timeline, the history's first entry,
 // the loader gone), or why it is not: the viewport could not open the project (projectOpening.failure), it went back
 // to the start screen, or too long.
-const waitForEditor = () => new Promise((resolve, reject) => {
+export const waitForEditor = () => new Promise((resolve, reject) => {
     const started = Date.now()
     let sawEditor = false
     const timer = setInterval(() => {

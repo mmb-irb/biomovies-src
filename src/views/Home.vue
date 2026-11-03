@@ -12,11 +12,11 @@
 
         <div class="ss-columns">
           <div :class="['ss-col', { 'ss-col-template': template.name }]">
-            <!-- a template chosen (Import template, main-process/templateImport.js): the column asks for its structure
-                 from the two sources that fit it (roadmap item 28) -->
+            <!-- a template chosen (New project from template: the templates window, main-process/templateImport.js): the
+                 column asks for its structure from the two sources that fit it (roadmap items 27 and 28) -->
             <template v-if="template.name">
               <div class="ss-title">Template</div>
-              <div class="ss-template" :title="template.name"><i class="fa-solid fa-file-import"></i><span class="ss-ellipsis">{{ template.name }}</span></div>
+              <div class="ss-template" :title="template.name"><i :class="template.builtin ? 'fa-solid fa-shapes' : 'fa-solid fa-file-import'"></i><span class="ss-ellipsis">{{ template.name }}</span></div>
               <div class="ss-template-prompt"><i class="fa-solid fa-hand-point-down"></i><span>{{ template.trajectory ? 'Now choose the structure and its trajectory to use with this template: files on this computer, or a simulation from MDposit.' : 'Now choose the structure to use with this template: a file on this computer, or a structure code to download.' }}</span></div>
               <div v-if="template.error" class="ss-template-error">{{ template.error }}</div>
             </template>
@@ -56,9 +56,9 @@
               <span v-if="!template.name" class="ss-keys">⇧{{ ctrl_cmd }}M</span>
             </a>
             <MdpositForm v-if="mdpositOpen" class="ss-mdposit" :template="!!template.name" @busy="mdpositBusy = $event" />
-            <div v-if="template.trajectory" class="ss-template-note">If the trajectory has a different number of frames from the one the template was made with, some of its items may not fit.</div>
+            <div v-if="template.trajectory && !template.builtin" class="ss-template-note">If the trajectory has a different number of frames from the one the template was made with, the clips' frames are fitted to it.</div>
             <a v-if="!template.name" id="btn-import-template" :class="['ss-item', { 'ss-disabled': startBusy }]" @click="importTemplate">
-              <i class="fa-solid fa-file-import"></i><span>Import template</span>
+              <i class="fa-solid fa-shapes"></i><span>New project from template</span>
               <span class="ss-keys">{{ import_trick }}{{ ctrl_cmd }}I</span>
             </a>
             <a v-else id="btn-template-back" :class="['ss-item', { 'ss-disabled': newBusy }]" @click="templateBack">
@@ -112,6 +112,7 @@ import useModals from '@/modules/common/useModals'
 import commonUtils from '@/modules/utils/common'
 import projectMigrations from '@/modules/structure/projectMigrations'
 import { projectOpening } from '@/modules/commands/projectOpening'
+import { runTemplate } from '@/modules/templates/templateRun'
 
 export default {
   components: { LoaderProject, EditorBackdrop, StartBanner, MdpositForm },
@@ -149,11 +150,12 @@ export default {
     let str_path = ref(null)
     let trj_path = ref(null)
 
-    // Import template (main-process/templateImport.js): the template chosen waits for its structure, from the sources
-    // that fit it (a structure template: a file, a structure code; a trajectory template: the files, MDposit)
-    const template = reactive({ name: null, trajectory: false, busy: false, error: null })
+    // New project from template (the templates window, main-process/templateImport.js): the template chosen, ready-made
+    // (`builtin`) or a file, waits for its structure, from the sources that fit it (a structure template: a file, a
+    // structure code; a trajectory template: the files, MDposit)
+    const template = reactive({ name: null, trajectory: false, builtin: false, busy: false, error: null })
     const showTemplate = (chosen) => {
-      Object.assign(template, { name: chosen ? chosen.name : null, trajectory: !!chosen?.trajectory, busy: false, error: null })
+      Object.assign(template, { name: chosen ? chosen.name : null, trajectory: !!chosen?.trajectory, builtin: !!chosen?.builtin, busy: false, error: null })
       codeForm.open = false
       codeForm.error = null
       mdpositOpen.value = false
@@ -260,7 +262,8 @@ export default {
     })
 
     // get initial pdb 
-    // `options` of a new project: { assembly } (background.js startNewProject); a project or a template has its own
+    // `options` of a new project: { assembly, template } (background.js startNewProject: `template`, a ready-made
+    // template's id, run once the editor is ready, modules/templates/templateRun.js); a project or a template file has its own
     ipcRenderer.on("file-open", async (path_structure, /*path_trajectory = null,*/ json = null, template = false, options = null) => {
 
       //ipcRenderer.removeAllListeners("file-open")
@@ -330,6 +333,7 @@ export default {
         // set to false when new project
         setSaved(false)
         setProperty('lastSaved', `Remember to save your project!`)
+        if(options?.template) runTemplate(options.template)
       }
 
       console.log(`isProject is ${isProject}, isTemplate is ${template}`)

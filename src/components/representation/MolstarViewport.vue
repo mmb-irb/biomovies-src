@@ -61,6 +61,7 @@ import { exploration, leaveExploration } from '@/modules/timeline/exploration'
 import { stageInteraction } from '@/modules/timeline/stageInteraction'
 import { isRunningCommands } from '@/modules/commands/runner'
 import { projectOpening } from '@/modules/commands/projectOpening'
+import { notify } from '@/modules/common/notify'
 import globals from '@/globals'
 import useFlags from '@/modules/common/useFlags'
 // setCurrentRepresentation only ever touches currentRepresentation(Name) refs +
@@ -129,7 +130,7 @@ export default {
     const stageLoaded = computed(() => flags.stageLoaded)
     const { setCurrentRepresentation } = useSharedRepresentations()
     const { setLoading, getProperty, setProperty, timeline, getTimeline, getSettings, setSaved } = structureSettings()
-    const { getFirstClip, getAllCaptions, getLastKeyframe, checkTimer, getTransitionTypes, getAllKeyframes, setKeyframeOrientation, getStorage, setAllTrajectoryRanges, resetAllTrajectorySettings } = structureStorage()
+    const { getFirstClip, getAllCaptions, getLastKeyframe, checkTimer, getTransitionTypes, getAllKeyframes, setKeyframeOrientation, getStorage, setAllTrajectoryRanges, fitAllTrajectoryRanges, resetAllTrajectorySettings } = structureStorage()
     const { redrawStage, undo, redo, initHistory } = useStructureHistory()
     const { resetStructureHistory } = structureHistory()
     const { deleteAllRepresentations } = commonRepresentations()
@@ -177,6 +178,20 @@ export default {
     //   the offset 0, so nothing changes.
     // Ported from the NGL loadFileToStage, which replaced every translation and ADDED the difference of the scales:
     // a close-up (scale 8 against a default of 68) went negative as soon as the new default was smaller.
+    // A template file made with a trajectory of another length (roadmap item 27): its clips' frames fitted to this one
+    // (structureStorage.js fitAllTrajectoryRanges), said in a notice
+    const fitTemplateFrames = () => {
+      if(String(props.isTraj) !== 'true') return
+      const frames = getProperty('controlFrames')?.frameCount
+      if(!frames) return
+      const { made, cut } = fitAllTrajectoryRanges(frames)
+      if(!made) return
+      const what = made > frames
+        ? (cut ? `${cut} frame range${cut === 1 ? '' : 's'} (of clips, transitions or fades) going past frame ${frames} ${cut === 1 ? 'was' : 'were'} cut there.` : 'its clips play the frames they did.')
+        : `its clips play the frames they did in the template (up to frame ${made}): change them in the trajectory window.`
+      notify({ severity: 'warn', summary: 'Template made for another trajectory', detail: `It was made with a trajectory of ${made} frames, and this one has ${frames}: ${what}`, group: 'bc', life: 12000 })
+    }
+
     const fitTemplateOrientations = async () => {
       const initOrientation = getProperty('initOrientation')
       if(!initOrientation) {
@@ -446,7 +461,10 @@ export default {
       // Controls.vue reads it, not a race against this still being in flight.
       if(props.isProject === 'true') {
         // before drawing the template's own representations: see fitTemplateOrientations
-        if(String(props.isTemplate) === 'true') await fitTemplateOrientations()
+        if(String(props.isTemplate) === 'true') {
+          await fitTemplateOrientations()
+          fitTemplateFrames()
+        }
         await redrawStage()
       }
 
