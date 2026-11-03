@@ -11439,3 +11439,5 @@ The user: all of the third entry works. The Sequence button's icon is now fa-bar
 EditorBackdrop.vue's copy). Decided for step 2: a keyword limited to a chain in the selection text (`water:A`,
 `ligand:B`; roadmap `## 26.`). No bump. eslint, build, package, codesign. To test: the button shows the staggered bars,
 in the editor and on the start screen's picture.
+
+**Commit.** The sequence strip, step 1 (item 26, the 2026-11-03 entries) committed as 47a518b on feature/0.10.0-editor.
