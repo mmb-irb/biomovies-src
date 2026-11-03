@@ -11753,3 +11753,5 @@ ready-made and file templates, showing the errors when there are, especially for
    shows "Made with a trajectory of 200 frames". Use templateE with top.pdb + traj.netcdf: the notice about 200 and 99
    frames.
 6. Cancel and Esc close the window; Back in the column returns to the start screen.
+
+**Commit.** Templates step 2a (the fourteenth entry of 2026-11-03) committed as c6522d7 on feature/0.11.0-templates (tested by the user; with the preview videos the user exported, src/templates/structure.mp4 and trajectory.mp4).
