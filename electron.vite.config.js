@@ -25,6 +25,12 @@ module.exports = defineConfig({
   renderer: {
     root: resolve(__dirname),
     plugins: [vue()],
+    // the dev server pre-bundles the dependencies of every source file when it starts: one it found later (a Mol*
+    // module imported by a component loaded on demand, e.g. the sequence strip) made it reload the page, and the
+    // editor came back without its project ("Could not read file undefined")
+    optimizeDeps: {
+      entries: ['index.html', 'src/**/*.vue', 'src/**/*.js']
+    },
     resolve: {
       alias: {
         '@': resolve(__dirname, 'src')

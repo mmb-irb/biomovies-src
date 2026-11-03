@@ -1,5 +1,7 @@
 <template>
-<div class="grid block-repr mt-1">
+<div class="grid block-repr mt-1" :class="{ 'repr-strip-selected': stripSelected }" :style="{ '--strip-color': stripColor }" @pointerdown.capture="selectForStrip" @focusin="selectForStrip">
+    <!-- while the sequence strip is shown, a press anywhere on the card (its buttons and fields too) selects the
+         representation, whose residues the strip shows (roadmap item 26) -->
     <!-- the representation's name stays in the project file (structureStorage), it is no longer edited here -->
     <div class="col-12 repr-menu">
         <div>
@@ -108,6 +110,7 @@ import { copyRepresentationProperties } from '@/modules/representations/represen
 import commonUtils from '@/modules/utils/common'
 import structureHistory from '@/modules/structure/structureHistory'
 import { exploration } from '@/modules/timeline/exploration'
+import { selectStripRepresentation, stripRepresentationOf, stripColorOf } from '@/modules/representations/sequenceSelection'
 
 // Phase 7c-i-a's own established backend-resolution seam, mirrored from
 // Center.vue's own lazy loader: this component is always mounted regardless
@@ -586,9 +589,14 @@ export default {
         const min_radius = computed(() => hasRadius.value ? globals.style.filter(item => item.id === settings.value.properties.style.id)[0].radius.min : null)
         const max_radius = computed(() => hasRadius.value ? globals.style.filter(item => item.id === settings.value.properties.style.id)[0].radius.max : null)
 
+        // the representation the sequence strip shows (SequenceStrip.vue)
+        const stripSelected = computed(() => stripRepresentationOf(props.parentName) === props.item.id)
+        const selectForStrip = () => selectStripRepresentation(props.parentName, props.item.id)
+        const stripColor = computed(() => stripColorOf(getClipRepresentations(props.parentName).findIndex(item => item.id === props.item.id)))
+
         return {
             ...toRefs(tooltips),
-            show, settings, canRemove,
+            show, settings, canRemove, stripSelected, selectForStrip, stripColor,
             toggleVisibility, visible, removeRepresentation, cloneCurrentRepresentation, centerInRepresentation, canCenter,
             customSelection, modelSelection, listSelection, switchSelection, modelCustomSelection, leaveCustomText, selectionError, distBased, toggleDistSelection, distance, modelResidues,
             modelStyle, listStyle, //selectStyle,
@@ -604,6 +612,7 @@ export default {
 
 <style>
     .block-repr { background: var(--dark-background); padding: .3rem 0 .6rem 0; width: calc(100% - 6px); left:3px; position: relative;border-radius: 3px; border-left: 7px solid #7c7c7c; }
+    .block-repr.repr-strip-selected { box-shadow: 0 0 0 2px var(--strip-color, var(--notice-info)); }
     .block-repr .col-6, .block-repr .col-12 { padding-top:0; }
     .block-repr .p-inputtext.p-inputtext-sm { font-size:.75rem; padding:.2rem; background: var(--input-background); border-color: var(--common-grey); color: var(--input-color); }
     .block-repr .p-inputtext:enabled:hover { border-color: #aaa; }

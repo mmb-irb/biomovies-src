@@ -777,6 +777,51 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions �
   selection" for one representation (the one selected in the panel, or chosen from a list). Selecting in the strip
   changes no representation by itself. The user: a design draft before building the several-representations part.
   0.10.0.
+- Design draft (2026-11-02, to be approved by the user before building):
+  - The strip: a "Sequence" button in the tools strip (mirrored in EditorBackdrop.vue) shows it between the stage and
+    the timeline. One row per chain: its name and kind at the left, one letter per residue, a number every 10; ligands
+    and ions as named blocks after their chain, the waters as one block; scrolled sideways. Off by default.
+  - It follows the clip under the cursor: under the letters, one thin lane per representation of the clip, a bar where
+    it shows those residues, in its colour (a single colour) or a colour of its own (a scheme), with a legend at the
+    left ("1 Cartoon · protein"); a hidden representation's lane faint; a click on a legend selects that representation
+    in the panel. In a transition or a fade: the clip nearest the cursor, faint, nothing editable.
+  - Both ways: hovering a residue lights it on the stage; hovering an atom on the stage lights its residue in the strip.
+    A click selects a residue (Shift+click a range, a drag a range, Cmd+click adds), kept highlighted on the stage.
+  - Selecting changes no representation. With a selection, a bar of actions: Center on it (the Center tool's rules);
+    Show in ▾ (a representation of the clip); Hide from ▾ (those that show some of it); New representation (its
+    selection as custom text); Clear.
+  - Show in / Hide from edit that one representation's selection text (one undo step; the panel shows the new text).
+    The custom grammar grows to allow it: keywords as terms ("ligand, 25:A") and an "except" part ("protein except
+    25:A, 30-32:A"), which anyone can also type. A selection by distance cannot be edited from the strip (said).
+  - No file format change (selections are already text). Not in videos. Two steps: 1, the strip, the lanes, the two-way
+    hover and click, Center; 2, Show in / Hide from / New representation with the grammar.
+  - The mockup (2026-11-02, with a working prototype): https://claude.ai/artifact/BnRDuknLtjoqUsjahFJZs5
+  - Proposal 2 (2026-11-02, after the user found the first too complex; same mockup link, version 3): options 1.A,
+    2.A / 2.B, 3.A. The strip lists every chain (its name and number of residues only, no molecule name), two chains
+    high at most then scrolling, lower with one chain; a Go to field; no lane menus. Nothing but the sequences, and a
+    hint, until a representation is selected in the clip panel (new: a click on its card, one at a time, not saved).
+    Then one thin lane (half the old height) shows its residues (lighter and dashed where it draws part of a residue:
+    backbone, side chains, an atom). Both ways: a panel change moves the lane; a click in the strip adds or removes a
+    residue (a drag a range, Shift+click from the last), and the selection becomes Custom, the list of its residues as
+    ranges by chain (never ":B", which takes the chain's ligands and waters too; with the waters in, "not ..."). A
+    distance selection becomes a fixed list; the last residue is not removed; the waters are chosen in the panel. The
+    Custom text learns negative residue numbers ("-7-7:I", "-7--6:J"; RANGE_CHAIN_PATTERN reads only positive ones).
+    No file format change (minor). Steps: 1, button, strip, selecting a card, the lane, hover, Go to; 2, editing.
+  - Decided by the user (2026-11-02), no new mockup:
+    - Transitions and fades: 2.A (the nearest clip's selected representation, faint, read only).
+    - The lane's room is always there, under every chain, with nothing selected too: selecting a representation
+      fills it, with no jump in the strip's height.
+    - A click anywhere on a representation's card selects it, its selection list and its Custom text included: starting
+      to edit a second representation makes it the selected one at once (the mockup kept the first until the field
+      was left).
+    - Accepted by the user ("go", 2026-11-03): a representation can be selected only while the strip is shown (the frame means nothing
+      without it); hiding the strip clears the selection. The selection belongs to its clip and is kept for the
+      session: going back to a clip shows the representation selected there before, if it still exists; a clip
+      without one shows the hint.
+    - Decided 2026-11-03 (the user): the selection text gets a keyword limited to a chain, `water:A`, `ligand:B` (any
+      keyword, with the other terms: `water:A, 25-27:A`), so that one chain's waters or ligands can be selected; with it
+      step 2 edits the waters block from the strip (writing `water:A`). To build with step 2. The Sequence button's icon:
+      fa-bars-staggered.
 
 ## 27. Ready-made templates; a template applied to the open project — large (added 2026-10-30)
 - The user's list: templates by default (for a structure and for a structure with its trajectory); on the start screen

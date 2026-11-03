@@ -1,5 +1,5 @@
 <template>
-  <div id="controls">
+  <div id="controls" @pointerdown="pressOutsideCards">
     <!-- a column at least as tall as the panel: the trajectory switch (TrajectoryControls.vue) stays at its bottom, and
          over the representations (sticky) when they need a scroll -->
     <div class="controls-reprs" v-if="showRepresentations">
@@ -83,6 +83,7 @@ import TrajectoryControls from '@/components/controls/TrajectoryControls'
 import { cursorClip, cursorItem } from '@/modules/timeline/cursorClip'
 import { isTimelinePlaying } from '@/modules/timeline/useTimeline'
 import { clipColor } from '@/modules/timeline/clipColors'
+import { clearStripRepresentation } from '@/modules/representations/sequenceSelection'
 
 export default {
   components: { DynamicRepresentation, Caption, TrajectoryControls },
@@ -235,6 +236,12 @@ export default {
       updateShow(show)
     }
 
+    // a press in the panel outside the cards unselects the representation the sequence strip shows (a press on a card
+    // selects it: DynamicRepresentation.vue)
+    const pressOutsideCards = (event) => {
+      if(!event.target.closest('.block-repr')) clearStripRepresentation(currentRepresentationName.value)
+    }
+
     /*onMounted(async () => {
 
     });*/
@@ -245,7 +252,7 @@ export default {
       representationsList,
       currRepr, isKeyFrame, isKeyFrameCaption, isTransition, currCaption, cursorOnTransition, playing, tipClipColor, tipCursorColor,
       allVisible, allShown,
-      createNewRepresentation, toggleVisibility, toggleCollapsed,
+      createNewRepresentation, toggleVisibility, toggleCollapsed, pressOutsideCards,
       currentRepresentationName, parentName
     }
 

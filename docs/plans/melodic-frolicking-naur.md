@@ -11331,3 +11331,111 @@ The labels of a cloned clip (a position changed in the original does not reach t
 24 with the options proposed; not to be built for now (the user).
 
 **Commit.** The callout labels (item 24, the 2026-11-02 entries) committed as 7048be0 on feature/0.10.0-editor.
+
+## 2026-11-03: the sequence strip, step 1 (roadmap item 26)
+
+The design (roadmap `## 26.`, proposal 2 and the user's decisions of 2026-11-02; mockup
+https://claude.ai/artifact/BnRDuknLtjoqUsjahFJZs5): every chain's sequence under the stage, one lane with the residues
+of the representation selected in the panel, edited from the strip in step 2. Step 1 (this entry): the button, the
+strip, selecting a card, the lane, hover both ways, Go to. The user accepted the proposal "selectable only while the
+strip is shown, remembered per clip for the session".
+
+- **Sequence button** (tools/Sequence.vue, last in Tools.vue; its icon in EditorBackdrop.vue's copy): shows or hides
+  the strip; off at the start, and when a project closes.
+- **The strip** (SequenceStrip.vue, lazy in Main.vue, under MolstarViewport in #split-stg, now a flex column with
+  #stage taking the rest): a bar (what the lane shows, the hover line, Go to) and the chains, two high at most then a
+  scroll; one chain, lower. Each chain: its name and number of residues, a number every 10 (residue numbers), the
+  letters, ligands and ions as named blocks after it, the waters one block; the room of the lane always there (no jump
+  when a representation is selected). Only the chains in view are drawn (IntersectionObserver).
+- **Selecting a representation** (sequenceSelection.js; DynamicRepresentation.vue): while the strip is shown, a press
+  anywhere on a card (buttons, lists, text fields: pointerdown in the capture phase, and focusin) selects it, framed in
+  --notice-info; one per clip, kept for the session; hiding the strip clears them.
+- **The lane**: the residues the selection takes (molstar/sequenceStrip.js drawnResidues, on the clip's own structure:
+  useComponents.js findOwnerStructureRef, new), whole or in part (lighter and dashed: backbone, side chains, an atom),
+  in the representation's colour (a scheme: --notice-info). Follows the panel: recomputed when the stored selection
+  changes. Chains by auth_asym_id, residues by auth_seq_id and insertion code, as custom selections name them; the copies
+  of a chain in an assembly are one chain.
+- **Transitions and fades** (2.A): the lane of the representation selected in the nearest clip (the half of the
+  transition the cursor is in; the other clip if the nearest has none), faint, "read only".
+- **Hover**: a letter or block lights its residue on the stage (lociHighlights, on the clip's structure, both sides in a
+  transition); an atom under the mouse on the stage lights its letter (behaviors.interaction.hover).
+- **Go to**: `40:A`, `40`, `-5:J`, `52A:H`, a ligand by name (`MK1`), `HOH`: scrolls there and flashes it; anything
+  else: "No residue ... in this structure. Its chains: A (1 to 99), ...".
+
+**Bump.** Minor (a new feature); the project file does not change (nothing of the strip is saved).
+
+**Checks.** eslint, build, package, codesign. In node (molstar/sequenceStrip.js on tests/files/2ci2.pdb): chain I, 65
+residues (19 to 83, NLKTEWPELVGK...), 64 waters in one block; protein all whole, backbone 62 in part and 3 whole
+(glycines), water 64 + its block, ligand none; a residue's atoms give back its key.
+
+**To test.**
+1. Open a project (e.g. 1HSG). Click the new DNA button at the bottom of the tools strip: the strip appears under the
+   stage with chains A and B (letters, numbers every 10, MK1 and the waters as blocks after B) and a yellow hint
+   "Select a representation in the panel to see its residues". The stage gets shorter, the picture is not distorted.
+2. Click anywhere on a representation's card (an empty spot, its style list, its Custom text): the card gets a green
+   frame and the lane under each chain shows its residues; the hint gives way to "1 · Cartoon · Protein". The strip
+   does not change height.
+3. Click another card, or start typing in its Custom text: that one becomes the selected one at once.
+4. Change the selected card's selection in the panel (e.g. Ligand): the lane moves to MK1. A Backbone selection: a
+   lighter, dashed lane.
+5. Hover letters: the residue lights on the stage, and the bar names it ("ASP 25 · chain A · in it"). Hover atoms on the
+   stage: their letter lights in the strip.
+6. Type `25:B` in Go to and press Enter: the strip scrolls there and flashes it. Type `300:Z`: a red message names the
+   chains.
+7. Move the cursor to another clip: nothing selected there (the hint); select one; back to the first clip: its
+   selection is still there.
+8. Put the cursor in a transition: the lane of the nearest clip's selected representation, faint, "the nearest clip,
+   read only".
+9. A structure with more than two chains: two in view, the rest by scrolling down. One chain: a lower strip.
+10. Click the DNA button again: the strip goes and the green frames go; click again: nothing selected.
+
+## 2026-11-03 (second entry): the dev app reloading on the Sequence button
+
+The user (dev app): clicking the Sequence button, "Could not read file undefined" (MolstarViewport mounted with no
+path). The page had reloaded: Vite's dev server pre-bundles dependencies it meets for the first time and then reloads
+the page (as noted on 2026-10-28 for describeEntry), and the editor came back without its route's project. The strip is
+loaded on demand, so its Mol* imports were met on the click. electron.vite.config.js: `optimizeDeps.entries` = every
+source file, so the dev server finds them all when it starts (a scan with it: 81 dependencies, against the 72 the dev
+cache had). Dev only; the packaged app has no dev server. No version bump (tooling).
+
+**Checks.** eslint, build, package, codesign; the scan run by itself (vite createServer, its own cache).
+
+**To test.** Restart `npm run electron:serve` (it pre-bundles once more at start), open a project, click the DNA button:
+the strip appears, the project stays. Then the step 1 list of the first entry of today.
+
+## 2026-11-03 (third entry): the strip appearing, unselecting, palette colours, the New menu warning
+
+The user tested step 1: the reload fixed, hovering both ways works. Asked:
+- **The strip appeared in two times** (its text, then its background). The stage got shorter while Mol*'s canvas kept
+  its old size until its throttled ResizeObserver fired, over the strip. Now SequenceStrip.vue calls plugin.handleResize
+  when it is mounted, the Sequence button when the strip goes; #stage clips what passes its bottom (overflow hidden);
+  the first three chains are drawn with the strip, not when the IntersectionObserver first answers.
+- **A press in the panel outside the cards unselects** (Controls.vue pressOutsideCards; sequenceSelection.js
+  clearStripRepresentation). A press on a card still selects it (capture phase, before).
+- **Colours**: the lanes of representations coloured by a scheme were all the same green, and a uniform one took its own
+  colour. Now each representation of a clip has a colour of a fixed palette of ten, by its place in the clip
+  (sequenceSelection.js stripColorOf): its lane, the square in the strip's bar and the frame of its card when selected;
+  never the representation's own colour. The card's style stays an object (a null style makes Vue remove the style
+  attribute, with the border colour the card sets by hand).
+- **"Blocked aria-hidden on an element because its descendant retained focus"** choosing New > Clip / Clone...: the
+  chosen menu item kept the focus while the menu hid its items. ButtonNew.vue: every item's command blurs it first.
+- Answered, not built: selecting the waters (or the ligands) of one chain: the selection text cannot say it today;
+  proposed `water:A`, `ligand:B` (a keyword limited to a chain). Icon: a few Font Awesome names proposed for the button.
+
+**Bump.** None beyond the strip's minor.
+
+**Checks.** eslint, build, package, codesign.
+
+**To test.**
+1. Click the button: the strip appears in one go, the stage picture not covering it for a moment.
+2. Select a card: lane and frame in the same colour; select the next card: another clearly different colour. Set a
+   card's colour to Uniform red: its lane keeps its palette colour.
+3. Click an empty part of the panel (below the cards, the header): no card framed, the strip shows the hint.
+4. New > Clip After, New > Clone After: no aria-hidden warning in the console.
+
+## 2026-11-03 (fourth entry): the button's icon; tested
+
+The user: all of the third entry works. The Sequence button's icon is now fa-bars-staggered (Sequence.vue and
+EditorBackdrop.vue's copy). Decided for step 2: a keyword limited to a chain in the selection text (`water:A`,
+`ligand:B`; roadmap `## 26.`). No bump. eslint, build, package, codesign. To test: the button shows the staggered bars,
+in the editor and on the start screen's picture.

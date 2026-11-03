@@ -15,6 +15,7 @@
             <Rotations />
             <Letterboxing />
             <AmbientOcclusion />
+            <Sequence />
         </div>
         </div>
     </div>
@@ -34,6 +35,7 @@ import Tooltips from '@/components/representation/tools/Tooltips'
 import Rotations from '@/components/representation/tools/Rotations'
 import Letterboxing from '@/components/representation/tools/Letterboxing'
 import AmbientOcclusion from '@/components/representation/tools/AmbientOcclusion'
+import Sequence from '@/components/representation/tools/Sequence'
 export default {
     components: {
         Handler,
@@ -48,6 +50,7 @@ export default {
         Rotations,
         Letterboxing,
         AmbientOcclusion,
+        Sequence,
     },
     setup() {
 

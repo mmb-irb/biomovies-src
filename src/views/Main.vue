@@ -22,6 +22,8 @@
               <div id="split-stg">
                 <Tools v-if="stageLoaded" />
                 <MolstarViewport :path="pdb_path" :isProject="is_project" :isTraj="is_traj" :isTemplate="is_temp" />
+                <!-- the sequences, under the stage (the tools strip's Sequence button; roadmap item 26) -->
+                <SequenceStrip v-if="stageLoaded && sequenceShown" />
               </div>
               <div id="split-ctrl">
                 <Controls v-if="stageLoaded && timelineLoaded" :isProject="is_project" :isTraj="is_traj" />
@@ -55,14 +57,17 @@ import ModalLabels from '@/components/representation/modals/ModalLabels'
 import ModalBlock from '@/components/representation/modals/ModalBlock'
 import ModalExport from '@/components/representation/modals/ModalExport'
 import TrajectoryWindow from '@/components/controls/TrajectoryWindow'
+import { sequenceStripShown } from '@/modules/representations/sequenceSelection'
 // Lazy (async component) rather than a static import: it sidesteps the exact category
 // of dev-mode-only circular-import issue found and fixed during Phase 7c-ii-e's own
 // testing -- unrelated code elsewhere mounting MolstarViewport.vue can no longer affect
 // Main.vue's own module evaluation at all.
 const MolstarViewport = defineAsyncComponent(() => import('@/components/representation/MolstarViewport'))
+// lazy for the same reason: it reads the structure through Mol*
+const SequenceStrip = defineAsyncComponent(() => import('@/components/representation/SequenceStrip'))
 
 export default {
-  components: { MolstarViewport, Tools, Controls, Timeline, StatusBar, LoaderProject, ModalMeasurements, ModalLabels, ModalBlock, ModalExport, TrajectoryWindow },
+  components: { MolstarViewport, SequenceStrip, Tools, Controls, Timeline, StatusBar, LoaderProject, ModalMeasurements, ModalLabels, ModalBlock, ModalExport, TrajectoryWindow },
   props: ["path", "isProject", "isTraj", "isTemplate"],
   setup(props) {
 
@@ -93,6 +98,7 @@ export default {
     const loadingProject = computed(() => loading.value)
     const stageLoaded = computed(() => flags.stageLoaded)
     const timelineLoaded = computed(() => flags.timelineLoaded)
+    const sequenceShown = computed(() => sequenceStripShown())
     const letterboxingEnabled = computed(() => flags.letterboxingEnabled)
     //const winsize = computed(() => { return { w: window.innerWidth, h: window.innerHeight }})
 
@@ -320,7 +326,7 @@ export default {
       loadingProject,
       pdb_path,
       is_project, is_traj, is_temp,
-      stageLoaded, timelineLoaded, flags
+      stageLoaded, timelineLoaded, sequenceShown, flags
     }
 
   },
@@ -357,6 +363,9 @@ export default {
 
     /* the stage clips the Molstar canvas, which keeps its old px size for a moment while a divider is dragged */
     #split-stg { overflow: hidden; }
+    /* the stage over the sequence strip (SequenceStrip.vue), which takes the height it needs when shown */
+    #split-stg { display: flex; flex-direction: column; }
+    #split-stg > #stage { flex: 1 1 0; min-height: 0; height: auto; overflow: hidden; }
 
     /* above the timeline divider, so that the corner handle (its child) is on top of it */
     .gutter.gutter-horizontal { z-index: 4; }

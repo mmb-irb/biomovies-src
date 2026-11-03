@@ -156,7 +156,15 @@ export default {
                 }
             },
             ...descriptionItems.value
-        ]);
+        ].map(item => ({
+            ...item,
+            // the menu hides its items (aria-hidden) once one is chosen: the chosen one gives up the focus first, else the
+            // browser warns "Blocked aria-hidden on an element because its descendant retained focus"
+            command: (event) => {
+                document.activeElement?.blur?.()
+                return item.command(event)
+            }
+        })));
 
         return  { items }
     }

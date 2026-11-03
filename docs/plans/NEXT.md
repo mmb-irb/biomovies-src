@@ -98,7 +98,7 @@ Update this file when an item is done, the plan changes or a release is made.
     tested: the user's Copilot needs a macOS / VS Code update): Add to VS Code in the window (`code --add-mcp`); its sessions and card say "Copilot"; it gets pictures.
     Other assistants (Claude Desktop, LM Studio, a generic "other app" with the standard lines, Gemini CLI, Codex) left
     for later by the user (Claude Desktop and LM Studio need a newer macOS on the user's machine).
-  Next: item 26 (sequences, design draft first); 22, 23, 24, 25 and 28 done; the user tests Copilot when it is updated. The in-app panel (part 4: Anthropic's API or an
+  Next: item 26 (sequences): step 1 done 2026-11-03 (the strip, selecting a card, the lane, hover, Go to; tested by the user, committed); next step 2 (editing from the strip, with `water:A` / `ligand:B` in the selection text; roadmap `## 26.`); 22, 23, 24, 25 and 28 done; the user tests Copilot when it is updated. The in-app panel (part 4: Anthropic's API or an
   OpenAI-compatible server) is postponed by the user.
 - GitHub releases (binaries and notes) are published by the user on `github.com/gbayarri/biomovies-app`; the text of
   each is `docs/releases/vX.Y.Z.md`.

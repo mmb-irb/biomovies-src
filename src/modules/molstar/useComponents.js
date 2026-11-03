@@ -105,6 +105,14 @@ const getOwnerStructureRef = async (plugin, structureRef, key) => {
     return creatingOwners.get(pendingKey)
 }
 
+// the structure an owner's representations hang off, when it has been made (null: not yet); the shared structure when
+// there is no owner chain (the sequence strip lights a residue on it, SequenceStrip.vue)
+export const findOwnerStructureRef = (plugin, structureRef, key) => {
+    const chain = sharedChain(plugin, structureRef)
+    if(!chain) return structureRef
+    return StateSelection.findTagInSubtree(plugin.state.data.tree, chain.trajectoryRef, ownerStructureTag(key)) || null
+}
+
 // where the selection component of representation `key` goes: where it already is (a selection change updates the
 // component in place, which only works under the same parent), else under its owner's structure, else (owner unknown)
 // on the shared structure

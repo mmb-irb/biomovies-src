@@ -80,7 +80,8 @@ const tools = [
   { name: 'fa-solid fa-comment-dots' },
   { name: 'fa-regular fa-square fa-rotate-by', style: '--fa-rotate-angle: 45deg;' },
   { name: 'fa-solid fa-grip-lines-vertical' },
-  { name: 'fas fa-circle' }
+  { name: 'fas fa-circle' },
+  { name: 'fa-solid fa-bars-staggered' }
 ]
 
 // the toolbar of Timeline.vue after the New button ('|' = separator), disabled as with nothing selected
