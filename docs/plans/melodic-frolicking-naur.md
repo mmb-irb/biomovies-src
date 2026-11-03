@@ -11884,3 +11884,19 @@ it (updates.js knownRelease, shared with checkReleases; still once per session).
 2. Put the version back to 0.10.0 before the commit.
 
 **Commit.** Item 7 (the seventeenth and eighteenth entries of 2026-11-03) committed as 4b19503 on feature/0.11.0-templates (tested by the user; the token revoked and .env deleted by the user). 0.11.0 is complete: items 7 and 27.
+
+## 2026-11-03 (nineteenth entry): release 0.11.0
+**User:** "merge and build 0.11.0" (after deciding the in-app assistant panel goes to 0.12.0, built on the OpenAI-style
+API and tested with DeepSeek; the Anthropic connection tested when the user has credits).
+- `feature/0.11.0-templates` fast-forwarded into `master`.
+- Version 0.11.0 (`npm version 0.11.0 --no-git-tag-version`).
+- CHANGELOG entry: ready-made templates and the templates window, template files' contents and warnings, Apply Template,
+  updates (Check for Updates..., the update window, the status bar pill), "needs" and maxDuration in scripts; Import
+  template renamed, a template file's frames fitted to another trajectory, the unauthenticated check; fixed: no update
+  ever announced, the start screen's listeners piling up. Project file unchanged.
+- GitHub release text: `docs/releases/v0.11.0.md` (a note that 0.10.0 cannot announce it: installed by hand once).
+- Checked on `master`: eslint, build, package (biomovies-0.11.0-arm64.dmg and -mac.zip, bundle version 0.11.0; the dmg's
+  name is the one the update check looks for, `-arm64.dmg`), codesign OK.
+- Commit "Release 0.11.0", annotated tag `v0.11.0` ("biomovies 0.11.0"). Not pushed (not asked).
+Next (release plan): 0.12.0 with the in-app assistant panel (item 9, part 4): its design proposed first, with a mockup;
+1.0.0 = 8 + 13; item 20 to decide; the user tests Copilot when VS Code is updated.

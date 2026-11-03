@@ -4,6 +4,41 @@ All notable changes to biomovies. Versions follow the policy in `docs/plans/enha
 PATCH = fixes and UI, no project-file change; MINOR = features, project-file changes only additive or migrated (every 0.x
 from 0.6.0 stays compatible); MAJOR = breaking project-file change, with a one-way migration.
 
+## [0.11.0] - 2026-11-03
+
+Templates and updates. Ready-made templates make a movie of any structure, with a preview of each, from the start screen
+or on the open project; the app tells when a new version is out and downloads it. The project file is unchanged: projects
+from 0.6.x to 0.10.x open unchanged, and 0.10.0 opens projects and templates saved with 0.11.0.
+
+### Added
+- Ready-made templates: New project from template (the start screen's button and menu) opens a templates window with
+  two templates inside the app, Structure (an overview, a close-up of the ligands with the residues around them, the
+  whole again, a fade out) and Structure and trajectory (an overview, the trajectory played in at most 5 s, an ending),
+  each with a looping preview video. They are scripts of commands built on keywords and framed on the structure loaded:
+  once the structure is chosen the movie is built in the editor, one undo step, with a notice of what was left out (no
+  ligands: no close-up). Placeholder texts to replace.
+- A template file in the same window (From a file...): what it holds (clips, transitions, fades, descriptions, length,
+  the version that made it) and what may not work on another structure (selections naming residues, chains or atoms;
+  labels and measurements; the trajectory length it was made with), or why it cannot be used.
+- Project > Apply Template...: the templates of the open project's kind; a new project from its structure (and
+  trajectory, and assembly setting) with the template, the open one saved first if asked.
+- Updates: biomovies > Check for Updates..., and a new version announced on the start screen and as a pill in the
+  editor's status bar; the update window shows the release notes, downloads the file for this computer to the Downloads
+  folder (progress, checksum) and quits to install it (Quit and install opens the disk image).
+- Scripts and assistants: a command can say what it needs ("needs": "ligand"), skipped when the structure has none;
+  setTrajectory takes maxDuration (the step chosen so the clip plays its frames in at most that long).
+
+### Changed
+- Import template is now New project from template, through the templates window.
+- A template file opened with a trajectory of another length has its clips' frames fitted to it (ranges past the end
+  cut there), with a notice; before, only a warning on the start screen.
+- The releases check asks GitHub without a token.
+
+### Fixed
+- The app never announced a new version (the check had stopped working with the move to electron-vite).
+- The start screen's listeners piled up a little more at each project closed (a MaxListenersExceededWarning in the
+  console after a dozen).
+
 ## [0.10.0] - 2026-11-03
 
 AI assistants and the editor. Claude Code, opencode and VS Code's Copilot make and change movies in the running editor;

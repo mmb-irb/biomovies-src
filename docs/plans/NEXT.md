@@ -4,11 +4,11 @@ Short on purpose: read this at the start of a session instead of the plan files.
 (`docs/plans/enhancements-roadmap.md`, ~120 KB) and the log (`docs/plans/melodic-frolicking-naur.md`, ~790 KB) are
 references: read only the section you need (grep its heading), never whole.
 
-**Last updated:** 2026-11-03: items 27 and 7 done on `feature/0.11.0-templates` (not merged): 0.11.0 ready to release. **0.10.0 released** (master, tag v0.10.0, published by the user): items 9 (the assistants), 21 (as deposited by default; labels keeping their copy), 22-26 and 28, the trajectory window's line and frame counter. Next: 0.11.0 (items 7 and 27); item 20 to decide; Copilot to be tested by the user.
+**Last updated:** 2026-11-03: **0.11.0 released** (master, tag v0.11.0, not pushed): items 27 (templates) and 7 (updates). Next: 0.12.0 with the in-app assistant panel (item 9, part 4; design and mockup first; OpenAI-style API tested with the user's DeepSeek, Anthropic's when the user has credits); item 20 to decide; Copilot to be tested by the user.
 Update this file when an item is done, the plan changes or a release is made.
 
 ## Where things are
-- `master` = **v0.10.0** (tag `v0.10.0`, 2026-11-03); the release is online (the user, 2026-11-03).
+- `master` = **v0.11.0** (tag `v0.11.0`, 2026-11-03), not pushed yet; v0.10.0 is online.
 - **Item 9, released in 0.10.0** (the in-app panel, part 4, postponed; history below). Its phases: 0 the commands (done), 1 the assistant panel, 2
   self-checks with screenshots, 3 an MCP adapter (optional); each explained in the roadmap, `## 9.`, "Phases". Phase 0
   decided (roadmap `## 9.`, "Phase 0 as decided"; log 2026-10-23). Done so far:
@@ -100,7 +100,7 @@ Update this file when an item is done, the plan changes or a release is made.
 - GitHub releases (binaries and notes) are published by the user on `github.com/gbayarri/biomovies-app`; the text of
   each is `docs/releases/vX.Y.Z.md`.
 - Release plan (roadmap, "Release plan"): **0.10.0** = items 9, 21 (option 2) and the user's list of 2026-10-30 (22-26);
-  **0.11.0** = 7 updates and 27 templates; **1.0.0** = 8 + 13 (the one break of the project file); then 1.x minors: 14,
+  **0.11.0** = 7 updates and 27 templates (released 2026-11-03); **0.12.0** = the in-app assistant panel (9, part 4); **1.0.0** = 8 + 13 (the one break of the project file); then 1.x minors: 14,
   12, and 9 on several structures.
 - `master` was fast-forwarded to `feature/0.10.0-assistant` (2026-10-30, `bbcb906`; not pushed): the assistant work is on
   master, unreleased.
