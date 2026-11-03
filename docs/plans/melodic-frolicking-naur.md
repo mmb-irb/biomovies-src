@@ -11700,3 +11700,5 @@ property) or "maxDuration". The project file is unchanged.
    says step 2. On top.pdb + traj.netcdf: step 1, 3.92 s.
 4. Ask Claude Code for a runScript with a "needs" on a structure without that (e.g. "needs": "nucleic" on 1HSG): the
    command is skipped and the result says why.
+
+**Commit.** Templates step 1 (the thirteenth entry of 2026-11-03) committed as 8f14c36 on feature/0.11.0-templates.
