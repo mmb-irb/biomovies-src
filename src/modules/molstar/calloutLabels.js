@@ -166,12 +166,19 @@ const outlineNow = (plugin, project) => {
     const hull = convexHull(points)
     if(hull.length < 3) return null
     let radius = 0
-    for(const p of hull) radius = Math.max(radius, Math.hypot(p[0] - centre[0], p[1] - centre[1]))
-    return { hull, centre, radius }
+    let minX = Infinity
+    let maxX = -Infinity
+    for(const p of hull) {
+        radius = Math.max(radius, Math.hypot(p[0] - centre[0], p[1] - centre[1]))
+        minX = Math.min(minX, p[0])
+        maxX = Math.max(maxX, p[0])
+    }
+    return { hull, centre, radius, halfWidth: (maxX - minX) / 2 }
 }
-// how far, from the middle along `u` (a unit vector), the outline is
-const exitDistance = (outline, u) => {
-    const { hull, centre } = outline
+// how far, from `origin` along `u` (a unit vector), the outline is (its farthest crossing; 0: none)
+const exitDistance = (outline, u, origin) => {
+    const { hull } = outline
+    const centre = origin
     let far = 0
     for(let i = 0; i < hull.length; i++) {
         const p = hull[i]
@@ -188,63 +195,91 @@ const exitDistance = (outline, u) => {
     }
     return far
 }
-const rotate = (u, angle) => {
-    const c = Math.cos(angle)
-    const s = Math.sin(angle)
-    return [u[0] * c - u[1] * s, u[0] * s + u[1] * c]
-}
-
-// Placed by itself ('auto', the default; 'fixed': where it was dragged, `offset`): the text goes from the structure's
-// middle through its atom (`u`), turned by `turn` (radians, set by dragging it to a side), just outside the outline (or
-// beyond the atom, when the atom is outside it), `gap` heights of the picture further (set by dragging it nearer or
-// further). Close to the middle (within NEAR_MIDDLE of the outline's radius) the text is on the straight line between
-// the places it would have on either side, in step with the atom: an atom crossing the middle takes its text across the
-// structure with it, from one side to the other (it used to swing over the top, decided against 2026-11-02).
-const NEAR_MIDDLE = 0.5
-const UP = [0, -1]
+// Placed by itself ('auto', the default; 'fixed': where it was dragged, `offset`): the text goes to the side of the
+// structure its atom is on, left or right, at the atom's height (from the structure's middle line at that height),
+// tilted up or down by `turn` (radians, up to straight up or down, set by dragging it; up stays up on either side), just
+// outside the outline (or beyond the atom, when the atom is outside it), `gap` heights of the picture further (set by
+// dragging it nearer or further). Within NEAR_MIDDLE of the outline's half width from the middle line, the text goes
+// from its place on one side to its place on the other, eased (smoothstep) on the atom's distance from the line: an atom
+// crossing in front of or behind the structure takes its text across, at its height, starting and stopping gently.
+// (Decided 2026-11-03: the text used to go from the middle through its atom, and an atom passing above or below the
+// middle took it round over the top; then the crossing was linear, and the text, still while the atom came in, set off
+// at full speed and stopped dead on the other side: it looked pulled and pushed.)
+const NEAR_MIDDLE = 0.75
 export const DEFAULT_CALLOUT_GAP = globals.calloutGap
 const MAX_TURN = Math.PI / 2
 const placementOf = (props) => props.placement === 'fixed' ? 'fixed' : 'auto'
-// the way out through the atom, its distance from the middle and the distance under which the text is drawn in
-const radial = (outline, at) => {
-    const dx = at[0] - outline.centre[0]
-    const dy = at[1] - outline.centre[1]
-    const d = Math.hypot(dx, dy)
-    return { base: d > 1e-6 ? [dx / d, dy / d] : UP, d, near: outline.radius * NEAR_MIDDLE }
-}
+const wayOut = (side, turn) => [side * Math.cos(turn), -Math.sin(turn)]
 const halfExtent = (u, w, h) => Math.abs(u[0]) * w / 2 + Math.abs(u[1]) * h / 2
-// the distance from the middle along `u` where a text's box starts: past the outline and past the atom
-const startDistance = (outline, at, u) => Math.max(exitDistance(outline, u), (at[0] - outline.centre[0]) * u[0] + (at[1] - outline.centre[1]) * u[1])
-// how far from the middle along `u` the text's centre goes, before the drawing in close to the middle: as for an atom
-// at least `near` out
-const outDistance = (outline, at, u, near, d, extra) => {
-    const reach = d >= near ? at : [outline.centre[0] + (at[0] - outline.centre[0]) / Math.max(d, 1e-6) * near, outline.centre[1] + (at[1] - outline.centre[1]) / Math.max(d, 1e-6) * near]
-    return startDistance(outline, reach, u) + extra
+// the distance from `origin` along `u` where a text's box starts: past the outline and past the atom, the larger of the
+// two taken softly (within `soft` px of each other), so that a text following its atom out of the outline, or stopping
+// as it comes in, changes speed gently
+const startDistance = (outline, at, u, origin, soft = 0) => {
+    const a = exitDistance(outline, u, origin)
+    const b = (at[0] - origin[0]) * u[0] + (at[1] - origin[1]) * u[1]
+    return soft > 0 ? (a + b + Math.sqrt((a - b) * (a - b) + soft * soft)) / 2 : Math.max(a, b)
 }
-const autoCentre = (outline, at, props, w, h, H) => {
-    const { base, d, near } = radial(outline, at)
-    const u = rotate(base, props.turn || 0)
-    const out = outDistance(outline, at, u, near, d, (props.gap ?? DEFAULT_CALLOUT_GAP) * H + halfExtent(u, w, h))
-    const along = d >= near ? out : out * d / near
-    return { u, cx: outline.centre[0] + u[0] * along, cy: outline.centre[1] + u[1] * along }
+// how soft (heights of the picture)
+const SOFT_START = 0.04
+const smoothstep = (t) => t * t * (3 - 2 * t)
+export const autoCentre = (outline, at, props, w, h, H) => {
+    const origin = [outline.centre[0], at[1]]
+    const turn = Math.max(-MAX_TURN, Math.min(MAX_TURN, props.turn || 0))
+    const extra = (props.gap ?? DEFAULT_CALLOUT_GAP) * H
+    // its place on one side (1 right, -1 left)
+    const placeOn = (side) => {
+        const u = wayOut(side, turn)
+        const out = startDistance(outline, at, u, origin, SOFT_START * H) + extra + halfExtent(u, w, h)
+        return { u, cx: origin[0] + u[0] * out, cy: origin[1] + u[1] * out }
+    }
+    const dx = at[0] - outline.centre[0]
+    const near = Math.max(outline.halfWidth * NEAR_MIDDLE, 1e-6)
+    if(dx >= near) return placeOn(1)
+    if(dx <= -near) return placeOn(-1)
+    const right = placeOn(1)
+    const left = placeOn(-1)
+    const k = smoothstep((dx / near + 1) / 2)
+    return { u: k >= 0.5 ? right.u : left.u, cx: left.cx + k * (right.cx - left.cx), cy: left.cy + k * (right.cy - left.cy) }
 }
 
-// A callout placed by itself, dragged to (cx, cy) in its picture (a box drawCalloutsNow returned): its new `turn` and
-// `gap`, as the picture is now
+// A callout placed by itself, dragged to (cx, cy) in its picture (a box drawCalloutsNow returned): the `turn` and `gap`
+// that place it there now (or as near as they can), found from a first guess (as out of the middle) by Gauss-Newton
+// steps on autoCentre
 export const autoPlacementAt = (box, cx, cy, H) => {
     const { outline, at, w, h } = box
     if(!outline) return null
-    const { base, d, near } = radial(outline, at)
+    const clampTurn = (t) => Math.max(-MAX_TURN, Math.min(MAX_TURN, t))
+    const clampGap = (g) => Math.max(0, Math.min(0.5, g))
+    const side = at[0] < outline.centre[0] ? -1 : 1
     const vx = cx - outline.centre[0]
-    const vy = cy - outline.centre[1]
-    const turn = Math.max(-MAX_TURN, Math.min(MAX_TURN, Math.atan2(base[0] * vy - base[1] * vx, base[0] * vx + base[1] * vy)))
-    const u = rotate(base, turn)
-    const along = vx * u[0] + vy * u[1]
-    // drawn in close to the middle: the distance it stands for out there
-    const out = d >= near ? along : along * near / Math.max(d, 1)
-    const gap = (out - outDistance(outline, at, u, near, d, 0) - halfExtent(u, w, h)) / H
+    const vy = cy - at[1]
+    let turn = clampTurn(Math.atan2(-vy, side * vx))
+    let gap = DEFAULT_CALLOUT_GAP
+    const miss = (t, g) => {
+        const placed = autoCentre(outline, at, { turn: t, gap: g }, w, h, H)
+        return [placed.cx - cx, placed.cy - cy]
+    }
+    for(let i = 0; i < 40; i++) {
+        const f = miss(turn, gap)
+        if(Math.hypot(f[0], f[1]) < 0.05) break
+        const et = 1e-4
+        const eg = 1e-4
+        const ft = miss(clampTurn(turn + et), gap)
+        const fg = miss(turn, gap + eg)
+        const a = (ft[0] - f[0]) / et
+        const c = (ft[1] - f[1]) / et
+        const b = (fg[0] - f[0]) / eg
+        const d = (fg[1] - f[1]) / eg
+        // least squares: (J^T J + damping) step = -J^T f
+        const jtj = [a * a + c * c + 1e-6, a * b + c * d, b * b + d * d + 1e-6]
+        const jtf = [a * f[0] + c * f[1], b * f[0] + d * f[1]]
+        const det = jtj[0] * jtj[2] - jtj[1] * jtj[1]
+        if(Math.abs(det) < 1e-12) break
+        turn = clampTurn(turn - (jtj[2] * jtf[0] - jtj[1] * jtf[1]) / det)
+        gap = clampGap(gap - (jtj[0] * jtf[1] - jtj[1] * jtf[0]) / det)
+    }
     const round = (value) => Math.round(value * 1000) / 1000
-    return { turn: round(turn), gap: round(Math.max(0, Math.min(0.5, gap))) }
+    return { turn: round(turn), gap: round(gap) }
 }
 
 // where each callout's text was last drawn on the stage, from its atom in heights of it: a callout placed by itself and

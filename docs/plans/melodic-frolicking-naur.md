@@ -11520,3 +11520,52 @@ leaving it showed it again. DynamicRepresentation.vue: the error of a custom tex
 none; change the text to another wrong one and leave the field: its warning.
 
 **Commit.** The sequence strip, step 2 (item 26, the fifth to seventh entries of 2026-11-03) committed as 94067f3 on feature/0.10.0-editor.
+
+## 2026-11-03 (eighth entry): callouts to the sides (roadmap item 24)
+
+The user (posA -> intermediate -> posB, a nucleosome turning about the vertical axis): halfway, the label went up to the
+top of the picture at the end of a long line. The text went from the structure's middle through its atom: the atom,
+sliding from right to left above the middle, turned it round over the top, and the outline's way out upwards was past a
+histone tail. The slide across the middle (2026-11-02) only took atoms passing close to the middle point. Options A
+(sides only), B (soften the outline and the distance), C (fixed placement) proposed; the user chose A.
+
+- calloutLabels.js: a callout placed by itself goes to the side of the structure its atom is on, left or right, at the
+  atom's height (the way out starts on the structure's middle line at that height), tilted by `turn` up to straight up
+  or down (up stays up on either side), just outside the outline or past the atom, `gap` further. Within NEAR_MIDDLE of
+  the outline's half width (new: outline.halfWidth) from the middle line, drawn in towards it in step with the atom: an
+  atom crossing in front of or behind the structure takes its text across at its height. autoPlacementAt inverts it.
+- Labels saved before keep their placement, turn and gap; a turn means a tilt from the side now (a dragged callout may
+  sit a bit elsewhere). No file change; no bump beyond 0.10.0's.
+
+**Checks.** eslint, build, package, codesign. In node (autoCentre, autoPlacementAt, now exported, on a round outline with
+a tail up): an atom from x 650 to 250 at y 250 keeps its text at y 250 all the way (it went up before), at most 1.82 px
+per px of the atom; 300 random drops given back within 0.47 px; a tilt up gives up on both sides.
+
+**To test.**
+1. The nucleosome of posA/posB: play the clip: the label slides from right to left at the height of its atom, over the
+   structure, and lands on the left; no trip to the top.
+2. A label on an atom at the top or bottom: its text to the side, at that height.
+3. Drag a label's text up: it tilts up; turn the structure until its atom crosses: it is still tilted up on the other
+   side.
+4. Export a video: as on the stage.
+
+## 2026-11-03 (ninth entry): callouts crossing without the pull and push
+
+The user (01 to 06): better, but the label looks pulled and pushed (02 -> 03, 04 -> 05). Two speed jumps: (1) out of
+the middle zone the text stays just outside the outline while its atom moves in (still), then at the zone's edge it
+set off at full speed (the linear crossing) and stopped dead on the other side; (2) an atom leaving or entering the
+outline switched the text between following it and staying still at once (a hard max).
+
+- calloutLabels.js autoCentre: within NEAR_MIDDLE (now 0.75) of the outline's half width, the text goes from its place
+  on the left to its place on the right eased by smoothstep on the atom's distance from the middle line (speed 0 at both
+  edges of the zone, continuous through the middle); the larger of "past the outline" and "past the atom" taken softly
+  (within SOFT_START = 0.04 heights of the picture). autoPlacementAt: the turn and gap found by damped Gauss-Newton on
+  autoCentre from the first guess (it works for any placement rule).
+
+**Checks.** eslint, build, package, codesign. In node (the outline of the eighth entry): an atom from x 650 to 250 at
+y 250: the largest change of the text's speed between two px of the atom 0.017 (0.74 before: the stops), the text at the
+atom's height all the way, at most 1.85 px per px; 300 random drops given back within 0.47 px; a tilt up stays up.
+
+**To test.** Play the clip of 01-06: the label leaves the right side gently, crosses at its atom's height and settles
+on the left gently, with no stretch and snap of the line; drag a label in the middle of its crossing: it stays where it
+is dropped.
