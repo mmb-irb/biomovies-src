@@ -11604,3 +11604,5 @@ reverse hold 92-149; 190-200 hold a mark at 200; step 2 counts every other frame
 3. Range 1-44: green under 1-44, orange 45-89; the timeline reads at most 44 / 44.
 4. Play in reverse with 1-44: green 1-44 and a small orange mark at frame 1 (no frame before it); with 150-180:
    orange to the left of 150.
+
+**Commit.** The frames a clip shows (the tenth entry of 2026-11-03) committed as 09333f8 on feature/0.10.0-editor.
