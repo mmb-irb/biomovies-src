@@ -83,11 +83,9 @@
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "^6.0.0",
-    "@octokit/core": "^4.2.1",
     "adm-zip": "^0.5.10",
     "animation-timeline-js": "^2.3.0",
     "core-js": "^3.6.5",
-    "dotenv": "^16.0.0",
     "electron-unhandled": "^4.0.1",
     "electron-util": "^0.17.2",
     "gifenc": "^1.0.3",

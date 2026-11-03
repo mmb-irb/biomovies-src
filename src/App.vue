@@ -5,6 +5,8 @@
   <ModalClaudeCode />
   <!-- New Project from Template (roadmap item 27) -->
   <ModalTemplates />
+  <!-- updates (roadmap item 7) -->
+  <ModalUpdate />
 </template>
 
 <script>
@@ -14,9 +16,11 @@ import ModalClaudeCode from '@/components/common/ModalClaudeCode'
 import ClaudeCodeWorking from '@/components/common/ClaudeCodeWorking'
 import ModalTemplates from '@/components/common/ModalTemplates'
 import { templateWindow } from '@/modules/templates/templateWindow'
+import ModalUpdate from '@/components/common/ModalUpdate'
+import { updateState } from '@/modules/common/updates'
 
 export default {
-  components: { ModalClaudeCode, ClaudeCodeWorking, ModalTemplates },
+  components: { ModalClaudeCode, ClaudeCodeWorking, ModalTemplates, ModalUpdate },
   setup() {
     // Debugging > Run Script... (main-process/scripts.js): a script of the editor's commands, on the start screen or in
     // the editor, so listened to here, where it is not removed with a project (roadmap item 9)
@@ -41,6 +45,13 @@ export default {
     // the templates window (main-process/templateImport.js)
     window.ipcRenderer.on('show-templates', (options) => {
       Object.assign(templateWindow, { visible: true, apply: !!options?.apply, trajectory: !!options?.trajectory })
+    })
+    // a newer release (main-process/updates.js), and Check for Updates...'s answer in the update window
+    window.ipcRenderer.on('update-available', (release) => { updateState.release = release })
+    window.ipcRenderer.invoke('update-latest').then(({ release }) => { if(release) updateState.release = release })
+    window.ipcRenderer.on('show-update', ({ current, release, upToDate, error }) => {
+      Object.assign(updateState, { current, upToDate: !!upToDate, error: error || null, visible: true })
+      if(release) updateState.release = release
     })
     // Apply Template: the project is closing for the new one
     window.ipcRenderer.on('templates-hide', () => { templateWindow.visible = false })

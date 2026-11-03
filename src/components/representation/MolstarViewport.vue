@@ -381,7 +381,7 @@ export default {
         for(const channel of [
           "project-close", "file-open", "get-saved-status", "get-project-data", "get-template-data",
           "undo", "redo", "shortcut", "file-path", "traj-range", "background-log",
-          "notify-updates", "change-theme", "modify-menu-theme", "status-bar", "view-stage",
+          "change-theme", "modify-menu-theme", "status-bar", "view-stage",
           "view-timeline", "view-representations", "view-tools", "show-pdb-form", "attach-trajectory", "detach-trajectory",
           // the start screen's (Home.vue), registered again when it comes back
           "show-code-form", "show-mdposit-form", "template-chosen",

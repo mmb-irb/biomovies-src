@@ -11817,3 +11817,68 @@ and files, of the project's kind).
    the save question, the project and the window stay.
 
 **Commit.** Templates step 2b and the two fixes (the fifteenth and sixteenth entries of 2026-11-03) committed as c14014b on feature/0.11.0-templates (tested by the user). Item 27 is done.
+
+## 2026-11-03 (seventeenth entry): item 7, updates: the check without a token, the update window, the status bar mark
+**User:** after item 27, item 7 proposed (log of the conversation): (a) download in the app, (b) "Later" only (no
+"Skip this version"), (c) a small mark in the editor's status bar.
+
+**Found.** The GitHub token in `.env` was never committed (the .env of 2022 held only VUE_APP_NAME / DEV_URL) and is not
+in the packaged app; but the check read OWNER, REPO and GH_TOKEN from process.env, and nothing loads `.env` since
+electron-vite: the built app asked GitHub for "undefined/undefined" and never announced a release. GitHub's public API
+answers without a token for gbayarri/biomovies-app: v0.8.0 to v0.10.0, all pre-releases, one asset each (the arm64 .dmg,
+175 MB) with its sha256 digest.
+
+**What.**
+- main-process/updates.js rewritten: Electron's net.fetch on the public releases list (no token; Octokit and dotenv
+  removed from the dependencies); the newest non-draft release, pre-releases included, by version number; this
+  computer's file (macOS: the .dmg of this architecture, or one without architecture; none elsewhere for now). Asked
+  once per session as before (retried every 30 minutes after a failure, rate limits said in words); a newer one is sent
+  as 'update-available' (the release, not only its tag; 'notify-updates' gone, also from MolstarViewport's
+  releaseChannels, which dropped the start screen's listener at each close).
+- biomovies > Check for Updates... (both menus, macOS app menu and the others): asks GitHub again and opens the update
+  window with the newer release, "You have the latest version", or why it could not ask.
+- The update window, `ModalUpdate.vue` (App.vue; state in `modules/common/updates.js`): the version, the release notes
+  (GitHub's markdown as HTML: headings, lists, bold, italics, code; escaped first), Later, Download (size): the file to
+  the Downloads folder as .part with progress and Cancel, checked against the digest, renamed; a file already there with
+  the right checksum is reused. Then Quit and install: biomovies quits as Cmd+Q does (asking to save an open project);
+  the disk image is opened (`open`, detached) only when it really quits; a quit called off forgets it. Without a file
+  for this computer: Open the release page.
+- The start screen's "New version X available. Update" opens the window (it linked to the release page); the editor's
+  status bar shows a green pill with the version, after v0.x.y, that opens it.
+- `.env` (OWNER, REPO, GH_TOKEN) is no longer read; deleting it was left to the user (blocked here), and the token is to
+  be revoked on GitHub by the user.
+
+**Bump.** Minor (0.11.0). The project file is unchanged.
+
+**Checks.** eslint, build, package, codesign; no GH_TOKEN or Octokit left in the main bundle. In node, updates.js with
+Electron stubbed and the version set to 0.9.0, against GitHub: Check for Updates found v0.10.0 (the dmg, its size and
+sha256); the download (175 MB, 9 s) matched the checksum, the progress reached the total; a second download reused the
+file (113 ms); a download cancelled after 1.5 s left nothing in the folder. notesHtml on docs/releases/v0.10.0.md (headings,
+lists, bold, italics) and on "<img ...>" (escaped).
+
+**To test.** (The app is 0.10.0 and the newest release is 0.10.0, so it is up to date; to see an update, set "version"
+to 0.9.0 in package.json for a dev run, `npm run electron:serve`, and put it back after.)
+1. biomovies > Check for Updates... in the packaged app: "You have the latest version of biomovies (0.10.0)."
+2. With the version at 0.9.0 (dev run): the start screen shows "New version 0.10.0 available. Update"; Update opens the
+   window with the 0.10.0 notes; Download shows the progress; Cancel stops it; Download again, then Quit and install:
+   asked to save if a project is open (Cancel keeps biomovies open), else biomovies quits and the disk image opens.
+3. Open a project (version 0.9.0): the status bar shows the green "0.10.0" pill after v0.9.0; clicking it opens the window.
+4. Offline: Check for Updates... says GitHub could not be reached.
+
+## 2026-11-03 (eighteenth entry): item 7 tested; the update not shown when the app starts
+**User:** with the version at 0.9.0, nothing showed at start; after Check for Updates... the start screen's line
+appeared. The rest OK.
+
+**Why.** The start screen was told only once ('update-available', about 0.5 s after the start, once GitHub answered):
+with the dev server the page was not listening yet, and nothing asked again (the old 'notify-updates' had the same
+flaw). **Fix.** App.vue asks for it when it starts ('update-latest'), which now waits for the check under way, or makes
+it (updates.js knownRelease, shared with checkReleases; still once per session).
+
+**Bump.** None beyond 0.11.0.
+
+**Checks.** eslint, build, package (labelled 0.9.0: package.json was at 0.9.0 for the user's test), codesign.
+
+**To test.**
+1. Version 0.9.0, dev run and the packaged app: the start screen shows "New version 0.10.0 available" within a few
+   seconds of opening, without Check for Updates....
+2. Put the version back to 0.10.0 before the commit.

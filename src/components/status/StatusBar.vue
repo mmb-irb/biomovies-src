@@ -7,6 +7,8 @@
       <span id="sb-last-saved">{{ lastSaved }}</span>
       <i class="fa-solid fa-ellipsis-vertical text-white-alpha-70" style="font-size:12px;"></i>
       <span id="sb-version">v{{ pckg.version }}</span>
+      <!-- a newer release (main-process/updates.js): the update window -->
+      <span v-if="update.release" id="sb-update" :title="`biomovies ${update.release.version} is available: click to see what is new and update`" @click="openUpdateWindow"><i class="fa-solid fa-circle-arrow-up"></i> {{ update.release.version }}</span>
     </div>
     <div id="sb-theme" @click="switchTheme">
       <i class="fa-solid fa-circle-half-stroke"></i>
@@ -18,6 +20,7 @@
 import { inject, computed, onMounted } from 'vue'
 import structureSettings from '@/modules/structure/structureSettings'
 import useStatusBar from '@/modules/statusbar/useStatusBar'
+import { updateState, openUpdateWindow } from '@/modules/common/updates'
 
 export default {
 
@@ -53,8 +56,10 @@ export default {
     // 
     onMounted(() => changeTheme(getProperty('theme')))
 
+    const update = updateState
+
     return {
-      pckg, lastSaved,
+      pckg, lastSaved, update, openUpdateWindow,
       switchTheme
     }
 
@@ -75,6 +80,17 @@ export default {
     display: flex;
     border-top: 1px solid var(--sbar-border);
     justify-content: space-between;
+  }
+
+  /* a small green pill, readable on the dark and the light theme */
+  #sb-update {
+    margin-left: 8px;
+    padding: 0 7px;
+    border-radius: 8px;
+    background: #4c6b5e;
+    color: #fff;
+    font-size: 12px;
+    cursor: pointer;
   }
 
   #sb-theme {

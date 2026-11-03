@@ -161,6 +161,10 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
   electron-builder so releases carry the assets.
 - Later, if an Apple Developer ID is obtained: switch macOS to `electron-updater` auto-update.
 - **Version:** 0.10.0 (decided 2026-10-21, with 9; minor, no project-file change).
+- Built 2026-11-03 for 0.11.0 (log seventeenth entry): GitHub's public API (no token; Octokit and dotenv removed; the
+  check had stopped working with electron-vite, which does not load `.env`), Check for Updates... in the biomovies menu,
+  the update window (notes, download to Downloads with progress and checksum, Quit and install, Later), the start
+  screen's line and a pill in the editor's status bar. The token: to be revoked by the user, `.env` to be deleted.
 
 ## 8. Several structures per project â€” feasible but the largest change
 - Single-structure assumptions everywhere: `settings.currentFile` doubles as the timeline row id (~43 refs), `globals.timeline`
@@ -871,7 +875,9 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
 
 ## Separate finding (security)
 `/Users/gbayarri/projects/biomovies/electron/.env` contains a GitHub token used by `main-process/updates.js`; it should be
-revoked and the releases check made unauthenticated (part of 7, or a quick standalone fix first).
+revoked and the releases check made unauthenticated (part of 7, or a quick standalone fix first). Done 2026-11-03: the
+check is unauthenticated and nothing reads `.env`; the token was never committed nor packaged; revoking it and deleting
+`.env` are left to the user.
 
 ## Verification (per enhancement)
 Manual testing by the user in `npm run electron:serve` and the packaged `.app` (no Playwright); lint/build/package/codesign

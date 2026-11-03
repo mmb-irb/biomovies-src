@@ -88,8 +88,9 @@
           </div>
         </div>
 
-        <div v-if="new_version" class="ss-update">
-          New version <strong>{{ new_version }}</strong> available. <a :href="release_url" target="_blank">Update</a>
+        <!-- a newer release (main-process/updates.js): the update window -->
+        <div v-if="update.release" class="ss-update">
+          New version <strong>{{ update.release.version }}</strong> available. <a href="#" @click.prevent="openUpdateWindow">Update</a>
         </div>
         <div class="ss-footer">{{ pckg.copyright }}</div>
       </div>
@@ -114,6 +115,7 @@ import projectMigrations from '@/modules/structure/projectMigrations'
 import { projectOpening } from '@/modules/commands/projectOpening'
 import { runTemplate } from '@/modules/templates/templateRun'
 import { projectFiles } from '@/modules/templates/templateWindow'
+import { updateState, openUpdateWindow } from '@/modules/common/updates'
 
 export default {
   components: { LoaderProject, EditorBackdrop, StartBanner, MdpositForm },
@@ -141,8 +143,7 @@ export default {
     // true for the short wait after a project is closed (see onMounted)
     const closingProject = ref(!!props.closing)
 
-    const new_version = ref(null)
-    const release_url = ref(null)
+    const update = updateState
     const docs_url = globals.readthedocs
     const web_url = globals.web
 
@@ -439,11 +440,6 @@ export default {
     })
 
 
-    ipcRenderer.on("notify-updates", (version) => {
-      console.warn('UPDATE TO', version)
-      new_version.value = version
-      release_url.value = `${globals.repo}releases/tag/${version}`
-    })
 
     const createProject = (type) => {
       if(startBusy.value) return
@@ -472,7 +468,7 @@ export default {
       template, templateFiles, templateBack,
       createProject,
       openProject, importTemplate,
-      new_version, release_url, docs_url, web_url
+      update, openUpdateWindow, docs_url, web_url
     };
   },
 };

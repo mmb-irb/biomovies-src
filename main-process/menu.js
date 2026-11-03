@@ -7,6 +7,7 @@ const { isMdpositBusy } = require('./mdposit');
 const { runScriptFromMenu } = require('./scripts');
 const { showConnectionWindow, saveClaudeCodeScript } = require('./claudeCode');
 const { importTemplate, templatePending } = require('./templateImport');
+const { checkForUpdates } = require('./updates');
 
 // the assistant (roadmap item 9): for now the connection of Claude Code and opencode (main-process/claudeCode.js), on the start screen
 // and in the editor
@@ -59,6 +60,7 @@ const template = [
         label: name,
         submenu: [
             { role: 'about' },
+            { label: 'Check for Updates…', click: () => checkForUpdates() },
             { type: 'separator' },
             { role: 'hide' },
             { role: 'hideOthers' },
@@ -74,6 +76,7 @@ const template = [
                 label: 'About',
                 click: () => app.showAboutPanel(),
             },
+            { label: 'Check for Updates…', click: () => checkForUpdates() },
             { type: 'separator' },
             { 
                 role: 'quit',
@@ -721,6 +724,7 @@ const template2 = [
         label: name,
         submenu: [
             { role: 'about' },
+            { label: 'Check for Updates…', click: () => checkForUpdates() },
             { type: 'separator' },
             { role: 'hide' },
             { role: 'hideOthers' },
@@ -737,6 +741,7 @@ const template2 = [
                 label: 'About',
                 click: () => app.showAboutPanel(),
             },
+            { label: 'Check for Updates…', click: () => checkForUpdates() },
             { type: 'separator' },
             { 
                 role: 'quit',

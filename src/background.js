@@ -42,7 +42,7 @@ const sweepOldDownloads = () => {
   }
 }
 const { logToRenderer } = require('../main-process/logger');
-const { checkReleases } = require('../main-process/updates');
+const { checkReleases, registerUpdateHandlers } = require('../main-process/updates');
 const { name, version, contributors, copyright, versionName, website } = require('../package.json')
 /*const isMac = process.platform === 'darwin';
 const isLinux = process.platform === 'linux';
@@ -717,6 +717,9 @@ app.on('ready', async (event) => {
   // New Project from Template: the templates window, then the template's structure from the start screen
   // (main-process/templateImport.js)
   registerTemplateHandlers({ startNewProject, closeProject, confirmClose })
+
+  // the update window (main-process/updates.js): the download of a newer release, Quit and Install
+  registerUpdateHandlers()
 
   // mock 'import-template' for test purpose
   ipcMain.on('import-template-test', (event, filePath, structure, json) => {
