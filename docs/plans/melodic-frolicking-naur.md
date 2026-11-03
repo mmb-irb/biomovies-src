@@ -11882,3 +11882,5 @@ it (updates.js knownRelease, shared with checkReleases; still once per session).
 1. Version 0.9.0, dev run and the packaged app: the start screen shows "New version 0.10.0 available" within a few
    seconds of opening, without Check for Updates....
 2. Put the version back to 0.10.0 before the commit.
+
+**Commit.** Item 7 (the seventeenth and eighteenth entries of 2026-11-03) committed as 4b19503 on feature/0.11.0-templates (tested by the user; the token revoked and .env deleted by the user). 0.11.0 is complete: items 7 and 27.
