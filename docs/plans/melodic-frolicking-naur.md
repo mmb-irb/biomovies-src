@@ -12178,3 +12178,5 @@ off; "Whole movie" leaves the switch on. ModalExport.vue: the frames note and th
 Checks: eslint, build, package, codesign; headless Chrome, the static copy with PrimeVue's InputSwitch: off (the switch
 alone) and on (the strip). To test, besides the above: 0. Create Movie: only the switch, off, and the frames of the whole
 movie; on: the strip; off again: the whole movie's frames, and on again: the part chosen still there.
+
+**Commit.** Export a part of the movie (the seventh entry of 2026-11-04 and its addendum) committed as b32b5fb on feature/0.11.1-copy-representations (tested by the user).
