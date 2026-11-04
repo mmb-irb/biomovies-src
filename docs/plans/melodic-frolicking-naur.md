@@ -12068,3 +12068,5 @@ and 2): the text in its box moved up to 0.54 px across and 0.98 px up and down a
 1. labels.biomovies, the clip of minijump: E160 (ED site) and its text move together, the text still in its box.
 2. The other clips (labels.mp4): the same for all labels.
 3. Export a short video of one of them: the same in the video.
+
+**Commit.** Callout labels without jumps (the fourth and fifth entries of 2026-11-04) committed as cbd11b6 on feature/0.11.1-copy-representations (tested by the user).
