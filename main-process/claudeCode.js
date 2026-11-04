@@ -17,6 +17,7 @@ const shared = require('./shared-vars')
 const { lockMenu, unlockMenu } = require('./menuLock')
 const opencode = require('./opencode')
 const vscode = require('./vscode')
+const claudeDesktop = require('./claudeDesktop')
 
 const isWindows = process.platform === 'win32'
 
@@ -61,10 +62,12 @@ const send = (socket, message) => {
     if(!socket.destroyed) socket.write(`${JSON.stringify(message)}\n`)
 }
 
-// the assistant running a helper, from the name its MCP client gives (the helper's 'hello')
+// the assistant running a helper, from the name its MCP client gives (the helper's 'hello'; not documented: Claude
+// Code's is "claude-code", also in Claude Desktop's Code tab; Claude Desktop's chats and Cowork give another with "claude")
 const assistantOf = (client) => {
     if(!client) return null
-    if(/claude/i.test(client)) return 'Claude Code'
+    if(/claude[-\s]?code/i.test(client)) return 'Claude Code'
+    if(/claude/i.test(client)) return 'Claude Desktop'
     if(/opencode/i.test(client)) return 'opencode'
     // VS Code's MCP client is named after it ("Visual Studio Code"): its chat, Copilot
     if(/visual studio code|vscode/i.test(client)) return 'Copilot'
@@ -270,6 +273,13 @@ const addToOpencode = async () => {
     return { ...result, setup: setups() }
 }
 
+// the same for Claude Desktop (main-process/claudeDesktop.js): { ok, message, retry?, setup }
+const addToClaudeDesktop = async () => {
+    const result = claudeDesktop.addToClaudeDesktop(helperConfig())
+    if(result.ok && !server && await start()) writeState({ on: true })
+    return { ...result, setup: setups() }
+}
+
 // the same for VS Code (main-process/vscode.js), with its own command line: { ok, message, setup }
 const addToVSCode = async () => {
     const result = await vscode.addToVSCode(helperConfig())
@@ -278,7 +288,7 @@ const addToVSCode = async () => {
 }
 
 // whether each assistant has the biomovies tools (claudeCode: see setupState; opencode.js, vscode.js setupState)
-const setups = () => ({ claudeCode: setupState(), opencode: opencode.setupState(), vscode: vscode.setupState() })
+const setups = () => ({ claudeCode: setupState(), claudeDesktop: claudeDesktop.setupState(), opencode: opencode.setupState(), vscode: vscode.setupState() })
 
 // what the connection's window shows: on, the sessions connected by assistant ({ 'Claude Code': 1, opencode: 2 }; one
 // that has not said which yet counts as Claude Code's, as helpers older than this one), why it could not be turned on,
@@ -296,6 +306,7 @@ const status = () => {
         error: server ? null : startError,
         command: setupCommand(),
         opencodeSnippet: opencode.snippet(helperConfig()),
+        claudeDesktopSnippet: claudeDesktop.snippet(helperConfig()),
         vscodeSnippet: vscode.snippet(helperConfig()),
         pictures: { opencode: picturesFor('opencode') }
     }
@@ -349,6 +360,8 @@ const registerClaudeCodeHandlers = () => {
     })
     ipcMain.handle('claude-code-add', () => addToClaudeCode())
     ipcMain.handle('claude-code-copy', () => clipboard.writeText(setupCommand()))
+    ipcMain.handle('claude-desktop-add', () => addToClaudeDesktop())
+    ipcMain.handle('claude-desktop-copy', () => clipboard.writeText(claudeDesktop.snippet(helperConfig())))
     ipcMain.handle('opencode-add', () => addToOpencode())
     ipcMain.handle('opencode-copy', () => clipboard.writeText(opencode.snippet(helperConfig())))
     ipcMain.handle('vscode-add', () => addToVSCode())

@@ -11939,3 +11939,58 @@ distance-based or not, its distance; a distance left on a plain custom) and the 
 6. Close the project and open another: no paste button.
 
 **Commit.** Copy a representation to other clips (the first entry of 2026-11-04) committed as b313542 on feature/0.11.1-copy-representations (tested by the user).
+
+## 2026-11-04 (second entry): Claude Desktop as an assistant of the connection (0.11.1)
+**User:** "I already have claude desktop up and running but biomovies is not available neither from chat/cowork nor code
+when I do /mcp".
+
+**Found.** Claude Desktop's own configuration (~/Library/Application Support/Claude/claude_desktop_config.json: five other
+servers, the user's preferences, coworkUserFilesPath) had no biomovies: nothing wrote it (another app's file is written
+only on an Add button, and the connection window had none for Claude Desktop; it was left for later on 2026-10-30, the
+user's macOS too old then). Claude Code's user-scope entry (~/.claude.json) exists, but runs the helper of the
+development copy (node_modules' Electron, dist_electron/bundled/mcp): it was added from a dev run. Documented (Claude
+Code docs, desktop.md and mcp.md, checked by a research agent): Claude Desktop's chats read local stdio servers from
+claude_desktop_config.json `mcpServers` (command, args, env), read when it starts (quit and reopen); its Code tab, in a
+local session, reads that file, ~/.claude.json and .mcp.json, and prefers the desktop file for the same name; a cloud
+session cannot reach a helper on this computer. Not documented: whether Cowork reads it (likely), the name each client
+gives in `initialize`.
+
+**What.**
+- main-process/claudeDesktop.js (as opencode.js): the file by platform; setupState (added, gone, missing, absent: no
+  Claude Desktop folder or app); addToClaudeDesktop: refused while Claude Desktop runs (pgrep -x Claude; it keeps its
+  preferences in the same file and may write it while it runs), then only a plain-JSON file, a .biomovies-backup copy
+  first, the entry { command, args, env } of the helper (Claude Code's without `type`), the rest of the file as it was;
+  the lines to paste otherwise.
+- claudeCode.js: Add to Claude Desktop ('claude-desktop-add', '-copy'; turns the connection on, as the others), its
+  setup state and lines in the window's status. Sessions named by the client's name: "claude-code" / "Claude Code" ->
+  Claude Code (the CLI, the VS Code extension, Claude Desktop's Code tab), any other with "claude" -> Claude Desktop
+  (before, any "claude" was Claude Code); it gets pictures.
+- ModalClaudeCode.vue: a Claude Desktop section (as opencode's: not shown when there is no Claude Desktop, or once it has
+  the tools): "Quit Claude Desktop before adding them"; Add / Update; the message; the lines to paste and Copy, not when
+  the answer is only "quit it first".
+
+**Bump.** Patch (0.11.1). The project file is unchanged.
+
+**Checks.** eslint, build, package, codesign. In node, on a copy of the user's file in a fake home (its other servers
+replaced by dummies): missing -> Add -> added, the five other servers, coworkUserFilesPath and preferences kept, the
+backup made, the entry { command, args, env }; the helper removed -> gone; a file with a comment -> refused with the
+lines to paste. The real check saw Claude Desktop open (retry). The user's real file not touched.
+
+**To test.**
+1. Assistant > Connection...: a Claude Desktop section. With Claude Desktop open, Add says to quit it first.
+2. Quit Claude Desktop (Cmd+Q), Add: "Done", the backup next to the file. Open Claude Desktop.
+3. In a chat (and in Cowork): biomovies' tools are listed (the tools / connectors menu); ask for a movie of 1HSG; the
+   card says "Claude Desktop is working"; the window counts a Claude Desktop session.
+4. In the Code tab, a session on this computer (not a cloud one): /mcp lists biomovies, connected; its card says
+   "Claude Code is working".
+5. Claude Code in the terminal: still "Claude Code" in the window.
+
+## 2026-11-04 (third entry): Claude Desktop tested; the movie and paper shortcuts left as they are
+**User:** Claude Desktop "all ok, except for the biomovies:paper (MCP) and biomovies:movie (MCP) shortcuts, that are not
+available in claude desktop".
+**Found.** They are MCP prompts: the Claude Code CLI makes them slash commands; Claude Desktop's Code tab does not list
+MCP prompts in its / menu (an open report, 2026-07: https://claudeissues.com/issue/75234; its docs do not mention them),
+and its chats have no slash commands for them (whether they offer them otherwise, e.g. under +, not confirmed). Plain
+requests work. Proposed: A, the movie and paper steps in the guide and the instructions (a paper: storyboard first; "a
+plan first": the movie steps; anything else built at once, as now); B, also as Claude Code skills in ~/.claude/skills
+(the Code tab only; a button); C, nothing until Anthropic lists them. **Decided (the user): C, nothing for now.**

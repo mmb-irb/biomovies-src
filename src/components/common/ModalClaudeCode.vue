@@ -1,7 +1,7 @@
 <template>
   <!-- Assistant > Connection... (main-process/claudeCode.js 'show-claude-code'), on the start screen and in the editor
-       (App.vue): turning the connection on and off, with the sessions connected by assistant, Claude Code's, opencode's
-       and VS Code's Copilot's (kept up to date, 'claude-code-status'). For each assistant, only what there is to do: when it does
+       (App.vue): turning the connection on and off, with the sessions connected by assistant, Claude Code's, Claude
+       Desktop's, opencode's and VS Code's Copilot's (kept up to date, 'claude-code-status'). For each assistant, only what there is to do: when it does
        not have the biomovies tools (or they run a copy of biomovies that is gone), a button that gives them, and, if that
        fails, the command to run or the lines to paste; for opencode once it has them, whether it gets pictures (its
        models often read text only). The same look as the export window. -->
@@ -21,7 +21,7 @@
       </div>
       <div :class="['cc-status', statusKind]"><i :class="statusIcon"></i> {{ statusText }}</div>
 
-      <div class="cc-note">While it is on, Claude Code, opencode or VS Code's Copilot can make and change movies here when you ask them.</div>
+      <div class="cc-note">While it is on, Claude Code, Claude Desktop, opencode or VS Code's Copilot can make and change movies here when you ask them.</div>
 
       <div v-if="connection.setup.claudeCode !== 'added' || added.claudeCode" class="cc-setup">
         <div class="cc-section">Claude Code</div>
@@ -37,6 +37,20 @@
             <button type="button" class="cc-secondary" @click="copy('claudeCode')">{{ copied === 'claudeCode' ? 'Copied' : 'Copy' }}</button>
           </div>
         </template>
+      </div>
+
+      <!-- Claude Desktop: its chats, Cowork and Code tab (main-process/claudeDesktop.js); Add only with it closed -->
+      <div v-if="connection.setup.claudeDesktop && connection.setup.claudeDesktop !== 'absent' && (connection.setup.claudeDesktop !== 'added' || added.claudeDesktop)" class="cc-setup">
+        <div class="cc-section">Claude Desktop</div>
+        <div v-if="!added.claudeDesktop || !added.claudeDesktop.ok" class="cc-note">{{ connection.setup.claudeDesktop === 'gone' ? 'Its biomovies tools run a copy of biomovies that is no longer there.' : 'Its chats, Cowork and Code tab do not have the biomovies tools yet. Quit Claude Desktop before adding them: it reads them when it starts.' }}</div>
+        <div class="cc-actions">
+          <button type="button" :disabled="adding.claudeDesktop" @click="add('claudeDesktop')"><i v-if="adding.claudeDesktop" class="fa-solid fa-spinner fa-spin"></i> {{ connection.setup.claudeDesktop === 'gone' ? 'Update Claude Desktop' : 'Add to Claude Desktop' }}</button>
+        </div>
+        <div v-if="added.claudeDesktop" :class="['cc-result', added.claudeDesktop.ok ? 'ok' : 'error']">{{ added.claudeDesktop.message }}</div>
+        <div v-if="added.claudeDesktop && !added.claudeDesktop.ok && !added.claudeDesktop.retry" class="cc-command">
+          <code class="cc-lines">{{ connection.claudeDesktopSnippet }}</code>
+          <button type="button" class="cc-secondary" @click="copy('claudeDesktop')">{{ copied === 'claudeDesktop' ? 'Copied' : 'Copy' }}</button>
+        </div>
       </div>
 
       <div v-if="connection.setup.opencode !== 'absent' || added.opencode" class="cc-setup">
@@ -103,8 +117,8 @@ export default {
     const turning = ref(false)
     const switching = ref(false)
     // per assistant ('claudeCode', 'opencode', 'vscode'): adding now, the last Add while the window is open ({ ok, message })
-    const adding = reactive({ claudeCode: false, opencode: false, vscode: false })
-    const added = reactive({ claudeCode: null, opencode: null, vscode: null })
+    const adding = reactive({ claudeCode: false, claudeDesktop: false, opencode: false, vscode: false })
+    const added = reactive({ claudeCode: null, claudeDesktop: null, opencode: null, vscode: null })
     // which was copied a moment ago
     const copied = ref(null)
     let copiedTimer = null
@@ -112,6 +126,7 @@ export default {
     watch(() => connection.visible, (visible) => {
       if(!visible) return
       added.claudeCode = null
+      added.claudeDesktop = null
       added.opencode = null
       added.vscode = null
       copied.value = null
@@ -150,7 +165,7 @@ export default {
       adding[assistant] = true
       added[assistant] = null
       try {
-        const { setup, ...result } = await ipcRenderer.invoke({ opencode: 'opencode-add', vscode: 'vscode-add' }[assistant] || 'claude-code-add')
+        const { setup, ...result } = await ipcRenderer.invoke({ claudeDesktop: 'claude-desktop-add', opencode: 'opencode-add', vscode: 'vscode-add' }[assistant] || 'claude-code-add')
         added[assistant] = result
         connection.setup = setup
       } catch(e) {
@@ -161,7 +176,7 @@ export default {
     }
 
     const copy = async (assistant) => {
-      await ipcRenderer.invoke({ opencode: 'opencode-copy', vscode: 'vscode-copy' }[assistant] || 'claude-code-copy')
+      await ipcRenderer.invoke({ claudeDesktop: 'claude-desktop-copy', opencode: 'opencode-copy', vscode: 'vscode-copy' }[assistant] || 'claude-code-copy')
       copied.value = assistant
       clearTimeout(copiedTimer)
       copiedTimer = setTimeout(() => { copied.value = null }, 2000)
