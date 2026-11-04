@@ -11937,3 +11937,5 @@ distance-based or not, its distance; a distance left on a plain custom) and the 
 4. Paste in a third clip: added too (the clipboard stays).
 5. A transition next to the clip where it was pasted: the representation fades in and out as the clip's own do.
 6. Close the project and open another: no paste button.
+
+**Commit.** Copy a representation to other clips (the first entry of 2026-11-04) committed as b313542 on feature/0.11.1-copy-representations (tested by the user).
