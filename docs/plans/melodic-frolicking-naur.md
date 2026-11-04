@@ -12117,3 +12117,64 @@ shown.
    goes through, N where the cursor is), its tooltip the frame numbers; moving the cursor through it, N goes from 1 to M.
 
 **Commit.** Clips named and the counter on transitions (the sixth entry of 2026-11-04) committed as cb0463d on feature/0.11.1-copy-representations (tested by the user).
+
+## 2026-11-04 (seventh entry): export a part of the movie
+
+**Asked (the user).** Export only a part of the movie; rather than a range slider in seconds, a small timeline to pick
+e.g. from the middle of clip N to the end of clip M. Proposed, agreed with: A, the part kept while the project is open
+(not saved: the file unchanged); B, no fades added at the cut. The user asked about 100 clips: added zoom, numbers only
+where they fit, snapping in screen pixels and typed fields (agreed: "ok, go").
+
+**What.**
+- modules/videos/exportRange.js (new, pure apart from its state): `exportRange` { from, to } (ms, null: the whole
+  movie), clearExportRange (Home.vue, on closing the project, with the representation clipboard); effectiveRange (the
+  range cut to the movie as it is now, at least one step); timesBetween; itemEdges, snapToEdge (within 6 px of the strip
+  as zoomed); momentIn ("mid clip 2", "end of clip 4", "in transition 1"); readRangeInput (a clip number "37", "clip 37",
+  "c37": its start for From, its end for To; seconds "12.4", "12 s", "12,4"); rangeFieldText ("clip 37" or "12.40 s").
+- useExport.js: getFrameTimes(every, range) and renderVideo's `opts.range`: the frames from `from` to `to` (the video
+  starts at `from`); with no range, the same frames as before.
+- components/representation/modals/ExportRange.vue (new), in ModalExport.vue's settings above the frames note:
+  - the clips' row in small: clips in their timeline colours (getClipColors) with their numbers where the block is wide
+    enough, transitions and fades slimmer and grey, descriptions in a thin row; every block's name on the mouse
+    ("Transition 2 (clip 2 → clip 3): 5.00 s to 5.52 s");
+  - two handles, outside them greyed; snapping to the edges of clips, transitions, fades and descriptions within 6 px
+    (Alt: anywhere), on the 0.04 s step; while dragged the stage shows the handle's moment (moveTimelineTo, once per
+    animation frame), the cursor put back on release;
+  - a click on a block: that block; Shift+click: extended to it;
+  - the wheel zooms around the mouse (a pinch, Ctrl+wheel, faster), a sideways swipe moves along, down to 1 s; zoomed, a
+    bar above shows the whole movie, the part chosen and the view (press or drag on it to move the view); a double click
+    on an empty part shows the whole movie again;
+  - From / To fields (a clip number or seconds; Enter or leaving the field; errors under them, e.g. "There is no clip 999
+    (the movie has 100 clips).", "The start must be before the end (86.00 s)."); Enter does not start the export;
+  - a line: "From 3.04 s (mid clip 1) to 9.20 s (mid clip 3): 6.16 s." or "The whole movie, 23.04 s."; "Whole movie" (top
+    right) puts it back. The frames note counts the part.
+
+**Bump.** Patch (0.11.1): the export only; the project file unchanged (the part is not saved).
+
+**Checks.** eslint, build, package, codesign. Node: 24 checks of exportRange.js (the whole movie gives the same 176
+frames as before for 7 s; a part starts at `from` and ends at `to`; snapping; moments; typed values; errors). Headless
+Chrome, a static copy of ExportRange.vue (compiled with vue/compiler-sfc, the storage and the timeline stubbed) with 5 and
+100 made-up clips: screenshots of a part chosen, of 100 clips (no numbers, the part visible) and zoomed in (numbers, the
+overview bar); click on clip 26, Shift+click on clip 31, "40" (error: after the end), "12.4", "clip 999" (error), Whole
+movie: all as expected. Dragging a handle not tested there (pointer capture needs a real pointer).
+
+**To test.**
+1. Create Movie: "Part of the movie" shows the clips with their numbers, two handles at both ends, "The whole movie, ...".
+2. Drag the start handle into the middle of a clip: the stage behind shows that moment; near a clip's edge it snaps
+   (Alt: it does not); on release the stage goes back. The line says "mid clip N". The frames note changes.
+3. Click a clip: only it; Shift+click a later one: up to its end. Type "3" in From and "5" in To: from the start of clip
+   3 to the end of clip 5; "12.4" in From: 12.40 s; a clip that does not exist: an error.
+4. Create the video: it starts and ends where chosen (descriptions, labels, trajectory as in the editor).
+5. Close the window and open it again: the part is still there; close the project and open it: the whole movie.
+6. A long project (or many clips): the wheel zooms in around the mouse, the bar above shows where; double click on an
+   empty part: the whole movie again.
+7. Whole movie (top right): back to all of it.
+
+**Addendum (same day): behind a switch.** The user: a switch to show the area, hidden by default. exportRange.js
+`enabled` (false by default and when the project is closed), rangeToExport() (null, the whole movie, while off);
+ExportRange.vue: "Export only a part of the movie" with an InputSwitch (the text toggles it too; a div, not a label: the
+window's form lays its labels out as a grid), the strip, fields and line only while on; the part chosen is kept while
+off; "Whole movie" leaves the switch on. ModalExport.vue: the frames note and the export use the part only while on.
+Checks: eslint, build, package, codesign; headless Chrome, the static copy with PrimeVue's InputSwitch: off (the switch
+alone) and on (the strip). To test, besides the above: 0. Create Movie: only the switch, off, and the frames of the whole
+movie; on: the strip; off again: the whole movie's frames, and on again: the part chosen still there.

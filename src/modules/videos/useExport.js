@@ -36,6 +36,7 @@ import { captionStateAt, captionBoxAt } from '@/modules/captions/captionAnimatio
 import { slideOffset } from '@/modules/captions/captionEffects'
 import { captionBackground } from '@/modules/captions/captionDom'
 import { drawCalloutsNow } from '@/modules/molstar/calloutLabels'
+import { effectiveRange, timesBetween } from '@/modules/videos/exportRange'
 import watermarkUrl from '@/assets/watermark.png'
 
 // Output sizes (16:9) and frame rates. Frame rates divide the timeline's 25 steps per second (40 ms), so every
@@ -420,15 +421,13 @@ export const renderStill = async (time, { width = 640 } = {}) => {
     return { canvas, project, captions }
 }
 
-// times (ms) of the output frames: every `every` timeline steps from 0, plus the last keyframe when the grid misses it
-export const getFrameTimes = (every) => {
+// times (ms) of the output frames: every `every` timeline steps from 0, plus the last keyframe when the grid misses it;
+// with `range` ({ from, to }, exportRange.js; null: the whole movie) from its start to its end
+export const getFrameTimes = (every, range = null) => {
     const { getLastKeyframe } = structureStorage()
-    const last = getLastKeyframe()
-    const frameMs = globals.timeline.step * every
-    const times = []
-    for(let t = 0; t <= last; t += frameMs) times.push(t)
-    if(times[times.length - 1] < last) times.push(last)
-    return times
+    const step = globals.timeline.step
+    const { from, to } = effectiveRange(range, getLastKeyframe(), step)
+    return timesBetween(from, to, step * every)
 }
 
 // The codec of an MP4 of width x height: H.264 wherever this computer has it. Another codec (VP9, AV1) only on one with
@@ -458,7 +457,8 @@ export const getEncodableSizes = (layout = 'off') => {
     return encodableSizes[layout]
 }
 
-// Renders the whole timeline. `opts`: format 'mp4' | 'gif' | 'png', width, height, every, quality (mp4), stereo (mp4:
+// Renders the timeline, whole or a part of it (`opts.range`: { from, to } in ms, exportRange.js; the video starts at
+// `from`). `opts`: format 'mp4' | 'gif' | 'png', width, height, every, quality (mp4), stereo (mp4:
 // { layout, depth, screenPlane }, stereo.js; layout 'off' or none: a normal video). `onFrame(index,
 // total, canvas)` is called after each frame is composed (progress, live preview). Resolves with
 // { data, mimeType, extension, width, height, fps, frames, seconds, elapsed, codec }; rejects with an Error whose
@@ -474,7 +474,7 @@ export const renderVideo = async (opts, onFrame = () => {}) => {
     const W = Math.round(opts.width / 2) * 2
     const H = Math.round(opts.height / 2) * 2
     const fps = 1000 / (globals.timeline.step * opts.every)
-    const times = getFrameTimes(opts.every)
+    const times = getFrameTimes(opts.every, opts.range)
     // a 3D video (stereo.js): the output frame of its layout, each eye rendered on its own
     const stereo = opts.format === 'mp4' && isStereo(opts.stereo) ? opts.stereo : null
     const geometry = stereo ? stereoGeometry(stereo.layout, W, H) : null

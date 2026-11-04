@@ -62,6 +62,8 @@
           </div>
           <div class="exp-note">{{ stereoNote }}</div>
         </template>
+        <!-- the part of the movie to make (exportRange.js): behind a switch, off by default (the whole movie) -->
+        <ExportRange :open="visible && state === 'settings'" />
         <div class="exp-note">{{ frameCount }} frames, {{ formatSeconds(videoSeconds) }} of {{ format === 'gif' ? 'animation' : 'video' }}. The frames are drawn one by one, so the result does not depend on the computer's speed, only the time it takes (projects with trajectories are the slowest).</div>
         <div class="exp-actions">
           <button type="submit" :disabled="!sizeAvailable">Create {{ format === 'gif' ? 'GIF' : 'video' }}</button>
@@ -101,6 +103,8 @@ import globals from '@/globals'
 import { VIDEO_SIZES, GIF_SIZES, FRAME_RATES, QUALITIES, EXPORT_PRESETS, getFrameTimes, getEncodableSizes, renderVideo, renderStereoPreview, stereoPreviewTime, moveTimelineTo, cancelExport } from '@/modules/videos/useExport'
 import structureSettings from '@/modules/structure/structureSettings'
 import { STEREO_LAYOUTS, STEREO_DEFAULTS, DEPTH_RANGE, SCREEN_PLANE_RANGE } from '@/modules/videos/stereo'
+import { exportRange, rangeToExport } from '@/modules/videos/exportRange'
+import ExportRange from '@/components/representation/modals/ExportRange'
 
 const KINDS = [
   { id: 'preview', label: 'Preview', title: 'Create Preview', icon: 'video' },
@@ -115,6 +119,7 @@ const lastSettings = {}
 
 export default {
   name: 'ModalExport',
+  components: { ExportRange },
   setup() {
     const ipcRenderer = window.ipcRenderer
     const visible = ref(false)
@@ -140,7 +145,7 @@ export default {
       : VIDEO_SIZES.map(s => ({ ...s, available: !!encodable.value[s.id] })))
     const sizeAvailable = computed(() => !!sizes.value.find(s => s.id === settings.size && s.available))
     const frameRates = computed(() => FRAME_RATES[format.value])
-    const frameCount = computed(() => visible.value ? getFrameTimes(settings.every).length : 0)
+    const frameCount = computed(() => visible.value ? getFrameTimes(settings.every, exportRange.enabled ? exportRange : null).length : 0)
     const videoSeconds = computed(() => frameCount.value * globals.timeline.step * settings.every / 1000)
     const percent = computed(() => progress.total ? Math.round(100 * progress.frame / progress.total) : 0)
 
@@ -273,7 +278,7 @@ export default {
       const t0 = performance.now()
       try {
         const stereo = stereoOn.value ? { layout: settings.stereo, depth: settings.depth, screenPlane: settings.screenPlane } : null
-        result.value = await renderVideo({ format: format.value, width: size.width, height: size.height, every: settings.every, quality: settings.quality, stereo }, (i, total, canvas) => {
+        result.value = await renderVideo({ format: format.value, width: size.width, height: size.height, every: settings.every, quality: settings.quality, stereo, range: rangeToExport() }, (i, total, canvas) => {
           // fitted: side by side full width is twice as wide
           if(pctx) {
             const scale = Math.min(PREVIEW_W / canvas.width, PREVIEW_H / canvas.height)

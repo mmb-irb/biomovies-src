@@ -117,6 +117,7 @@ import { runTemplate } from '@/modules/templates/templateRun'
 import { projectFiles } from '@/modules/templates/templateWindow'
 import { updateState, openUpdateWindow } from '@/modules/common/updates'
 import { clearRepresentationClipboard } from '@/modules/representations/representationClipboard'
+import { clearExportRange } from '@/modules/videos/exportRange'
 
 export default {
   components: { LoaderProject, EditorBackdrop, StartBanner, MdpositForm },
@@ -263,6 +264,8 @@ export default {
         resetStructureHistory()
         // a representation copied in the project closed is not pasted in the next one
         clearRepresentationClipboard()
+        // nor the part of the movie chosen for the export (exportRange.js)
+        clearExportRange()
         //console.warn(str_path.value)
       }
 
