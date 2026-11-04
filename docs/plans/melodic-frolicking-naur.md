@@ -11994,3 +11994,5 @@ and its chats have no slash commands for them (whether they offer them otherwise
 requests work. Proposed: A, the movie and paper steps in the guide and the instructions (a paper: storyboard first; "a
 plan first": the movie steps; anything else built at once, as now); B, also as Claude Code skills in ~/.claude/skills
 (the Code tab only; a button); C, nothing until Anthropic lists them. **Decided (the user): C, nothing for now.**
+
+**Commit.** Claude Desktop in the connection (the second and third entries of 2026-11-04) committed as 63a03ff on feature/0.11.1-copy-representations (tested by the user).
