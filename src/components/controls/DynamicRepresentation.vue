@@ -7,6 +7,7 @@
         <div>
             <Button :icon="visible ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash'" class="*p-button-rounded *p-button-outlined repr-button" @click="toggleVisibility" v-tooltip.bottom="visible ? visibility[0] : visibility[1]" />
             <Button icon="fa-solid fa-clone" class="*p-button-rounded *p-button-outlined repr-button" :disabled="!visible" @click="cloneCurrentRepresentation" v-tooltip.bottom="tclone" />
+            <Button icon="fa-solid fa-share-from-square" class="*p-button-rounded *p-button-outlined repr-button" @click="copyToOtherClips" v-tooltip.bottom="tcopy" />
             <Button icon="fa-solid fa-bullseye" class="*p-button-rounded *p-button-outlined repr-button center-button" @click="centerInRepresentation" v-tooltip.bottom="tcenter" :disabled="!visible || !canCenter" />
             <Button icon="fa-solid fa-trash-can" class="*p-button-rounded *p-button-outlined repr-button danger" @click="removeRepresentation" :disabled="!canRemove" v-tooltip.bottom="tremove" />
         </div>
@@ -107,6 +108,7 @@ import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import { copyRepresentationProperties } from '@/modules/representations/representationProperties'
+import { copyRepresentation } from '@/modules/representations/representationClipboard'
 import commonUtils from '@/modules/utils/common'
 import structureHistory from '@/modules/structure/structureHistory'
 import { exploration } from '@/modules/timeline/exploration'
@@ -164,6 +166,7 @@ export default {
             visibility: ['Hide', 'Show'],
             tshow: ['Collapse', 'Expand'],
             tclone: 'Clone representation',
+            tcopy: 'Copy to other clips: then paste it in another clip with the paste button next to +',
             tcenter: 'Center in this representation',
             tremove: 'Remove representation',
             tselection: ['Predefined structure selection', 'Custom structure selection. Residue (10, -5, 52A:H), range (10-20, -7--6), chain (:A), residues in a chain (10-20:A), atom (10:A.C2) or a keyword, in one chain too (ligand, water:A). Separate terms with commas; start with "not" to invert the selection'],
@@ -245,6 +248,12 @@ export default {
             // set saved to false & update history
             setSaved(false)
             pushToHistory('representations', { item_type: 'clone', action: 'add' })
+        }
+
+        // biomovies' clipboard (representationClipboard.js): pasted in other clips with the panel's paste button (Controls.vue)
+        const copyToOtherClips = () => {
+            copyRepresentation(settings.value)
+            toast.add({ severity: 'info', summary: 'Representation copied', detail: 'Go to another clip and paste it with the paste button next to +.', group: 'bc', life: 5000 })
         }
 
         // as the tools strip's Center (tools/Center.vue): a single clip keyframe, whose camera it changes, or exploration
@@ -606,7 +615,7 @@ export default {
         return {
             ...toRefs(tooltips),
             show, settings, canRemove, stripSelected, selectForStrip, stripColor,
-            toggleVisibility, visible, removeRepresentation, cloneCurrentRepresentation, centerInRepresentation, canCenter,
+            toggleVisibility, visible, removeRepresentation, cloneCurrentRepresentation, copyToOtherClips, centerInRepresentation, canCenter,
             customSelection, modelSelection, listSelection, switchSelection, modelCustomSelection, leaveCustomText, selectionError, distBased, toggleDistSelection, distance, modelResidues,
             modelStyle, listStyle, //selectStyle,
             modelColor, listColor, selectColor, colorUniform, color,

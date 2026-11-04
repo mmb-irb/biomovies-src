@@ -339,6 +339,31 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
     private (a paper under review stays on the machine). What depends on the model: tool calling (needs a model and a
     server that support it; a large DeepSeek V3 does, small distilled ones are weak with 20 tools), reading a PDF (the
     app extracts its text: figures lost) and pictures (phase 2 needs a model that sees images).
+  - **Part 4, the in-app panel, planned for 0.12.0** (2026-11-03, user: "describe the plan and we will start tomorrow").
+    Providers found: the user has no API key, no access to the cluster's SGLang servers, and opencode's free DeepSeek is
+    opencode's own service (opencode.ai, for opencode: not to be called by biomovies, as the claude.ai login is not).
+    Claude's API: prepaid credits in the Console, separate from claude.ai plans (no upgrade needed), when the user buys
+    them. Free for testing: Google AI Studio (Gemini; OpenAI-compatible address with tools and images; in the EEA the
+    free quota is under the paid data terms; an app offered to EEA users must use paid services: every user brings their
+    own key, biomovies ships none); OpenRouter (`:free` models, ~50 requests a day, ~1,000 after $10 of credit) as a
+    backup; Groq probably too tight (third-party reports of 6-12K tokens a minute on the free tier, against ~18K tokens
+    per request: the 30 tool definitions ~14K, the guide ~4K). One request per step, 10-30 steps a movie.
+    Steps:
+    0. Design and mockup first (an artifact, as for the sequence strip): where the panel sits (editor and start screen),
+       its settings (provider presets: Google AI Studio, OpenRouter, Groq, DeepSeek, a local server (LM Studio, Ollama),
+       Anthropic; or an address, an optional key and a model; a test button; the pictures switch), what it shows while it
+       works (the steps, Stop), the privacy note on first use, what happens to the conversation (the session, not the
+       project).
+    1. Main process: the OpenAI-style client (chat completions with tools, streaming, net.fetch), the key in safeStorage
+       (never in the renderer, the project or the bundle), the settings outside the project file; errors in words (key,
+       quota, rate limit with its wait, no connection).
+    2. The loop: the model's tool calls run through the same runner as the assistants' connection (one undo step per
+       request, the editor locked while it works, Stop); the guide as the system prompt; pictures only when the switch
+       is on and the model reads images; the token budget measured (~18K per step) and cut if needed (caching where the
+       provider has it, shorter descriptions, the tools a request needs).
+    3. The panel UI (from the mockup), tested with Gemini Flash on a free AI Studio key.
+    4. Anthropic's Messages API as a second provider (its own format: tool_use blocks, images, prompt caching), tested
+       when the user has credits; until then built and checked against its documentation only.
 - **Before 8, in 0.10.0** (decided by the user 2026-10-21, so that every improvement but 8 is out soon; it was the last
   item, decided 2026-10-16, because the commands must address several structures). What that implies:
   - the commands are built on the single-structure data model, through the same editor functions as the UI. 8 refactors
@@ -868,6 +893,14 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
 - To decide: all four sources, or only the two that fit the template's kind (a structure template: file, code; a
   trajectory template: files, MDposit). Decided (2026-10-30): only the two that fit. 0.10.0. Item 27 reuses this
   chooser. Built 2026-10-30 (main-process/templateImport.js, Home.vue).
+
+## 29. Copy a representation to other clips â€” small (added 2026-11-04)
+- The user's request (before 0.12.0, in 0.11.1): copy representations from one clip to another. Proposed: A, a "Copy
+  to..." list of the clips on each card; B, copy and paste; C, dragging a card onto a clip. Decided (the user): B
+  without Cmd+C: a "Copy to other clips" button on each card puts it in biomovies' clipboard; next to the panel's +, a
+  paste button, only while something is copied, adds it to the clip on screen; a clip that already has an identical
+  representation is skipped, with a warning. Patch (UI, no project-file change): 0.11.1.
+- Built 2026-11-04 (log, first entry of 2026-11-04).
 
 ## TODO (open checks)
 - **Trajectory check, warning case untested** (item 5, 2026-10-14): no topology/trajectory pair with the SAME atom count but a different system (or atom order) was at hand to test the geometric warning of `checkCoordinatesMatch`

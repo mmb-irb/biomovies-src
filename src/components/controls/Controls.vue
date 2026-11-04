@@ -9,6 +9,8 @@
         <div class="controls-repr">
           <div>
             <Button icon="fa-solid fa-plus" @click="createNewRepresentation" v-tooltip.bottom="newr" />
+            <!-- the representation copied with a card's "Copy to other clips" (representationClipboard.js), only then -->
+            <Button v-if="clipboard.copied" icon="fa-solid fa-paste" class="ml-2" @click="pasteRepresentation" v-tooltip.bottom="`Paste representation: ${clipboard.copied.label}`" />
           </div>
           <div>
             <Button :icon="allVisible ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash'" class="mr-2" @click="toggleVisibility" v-tooltip.bottom="allVisible ? visibility[0] : visibility[1]" />
@@ -73,7 +75,9 @@ import useRepresentations from '@/modules/representations/useRepresentations'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import useStructureHistory from '@/modules/structure/useStructureHistory'
-import { newRepresentationProperties } from '@/modules/representations/representationProperties'
+import { newRepresentationProperties, copyRepresentationProperties } from '@/modules/representations/representationProperties'
+import { representationClipboard, sameRepresentation } from '@/modules/representations/representationClipboard'
+import { notify } from '@/modules/common/notify'
 import commonUtils from '@/modules/utils/common'
 import structureHistory from '@/modules/structure/structureHistory'
 import globals from '@/globals'
@@ -206,6 +210,22 @@ export default {
 
     }
 
+    // the representation in biomovies' clipboard (a card's "Copy to other clips"), added to the clip on screen; not to a
+    // clip that already has an identical one (a notice says so)
+    const clipboard = representationClipboard
+    const pasteRepresentation = async () => {
+      const copied = clipboard.copied
+      const clip = currentRepresentationName.value
+      if(!copied || !clip) return
+      if(getClipRepresentations(clip).some(item => sameRepresentation(item.properties, copied.properties))) {
+        notify({ severity: 'warn', summary: 'Not pasted', detail: `This clip already has this representation (${copied.label}).`, group: 'bc', life: 6000 })
+        return
+      }
+      await addRepresentationToClip(clip, copyRepresentationProperties(copied.properties), { visible: copied.visible })
+      setSaved(false)
+      pushToHistory('representations', { item_type: 'paste', action: 'add' })
+    }
+
     const updateShow = (val) => {
       //var list = representations.filter(item => item.id === currentRepresentationName.value)[0].list
       var list = getClipRepresentations(currentRepresentationName.value)
@@ -252,7 +272,7 @@ export default {
       representationsList,
       currRepr, isKeyFrame, isKeyFrameCaption, isTransition, currCaption, cursorOnTransition, playing, tipClipColor, tipCursorColor,
       allVisible, allShown,
-      createNewRepresentation, toggleVisibility, toggleCollapsed, pressOutsideCards,
+      createNewRepresentation, clipboard, pasteRepresentation, toggleVisibility, toggleCollapsed, pressOutsideCards,
       currentRepresentationName, parentName
     }
 

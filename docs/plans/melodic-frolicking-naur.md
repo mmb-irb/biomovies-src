@@ -11900,3 +11900,40 @@ API and tested with DeepSeek; the Anthropic connection tested when the user has 
 - Commit "Release 0.11.0", annotated tag `v0.11.0` ("biomovies 0.11.0"). Not pushed (not asked).
 Next (release plan): 0.12.0 with the in-app assistant panel (item 9, part 4): its design proposed first, with a mockup;
 1.0.0 = 8 + 13; item 20 to decide; the user tests Copilot when VS Code is updated.
+
+## 2026-11-04 (first entry): copy a representation to other clips (roadmap 29, 0.11.1)
+**User:** before 0.12.0, in 0.11.1: copy representations from one clip to another. Of the three ways proposed (a list of
+clips on the card; copy and paste; dragging onto a clip), copy and paste, without Cmd+C: a "Copy to other clips" button
+on the card, then in another clip a paste button next to + (shown only while something is copied); clips that already
+have an identical representation are skipped, with a warning. (The plan of 0.12.0, written 2026-11-03 in the roadmap's
+`## 9.` and NEXT.md, comes along on this branch, uncommitted until now.)
+
+**What.**
+- `src/modules/representations/representationClipboard.js`: biomovies' own clipboard (reactive; not the system's):
+  copyRepresentation (the card's properties, copyRepresentationProperties, its shown / hidden state and a label "Ligand ·
+  Ball and stick"), clearRepresentationClipboard (Home.vue, when a project closes), sameRepresentation: what two
+  representations draw (selection, a custom text trimmed, the distance-based part only when there is one, the style, the
+  radius of a style with one, the scheme, the colour of a uniform scheme in any case, opacity, interactions), shown or
+  hidden aside; what the storage keeps but does not draw is left out.
+- DynamicRepresentation.vue: a "Copy to other clips" button after Clone (fa-share-from-square); a notice "Representation
+  copied: go to another clip and paste it with the paste button next to +".
+- Controls.vue: a paste button (fa-paste) after +, only while something is copied, its tooltip naming it; it adds the
+  representation to the clip on screen (useRepresentations.js addRepresentationToClip, its transition copies with it),
+  shown or hidden as copied, one undo step; a clip with an identical one gets a warning "Not pasted: this clip already
+  has this representation (...)". Pasting again in other clips works; the clipboard stays until the project closes.
+- EditorBackdrop.vue: nothing (its controls panel is empty).
+
+**Bump.** Patch (0.11.1): UI only, the project file unchanged.
+
+**Checks.** eslint, build, package, codesign. In node, sameRepresentation on 14 pairs (identical; a custom text left under
+a keyword; radius, style, opacity, interactions; colours of a uniform scheme and of another; custom texts, spaces;
+distance-based or not, its distance; a distance left on a plain custom) and the labels.
+
+**To test.**
+1. In a clip, a representation's "Copy to other clips" button: the notice; the paste button appears next to +.
+2. Move the cursor to another clip: paste: the representation is added there, as it was (selection, style, colour,
+   opacity, radius, hidden if it was hidden). Undo removes it; redo puts it back.
+3. Paste again in the same clip: the warning "Not pasted", nothing added. Paste in the clip it was copied from: the same.
+4. Paste in a third clip: added too (the clipboard stays).
+5. A transition next to the clip where it was pasted: the representation fades in and out as the clip's own do.
+6. Close the project and open another: no paste button.
