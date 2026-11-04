@@ -12115,3 +12115,5 @@ shown.
    Cursor on a transition: the message names it. Add, move or remove a clip: the numbers follow.
 4. The cursor on a transition between two clips playing their trajectories: the counter shows N / M (M the frames it
    goes through, N where the cursor is), its tooltip the frame numbers; moving the cursor through it, N goes from 1 to M.
+
+**Commit.** Clips named and the counter on transitions (the sixth entry of 2026-11-04) committed as cb0463d on feature/0.11.1-copy-representations (tested by the user).
