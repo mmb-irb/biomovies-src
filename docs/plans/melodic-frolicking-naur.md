@@ -12070,3 +12070,48 @@ and 2): the text in its box moved up to 0.54 px across and 0.98 px up and down a
 3. Export a short video of one of them: the same in the video.
 
 **Commit.** Callout labels without jumps (the fourth and fifth entries of 2026-11-04) committed as cbd11b6 on feature/0.11.1-copy-representations (tested by the user).
+
+## 2026-11-04 (sixth entry): clips named as the assistant names them; the frame counter on transitions
+
+**Asked (the user).**
+1. Working with an assistant, it talks of clip 1, clip 2..., hard to follow with many clips. Show the name in a
+   tooltip on each clip (on the trajectory clips, before the trajectory tooltip), and in the right panel for the clip
+   under the cursor or selected.
+2. On a transition with trajectory, the toolbar's frame counter shows N / 0 (screenshot timeline.png, not found in
+   Downloads): it should be N / M, M the frames of the transition, N the cursor's place.
+
+**The names.** Clips have no names of their own: the assistant's "clip 3" is the clip's number among the clips in time
+order (commands/context.js timelineItems, describeTimeline.js), the same for transitions and fades. Those names are
+shown.
+
+**What.**
+- timeline/itemNames.js (new): itemName(id) { kind, number, name 'Clip 3', detail 'clip 2 → clip 3' | 'into clip 1' |
+  'out of clip 4' }, itemTitle(id) 'Transition 2 (clip 2 → clip 3)', from timelineItems (the numbering the commands use).
+- trajectoryTooltip.js: the tooltip now on every clip, transition and fade, its name first, then " · " and the
+  trajectory text where there was one ("Clip 3 · Trajectory: frames 1–89, step 1"); the text worked out when the tooltip
+  shows, not on every mouse move.
+- Controls.vue: the clip's name in the panel's top bar (between + / paste and the eye buttons), for the clip under the
+  cursor or of the selected keyframe; the message on a transition or a fade names it ("The cursor is on transition 2
+  (clip 2 → clip 3), which shows the clips next to it: ..."). Recomputed on the timeline's redraws (timelineRevision:
+  numbers change when an item is added, moved or removed).
+- Timeline.vue: the cause of N / 0: on a transition `totalTrjFrames` read the transition's own trajectory, which it does
+  not have (0). Now, on a transition between two clips playing their trajectories (getTransitionTrajectory) the counter
+  is active and shows the cursor's place among the frames it goes through (fA to fB) over how many (|fB - fA| + 1), the
+  tooltip "Trajectory frame 95 of 200; the transition goes through 28 frames (89 to 116)"; a 'backwards' transition
+  (two frames cross-fading) shows "fA ⇄ fB". Other transitions keep the disabled counter, now over the trajectory's
+  frame count instead of 0.
+
+**Bump.** Patch (0.11.1): display only, the project file unchanged.
+
+**Checks.** eslint, build, package, codesign. Not run in the app.
+
+**To test.**
+1. A project with several clips: rest the mouse on a clip of the timeline: "Clip N"; on a transition: "Transition N
+   (clip A → clip B)"; on a fade: "Fade N (into clip A)" or "(out of clip A)". The numbers are the assistant's
+   (describeTimeline).
+2. A trajectory project: the tooltip on a striped clip is "Clip N · Trajectory: frames ..."; on a transition between two
+   of them "Transition N (clip A → clip B) · Trajectory: frames fA → fB".
+3. The right panel: its top bar shows "Clip N" for the clip under the cursor, and for the clip of a selected keyframe.
+   Cursor on a transition: the message names it. Add, move or remove a clip: the numbers follow.
+4. The cursor on a transition between two clips playing their trajectories: the counter shows N / M (M the frames it
+   goes through, N where the cursor is), its tooltip the frame numbers; moving the cursor through it, N goes from 1 to M.

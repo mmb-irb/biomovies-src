@@ -12,6 +12,8 @@
             <!-- the representation copied with a card's "Copy to other clips" (representationClipboard.js), only then -->
             <Button v-if="clipboard.copied" icon="fa-solid fa-paste" class="ml-2" @click="pasteRepresentation" v-tooltip.bottom="`Paste representation: ${clipboard.copied.label}`" />
           </div>
+          <!-- the clip's name as the assistant gives it (timeline/itemNames.js) -->
+          <div v-if="clipName" class="controls-clip-name">{{ clipName }}</div>
           <div>
             <Button :icon="allVisible ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash'" class="mr-2" @click="toggleVisibility" v-tooltip.bottom="allVisible ? visibility[0] : visibility[1]" />
             <Button :icon="allShown ? 'fa-solid fa-angles-up' : 'fa-solid fa-angles-down'" @click="toggleCollapsed" :disabled="!allVisible" v-tooltip.left="allShown ? show[0] : show[1]" />
@@ -50,6 +52,7 @@
         <rect x="33.5" y="1" width="8" height="12" rx="1" :fill="tipCursorColor" />
       </svg>
       <span v-if="playing">The timeline is <strong>playing</strong>: stop it and place the timeline <strong>cursor</strong> on a <strong>clip</strong> to edit its representations</span>
+      <span v-else-if="cursorOnTransition && cursorItemName">The cursor is on <strong>{{ cursorItemName.name.toLowerCase() }}</strong><template v-if="cursorItemName.detail"> ({{ cursorItemName.detail }})</template>, which shows the clips next to it: place the timeline <strong>cursor</strong> on a <strong>clip</strong> to edit its representations</span>
       <span v-else-if="cursorOnTransition">The cursor is on a <strong>transition</strong> or a <strong>fade</strong>, which show the clips next to them: place the timeline <strong>cursor</strong> on a <strong>clip</strong> to edit its representations</span>
       <span v-else>Place the timeline <strong>cursor</strong> on a <strong>clip</strong> to edit its representations, or select a <strong>description</strong> keyframe to edit it</span>
     </div>
@@ -84,7 +87,8 @@ import globals from '@/globals'
 import DynamicRepresentation from '@/components/controls/DynamicRepresentation'
 import Caption from '@/components/controls/Caption'
 import TrajectoryControls from '@/components/controls/TrajectoryControls'
-import { cursorClip, cursorItem } from '@/modules/timeline/cursorClip'
+import { cursorClip, cursorItem, timelineRevision } from '@/modules/timeline/cursorClip'
+import { itemName } from '@/modules/timeline/itemNames'
 import { isTimelinePlaying } from '@/modules/timeline/useTimeline'
 import { clipColor } from '@/modules/timeline/clipColors'
 import { clearStripRepresentation } from '@/modules/representations/sequenceSelection'
@@ -166,6 +170,16 @@ export default {
     const showCaption = computed(() => !playing.value && isKeyFrameCaption.value && !!currCaption.value)
     const showMessage = computed(() => !showRepresentations.value && !showCaption.value)
     const cursorOnTransition = computed(() => nothingSelected.value && cursorItem.value?.kind === 'transition')
+    // the names of the clip shown and of the transition or fade under the cursor, as the assistant gives them (their
+    // numbers in time order follow the timeline's redraws: an item added, moved or removed)
+    const clipName = computed(() => {
+      void timelineRevision.value
+      return showRepresentations.value ? itemName(currRepr.value)?.name || null : null
+    })
+    const cursorItemName = computed(() => {
+      void timelineRevision.value
+      return cursorOnTransition.value ? itemName(cursorItem.value?.id) : null
+    })
     const tipClipColor = computed(() => clipColor(0, 0, getProperty('theme')))
     const tipCursorColor = computed(() => globals.themeColors.timeline.timelineStyle.strokeColor[getProperty('theme')] || '#ffffff')
 
@@ -270,7 +284,7 @@ export default {
       showRepresentations, showCaption, showMessage,
       ...toRefs(tooltips),
       representationsList,
-      currRepr, isKeyFrame, isKeyFrameCaption, isTransition, currCaption, cursorOnTransition, playing, tipClipColor, tipCursorColor,
+      currRepr, isKeyFrame, isKeyFrameCaption, isTransition, currCaption, cursorOnTransition, clipName, cursorItemName, playing, tipClipColor, tipCursorColor,
       allVisible, allShown,
       createNewRepresentation, clipboard, pasteRepresentation, toggleVisibility, toggleCollapsed, pressOutsideCards,
       currentRepresentationName, parentName
@@ -303,6 +317,7 @@ export default {
     justify-content: space-between;
   } 
   .controls-repr .p-button.p-button-icon-only { padding:.2rem 0; width: 1.8rem; font-size:14px}
+  .controls-clip-name { align-self: center; color: var(--light-text); font-size: 13px; font-weight: 600; user-select: none; white-space: nowrap; opacity: .6; }
   .controls-message { 
     user-select: none; 
     background-color: var(--table-odd); 

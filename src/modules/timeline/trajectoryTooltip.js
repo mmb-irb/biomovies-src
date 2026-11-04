@@ -1,10 +1,13 @@
-// A tooltip with the frame range on the clips that play their trajectory (the striped ones, timelineLook.js): "Trajectory:
-// frames 1–89, step 1" (roadmap item 18), and on the transitions between two of them: "Trajectory: frames 89 → 116"
-// (item 19). animation-timeline-js has no hover event, so the timeline's own hit test
-// (`elementFromPoint`, with `_getMousePos` for the coordinates, as its mouse handlers do) finds the clip under the mouse.
-// Drawn like PrimeVue's tooltips (the app's colours, main.css), shown after a short rest on the clip.
+// A tooltip on every clip, transition and fade of the timeline with its name as the assistant gives it ("Clip 3",
+// "Transition 2 (clip 2 → clip 3)"; itemNames.js), and, when it plays the trajectory (the striped clips,
+// timelineLook.js), its frame range after it: "Trajectory: frames 1–89, step 1" (roadmap item 18), and on the
+// transitions between two of them: "Trajectory: frames 89 → 116" (item 19). animation-timeline-js has no hover event, so
+// the timeline's own hit test (`elementFromPoint`, with `_getMousePos` for the coordinates, as its mouse handlers do)
+// finds the clip under the mouse. Drawn like PrimeVue's tooltips (the app's colours, main.css), shown after a short rest
+// on the clip.
 import structureStorage from '@/modules/structure/structureStorage'
 import structureSettings from '@/modules/structure/structureSettings'
+import { itemTitle } from '@/modules/timeline/itemNames'
 
 const DELAY_MS = 400
 
@@ -16,7 +19,7 @@ const transitionText = (t) => {
     return t.fA === t.fB ? `Trajectory: frame ${t.fA}${mismatch}` : `Trajectory: frames ${t.fA} → ${t.fB}${mismatch}`
 }
 
-const textFor = (clip) => {
+const trajectoryText = (clip) => {
     if(!clip || !structureSettings().getProperty('isTraj')) return null
     const storage = structureStorage()
     const entry = (storage.getAllRepresentations() || []).find(item => item.id === clip)
@@ -28,6 +31,14 @@ const textFor = (clip) => {
     const s = entry.trajectory.settingsFit
     if(!s) return null
     return `Trajectory: frames ${s.range[0]}–${s.range[1]}, step ${s.step}${s.bounce ? ', in reverse' : ''}`
+}
+
+// its name, then its trajectory's frames
+const textFor = (clip) => {
+    const title = itemTitle(clip)
+    if(!title) return null
+    const trajectory = trajectoryText(clip)
+    return trajectory ? `${title} · ${trajectory}` : title
 }
 
 // returns the function that removes it. `onTransitionClick(id)`: a click (not a drag) on a transition.
@@ -72,12 +83,13 @@ export default function installTrajectoryTooltip(timelineObject, host, { onTrans
         if(e.buttons) return hide()
         last = { x: e.clientX, y: e.clientY }
         const clip = clipUnder(e)
-        const text = textFor(clip)
-        if(!text) return hide()
+        if(!clip) return hide()
         if(clip !== hovered) {
             hide()
             hovered = clip
             timer = setTimeout(() => {
+                const text = textFor(clip)
+                if(!text) return
                 tipText.textContent = text
                 placeAt(last.x, last.y)
                 tip.style.display = 'block'

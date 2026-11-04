@@ -42,7 +42,11 @@
            frames that fit); the trajectory's own frame number in the tooltip -->
       <div v-if="isTraj == 'true' && modelFitFrames && trjIsActive" class="numfr" v-tooltip.top="clipFrames ? clipFrames.tip : ''">{{ clipFrames ? clipFrames.position : currTrjFrame }} / {{ clipFrames ? clipFrames.count : totalTrjFrames }}</div>
 
-      <div v-if="isTraj == 'true' && modelFitFrames && !trjIsActive" class="numfr numfr-disabled">{{ currTrjFrame }} / {{ totalTrjFrames }} </div>
+      <!-- a transition between two clips playing their trajectories: the cursor's place among the frames it goes through
+           (from the frame the clip before ends on to the one the clip after starts on), over how many -->
+      <div v-if="isTraj == 'true' && modelFitFrames && !trjIsActive && transFrames" class="numfr" v-tooltip.top="transFrames.tip">{{ transFrames.text }}</div>
+
+      <div v-if="isTraj == 'true' && modelFitFrames && !trjIsActive && !transFrames" class="numfr numfr-disabled">{{ currTrjFrame }} / {{ totalTrjFrames }} </div>
 
       <!--<div id="fit-traj" v-if="isTraj == 'true'">
         <label><a href="#" target="_blank" style="color:#fff" v-tooltip.top="modelFitFrames ? tfit[1] : tfit[0]"><i class="fa-regular fa-circle-question"></i></a>&nbsp;Fit trajectory</label>
@@ -107,7 +111,7 @@ export default {
     const ipcRenderer = window.ipcRenderer
 
     const { convertMsToMinutesSecondsMs } = commonUtils()
-    const { /*storedRepresentations,*/ getAllKeyframes, getAlignableKeyframes, getRowKeyframes, getLastKeyframe, getKeyframeInfo, getAllRepresentations, getJoinableClips, getJoinableCaptions, /*mapFrames,*/ checkTimer, checkTimerC, getTrajectoryStatus, getTrajectorySettingsPropFit, getTrajectoryClip } = structureStorage()
+    const { /*storedRepresentations,*/ getAllKeyframes, getAlignableKeyframes, getRowKeyframes, getLastKeyframe, getKeyframeInfo, getAllRepresentations, getJoinableClips, getJoinableCaptions, /*mapFrames,*/ checkTimer, checkTimerC, getTrajectoryStatus, getTrajectorySettingsPropFit, getTrajectoryClip, getTransitionTrajectory } = structureStorage()
     const { pushToHistory } = structureHistory()
     const { timeline, timelineModel, setKeyframe, getKeyframe, getFirstKeyframe, getProperty, setProperty, setSaved, getControlFrames } = structureSettings()
     const { /*removeRepresentation,*/ playerStatus, /*setFrameActions,*/ onTimeChanged, onSelected, onMouseDown, onDoubleClick, onDrag, finishMultiDrag, createRows, moveTimelineIntoTheBounds, moveFrames, recalculateAllMaxMin, applyOrientationToMolstar, updateRemoveFromSelection/*, moveFramesC*/ } = useTimeline()
@@ -198,7 +202,8 @@ export default {
       try {
         return getTrajectorySettingsPropFit(clp, 'frameCount')
       } catch(e) {
-        return 0
+        // a transition (no trajectory of its own): the trajectory's frames, as a clip has them
+        return getAllRepresentations().find(item => item.type === 'clip' && item.trajectory?.settingsFit?.frameCount)?.trajectory.settingsFit.frameCount || 0
       }
     })
     const currTimelineClip = computed(() => getControlFrames('currentTimelineClip'))
@@ -234,6 +239,32 @@ export default {
         position: coverage.positionOf(frame),
         count: coverage.count,
         tip: `Trajectory frame ${frame} of ${settingsFit.frameCount || totalTrjFrames.value}; the clip shows ${coverage.count} frame${coverage.count > 1 ? 's' : ''} (${shownText})`
+      }
+    })
+
+    // the same on a transition between two clips playing their trajectories (structureStorage getTransitionTrajectory,
+    // timeline/transitionFrames.js): the frames from fA to fB; 'backwards' shows two frames cross-fading
+    const transFrames = computed(() => {
+      void timelineRevision.value
+      const clp = currTimelineClip.value
+      let t = null
+      try {
+        t = clp ? getTransitionTrajectory(clp) : null
+      } catch(e) {
+        t = null
+      }
+      if(!t) return null
+      const of = t.settingsA.frameCount || totalTrjFrames.value
+      if(t.plan.kind === 'backwards') {
+        return { text: `${t.fA} ⇄ ${t.fB}`, tip: `Trajectory frames ${t.fA} and ${t.fB} of ${of} cross-fade: the clip after starts again` }
+      }
+      const count = Math.abs(t.fB - t.fA) + 1
+      const frame = currTrjFrame.value
+      const position = Math.min(count, Math.max(1, Math.abs(frame - t.fA) + 1))
+      const shownText = count === 1 ? `frame ${t.fA}` : `frames ${t.fA} to ${t.fB}`
+      return {
+        text: `${position} / ${count}`,
+        tip: `Trajectory frame ${frame} of ${of}; the transition goes through ${count} frame${count > 1 ? 's' : ''} (${shownText})`
       }
     })
 
@@ -787,7 +818,7 @@ export default {
     return {
       exploring, kfAtCursor, useViewTip, useView, leaveExploring,
       ...toRefs(tooltips),
-      currTrjFrame, totalTrjFrames, trjRange, currTimelineClip, trjIsActive, clipFrames,
+      currTrjFrame, totalTrjFrames, trjRange, currTimelineClip, trjIsActive, clipFrames, transFrames,
       deleteClip, splitItem, splitEnabled, joinItems, joinEnabled, remClip, multKfs, multKfsPush, multKfsPushC,
       resetTimeline,
       panTimeline, panning, zoomTimeline, zooming,
