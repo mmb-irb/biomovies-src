@@ -3,7 +3,7 @@
        Mol* draws (the camera, the trajectory, the transitions' fades). The mouse always goes through to Mol*; a plain
        press on a clip's callout text is caught on its way to Mol*'s canvas (its parent listens first) and drags the
        text (one undo step): a fixed one to where it is let go, one placed by itself to that side and distance out of the
-       structure. -->
+       structure (let go where it cannot be, inside the structure, it becomes a fixed one there). -->
   <canvas ref="overlayEl" class="callout-overlay"></canvas>
 </template>
 
@@ -14,6 +14,7 @@ import { drawCalloutsNow, autoPlacementAt } from '@/modules/molstar/calloutLabel
 import { exportState } from '@/modules/videos/useExport'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureHistory from '@/modules/structure/structureHistory'
+import { notify } from '@/modules/common/notify'
 
 // the changes themselves (in the label's copies too) are labelsAndMeasurements.js's
 let coresPromise = null
@@ -115,11 +116,18 @@ export default {
       if(!done) return
       const offset = dragged.get(done.id)
       // where it was let go: a fixed text keeps that offset; one placed by itself keeps the side and the distance out
-      // of the structure that make it land there now (it goes on placing itself as the structure turns)
+      // of the structure that make it land there now (it goes on placing itself as the structure turns), unless no side
+      // and distance can (let go inside the structure: it stays outside it): then it becomes fixed there, and says so
       const box = boxes.find(item => item.id === done.id)
-      const changes = !offset ? null : done.placement === 'auto' && box?.outline
-        ? autoPlacementAt(box, box.cx, box.cy, overlayEl.value.clientHeight || 1)
-        : { offset }
+      let changes = !offset ? null : { offset }
+      if(offset && done.placement === 'auto' && box?.outline) {
+        const { turn, gap, miss } = autoPlacementAt(box, box.cx, box.cy, overlayEl.value.clientHeight || 1)
+        if(miss <= Math.max(box.h, 4)) changes = { turn, gap }
+        else {
+          changes = { placement: 'fixed', offset }
+          if(done.moved) notify({ severity: 'info', summary: 'Label fixed where you put it', detail: 'A label placed by itself stays outside the structure: this one now stays where you let it go (Labels window, Style: callout where dragged).', group: 'bc', life: 8000 })
+        }
+      }
       if(done.moved && changes) {
         const c = await getCores()
         await c.changeLabel(done.clip, done.id, changes)

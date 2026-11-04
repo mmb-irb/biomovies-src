@@ -244,7 +244,9 @@ export const autoCentre = (outline, at, props, w, h, H) => {
 
 // A callout placed by itself, dragged to (cx, cy) in its picture (a box drawCalloutsNow returned): the `turn` and `gap`
 // that place it there now (or as near as they can), found from a first guess (as out of the middle) by Gauss-Newton
-// steps on autoCentre
+// steps on autoCentre, and `miss`, how far from (cx, cy) they place it (px): a place inside the structure cannot be
+// reached (the text stays outside it), and the steps then end at their limits (straight up or down, the largest gap),
+// off the picture (CalloutLabels.vue makes such a text fixed where it was let go instead)
 export const autoPlacementAt = (box, cx, cy, H) => {
     const { outline, at, w, h } = box
     if(!outline) return null
@@ -279,7 +281,8 @@ export const autoPlacementAt = (box, cx, cy, H) => {
         gap = clampGap(gap - (jtj[0] * jtf[1] - jtj[1] * jtf[0]) / det)
     }
     const round = (value) => Math.round(value * 1000) / 1000
-    return { turn: round(turn), gap: round(gap) }
+    const [mx, my] = miss(round(turn), round(gap))
+    return { turn: round(turn), gap: round(gap), miss: Math.hypot(mx, my) }
 }
 
 // where each callout's text was last drawn on the stage, from its atom in heights of it: a callout placed by itself and
@@ -288,11 +291,47 @@ export const lastCalloutOffsets = new Map()
 
 const boxesOverlap = (a, b, margin) => a.x < b.x + b.w + margin && b.x < a.x + a.w + margin && a.y < b.y + b.h + margin && b.y < a.y + a.h + margin
 
+// A text placed by itself, centred at (cx, cy) and w x h, that would cover `other` (a box drawn before it): moved straight
+// away from other's centre, just out of it (the boxes `margin` apart), leaning downwards the deeper it is in (LEAN), so
+// that two texts meeting head-on go round each other instead of through. Continuous in where the texts are: a text
+// touching another is not moved, and the move grows from nothing as they come together. (The steps of 0.6 heights
+// outwards used before made a text jump past another the moment they touched: the user's E71 and K53, 2026-11-04.)
+// Such a move must have one point where its way round is undecided (the lean's balance, a third of a height above
+// other's middle): there the text would swing round at once; within BALANCE of it the move fades out instead, and the
+// two texts overlap a little for a moment. Returns the new centre, or null when the two do not overlap. Pure: checked in
+// node.
+const LEAN = 0.5
+const BALANCE = 0.2
+export const clearOf = (cx, cy, w, h, other, margin) => {
+    const ex = (w + other.w) / 2 + margin
+    const ey = (h + other.h) / 2 + margin
+    const ox = other.x + other.w / 2
+    const oy = other.y + other.h / 2
+    const rx = cx - ox
+    const ry = cy - oy
+    const depth = 1 - Math.max(Math.abs(rx) / ex, Math.abs(ry) / ey)
+    if(depth <= 0) return null
+    const dy = ry + LEAN * ey * depth
+    const k = 1 / Math.max(Math.abs(rx) / ex, Math.abs(dy) / ey, 1e-9)
+    const near = Math.hypot(rx / ex, dy / ey) / BALANCE
+    const f = near >= 1 ? 1 : smoothstep(near)
+    return [cx + (ox + rx * k - cx) * f, cy + (oy + dy * k - cy) * f]
+}
+
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
+
+// The point of whole pixels of the screen or the video nearest (x, y), in the context's units: the browser draws a
+// text's letters on whole pixels, so a box moving by parts of a pixel would move round its text; a box on whole pixels
+// moves with it (the ring and the line stay where the atom is)
+const onWholePixels = (ctx, x, y) => {
+    const m = ctx.getTransform?.()
+    if(!m || m.b || m.c || !m.a || !m.d) return [x, y]
+    return [(Math.round(m.a * x + m.e) - m.e) / m.a, (Math.round(m.d * y + m.f) - m.f) / m.d]
+}
 
 // Draws the callouts shown now on a 2D context of a W x H picture; `scale`: pixels of the picture per pixel of the
 // stage; `dragged`: offsets of texts being dragged (CalloutLabels.vue), by label id, from their atom in heights of the
-// picture. A text placed by itself that would cover one drawn before it moves further out. Returns their text boxes:
+// picture. A text placed by itself that would cover one drawn before it moves round it (clearOf). Returns their text boxes:
 // { id, source (the clip's label a transition's copy is of), clip, placement, x, y, w, h, cx, cy, at, outline }.
 export const drawCalloutsNow = (plugin, ctx, W, H, scale = 1, dragged = null) => {
     if(!plugin?.canvas3d) return []
@@ -334,13 +373,19 @@ export const drawCalloutsNow = (plugin, ctx, W, H, scale = 1, dragged = null) =>
                 const placed = autoCentre(outline, at, props, w, h, H)
                 cx = placed.cx
                 cy = placed.cy
-                // clear of the texts drawn before it: further out, a bit at a time
-                for(let tries = 0; tries < 12 && boxes.some(other => boxesOverlap(other, { x: cx - w / 2, y: cy - h / 2, w, h }, 2 * scale)); tries++) {
-                    cx += placed.u[0] * h * 0.6
-                    cy += placed.u[1] * h * 0.6
+                // clear of the texts drawn before it, round each it would cover
+                for(let tries = 0; tries < 8; tries++) {
+                    const other = boxes.find(item => boxesOverlap(item, { x: cx - w / 2, y: cy - h / 2, w, h }, 2 * scale))
+                    const moved = other && clearOf(cx, cy, w, h, other, 2 * scale)
+                    if(!moved) break
+                    cx = moved[0]
+                    cy = moved[1]
                 }
             }
-            const box = { id: label.id, source, clip: entry.id, placement, x: cx - w / 2, y: cy - h / 2, w, h, cx, cy, at, outline: outline || null }
+            const [x, y] = onWholePixels(ctx, cx - w / 2, cy - h / 2)
+            cx = x + w / 2
+            cy = y + h / 2
+            const box = { id: label.id, source, clip: entry.id, placement, x, y, w, h, cx, cy, at, outline: outline || null }
             drawOne(ctx, box, props, alpha, font, pad, scale)
             ctx.restore()
             boxes.push(box)

@@ -11996,3 +11996,75 @@ plan first": the movie steps; anything else built at once, as now); B, also as C
 (the Code tab only; a button); C, nothing until Anthropic lists them. **Decided (the user): C, nothing for now.**
 
 **Commit.** Claude Desktop in the connection (the second and third entries of 2026-11-04) committed as 63a03ff on feature/0.11.1-copy-representations (tested by the user).
+
+## 2026-11-04 (fourth entry): callout labels: no jump when two meet; dropped inside the structure, fixed there (0.11.1)
+**User:** "there is a bug related to the labels": labels1.mov (the default behaviour: E71, then pT180, jump) and
+labels2.mov (moving labels "in some cases"), on labels.biomovies (3PY3; clips of 4 labels, all callouts placed by
+themselves). Looked at with frames taken by ffmpeg (the biomovies conda env's imageio-ffmpeg binary) at 2 and 10 fps.
+
+**Found.**
+1. labels1, 2.1-2.2 s: E71's text jumps from left of K53's to beyond it in one frame. In clip id_180 the labels are
+   drawn K53, E71, D168, M109; K53 and E71 are at almost the same height on the same side, their natural places nearly
+   together. drawCalloutsNow moved a text that would cover one drawn before it outwards in steps of 0.6 heights (up to
+   12), checked anew every frame: the frame E71's natural place first touched K53's text it was pushed several steps
+   at once, past it (87 px for a 0.5 px move in a simulation). pT180 against R67 and R70 in clip id_197: the same.
+2. labels2: pT180 let go inside the structure, near its atom (twice), went off the top of the picture, only its line
+   left. A text placed by itself is always outside the outline; autoPlacementAt (Gauss-Newton on turn and gap) cannot
+   reach a place inside, ends at its limits (turn 90 degrees, gap 0.5) and nothing checked the result.
+
+**Proposed and decided (the user: "2 and 1.A").** 2: let go where a text placed by itself cannot be, it becomes a fixed
+callout there, with a notice. 1: A, texts that would cover each other moved apart smoothly (B, never moved; C, the
+smallest move: smaller jumps left).
+
+**What.**
+- calloutLabels.js clearOf (pure): a text placed by itself that would cover a box drawn before it is moved straight away
+  from that box's centre, just out of it (the boxes 2 px apart), leaning downwards the deeper it is in (LEAN 0.5), so
+  that two texts meeting head-on go round each other; at first contact it is not moved at all, the move grows from
+  nothing. A continuous move clear of a box must have one undecided point (the lean's balance, a third of a height above
+  the other's middle): within BALANCE (0.2, normalized) of it the move fades out (smoothstep) and the two overlap a
+  little for a moment instead of swinging round at once. drawCalloutsNow: up to 8 rounds against the boxes drawn before
+  (fixed, dragged and earlier texts), replacing the 0.6-height steps.
+- autoPlacementAt also returns `miss` (px, from the place asked). CalloutLabels.vue: a text placed by itself let go
+  more than its height (or 4 px) from where turn and gap can put it becomes `placement: 'fixed'` with the offset where it
+  was let go (changeLabel; the Labels window's "callout where dragged"), and a notice "Label fixed where you put it".
+
+**Bump.** Patch (0.11.1): drawing and dragging only; the project file unchanged (a fixed callout is an existing setting).
+
+**Checks.** eslint, build, package, codesign. In node, clearOf with a text sliding through another, 0.5 px steps, at 13
+height differences: never more than ~6 px moved per step (the old rule: 87 px); no overlap at all except when the
+later text is 3-8 px higher than the other (overlapping over ~16 px of travel, most covered 63 % at the exact balance,
+22-33 % around it). BALANCE 0.3 and 0.15 compared (0.3: wider overlap; 0.15: faster swing).
+
+**To test.**
+1. labels.biomovies, the K53 / E71 clip: E71 no longer jumps past K53; as they meet it slides round K53 (mostly below).
+   The same for pT180 with R67 / R70.
+2. The other clips: labels apart as before when they do not meet.
+3. Drag pT180 inside the structure, near its atom: it stays where let go, notice "Label fixed where you put it"; the
+   Labels window shows it as "callout where dragged". Undo: back as it was.
+4. Drag a label placed by itself to another place outside the structure: it stays placed by itself (no notice), and goes
+   on placing itself as the camera turns.
+5. Export a short video of the K53 clip: the same as on the stage.
+
+## 2026-11-04 (fifth entry): callout labels, the text no longer moves inside its box
+
+**Symptom (the user, labels.mp4 and minijump.mov).** With the jumps gone, the text of some labels moved a little inside
+its own box as the label moved (clearest in minijump: E160 (ED site)).
+
+**Cause.** The box (a path) is drawn where the label is, parts of a pixel included; the browser draws the letters of a
+text on whole pixels. A label moving slowly: its box glides, its text steps a pixel at a time. Measured in minijump.mov:
+the text's place in its box wobbling about 0.4 px (frame to frame, in the recording's pixels), both ways.
+
+**What.** calloutLabels.js onWholePixels: drawCalloutsNow puts every callout's box (any placement, dragged too) on the
+whole pixels of the picture it draws on (the context's transform: the stage's device pixel ratio, the export's scale),
+the text with it. A move of a whole number of pixels draws the same picture moved: the text stays still in its box. The
+ring and the line stay on the atom, as before; the box moves at most half a pixel from where it was.
+
+**Bump.** Patch (0.11.1): drawing only.
+
+**Checks.** eslint, build, package, codesign. Headless Chrome, a box and its text drawn 21 times 0.1 px apart (ratio 1
+and 2): the text in its box moved up to 0.54 px across and 0.98 px up and down as before, 0 now.
+
+**To test.**
+1. labels.biomovies, the clip of minijump: E160 (ED site) and its text move together, the text still in its box.
+2. The other clips (labels.mp4): the same for all labels.
+3. Export a short video of one of them: the same in the video.
