@@ -76,6 +76,7 @@ const COLOR_SCHEME_BY_ID = {
     element: 'element-symbol',
     hydrophobicity: 'hydrophobicity',
     modelindex: 'model-index',
+    plddt: 'plddt-confidence', // molstar/plddt.js: registered on the stage, offered when the structure takes it
     residueindex: 'sequence-id',
     resname: 'residue-name',
     sstruc: 'secondary-structure'

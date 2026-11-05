@@ -110,6 +110,7 @@ import useMeasurements from '@/modules/molstar/useMeasurements'
 import mouseObserver from '@/modules/molstar/mouseObserver'
 import useCamera from '@/modules/molstar/useCamera'
 import useCameraMigration from '@/modules/molstar/useCameraMigration'
+import { noteColorSchemes } from '@/modules/molstar/plddt'
 import matrixUtils from '@/modules/utils/matrix'
 import useRecorder from '@/modules/molstar/useRecorder'
 import useTrajectories from '@/modules/molstar/useTrajectories'
@@ -456,6 +457,9 @@ export default {
         }
       }
 
+      // whether the structure takes the pLDDT colours (molstar/plddt.js), before anything is drawn with them
+      noteColorSchemes(stage, structureRef)
+
       // Phase 7i: loadFileToStage's own isProject branch (and, as of this
       // follow-up, loadTrajectoryToStage's own too) deliberately creates the
       // model/structure only, no representation -- redrawStage (shared with
@@ -561,6 +565,7 @@ export default {
           trajectoryRef = null
           resetAllTrajectorySettings()
           setProperty('isTraj', false)
+          noteColorSchemes(stage, structureRef)
           await redrawStage()
           resetStructureHistory()
           initHistory(generateStructure(getStorage(), getTimeline(), getSettings()))
@@ -601,6 +606,7 @@ export default {
           trajectoryRef = result.trajectoryRef
           setAllTrajectoryRanges(result.frameCount)
           setProperty('isTraj', true)
+          noteColorSchemes(stage, structureRef)
           // "Fit trajectory" is the only trajectory playback the Molstar viewer supports (without it, play only warns and
           // the clip's trajectory panel stays closed) -- a project that had it switched off must not keep it so
           setProperty('fitFrames', true)

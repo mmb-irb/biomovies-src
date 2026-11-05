@@ -5,6 +5,7 @@
 import globals from '@/globals'
 import { SELECTION_KEYWORDS, STYLES } from '@/modules/commands/definitions'
 import { CommandError } from '@/modules/commands/errors'
+import { schemeUnavailable } from '@/modules/structure/colorSchemeAvailability'
 
 const CUSTOM = globals.selection.find(item => item.id === 'custom')
 const UNIFORM = globals.colorScheme.find(item => item.id === 'uniform')
@@ -80,6 +81,8 @@ const colorProperties = (input) => {
     if(input.color !== undefined && input.colorScheme !== undefined && input.colorScheme !== 'uniform') {
         throw new CommandError(`"color" is the colour of the uniform scheme: leave "colorScheme" out, or make it "uniform" (got "${input.colorScheme}").`)
     }
+    const unavailable = input.colorScheme !== undefined && schemeUnavailable(input.colorScheme)
+    if(unavailable) throw new CommandError(`"colorScheme": "${input.colorScheme}" does not suit this structure: ${unavailable.reason}.`)
     const properties = {}
     if(input.colorScheme !== undefined) properties.colorScheme = schemeEntry(input.colorScheme)
     if(input.color !== undefined) Object.assign(properties, { colorScheme: UNIFORM, color: input.color })

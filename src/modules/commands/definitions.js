@@ -25,7 +25,7 @@ export const NEEDS = SELECTION_KEYWORDS.filter(keyword => keyword !== '*')
 // the panel's styles drawn by Mol* (molstar/drawRepresentation.js), and their Radius slider (globals.js style)
 export const STYLES = ['cartoon', 'ball+stick', 'spacefill', 'surface', 'backbone', 'line']
 // the panel's colour schemes drawn by Mol* (molstar/useRepresentations.js COLOR_SCHEME_BY_ID)
-export const COLOR_SCHEMES = ['sstruc', 'chainid', 'chainindex', 'element', 'resname', 'residueindex', 'hydrophobicity', 'bfactor', 'atomindex', 'modelindex', 'uniform']
+export const COLOR_SCHEMES = ['sstruc', 'chainid', 'chainindex', 'element', 'resname', 'residueindex', 'hydrophobicity', 'bfactor', 'plddt', 'atomindex', 'modelindex', 'uniform']
 // descriptions (globals.js captions, captions/captionEffects.js)
 export const FONTS = ['Arial', 'Avenir', 'Anton', 'Caveat', 'Merriweather', 'Quicksand']
 export const POSITIONS = ['tl', 'tc', 'tr', 'ml', 'mc', 'mr', 'bl', 'bc', 'br']
@@ -98,7 +98,7 @@ const REPRESENTATION_PROPERTIES = {
     colorScheme: {
         type: 'string',
         enum: COLOR_SCHEMES,
-        description: 'sstruc: secondary structure; chainid: by chain name; chainindex: by chain; element: by element (grey carbons); resname: by residue name; residueindex: a rainbow along the sequence; hydrophobicity; bfactor: B-factor (uncertainty); atomindex; modelindex; uniform: one colour (see color).'
+        description: 'sstruc: secondary structure; chainid: by chain name; chainindex: by chain; element: by element (grey carbons); resname: by residue name; residueindex: a rainbow along the sequence; hydrophobicity; bfactor: B-factor (uncertainty); plddt: AlphaFold confidence (very high dark blue, confident light blue, low yellow, very low orange), for predicted structures (pLDDT in the file or in the B-factor column), not experimental ones (describeStructure says when it is not available); atomindex; modelindex; uniform: one colour (see color).'
     },
     color: { ...COLOR, description: 'One colour for the whole representation ("#rrggbb"); the colour scheme becomes uniform.' },
     opacity: { type: 'number', minimum: 0, maximum: 1, description: 'From 0 (invisible) to 1 (opaque).' },

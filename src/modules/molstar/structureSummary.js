@@ -11,6 +11,7 @@ import { SecondaryStructureProvider } from 'molstar/lib/mol-model-props/computed
 import { MmcifFormat } from 'molstar/lib/mol-model-formats/structure/mmcif'
 import { SyncRuntimeContext } from 'molstar/lib/mol-task/execution/synchronous'
 import useSelections from '@/modules/molstar/useSelections'
+import { plddtUnavailable } from '@/modules/molstar/plddt'
 import { SELECTION_KEYWORDS } from '@/modules/commands/definitions'
 
 // beyond these, a list says how many more there are (the summary goes to the assistant, whose context is not endless)
@@ -243,5 +244,8 @@ export const summarizeStructure = async (structure, { name = null, frames = null
     }
     if(ligandList.length > MAX_LIGANDS) summary.moreLigands = ligandList.length - MAX_LIGANDS
     if(!hasSecondaryStructure) summary.secondaryStructure = 'not available'
+    // the plddt colour scheme (molstar/plddt.js)
+    const plddt = plddtUnavailable(structure)
+    if(plddt) summary.plddt = `not available: ${plddt.reason}`
     return summary
 }

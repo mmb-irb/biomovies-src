@@ -75,9 +75,15 @@
             v-model="modelColor" 
             :options="listColor" 
             optionLabel="name"
+            :optionDisabled="colorDisabled"
             @change="selectColor"
             inputClass="p-inputtext-sm"
-            />
+            >
+                <template #option="{ option }">
+                    <div>{{ option.name }}</div>
+                    <div v-if="colorDisabled(option)" class="color-unavailable" :title="colorReason(option)">{{ colorShort(option) }}</div>
+                </template>
+            </Dropdown>
             <div class="p-col-fixed" v-if="colorUniform" style="margin-left:.3rem;">
                 <ColorPicker v-model="color"  />
             </div>
@@ -112,6 +118,7 @@ import { copyRepresentation } from '@/modules/representations/representationClip
 import commonUtils from '@/modules/utils/common'
 import structureHistory from '@/modules/structure/structureHistory'
 import { exploration } from '@/modules/timeline/exploration'
+import { schemeUnavailable } from '@/modules/structure/colorSchemeAvailability'
 import { selectStripRepresentation, stripRepresentationOf, stripColorOf } from '@/modules/representations/sequenceSelection'
 
 // Phase 7c-i-a's own established backend-resolution seam, mirrored from
@@ -522,6 +529,10 @@ export default {
         // keeps the full list unaffected (this only reacts to the same dev-only flag
         // Main.vue's own viewport swap already reads).
         const listColor = computed(() => globals.colorScheme.filter(item => item.id !== 'random'))
+        // a scheme the structure does not take (pLDDT on an experimental one, molstar/plddt.js): greyed out, why under it
+        const colorDisabled = (option) => !!schemeUnavailable(option.id)
+        const colorShort = (option) => schemeUnavailable(option.id)?.short
+        const colorReason = (option) => { const why = schemeUnavailable(option.id); return why && `Not for this structure: ${why.reason}` }
         const colorUniform = computed(() => settings.value.properties.colorScheme.id === 'uniform')
         const color = computed({
             get: () => settings.value.properties.color,
@@ -618,7 +629,7 @@ export default {
             toggleVisibility, visible, removeRepresentation, cloneCurrentRepresentation, copyToOtherClips, centerInRepresentation, canCenter,
             customSelection, modelSelection, listSelection, switchSelection, modelCustomSelection, leaveCustomText, selectionError, distBased, toggleDistSelection, distance, modelResidues,
             modelStyle, listStyle, //selectStyle,
-            modelColor, listColor, selectColor, colorUniform, color,
+            modelColor, listColor, colorDisabled, colorShort, colorReason, selectColor, colorUniform, color,
             opacity,
             showInteractions,
             hasRadius, radius, min_radius, max_radius
@@ -628,6 +639,9 @@ export default {
 }
 </script>
 
+<style>
+    /* the colour list is drawn on the body: under a scheme the structure does not take, why */
+    .color-unavailable { font-size: .65rem; font-style: italic; opacity: .8; }
 <style>
     .block-repr { background: var(--dark-background); padding: .3rem 0 .6rem 0; width: calc(100% - 6px); left:3px; position: relative;border-radius: 3px; border-left: 7px solid #7c7c7c; }
     .block-repr.repr-strip-selected { box-shadow: 0 0 0 2px var(--strip-color, var(--notice-info)); }

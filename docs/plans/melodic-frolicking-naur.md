@@ -12315,3 +12315,61 @@ with the right camera (100.biomovies, MD-A00C4Z: cursor on clip 3, a close-up, a
 6. The tools strip starts lower, under where the "Preparing" note shows; the start screen's picture of the editor too.
 
 **Commit.** The memory saving mode, the memory of a closed project, the first frame of a video, the saving dialog font and the tools strip (the first and second entries of 2026-11-05) committed as 1d18f2e on feature/0.11.1-copy-representations (tested by the user; test 3 not reached by the projects tried, below both limits, as expected).
+
+## 2026-11-05 (third entry): pLDDT colours (0.11.1)
+
+**Report.** biomovies had no pLDDT colour scheme: "B-factor" on an AlphaFold model gives its colours the wrong way round
+(confident regions red). The user chose option B: offered unless the file says the structure is experimental.
+
+**Branch.** Built on `feature/0.12.0-plddt`; the user then chose to release it in 0.11.1: moved to
+`feature/0.11.1-copy-representations` (the other branch had no commits, deleted).
+
+**What.**
+- `molstar/plddt.js` (new): Mol*'s `plddt-confidence` theme (extensions/model-archive/quality-assessment, not in
+  DefaultPluginSpec) registered on every stage (useStage.js createStage); `plddtUnavailable(structure)` says why the
+  colours do not suit a structure, null when they do; `noteColorSchemes` keeps it for the panel and the commands, when the
+  structure is loaded and after a trajectory is attached or detached (MolstarViewport.vue).
+- The rule: the file has confidence scores (ma_qa_metric pLDDT: AlphaFold DB, AlphaFold 3, ModelArchive) -> offered;
+  no B-factors (.gro) -> greyed out ("no scores in the file"); otherwise offered unless every model with B-factors is
+  experimental. Mol*'s own rule (theme isApplicable, Model.isExperimental) only reads
+  _struct.pdbx_structure_determination_methodology, which the PDB's mmCIF files do not carry (1HSG.cif: Mol* says
+  applicable), so the declared method is read too: _exptl.method of an mmCIF, the EXPDTA record of a .pdb file (Mol*'s
+  PDB reader does not convert it: read from its lines, before the atoms). A method naming a model ("THEORETICAL MODEL")
+  is not an experiment. A file declaring nothing (a .pdb without header, as predictions are written) is offered.
+- `structure/colorSchemeAvailability.js` (new): the schemes the structure does not take, id -> { reason, short },
+  reactive, without Mol* (the panel must not import it).
+- globals.js: "pLDDT (confidence)" (`plddt`); molstar/useRepresentations.js COLOR_SCHEME_BY_ID `plddt` ->
+  `plddt-confidence`.
+- DynamicRepresentation.vue: the colour list greys out a scheme the structure does not take (`optionDisabled`), with
+  why under its name ("experimental structure", "no scores in the file").
+- Commands: `plddt` in COLOR_SCHEMES (definitions.js, with its colours and when it applies); representationInput.js
+  refuses it with the reason; describeStructure gives `plddt: "not available: ..."` when it does not apply.
+- "B-factor" unchanged.
+
+**Version.** By the policy a minor (a new value of `colorScheme` in the project file: an older version opening such a
+file cannot draw that representation, no Mol* theme for it); released in 0.11.1 by the user's choice. No other
+change to the file.
+
+**Checks.**
+- Lint, electron-vite build, package, codesign: OK.
+- Node (the rule on parsed files, esbuild bundle): 1HSG.cif and 1HSG.pdb greyed out ("x-ray diffraction"; Mol*'s rule
+  says applicable for both); 1HSG.pdb without header and with EXPDTA THEORETICAL MODEL offered (colours from its
+  B-factors: orange, yellow); an AlphaFold-style mmCIF (1HSG with ma_qa_metric added, scores 95/80/60/30) offered,
+  coloured from its scores (all four colours); md_1u19.gro greyed out ("no scores in the file"). AlphaFold's file
+  server refuses curl (403), hence the made-up file.
+- In the app (own instance): createProject 1hsg -> the colour list shows "pLDDT (confidence)" greyed out with
+  "experimental structure" under it; describeStructure `plddt: not available: ...`; updateRepresentation colorScheme
+  plddt -> the error with the reason. createProject AF-P69905-F1 -> offered; cartoon in pLDDT: dark blue all over, the
+  first residue yellow (AlphaFold DB: 99.3% very high, 0.7% low).
+
+**Known limit.** An experimental structure in a .pdb file without header (stripped by a tool, an MD frame) cannot be
+told from a prediction: the option is offered there.
+
+**To test.**
+1. New project from the code AF-P69905-F1 (or any AlphaFold DB code / UniProt accession): Color > "pLDDT (confidence)":
+   the AlphaFold colours (mostly dark blue).
+2. New project from 1hsg: "pLDDT (confidence)" greyed out in the list, "experimental structure" under it.
+3. A .gro file (or a project with one): greyed out, "no scores in the file".
+4. An AlphaFold / ColabFold / ESMFold .pdb file of yours: offered, colours as on the AlphaFold DB site.
+5. Save a project with a pLDDT representation, close and reopen it: still in pLDDT colours.
+6. Ask the assistant to colour an AlphaFold model by confidence: it uses plddt. On 1HSG it is told why not.

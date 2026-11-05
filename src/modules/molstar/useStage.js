@@ -7,6 +7,7 @@ import { Binding } from 'molstar/lib/mol-util/binding'
 import { PluginCommands } from 'molstar/lib/mol-plugin/commands'
 import { StateTransform } from 'molstar/lib/mol-state'
 import useCameraAnimation from '@/modules/molstar/useCameraAnimation'
+import { registerPlddtTheme } from '@/modules/molstar/plddt'
 
 let stage = reactive({})
 
@@ -82,6 +83,8 @@ export default function useStage() {
         if(!ok) throw new Error('Molstar failed to initialize viewer')
 
         disableTrackballKeys(plugin)
+        // AlphaFold's confidence colours, not in DefaultPluginSpec (molstar/plddt.js)
+        registerPlddtTheme(plugin)
 
         // Molstar defaults to 'wboit' (Weighted, Blended order-independent
         // transparency) on every non-iOS platform (mol-plugin/features.js's

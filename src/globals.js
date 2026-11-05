@@ -235,6 +235,7 @@ export default {
     { name: 'Element', id: 'element', color:'#757575' },
     { name: 'Hydrophobicity', id: 'hydrophobicity', color:'#f9facd' },
     { name: 'Model index', id: 'modelindex', color:'#ff2929' },
+    { name: 'pLDDT (confidence)', id: 'plddt', color:'#0053d6' },
     { name: 'Random', id: 'random', color:'#29ff5f' },
     { name: 'Residue index', id: 'residueindex', color:'#007dfa' },
     { name: 'Residue name', id: 'resname', color:'#007dfa' },
