@@ -12373,3 +12373,5 @@ told from a prediction: the option is offered there.
 4. An AlphaFold / ColabFold / ESMFold .pdb file of yours: offered, colours as on the AlphaFold DB site.
 5. Save a project with a pLDDT representation, close and reopen it: still in pLDDT colours.
 6. Ask the assistant to colour an AlphaFold model by confidence: it uses plddt. On 1HSG it is told why not.
+
+**Commit.** pLDDT colours (the third entry of 2026-11-05) committed as f30609e on feature/0.11.1-copy-representations (tested by the user).
