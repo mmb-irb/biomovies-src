@@ -12313,3 +12313,5 @@ with the right camera (100.biomovies, MD-A00C4Z: cursor on clip 3, a close-up, a
    before opening, roughly); open it again and close the app.
 5. Export a video of MD-A00C4Z with the cursor at the end: the first frame is the first clip's.
 6. The tools strip starts lower, under where the "Preparing" note shows; the start screen's picture of the editor too.
+
+**Commit.** The memory saving mode, the memory of a closed project, the first frame of a video, the saving dialog font and the tools strip (the first and second entries of 2026-11-05) committed as 1d18f2e on feature/0.11.1-copy-representations (tested by the user; test 3 not reached by the projects tried, below both limits, as expected).
