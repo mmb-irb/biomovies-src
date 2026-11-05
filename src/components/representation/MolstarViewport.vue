@@ -47,6 +47,9 @@
     <div v-if="exploring" class="stage-exploring">
       <div class="stage-exploring-label"><i class="fa-solid fa-binoculars"></i> Exploring<span>: the camera is not saved</span></div>
     </div>
+    <!-- the item at the cursor still being drawn (only those near the cursor are on the stage, structure/stageWindow.js);
+         shown when it takes a moment, not for the quick ones -->
+    <div v-if="preparing" class="stage-preparing"><i class="fa-solid fa-spinner fa-spin"></i> Preparing {{ preparing }}…</div>
   </div>
 </template>
 
@@ -58,6 +61,7 @@
 // this as a true drop-in candidate, even though only `path` is used so far.
 import { ref, computed, watch, onMounted, onBeforeUnmount, inject } from 'vue'
 import { exploration, leaveExploration } from '@/modules/timeline/exploration'
+import { stageWindowStatus, forgetStageWindow } from '@/modules/structure/stageWindowState'
 import { stageInteraction } from '@/modules/timeline/stageInteraction'
 import { isRunningCommands } from '@/modules/commands/runner'
 import { projectOpening } from '@/modules/commands/projectOpening'
@@ -138,7 +142,7 @@ export default {
     // a yes/no warning shown by the main process ('confirm-warning'), resolves true to go on
     const confirmWarning = (message) => window.ipcRenderer.invoke('confirm-warning', message)
     const { drawCaptions } = useCaptions()
-    const { createStage, setInteractionMode } = useStage()
+    const { createStage, disposeStage, setInteractionMode } = useStage()
     const { clearRefs: clearMolstarRefs } = useMolstarEntityRefs()
     const { loadFileToStage, loadTrajectoryToStage, attachTrajectory, detachTrajectory } = useComponents()
     const { drawNewRepresentation, cloneRepresentation } = drawRepresentation()
@@ -257,6 +261,8 @@ export default {
     // structure. Note chain/residue are the PDB-file ("author") ids, matching what
     // you see printed in the file itself, not necessarily 1/A/etc.
     window.__molstarPhase2 = {
+      // the Mol* plugin of this stage (DevTools diagnostics: what its state tree holds)
+      getStage: () => stage,
       add: async (type, color, selection) => {
         let selectionRef = null
         let selectionKey = null
@@ -371,6 +377,8 @@ export default {
       // on flags.stageLoaded) behave the same regardless of which viewport is
       // mounted when Main.vue's dev-only backend flag switches between them.
       setFlagStatus('stageLoaded', false)
+      // a new stage: nothing of the project before is on it (structure/stageWindow.js)
+      forgetStageWindow()
 
       stage = await createStage(canvasEl.value, containerEl.value)
 
@@ -634,7 +642,9 @@ export default {
       clickSub?.unsubscribe()
       orientationSub?.unsubscribe()
       hoverLegendSub?.unsubscribe()
-      stage?.dispose()
+      clickSub = orientationSub = hoverLegendSub = null
+      disposeStage()
+      stage = null
       delete window.__molstarPhase2
       // The id -> state-tree-ref registry points into the plugin just disposed, and
       // nothing else clears it on close: Home.vue's project-close only clears the NGL
@@ -659,7 +669,17 @@ export default {
 
     const exploring = computed(() => exploration.on)
 
-    return { canvasEl, stageEl, containerEl, framesEl, loadLetterBoxing, stageLoaded, exploring }
+    // the item at the cursor being drawn, named on the stage after 400 ms (a quick one shows no note)
+    const preparing = ref('')
+    let preparingTimer = null
+    watch(() => stageWindowStatus.name, (name) => {
+      clearTimeout(preparingTimer)
+      if(!name) preparing.value = ''
+      else preparingTimer = setTimeout(() => { preparing.value = stageWindowStatus.name }, 400)
+    })
+    onBeforeUnmount(() => clearTimeout(preparingTimer))
+
+    return { canvasEl, stageEl, containerEl, framesEl, loadLetterBoxing, stageLoaded, exploring, preparing }
   }
 }
 </script>
@@ -693,5 +713,12 @@ export default {
 }
 .stage-exploring-label i { margin-right: .35rem; }
 .stage-exploring-label span { font-weight: 400; }
+.stage-preparing {
+  position: absolute; top: 10px; left: 10px; z-index: 15; pointer-events: none;
+  padding: .25rem .75rem; border-radius: 999px; white-space: nowrap;
+  background: var(--notice-panel); color: var(--notice-text); border: 1px solid var(--notice-border);
+  font-size: 13px; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); user-select: none;
+}
+.stage-preparing i { margin-right: .35rem; }
 
 </style>

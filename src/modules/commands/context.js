@@ -8,6 +8,7 @@ import { stopTimelinePlayback } from '@/modules/timeline/useTimeline'
 import { isExploring, leaveExploration } from '@/modules/timeline/exploration'
 import { STEP, toSteps } from '@/modules/timeline/ripple'
 import { revealCursor } from '@/modules/timeline/timelineZoom'
+import { waitForStageWindow } from '@/modules/structure/stageWindowSync'
 import { seconds } from '@/modules/commands/describeTimeline'
 import { CommandError } from '@/modules/commands/errors'
 
@@ -180,6 +181,7 @@ export const refreshMoment = async (time = null) => {
     await new Promise(resolve => setTimeout(resolve, 1))
     timeline.object.setTime(t)
     revealCursor(timeline.object)
+    await waitForStageWindow()
 }
 
 // The stage shows `clip` (an item of timelineItems): the cursor goes to its first keyframe, unless it is in the clip
@@ -194,6 +196,9 @@ export const showClip = async (clip) => {
         await new Promise(resolve => setTimeout(resolve, 1))
     }
     revealCursor(timeline.object)
+    // its representations drawn (only the items near the cursor are on the stage: structure/stageWindow.js), so that
+    // the command changes them, not only the project
+    await waitForStageWindow()
 }
 
 // The stage shows a keyframe of `clip` ('start' or 'end') as it is stored now, its camera changed by a command: the
@@ -209,4 +214,5 @@ export const showKeyframe = async (clip, keyframe) => {
     timeline.object.setTime(t)
     await new Promise(resolve => setTimeout(resolve, 1))
     revealCursor(timeline.object)
+    await waitForStageWindow()
 }

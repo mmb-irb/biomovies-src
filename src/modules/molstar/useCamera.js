@@ -9,6 +9,7 @@ import useCameraMigration from '@/modules/molstar/useCameraMigration'
 // builds its own instance and "latest wins" has to hold across all of them: a stale
 // pose must never be applied over a newer one.
 let pendingSubscription = null
+let pendingRequest = null
 
 // Whether anything the camera could frame is actually committed AND visible right now.
 // Deliberately NOT `canvas3d.boundingSphereVisible.radius`: Canvas3D exposes that (and
@@ -20,6 +21,18 @@ let pendingSubscription = null
 // live scene instead, with exactly the conditions `calculateBoundingSphere` itself uses.
 const hasVisibleGeometry = (canvas3d) => canvas3d.getRenderObjects().some(ro =>
     ro.state.visible && ro.values.drawCount.ref.value > 0 && ro.values.boundingSphere.ref.value.radius > 0)
+
+// The snapshot held back, requested now if there is something to frame (true then). The held snapshot waits for a
+// draw of the stage, and the export stops the render loop (videos/useExport.js): its first frame, drawn while the
+// clips at time 0 were still being added to the stage, kept the camera the stage had before the export.
+export const applyPendingCamera = (canvas3d) => {
+    if(!pendingSubscription || !hasVisibleGeometry(canvas3d)) return false
+    pendingSubscription.unsubscribe()
+    pendingSubscription = null
+    canvas3d.requestCameraReset(pendingRequest)
+    pendingRequest = null
+    return true
+}
 
 export default function useCamera() {
 
@@ -33,6 +46,7 @@ export default function useCamera() {
         const canvas3d = plugin.canvas3d
         pendingSubscription?.unsubscribe()
         pendingSubscription = null
+        pendingRequest = null
 
         // `requestCameraReset` is only a request, resolved on the render loop's next
         // tick, and `resolveCameraReset` (canvas3d.js) applies the snapshot only
@@ -50,10 +64,14 @@ export default function useCamera() {
         const sub = canvas3d.didDraw.subscribe(() => {
             if(!hasVisibleGeometry(canvas3d)) return
             sub.unsubscribe()
-            if(pendingSubscription === sub) pendingSubscription = null
+            if(pendingSubscription === sub) {
+                pendingSubscription = null
+                pendingRequest = null
+            }
             canvas3d.requestCameraReset({ snapshot, durationMs })
         })
         pendingSubscription = sub
+        pendingRequest = { snapshot, durationMs }
     }
 
     // `plugin.managers.camera.focusLoci` (Center in representation, Center atom) frames the camera on

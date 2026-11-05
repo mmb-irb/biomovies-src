@@ -51,7 +51,8 @@
         <line x1="37.5" x2="37.5" y1="4" y2="73" :stroke="tipCursorColor" stroke-width="1.5" />
         <rect x="33.5" y="1" width="8" height="12" rx="1" :fill="tipCursorColor" />
       </svg>
-      <span v-if="playing">The timeline is <strong>playing</strong>: stop it and place the timeline <strong>cursor</strong> on a <strong>clip</strong> to edit its representations</span>
+      <span v-if="preparing && !playing"><strong>{{ preparing[0].toUpperCase() + preparing.slice(1) }}</strong> is being prepared on the stage: its representations can be edited in a moment</span>
+      <span v-else-if="playing">The timeline is <strong>playing</strong>: stop it and place the timeline <strong>cursor</strong> on a <strong>clip</strong> to edit its representations</span>
       <span v-else-if="cursorOnTransition && cursorItemName">The cursor is on <strong>{{ cursorItemName.name.toLowerCase() }}</strong><template v-if="cursorItemName.detail"> ({{ cursorItemName.detail }})</template>, which shows the clips next to it: place the timeline <strong>cursor</strong> on a <strong>clip</strong> to edit its representations</span>
       <span v-else-if="cursorOnTransition">The cursor is on a <strong>transition</strong> or a <strong>fade</strong>, which show the clips next to them: place the timeline <strong>cursor</strong> on a <strong>clip</strong> to edit its representations</span>
       <span v-else>Place the timeline <strong>cursor</strong> on a <strong>clip</strong> to edit its representations, or select a <strong>description</strong> keyframe to edit it</span>
@@ -78,6 +79,7 @@ import useRepresentations from '@/modules/representations/useRepresentations'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import useStructureHistory from '@/modules/structure/useStructureHistory'
+import { stageWindowStatus } from '@/modules/structure/stageWindowState'
 import { newRepresentationProperties, copyRepresentationProperties } from '@/modules/representations/representationProperties'
 import { representationClipboard, sameRepresentation } from '@/modules/representations/representationClipboard'
 import { notify } from '@/modules/common/notify'
@@ -166,7 +168,10 @@ export default {
     // while the timeline plays the panel shows a message: it does not follow the playback (it would be rebuilt at every
     // clip), and the clip where the playback started is no longer the one on the stage
     const playing = computed(() => isTimelinePlaying())
-    const showRepresentations = computed(() => !playing.value && !!currRepr.value && !isKeyFrameCaption.value && (isKeyFrame.value ? !isTransition.value : atCursor.value))
+    // the clip at the cursor still being drawn (only the items near the cursor are on the stage, structure/stageWindow.js):
+    // edited once it is there, so that what the panel changes is also on the stage
+    const preparing = computed(() => !!currRepr.value && stageWindowStatus.waiting === currRepr.value ? stageWindowStatus.name : null)
+    const showRepresentations = computed(() => !playing.value && !preparing.value && !!currRepr.value && !isKeyFrameCaption.value && (isKeyFrame.value ? !isTransition.value : atCursor.value))
     const showCaption = computed(() => !playing.value && isKeyFrameCaption.value && !!currCaption.value)
     const showMessage = computed(() => !showRepresentations.value && !showCaption.value)
     const cursorOnTransition = computed(() => nothingSelected.value && cursorItem.value?.kind === 'transition')
@@ -284,7 +289,7 @@ export default {
       showRepresentations, showCaption, showMessage,
       ...toRefs(tooltips),
       representationsList,
-      currRepr, isKeyFrame, isKeyFrameCaption, isTransition, currCaption, cursorOnTransition, clipName, cursorItemName, playing, tipClipColor, tipCursorColor,
+      currRepr, isKeyFrame, isKeyFrameCaption, isTransition, currCaption, cursorOnTransition, clipName, cursorItemName, playing, preparing, tipClipColor, tipCursorColor,
       allVisible, allShown,
       createNewRepresentation, clipboard, pasteRepresentation, toggleVisibility, toggleCollapsed, pressOutsideCards,
       currentRepresentationName, parentName

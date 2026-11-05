@@ -118,6 +118,7 @@ import { projectFiles } from '@/modules/templates/templateWindow'
 import { updateState, openUpdateWindow } from '@/modules/common/updates'
 import { clearRepresentationClipboard } from '@/modules/representations/representationClipboard'
 import { clearExportRange } from '@/modules/videos/exportRange'
+import { forgetStageWindow } from '@/modules/structure/stageWindowState'
 
 export default {
   components: { LoaderProject, EditorBackdrop, StartBanner, MdpositForm },
@@ -266,6 +267,8 @@ export default {
         clearRepresentationClipboard()
         // nor the part of the movie chosen for the export (exportRange.js)
         clearExportRange()
+        // the items drawn on the stage that closes (structure/stageWindow.js)
+        forgetStageWindow()
         //console.warn(str_path.value)
       }
 

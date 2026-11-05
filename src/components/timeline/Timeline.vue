@@ -103,6 +103,8 @@ import { installCursorItemRefresh, resetCursorRest, timelineRevision } from '@/m
 import { clipFrameCoverage } from '@/modules/timeline/trajectoryFrames'
 import { exploration, leaveExploration, keyframeAtCursor, useExploredView, resetExploration } from '@/modules/timeline/exploration'
 import { toggleExploration } from '@/modules/timeline/useTimeline'
+import { stageWindowStatus } from '@/modules/structure/stageWindowState'
+import { followCursor, stageWindowIdle } from '@/modules/structure/stageWindowSync'
 export default {
   components: { ButtonNew },
   props: ["isProject", "isTraj"],
@@ -608,6 +610,13 @@ export default {
           playing.value = true
           playerStatus.playing = true
           interval = setInterval(function () {
+              // the item at the cursor still being drawn (only those near the cursor are on the stage,
+              // structure/stageWindow.js): the playback waits for it, as a video buffering
+              if(stageWindowStatus.waiting) {
+                // nothing drawing it (it should not happen): asked for again
+                if(stageWindowIdle()) followCursor(timer.value)
+                return
+              }
               // *******************
               //timer.value += settingsTml.step
               // *******************

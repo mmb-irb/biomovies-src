@@ -17,6 +17,7 @@ import structureHistory from '@/modules/structure/structureHistory'
 import useFlags from '@/modules/common/useFlags'
 import { notify } from '@/modules/common/notify'
 import { parseScript } from '@/modules/commands/scriptFormat'
+import { waitForStageWindow } from '@/modules/structure/stageWindowSync'
 
 let running = false
 // undo and redo wait while commands run (MolstarViewport.vue)
@@ -29,6 +30,8 @@ const execute = async (name, input, context) => {
     const handler = COMMAND_HANDLERS[name]
     if(!handler) return { ok: false, error: `${name} is not available yet (roadmap item 9, phase 0 is being built).` }
     try {
+        // what an earlier command moved the cursor to is drawn first (structure/stageWindow.js)
+        await waitForStageWindow()
         return { ok: true, result: await handler(input === undefined ? {} : input, context) }
     } catch (e) {
         if(e.name === 'CommandError' || e.name === 'SelectionError') return { ok: false, error: `${name}: ${e.message}` }

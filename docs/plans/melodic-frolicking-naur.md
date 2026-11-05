@@ -12180,3 +12180,136 @@ alone) and on (the strip). To test, besides the above: 0. Create Movie: only the
 movie; on: the strip; off again: the whole movie's frames, and on again: the part chosen still there.
 
 **Commit.** Export a part of the movie (the seventh entry of 2026-11-04 and its addendum) committed as b32b5fb on feature/0.11.1-copy-representations (tested by the user).
+
+## 2026-11-05 (first entry): only the clips near the cursor on the stage; the saving dialog's font (0.11.1)
+
+**Why.** The user: the 100-clip test movie (100.biomovies) could not be opened ("or it takes lots of minutes"), and a
+movie made by the assistant from a paper on MDposit MD-A00C4Z (936,703 atoms, 273 frames) failed in the video export:
+"RangeError: Array buffer allocation failed" in Mol*'s bond computation (EdgeBuilder, computeIntraUnitBonds,
+createIntraUnitBondLines). Diagnosed in a copy of the app run with a debugging port and its own user data folder (the
+assistant connection's socket in a short path: a Unix socket path over 104 characters is refused silently):
+- 100.biomovies opened in about 9 minutes, with no error: every clip, and each side of every transition and fade, keeps
+  its own model + structure and representations on the stage (molstar/useComponents.js owner chains), so the file's 100
+  clips and 87 transitions made 798 representations (266 surfaces, the protein's, at 0.5 opacity), all computed at load
+  (paused in Mol*'s molecular-surface projectPoints / projectTorus for the whole time).
+- MD-A00C4Z: the same, with a million atoms per copy (coordinates and bonds each), and every cursor move into another
+  item set every other clip's own model to the frame it starts on (useTimeline.js syncIdleClipFrames), rebuilding its
+  representations. Not reproduced: a 6-clip movie built as the assistant does (lipids as spacefill, ball+stick, lines,
+  RNA cartoon, 5 transitions, a fade) exported in 7 and 21 minutes, peak 3.9 GB on this Mac (32 GB); the user's paper
+  movie was larger.
+- The dialog "Saving MD-A00C4Z.biomovies file" (typography.png): the name in bold in a serif. main.css sets
+  `font-family: Open Sans` with no fallback; the bold face (open-sans-v34-latin-700.ttf) is loaded the first time a bold
+  text needs it, and while the main process writes a 1 GB zip it is not served in time: the default font is used.
+
+**What (agreed with the user: the stage holds only the clips near the cursor; playback waits, option A).**
+- structure/stageWindow.js (new, pure): the items of the clips' row in time order (itemSpans, with the assistant's
+  numbers), the item at a time (between two, the next one), the window (the item at the cursor, 1 before, 2 after:
+  windowIds), and the plan of a move (planWindowMove: items leaving, those drawn and any other with a live
+  representation outside the window; representations to draw of the items entering, those with no live node).
+- structure/stageWindowState.js (new): the items drawn, the representations being drawn, stageWindowStatus (the item at
+  the cursor still being drawn, and its name), forgetStageWindow (a new stage, a closed project).
+- structure/stageWindowSync.js (new): followCursor (from useTimeline.js setFrameActions, every time change): moves the
+  window when the items near the cursor are not those drawn, one move at a time, the last one asked for winning; the
+  moment applied again after a move (time 1 ms off and back, at once); waitForStageWindow / stageWindowIdle; withStage,
+  the lock shared with useStructureHistory.js redrawStage (project load, undo/redo).
+- commonRepresentations.js: moveStageWindow (leaving: their interaction overlays and ids, then every owner chain outside
+  the window in one state update, molstar/useComponents.js removeOwnerChainsExcept, which also removes the chains left by
+  an item removed from the project (one found on a removed fade); entering: drawn hidden, item by item);
+  cloneRepresentation draws hidden on request (Mol*'s initialState isHidden, molstar/drawRepresentation.js), notes its
+  item as drawn and skips a representation already being drawn; syncStage draws hidden (the timeline's sweep shows the
+  current item).
+- stageDiff.js restrictStage; useStructureHistory.js redrawStage: the storage cut to the window at the cursor, `prev` to
+  the items drawn.
+- Waiting for the item at the cursor: Timeline.vue's playback does not move while it is being drawn (a video
+  buffering); the stage shows "Preparing clip N…" after 400 ms (MolstarViewport.vue); the right panel says it is being
+  prepared instead of editing it (Controls.vue); the export, previews and screenshots (useExport.js settle, without the
+  60 s limit for this wait), the assistant's commands (runner.js, context.js showClip / showKeyframe / refreshMoment)
+  wait for it.
+- Labels and measurements are not windowed (cheap; a transition's label copies are cloned from the clip's).
+- Fonts: main.css adds the system's sans-serif fonts after Open Sans; main.js loads every face at start.
+- MolstarViewport.vue: window.__molstarPhase2.getStage() (DevTools: the Mol* plugin).
+
+**Version.** Patch (0.11.1): nothing changes in the project file.
+
+**Checks.** eslint; build; package; codesign. Node: the window on 100.biomovies (187 items; at 0 s, fade 1, clip 1,
+transition 1: 12 representations of 798; the moves and a stray). In the app copy (run with a debugging port):
+100.biomovies opened in about 7 s (9 min before), 12 representations and 4 own models on the stage; the assistant's
+screenshot at 140 s, 141.5 s, 270 s (5, 2, 6 s), the pictures right (100 s, mid-transition); an edit on clip 38, undo,
+redo: the stage redrawn around the cursor, no warning; playback over clips of 1-3 s each with a surface: it waits and
+goes on, at about half speed (the surfaces are computed as it plays). MD-A00C4Z, the 6-clip movie built again by the
+assistant's commands (each runScript now waits for the window: 35-44 s instead of 1 s, the drawing
+that came after them before), the stage at the end holding 2 own models and 4 representations; the whole 33 s exported
+in 21.5 min (as before), peak 4.8 GB (3.9 GB before: with 6 clips the window holds about as many copies as the whole
+movie; the saving grows with the clips). A review of the code added: the item at the cursor drawn first in a move, and
+a move asked for while the last one ended starts another (the playback, waiting for the item at the cursor, would have
+waited for ever; it also asks again if nothing draws it).
+
+**To test.**
+1. Open 100.biomovies: it opens in seconds. Play from the start: it plays, waiting a moment where a clip is not ready
+   ("Preparing clip N…" on the stage after a short wait).
+2. Click on the ruler far away (clip 80): the note, then the clip; the right panel says it is being prepared, then
+   shows its representations. Change one: undo and redo.
+3. Create Movie of a part (clips 40 to 45) and of the whole movie: the videos are right.
+4. MD-A00C4Z with a movie made by the assistant from the paper (/biomovies:paper): build it, play it, export it.
+5. Save a big project: the dialog's file name in the same font as the text.
+6. A new project (a PDB code): add clips, transitions and fades by hand and with the assistant; copy and paste a
+   representation; labels and distances: everything shows where it should.
+
+## 2026-11-05 (second entry): the memory saving mode only when needed; memory freed on closing; the first frame of a video; the tools strip lower (0.11.1)
+
+**Reports (user, after testing the first entry).** (1) The "Preparing" note should not appear on normal movies: decide
+when the project opens whether the window is needed, switch it on and say so; and say so too when a small project grows
+that big ("from now on, memory saving mode"). (2) With MD-A00C4Z open the computer was at 82 % of its memory; closing
+the project freed 7 %, closing the app 19 % more. (3) The tools strip under the "Preparing" note: lower it, in the start
+screen's copy too. (4) The first frame of an exported video (MD-A00C4Z, monstru.mp4) showed the structure from another
+camera (very close); from the second frame on, right.
+
+**What.**
+- **Memory saving mode** (structure/stageWindow.js savingNeeded, stageWindowSync.js updateSavingMode,
+  stageWindowState.js): the window (only the items near the cursor on the stage) is used only when the project has
+  more than 200 representations, or more than 5 million atoms counted over every copy of the structure its items draw
+  in (one per clip and fade, two per transition). Otherwise every item stays on the stage as before the window, and
+  nothing is ever prepared. Looked at when the project opens (a toast in the timeline's group: "This project is big:
+  ..."), and at every window request after (a project that grows: "The project has grown big: from now on ..."); once
+  on, until the project closes. 100.biomovies (798 representations) and the MD-A00C4Z paper movie (17 copies of
+  900 000 atoms) are in it; a movie of 8 clips of 1HSG, or of a 150 000-atom structure, is not.
+- **Memory on closing** (molstar/useStage.js disposeStage, MolstarViewport.vue, electron.vite.config.js,
+  background.js). Measured in a copy of the app with MD-A00C4Z: the editor held 4.46 GB open and 4.43 GB after closing,
+  even after a garbage collection (heap snapshots, the retainers traced from the GC root):
+  - the closed project's Mol* plugin stayed referenced: useStage.js kept it until the next project opened, and the
+    DevTools hook window.__setMolstarTransparency captured it;
+  - the closed editor stayed reachable: Vue 3.2 keeps the element a hoisted static node was last mounted as, and
+    through its parent's listeners the component instances of the closed project and their closures (StatusBar.vue's
+    theme icon here; PrimeVue's precompiled components and transitions do the same);
+  - Mol*'s dispose leaves its state trees as they are (the trajectory, 973 MB, the models, the behaviors' last
+    structure).
+  Now the plugin is forgotten when the project closes, its data and behaviors trees are removed before it is disposed,
+  the viewport drops its subscriptions, the hook takes the plugin of the moment, the app's templates are compiled
+  without hoisted static nodes, and a garbage collection runs 1 s after (V8 did not run one while the start screen sat
+  idle: 4.4 GB still taken a minute after closing; `--expose-gc` in background.js). After: 0.37 GB, 5 s after
+  closing, without forcing anything. The main process (AdmZip reads the whole project file) shows 1.5 GB of resident
+  memory but its footprint is 60 MB: the rest is freed memory macOS takes back when needed.
+- **First frame of a video** (molstar/useCamera.js applyPendingCamera, videos/useExport.js settle): a camera set while
+  nothing is visible is held until the stage is drawn; the export stops the render loop, so at time 0 (the clips
+  there still being added, hidden) the first frame kept the camera the stage had before the export. settle now applies
+  a held camera once there is something visible.
+- **Tools strip** (Tools.vue, EditorBackdrop.vue): 48 px from the top of the stage instead of 2 %, under the
+  "Preparing" note.
+
+**Version.** Patch (0.11.1): nothing changes in the project file.
+
+**Checks.** eslint; build; package; codesign. Node: savingNeeded on five project shapes (above). In the app copy:
+MD-A00C4Z opened, closed through the menu, 100.biomovies opened after it in the same window (it works); the memory
+measured above (footprint, heap snapshots); PNG frames exported with the cursor far from the start: the first frames
+with the right camera (100.biomovies, MD-A00C4Z: cursor on clip 3, a close-up, at 13.4 s; frame 1 the whole particle, as frames 2-19); trastras.biomovies (8 items, 13 representations): all 13 on the stage, no message; 100.biomovies after it: the message, 12 representations on the stage.
+
+**To test.**
+1. Open a normal project (a few clips): no "Memory saving mode" message, no "Preparing" note, playback as before.
+2. Open 100.biomovies: the message "This project is big: ..." at the bottom of the stage; it plays as in the first
+   entry.
+3. A new project: add clips and transitions (or ask the assistant for a long movie) until it passes the limit: the
+   message "The project has grown big: from now on ...".
+4. MD-A00C4Z: open it, note the memory, close the project: within a few seconds the memory comes back (what it was
+   before opening, roughly); open it again and close the app.
+5. Export a video of MD-A00C4Z with the cursor at the end: the first frame is the first clip's.
+6. The tools strip starts lower, under where the "Preparing" note shows; the start screen's picture of the editor too.

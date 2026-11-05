@@ -80,6 +80,14 @@ installConsoleHandle()
 
 //mount app
 app.mount('#app')
+
+// Every face of the app's fonts (css/main.css) loaded now, not when a text first needs it: a bold first needed while the
+// main process was busy (saving a project of 1 GB) did not arrive in time and the dialog showed it in a serif font
+try {
+  document.fonts?.forEach(face => face.load().catch(() => {}))
+} catch (e) {
+  // the fallback fonts in main.css still apply
+}
 // provide / inject globally modules
 app.provide('$router', router)
 // provide / inject globally variables

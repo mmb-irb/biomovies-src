@@ -54,11 +54,12 @@ export default function drawRepresentation() {
         // setRepresentationColor's {name, params} mutation-update shape, so
         // resolveColorTheme's result gets destructured into the two fields here.
         const { name: color, params: colorParams } = resolveColorTheme(props.color)
+        // `props.hidden`: created hidden, never drawn on screen before the timeline shows it (structure/stageWindow.js)
         const selector = await plugin.builders.structure.representation.addRepresentation(selectionRef || structureRef, {
             type: molstarType,
             color,
             colorParams
-        })
+        }, props.hidden ? { initialState: { isHidden: true } } : undefined)
         if(!selector) throw new Error(`Failed to create representation "${mol_repr}"`)
         if(id) registerRef(id, selector.ref)
         return selector.ref

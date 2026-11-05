@@ -4,6 +4,8 @@ import { DefaultPluginSpec } from 'molstar/lib/mol-plugin/spec'
 import { PluginBehaviors } from 'molstar/lib/mol-plugin/behavior'
 import { DefaultTrackballBindings } from 'molstar/lib/mol-canvas3d/controls/trackball'
 import { Binding } from 'molstar/lib/mol-util/binding'
+import { PluginCommands } from 'molstar/lib/mol-plugin/commands'
+import { StateTransform } from 'molstar/lib/mol-state'
 import useCameraAnimation from '@/modules/molstar/useCameraAnimation'
 
 let stage = reactive({})
@@ -208,7 +210,10 @@ export default function useStage() {
         // the optional second argument sets `dpoitIterations` (1-10, see above).
         // Logs the mode DrawPass actually ended up in, which is not necessarily
         // the one requested (the 'dpoit' -> 'blended' fallback above).
+        // The plugin of the moment (stage), not this one: kept by the hook, a closed project's stayed in memory.
         window.__setMolstarTransparency = (mode, iterations) => {
+            const plugin = stage
+            if(!plugin?.canvas3d) return
             plugin.canvas3dContext.setProps({ transparency: mode })
             if(iterations !== undefined) plugin.canvas3d.setProps({ dpoitIterations: iterations })
             // forces the next frame to actually redraw with the new mode rather
@@ -289,6 +294,29 @@ export default function useStage() {
         return stage
     }
 
+    // A project closed (MolstarViewport.vue): the plugin emptied, disposed and forgotten. Disposing it leaves its state
+    // trees as they were (the structure, the trajectory, every model and representation built from them; the behaviors'
+    // last structure), and the closed editor can stay reachable after it closes (Vue 3.2 keeps the elements of hoisted
+    // static nodes and of transitions, and through their listeners the components and their closures), so both trees
+    // are removed first: 4.4 GB stayed in memory after closing a project with a trajectory of a million atoms.
+    const disposeStage = function () {
+        const plugin = stage
+        stage = reactive({})
+        if(!plugin?.dispose) return
+        Promise.resolve()
+            .then(() => plugin.clear())
+            .then(() => PluginCommands.State.RemoveObject(plugin, { state: plugin.state.behaviors, ref: StateTransform.RootRef }))
+            .catch(e => console.warn('[stage] could not empty the closed project\'s stage:', e))
+            .finally(() => {
+                plugin.dispose()
+                // collected now (background.js exposes gc), once the start screen has reset the project's storage and
+                // history: left to V8, it was not while the start screen sat idle
+                setTimeout(() => {
+                    try { window.gc?.() } catch (e) { /* not exposed */ }
+                }, 1000)
+            })
+    }
+
     // Phase 7f: mirrors ngl/mouseControls.js's enableControls/disableControls --
     // NGL removes/re-adds its own named mouse-control bindings; Molstar's
     // trackball controls have no equivalent per-gesture enable/disable API at
@@ -363,6 +391,7 @@ export default function useStage() {
         stage,
         createStage,
         getStage,
+        disposeStage,
         setInteractionMode,
         setAmbientOcclusion
     }

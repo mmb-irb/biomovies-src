@@ -1,6 +1,8 @@
 import globals from '@/globals'
 import structureStorage from '@/modules/structure/structureStorage'
 import { reprDrawProps, planStageUpdate } from '@/modules/structure/stageDiff'
+import { planWindowMove } from '@/modules/structure/stageWindow'
+import { noteItemDrawn, noteCreating, isCreating } from '@/modules/structure/stageWindowState'
 import { createCaptionElement } from '@/modules/captions/captionDom'
 import { notify } from '@/modules/common/notify'
 
@@ -69,6 +71,7 @@ const getMolstarModules = () => {
             getCurrentStructureRef: componentsMod.getCurrentStructureRef,
             getComponentParentRef: componentsMod.getComponentParentRef,
             resyncOwnerFrames: componentsMod.resyncOwnerFrames,
+            removeOwnerChainsExcept: componentsMod.removeOwnerChainsExcept,
             ...reprMod.default(),
             resolveColorSchemeName: reprMod.resolveColorSchemeName,
             ...selectionsMod.default(),
@@ -121,7 +124,16 @@ export default function commonRepresentations() {
     // createNewRepresentation, cloneListOfRepresentations below) are
     // unaffected -- a returned-but-unawaited promise behaves exactly like the
     // old fire-and-forget call did for them.
-    const cloneRepresentation = async (repname, style, props) => {
+    // `hidden`: drawn hidden from the start (the stage's window, structure/stageWindowSync.js: the items near the cursor
+    // are prepared while another one is on screen; the timeline's sweep shows them when the cursor enters them)
+    const cloneRepresentation = async (repname, style, props, { hidden = false } = {}) => {
+        // its clip / transition is on the stage from now on (structure/stageWindow.js), and the window's moves do not
+        // draw this representation a second time meanwhile
+        const ownerKey = getRepresentationOwnerKey(repname)
+        noteItemDrawn(ownerKey ? String(ownerKey).split(':')[0] : null)
+        // drawn already by the window's move (or an edit) running now: a second node would be one no id points to
+        if(isCreating(repname)) return
+        noteCreating(repname, true)
         const m = await getMolstarModules()
         try {
             const molstarType = m.resolveMolstarType(style)
@@ -141,10 +153,10 @@ export default function commonRepresentations() {
             // the stored selection, a distance-based one included (useSelections.js resolveRepresentationSelection)
             const query = m.resolveRepresentationSelection(props.sele)
             // in its clip's (or transition side's) own model + structure, see molstar/useComponents.js
-            const parentRef = await m.getComponentParentRef(plugin, structureRef, repname, getRepresentationOwnerKey(repname))
+            const parentRef = await m.getComponentParentRef(plugin, structureRef, repname, ownerKey)
             const selectionRef = await m.createComponentFromSelection(plugin, parentRef, query, repname)
             const color = props.color?.startsWith('#') ? props.color : m.resolveColorSchemeName(props.color)
-            const ref = await m.drawNewRepresentation(plugin, structureRef, style, { color }, selectionRef, repname)
+            const ref = await m.drawNewRepresentation(plugin, structureRef, style, { color, hidden }, selectionRef, repname)
             await m.setRepresentationOpacity(plugin, ref, props.opacity)
             const styleDef = globals.style.find(item => item.id === style)?.radius?.def
             if(styleDef) await m.setRepresentationRadius(plugin, ref, (props.radius * 10) / styleDef)
@@ -155,9 +167,13 @@ export default function commonRepresentations() {
             // unconditionally on the same selectionRef the representation
             // itself just attached to.
             if(props.showInteractions) await m.setInteractionsVisible(plugin, ref, true)
+            // the overlay follows its owner's visibility (setRepresentationVisibility)
+            if(hidden && props.showInteractions) m.setRepresentationVisibility(plugin, ref, false)
         } catch (e) {
             if(e.name === 'SelectionError') reportDrawFailure(e.message, 'representation')
             else console.warn(e.message)
+        } finally {
+            noteCreating(repname, false)
         }
     }
 
@@ -435,8 +451,9 @@ export default function commonRepresentations() {
     // Draws the storage indexed as `next` (structure/stageDiff.js) on a stage drawn from `prev`: removes, rebuilds and
     // creates only what differs, and changes colour / opacity / radius / hidden / interactions in place (undo/redo;
     // project load, with `prev` empty). `beforeCreate` runs before anything new is drawn: new representations are
-    // drawn visible, and only the timeline's sweep hides those of the other clips afterwards (undo/redo hides the
+    // drawn hidden, and the timeline's sweep shows those of the clip at the cursor afterwards (undo/redo hides the
     // canvas meanwhile). Resolves to how many entities were removed, created and changed in place.
+    // `prev` and `next` hold only the representations of the items in the stage's window (structure/stageWindow.js).
     const syncStage = async (prev, next, { beforeCreate } = {}) => {
         const m = await getMolstarModules()
         const plugin = m.getMolstarStage()
@@ -520,7 +537,7 @@ export default function commonRepresentations() {
             byParent.get(r.parentId).push(r)
         })
         for(const list of byParent.values()) {
-            await Promise.all(list.map(r => cloneRepresentation(r.item.name, r.style, r.props)))
+            await Promise.all(list.map(r => cloneRepresentation(r.item.name, r.style, r.props, { hidden: true })))
         }
 
         // the clips' measurements, then the transitions'; the clips' labels, then the transitions' copies of them
@@ -535,6 +552,56 @@ export default function commonRepresentations() {
         m.resyncOwnerFrames(plugin)
 
         return { removed: plan.remove.length, created, updated: plan.updateReprs.length }
+    }
+
+    // Moves the stage's window (structure/stageWindow.js) from the items `drawn` to `ids`: the items leaving lose their
+    // representations and their own models (one state update), the items entering get theirs, drawn hidden (the
+    // timeline's sweep shows those of the item at the cursor). `index`: the storage as structure/stageDiff.js indexStage
+    // gives it. Only representations: labels and measurements stay on the stage. `first`: the item at the cursor, drawn
+    // before those prepared ahead. Resolves to the counts.
+    const moveStageWindow = async (index, drawn, ids, { first = null } = {}) => {
+        const m = await getMolstarModules()
+        const plugin = m.getMolstarStage()
+        const cells = plugin.state.data.cells
+        const live = new Set()
+        for(const [id, ref] of m.getAllMolstarRefs()) {
+            if(cells.has(ref)) live.add(id)
+            else m.removeMolstarRef(id)
+        }
+        for(const name of index.reprs.keys()) if(isCreating(name)) live.add(name)
+        const plan = planWindowMove(index, drawn, ids, live)
+
+        const leaving = new Set(plan.leaving)
+        for(const [name, r] of index.reprs) {
+            if(!leaving.has(r.parentId)) continue
+            const ref = m.getMolstarRef(name)
+            if(!ref || isCreating(name)) continue
+            try {
+                await m.removeInteractionsRepresentation(plugin, ref)
+            } catch (e) {
+                console.warn(`moveStageWindow: could not remove the interactions of "${name}" (${e.message}), continuing`)
+            }
+            m.removeMolstarRef(name)
+        }
+        // the own models of every item outside the window (those leaving, and any left by an item removed meanwhile)
+        try {
+            await m.removeOwnerChainsExcept(plugin, ids)
+        } catch (e) {
+            console.warn(`moveStageWindow: could not remove the models of ${plan.leaving.join(', ')} (${e.message}), continuing`)
+        }
+
+        // item by item, the representations of one in parallel (as syncStage); one drawn meanwhile by an edit is skipped
+        const byParent = new Map()
+        if(first && plan.entering.includes(first)) byParent.set(first, [])
+        plan.entering.forEach(id => { if(!byParent.has(id)) byParent.set(id, []) })
+        plan.create.forEach(r => byParent.get(r.parentId).push(r))
+        for(const list of byParent.values()) {
+            await Promise.all(list
+                .filter(r => !isCreating(r.name) && !m.getMolstarRef(r.name))
+                .map(r => cloneRepresentation(r.name, r.style, r.props, { hidden: true })))
+        }
+
+        return { removed: plan.leaving.length, created: plan.create.length }
     }
 
     // the descriptions' elements (captions/captionDom.js), at their first keyframe's values until the timeline sets them
@@ -561,6 +628,7 @@ export default function commonRepresentations() {
         deleteAllRepresentations,
         deleteAllLabels,
         syncStage,
+        moveStageWindow,
         drawAllCaptions,
         removeAllCaptions
     }

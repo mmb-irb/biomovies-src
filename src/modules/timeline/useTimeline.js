@@ -10,6 +10,7 @@ import useCaptions from '@/modules/captions/useCaptions'
 import { clipFrame } from '@/modules/timeline/trajectoryFrames'
 import { cursorMoved, cursorClip, restCursorAt } from '@/modules/timeline/cursorClip'
 import { exploration, isExploring, enterExploration, leaveExploration } from '@/modules/timeline/exploration'
+import { followCursor } from '@/modules/structure/stageWindowSync'
 // Phase 7f-ii: backend-resolution seam for camera-orientation playback, the same
 // dev-only flag pattern established throughout Phase 7c/7e. Lazily loaded, not
 // statically imported, for the same reason commonRepresentations.js's own
@@ -441,6 +442,8 @@ export default function useTimeline() {
 
     const setFrameActions = (moment, timer, currRepr) => {
         let orientation
+        // only the items near the cursor have their representations on the stage (structure/stageWindow.js)
+        followCursor(timer)
         if(getProperty('isTraj') && moment.type !== 'bk' && moment.representation) syncIdleClipFrames(moment.representation)
         // own models (molstar/useComponents.js) that do not follow frameFit: both sides of a transition (on every tick
         // when it joins two clips playing their trajectories, item 19; else a fixed frame each), and a clip whose

@@ -83,6 +83,14 @@ export const indexStage = (representations) => {
 
 export const EMPTY_STAGE = indexStage([])
 
+// The part of an index the stage holds with only the items `ids` near the cursor (structure/stageWindow.js): their
+// representations and owners; the measurements and labels, all of them (cheap, they stay on the stage).
+export const restrictStage = (index, ids) => {
+    const reprs = new Map([...index.reprs].filter(([, r]) => ids.has(r.parentId)))
+    const owners = new Set([...reprs.values()].map(r => r.owner))
+    return { reprs, msrs: index.msrs, labels: index.labels, owners }
+}
+
 // `prev`: what is on the stage (the storage it was drawn from); `next`: the storage to draw; `live`: the ids with a
 // live node. An id is kept only when it has a live node and the same key on both sides.
 export const planStageUpdate = (prev, next, live) => {

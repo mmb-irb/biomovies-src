@@ -3,7 +3,9 @@ import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import commonRepresentations from '@/modules/representations/commonRepresentations'
 import { cancelPendingSelectionUpdates } from '@/modules/representations/useRepresentations'
-import { indexStage, EMPTY_STAGE } from '@/modules/structure/stageDiff'
+import { indexStage, restrictStage, EMPTY_STAGE } from '@/modules/structure/stageDiff'
+import { withStage, windowAt } from '@/modules/structure/stageWindowSync'
+import { drawnItems, setDrawnItems } from '@/modules/structure/stageWindowState'
 import { stopTimelinePlayback } from '@/modules/timeline/useTimeline'
 import { isExploring, leaveExploration } from '@/modules/timeline/exploration'
 import useModals from '@/modules/common/useModals'
@@ -132,14 +134,19 @@ export default function useStructureHistory() {
     // fixed in createNewClip/cloneClip/createTransition/associateClipTrans), and the next undo/redo must not start
     // while this one still creates nodes (see redrawLoop). Each representation, measurement and label catches its own
     // failure, so one that fails does not stop the others.
-    const redrawStage = async (prev = EMPTY_STAGE, { beforeCreate } = {}) => {
+    //
+    // Only the representations of the items near the cursor are drawn (structure/stageWindow.js): `prev` is cut to
+    // those on the stage, the storage to those near the cursor now; one at a time with the window's moves.
+    const redrawStage = (prev = EMPTY_STAGE, { beforeCreate } = {}) => withStage(async () => {
 
-        const next = indexStage(getAllRepresentations())
+        const ids = windowAt()
+        const next = restrictStage(indexStage(getAllRepresentations()), ids)
         next.labels.forEach((l, id) => {
             if(l.sourceMissing) console.warn(`redrawStage: the transition label "${id}" copies "${l.copyOf}", which is not in the project`)
         })
 
-        const result = await syncStage(prev, next, { beforeCreate })
+        const result = await syncStage(restrictStage(prev, drawnItems()), next, { beforeCreate })
+        setDrawnItems(ids)
 
         // fit the camera to the whole structure (the keyframe orientation is applied afterwards, by the timeline);
         // left alone when nothing was added or removed
@@ -150,7 +157,7 @@ export default function useStructureHistory() {
 
         return result
 
-    }
+    })
 
     // `onBeforeCreate`: see redrawStage. Resolves to whether something new was drawn.
     const loadAndDraw = async (str, onBeforeCreate) => {

@@ -127,9 +127,10 @@ export default {
 </script>
 
 <style>
+    /* top: under the stage's notes at its top left (MolstarViewport.vue .stage-preparing, 10 px from the top) */
     #tools.leftTranslate { -webkit-transition: .2s; -moz-transition: .2s; -ms-transition: .2s; -o-transition: .2s; transition: .2s; left: -50px!important; }
     #tools.rightTranslate { -webkit-transition: .2s; -moz-transition: .2s; -ms-transition: .2s; -o-transition: .2s; transition: .2s; left: .5%!important; }
-    #tools { position: absolute; left: .5%; top: 2%;  width:45px; z-index:20; background: var(--tools-background); border: solid 1px #d1d1d1df; padding: .25rem 0rem .25rem 0; border-radius: 5px; }
+    #tools { position: absolute; left: .5%; top: 48px;  width:45px; z-index:20; background: var(--tools-background); border: solid 1px #d1d1d1df; padding: .25rem 0rem .25rem 0; border-radius: 5px; }
     #tools .p-button.p-button-icon-only { width:auto; width:2.2rem; height:2rem; margin-top:.2rem; }
     #tools .p-button.p-disabled { background:#d9d9d9; border-color:transparent; color:#ababab; }
     @media (max-width: 600px) {

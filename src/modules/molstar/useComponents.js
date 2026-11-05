@@ -137,6 +137,28 @@ export const getOwnerModelRef = (plugin, owner) => {
     return StateSelection.findTagInSubtree(plugin.state.data.tree, chain.trajectoryRef, ownerModelTag(owner)) || null
 }
 
+// Removes the own chains of every owner whose item is not in `keep` (ids of clips / transitions / fades), with everything
+// under them -- their representations, selection components and overlays -- in one state update: the items leaving
+// the stage's window (structure/stageWindow.js), and those left by an item removed from the project. Their model,
+// structure and bonds go with them, which is what frees the memory. A chain being made is left alone. Resolves to how
+// many chains were removed.
+export const removeOwnerChainsExcept = async (plugin, keep) => {
+    const pending = new Set([...creatingOwners.keys()].map(key => key.slice(key.indexOf(':') + 1)))
+    const prefix = `${OWNER_TAG}-model-`
+    const refs = []
+    plugin.state.data.tree.transforms.forEach((transform, ref) => {
+        const tag = (transform.tags || []).find(item => item.startsWith(prefix))
+        if(!tag) return
+        const owner = tag.slice(prefix.length)
+        if(!pending.has(owner) && !keep.has(owner.split(':')[0])) refs.push(ref)
+    })
+    if(!refs.length) return 0
+    const update = plugin.build()
+    refs.forEach(ref => update.delete(ref))
+    await update.commit()
+    return refs.length
+}
+
 // Every owner chain to the frame it should show now (the resolver). A redraw that keeps the chains (undo/redo,
 // structure/stageDiff.js) may have changed what they show -- a clip's trajectory range, the clips next to a
 // transition -- which only a new chain picked up before. A no-op for the chains already there (useTrajectories.js).

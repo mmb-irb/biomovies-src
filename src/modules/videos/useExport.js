@@ -28,6 +28,8 @@ import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
 import useStage from '@/modules/molstar/useStage'
 import { seeksIdle, setLoopControlledElsewhere } from '@/modules/molstar/useTrajectories'
+import { applyPendingCamera } from '@/modules/molstar/useCamera'
+import { stageWindowIdle, waitForStageWindow } from '@/modules/structure/stageWindowSync'
 import { Camera } from 'molstar/lib/mol-canvas3d/camera'
 import { cameraProject } from 'molstar/lib/mol-canvas3d/camera/util'
 import { Mat4, Vec3, Vec4 } from 'molstar/lib/mol-math/linear-algebra'
@@ -98,11 +100,19 @@ const setTimelineTime = (timeline, time) => {
 // The timeline's handlers run synchronously but start promise chains (camera, trajectory seeks, clip chains created
 // on demand) that reach Molstar's state tree a bit later: settled = neither the state tree nor any trajectory seek
 // busy on two checks in a row, one macrotask apart. Then one synchronous scene commit (see the top of the file).
+// The items the cursor came near are drawn first (structure/stageWindow.js), however long they take (a big structure
+// can take minutes): that is not a frame failing to settle.
 const settle = async (plugin, timeoutMs = 60000) => {
-    const deadline = performance.now() + timeoutMs
+    let deadline = performance.now() + timeoutMs
     let quiet = 0
     while(quiet < 2) {
         await sleep(0)
+        if(!stageWindowIdle()) {
+            quiet = 0
+            await waitForStageWindow()
+            deadline = performance.now() + timeoutMs
+            continue
+        }
         if(plugin.state.data.behaviors.isUpdating.value || !seeksIdle()) {
             quiet = 0
             await sleep(2)
@@ -115,6 +125,8 @@ const settle = async (plugin, timeoutMs = 60000) => {
         }
     }
     plugin.canvas3d.commit(true)
+    // a camera held back until something was visible (useCamera.js): now there is, and no draw of the stage would apply it
+    if(applyPendingCamera(plugin.canvas3d)) plugin.canvas3d.commit(true)
 }
 
 // One image pass per Mol* canvas: every project gets a new plugin and WebGL context (MolstarViewport.vue), and a pass

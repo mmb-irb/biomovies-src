@@ -121,7 +121,9 @@
 body, html { margin:0; height:100%; overflow: hidden; scroll-behavior: smooth; }
 a { color: var(--common-grey); font-weight: 600; }
 a.white-link { color: var(--light-text); font-weight: 600; }
-body, .p-component { font-family: Open Sans; }
+/* the system's own sans-serif fonts after it: a weight of Open Sans not loaded yet (the app busy saving a big project)
+   was drawn in the browser's default, a serif (main.js loads every weight at start) */
+body, .p-component { font-family: "Open Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
 label { font-size:14px; }
 hr { border: none; height: 1px; background-color: #dee2e6; margin:10px 0!important; }
 hr.subsection { border-top: dashed 1px rgba(255,255,255,0.5); height: 0!important; background-color: transparent; }

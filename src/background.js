@@ -50,6 +50,9 @@ const isWindows = process.platform === 'win32';*/
 
 process.env['ELECTRON_DISABLE_SECURITY_WARNINGS'] = true;
 process.setMaxListeners(0);
+// the editor frees what a closed project held at once (molstar/useStage.js disposeStage, window.gc): V8 alone did not
+// collect it while the start screen sat idle, and gigabytes stayed taken after closing a big project
+app.commandLine.appendSwitch('js-flags', '--expose-gc');
 
 unhandled({
   logger: () => {
