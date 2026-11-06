@@ -12665,3 +12665,5 @@ release notes' "macOS only".
 **To test.**
 1. Push the branch, then Actions > building > Run workflow on `feature/0.11.3-linux-windows`: Linux and Windows; each job green with the smoke summary on the run's
    page; the artifacts biomovies-Linux (.deb), biomovies-Windows (.exe), smoke-Linux, smoke-Windows (pictures).
+
+**Commit.** Phase A (the eighth entry of 2026-11-06) committed as 64f1271 on feature/0.11.3-linux-windows and pushed (on the user's request); the building workflow to be run by hand on GitHub.
