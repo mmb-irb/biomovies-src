@@ -2,6 +2,8 @@ import {PlaywrightTestConfig} from '@playwright/test';
 
 const config: PlaywrightTestConfig = {
     testDir: 'tests',
+    // the logic tests are Vitest's (vitest.config.mjs)
+    testIgnore: 'unit/**',
     timeout: 50000,
     expect: {
         toMatchSnapshot: {

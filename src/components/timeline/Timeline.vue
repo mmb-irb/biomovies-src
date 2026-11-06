@@ -906,7 +906,6 @@ export default {
     position: relative;
     overflow: hidden;
     display: flex;
-    height: 36px;
     background-color: var(--tml-toolbar);
   }
 

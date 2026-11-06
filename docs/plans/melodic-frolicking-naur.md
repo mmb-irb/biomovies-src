@@ -12561,3 +12561,48 @@ border-left in the clip's colour and the dark background (picture).
 - Commit "Release 0.11.2", annotated tag `v0.11.2` ("biomovies 0.11.2"). Not pushed (not asked).
 Next: 0.12.0 with the in-app assistant panel (item 9, part 4): its design proposed first, with a mockup; item 20 to
 decide.
+
+## 2026-11-06 (seventh entry): tests, layers 1 and 2 (branch `feature/0.11.3-tests`)
+
+**Report.** After the representation cards' bug (a stray `<style>` tag, 0.11.1) the user asked for tests. Agreed plan
+(the reply of 2026-11-06): 1. checks at build time, 2. logic tests in node, 3. tests on the running app; the user's rule
+for when: the fast ones every time code changes, the app tests (Playwright, stopped in 2026-08 for being slow after
+every prompt) only in GitHub Actions. Then Linux / Windows, step 0 of the panel, the docs, layer 3, the panel.
+
+**What.**
+- Layer 1, stylelint (`stylelint.config.cjs`, stylelint-config-recommended with postcss-html for the .vue files): only
+  the rules that find mistakes (an unknown selector drops its whole rule: the cards' bug, "Unknown type selector
+  "<style"" on the 0.11.1 file; a property twice; a property undone by a shorthand; unknown properties, units,
+  functions); the rules of taste or order off (about 50 findings in working CSS). `npm run lint` = ESLint (src,
+  main-process) + stylelint (src .vue / .css, index.html); the linting workflow runs it.
+- Its two real findings fixed: Timeline.vue's toolbar had `height: 36px` twice (one removed, nothing changes);
+  EditorBackdrop.vue's start dialog had `overflow-y: auto` (its comment: scroll when the inline forms make it taller)
+  undone by a later `overflow: hidden`: now `overflow-x: hidden; overflow-y: auto` (on a small window the dialog
+  scrolls instead of being cut).
+- Layer 2, Vitest (`vitest.config.mjs`, tests/unit, `npm test`, in the linting workflow after the lint): 58 tests in
+  7 files, about 1.5 s:
+  - scripts.test.js: every script of the repo (src/templates, tests/scripts and its examples) and the guide's example
+    (guide.js EXAMPLE, exported for it) pass parseScript and validateCommand; errors naming what was asked (unknown
+    command, unknown property, a value out of a list);
+  - ripple.test.js (warpTime, planDescriptionsWarp, toSteps); stageWindow.test.js (itemSpans, itemIndexAt, windowIds,
+    planWindowMove, structureCopies, savingNeeded at its limits); migrations.test.js (Avenir -> Figtree, the input
+    untouched, idempotent); representationInput.test.js (styles, colour schemes, uniform colour, pLDDT refused with
+    the reason, radius range, selection keywords); cameraMath.test.js (orbit, zoom, fitDistance);
+  - plddt.test.js: Mol* parsing real files: tests/files/test.pdb (X-ray, greyed out with the method), the same without
+    header and with EXPDTA THEORETICAL MODEL (offered), small mmCIFs written in the test (with _exptl.method, with
+    ma_qa_metric scores, with nothing), a small .gro (no B-factors).
+  Checked that they can fail: the pLDDT rule broken on purpose made exactly its two tests fail.
+- `npm run test:app` = the old Playwright run (local.test.js); playwright.config.ts ignores tests/unit.
+- CLAUDE.md: the cycle is now lint -> test -> package -> codesign, failures only reported; the app tests only in GitHub
+  Actions, before a release or on request; a bug fixed gets a test in tests/unit when its logic can be checked in node.
+  README: lint, test, test:app.
+
+**Version.** No change to the app but the start dialog's scroll and a duplicate CSS line: patch (0.11.3), whenever
+released.
+
+**Checks.** npm run lint (clean); npm test (58 passed); package, codesign OK; the packaged app: the start dialog as
+before (picture), overflow-y auto.
+
+**To test.**
+1. `npm run lint` and `npm test` on your machine: clean, 58 tests passed.
+2. The start screen with a small window and an inline form open (structure code, MDposit): the dialog scrolls.

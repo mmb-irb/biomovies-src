@@ -17,7 +17,7 @@ export const INSTRUCTIONS = `biomovies is a desktop editor of molecular movies (
 // assembly is the file itself (one copy of each chain; roadmap item 21). Colours that stand out from the chains' (teal and
 // orange in chainid): the ligand magenta, the residues it binds yellow, with a distance to one (part 3, log 2026-10-30:
 // the two values overlapped); the pocket as lines, so the ligand is seen.
-const EXAMPLE = [
+export const EXAMPLE = [
     { name: 'createProject', input: { code: '1HSG' } },
     { name: 'setScene', input: { background: '#101820' } },
     { name: 'updateRepresentation', input: { clip: 1, representation: 1, selection: 'protein', style: 'cartoon', colorScheme: 'chainid' } },

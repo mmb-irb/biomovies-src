@@ -80,10 +80,22 @@ Runs the app from the sources, with hot reload (the renderer is served by Vite):
 npm run electron:serve
 ```
 
-Lint:
+Lint (ESLint on the code, stylelint on the styles):
 
 ```
 npm run lint
+```
+
+Logic tests ([Vitest](https://vitest.dev/), the pure modules in node, in seconds: [tests/unit](tests/unit)):
+
+```
+npm test
+```
+
+Tests on the running app (Playwright, slow; run by GitHub Actions):
+
+```
+npm run test:app
 ```
 
 Unpack the app.asar file of a packaged app:

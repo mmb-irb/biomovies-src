@@ -11,9 +11,12 @@ Electron + Vue 3 desktop editor of molecular movies, rendered with Mol* (molstar
 ## How we work
 - The user tests by hand (`npm run electron:serve` and the packaged app) and reports symptoms, screenshots or project
   files. Diagnose from the real code and the Mol* source in `node_modules/molstar/lib`, then fix.
-- After every change: `npx eslint --ext .js,.vue src/modules src/components src/views` → `npx electron-vite build` →
+- After every change: `npm run lint` (ESLint and stylelint) → `npm test` (Vitest, tests/unit, seconds) →
   `npm run electron:build:mac` → `codesign --sign - --force --deep dist_electron/mac-arm64/biomovies.app` →
-  `codesign --verify --deep --strict dist_electron/mac-arm64/biomovies.app`. No Playwright or automated UI tests.
+  `codesign --verify --deep --strict dist_electron/mac-arm64/biomovies.app`. Report only failures of lint and tests.
+- Tests on the running app (Playwright, `npm run test:app`, slow): GitHub Actions only; locally only before a release
+  or when the user asks. A bug fixed gets a test in tests/unit when its logic can be checked in node (a new check
+  there rather than a one-off script).
 - Checks without the app: pure modules in node (bundled with esbuild, alias `@` → `src`); canvas and UI code on a static
   copy in headless Chrome (`--headless=new --use-mock-keychain`; macOS has no `timeout`: `perl -e 'alarm shift; exec
   @ARGV' 60 <command>`).
