@@ -12689,3 +12689,5 @@ downloaded long ago, on a fresh machine node_modules/electron/dist is empty (ele
 download). build-licenses.mjs now runs Electron's installer when its files are missing (into the @electron/get cache that
 electron-builder then reuses). Checked on a clean copy of the branch (git worktree, `npm ci`: dist empty), then
 electron-vite build, build:mcp and build:licenses: "running its installer", the four files written.
+
+**Commit.** The fix of the second GitHub run (the addendum above) committed as 1cfd78b on feature/0.11.3-linux-windows and pushed (on the user's request); the building workflow to be run again.
