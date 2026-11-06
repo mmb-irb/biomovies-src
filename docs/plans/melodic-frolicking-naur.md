@@ -12681,3 +12681,11 @@ checks failed, neither in the app:
 Checks: lint, 58 tests, package, codesign, the smoke test on the Mac build (all six passed).
 
 **Commit.** The fixes of the first GitHub run (the addendum above) committed as 7318e1b on feature/0.11.3-linux-windows and pushed (on the user's request); the building workflow to be run again.
+
+**Addendum (second run on GitHub, logs_114383920259).** Both builds stopped in build:licenses: no
+node_modules/electron/dist/LICENSE. The cause of the first run's missing licences too: Electron 43 has no install script
+(package.json has no `scripts`), it downloads its binary only when first asked for (its install.js); on this Mac it was
+downloaded long ago, on a fresh machine node_modules/electron/dist is empty (electron-builder packages from its own
+download). build-licenses.mjs now runs Electron's installer when its files are missing (into the @electron/get cache that
+electron-builder then reuses). Checked on a clean copy of the branch (git worktree, `npm ci`: dist empty), then
+electron-vite build, build:mcp and build:licenses: "running its installer", the four files written.

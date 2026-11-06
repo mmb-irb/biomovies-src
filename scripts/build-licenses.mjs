@@ -135,9 +135,14 @@ lines.push('', 'These fonts are licensed under the SIL Open Font License, Versio
 
 mkdirSync(out, { recursive: true })
 writeFileSync(path.join(out, 'THIRD_PARTY_LICENSES.txt'), lines.join('\n') + '\n')
-// Electron's and Chromium's licences next to it (package.json build.extraResources takes the folder's files: taken
-// straight from node_modules/electron, the Linux and Windows builds left them out)
+// Electron's and Chromium's licences next to it (package.json build.extraResources takes them from this folder). They
+// come with Electron's own files, which Electron 43 downloads only when first asked for (no install script): on a
+// fresh machine (GitHub Actions) its installer is run first, into the download cache electron-builder then uses.
 const electronDist = path.join(root, 'node_modules/electron/dist')
+if(!existsSync(path.join(electronDist, 'LICENSE'))) {
+    console.log('Electron\'s files are not downloaded yet: running its installer')
+    execSync(`node "${path.join(root, 'node_modules/electron/install.js')}"`, { cwd: root, stdio: 'inherit' })
+}
 copyFileSync(path.join(electronDist, 'LICENSE'), path.join(out, 'LICENSE.electron.txt'))
 copyFileSync(path.join(electronDist, 'LICENSES.chromium.html'), path.join(out, 'LICENSES.chromium.html'))
 console.log(`THIRD_PARTY_LICENSES.txt: ${packages.length} packages, ${fonts.length} fonts`)
