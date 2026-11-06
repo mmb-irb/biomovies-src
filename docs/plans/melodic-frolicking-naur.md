@@ -12760,3 +12760,5 @@ extension loaded). Lint, 58 tests, package, codesign, the smoke test on the buil
 **To test.**
 1. `npm run electron:serve`: the start screen (the first start after this may take a few seconds longer: Vite prepares
    its files again); open a project, add representations, play: as before.
+
+**Commit.** The dev server fix (the ninth entry of 2026-11-06) committed as 7f6dca6 on feature/0.11.3-linux-windows and pushed (on the user's request).
