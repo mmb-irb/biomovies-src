@@ -12477,3 +12477,5 @@ from it by the main process. Excluding the rest would make the app much smaller 
    fonts).
 2. biomovies > About biomovies: the no-warranty line under the copyright.
 3. Finder: biomovies.app > Show Package Contents > Contents/Resources/licenses: four files.
+
+**Commit.** The licences shipped with the app (the third entry of 2026-11-06) committed as 5ae4cef on feature/0.11.2-licenses (on the user's request, before the Avenir replacement and the smaller node_modules).
