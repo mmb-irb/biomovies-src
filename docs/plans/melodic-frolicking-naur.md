@@ -12732,3 +12732,5 @@ there (preload-error, render-process-gone, the console as the main process sees 
 started with and the preload path as windows-module.js names it (and whether it exists), on every run in main.log; with
 no start screen it reloads the window once and looks again. Here: all six passed; the notes (argv, the switch on, the
 preload in app.asar, there).
+
+**Commit.** The smoke test's Windows diagnostics (the addendum above) committed as 1798c48 on feature/0.11.3-linux-windows and pushed (on the user's request).
