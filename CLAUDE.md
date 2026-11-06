@@ -14,7 +14,7 @@ Electron + Vue 3 desktop editor of molecular movies, rendered with Mol* (molstar
 - After every change: `npm run lint` (ESLint and stylelint) → `npm test` (Vitest, tests/unit, seconds) →
   `npm run electron:build:mac` → `codesign --sign - --force --deep dist_electron/mac-arm64/biomovies.app` →
   `codesign --verify --deep --strict dist_electron/mac-arm64/biomovies.app`. Report only failures of lint and tests.
-- Tests on the running app (the smoke test, `npm run test:smoke` after a build; Playwright, `npm run test:app`, slow):
+- The test on the running app (the smoke test, `npm run test:smoke` after a build, a few minutes):
   GitHub Actions (building.yaml: Linux and Windows); locally only before a release or when the user asks. A bug fixed gets a test in tests/unit when its logic can be checked in node (a new check
   there rather than a one-off script).
 - Checks without the app: pure modules in node (bundled with esbuild, alias `@` → `src`); canvas and UI code on a static

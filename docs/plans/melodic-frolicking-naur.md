@@ -12835,3 +12835,55 @@ shortcuts, leave the rest on the roadmap until tested on real machines.
    Ctrl+Shift+M, Ctrl+Alt+I, Ctrl+Shift+O; the labels' hint says "Alt and Shift keys".
 
 **Commit.** The shortcuts per system (the tenth entry of 2026-11-06) committed as db68d21 on feature/0.11.3-linux-windows (on the user's request; not pushed, no building run until the next release).
+
+## 2026-11-06 (eleventh entry): "not" selections fast, lipids, licorice, unused workflows and tests removed (branch `feature/0.11.3-fixes`)
+
+**Report.** (1) "lipid" in the predefined selections; (2) licorice in the representations, the ball+stick radiuses that
+look like licorice; (3) the unused GitHub workflows and tests removed; (4) membranaCavalloDelMalo.biomovies (a membrane
+with a protein, 79 122 atoms, trajectory of 600 frames; one clip: all in cartoon, the custom "not ion, protein" in
+ball+stick): the cursor almost hangs, the export said ~60 minutes; with ":M" instead (the same 59 228 lipid atoms) fine.
+Branched from `feature/0.11.3-linux-windows`.
+
+**(4) Cause.** A custom selection starting with "not" was `exceptBy({0: all, by: ...})` (useSelections.js
+parseCustomSelection); Mol*'s "all" generator returns every atom on its own (StructureSelection.Singletons), so exceptBy
+subtracted once per atom: 79 122 subtractions, 2.7 s (timed in node with the app's parser: every "not ..." 2.7 s, ":M"
+2 ms). With a trajectory the selections are evaluated again at every frame: 2.7 s per cursor move or exported frame.
+**Fix:** `union` around "all" (one structure, one subtraction): 0-1 ms, the same atoms. tests/unit/selections.test.js
+(test.pdb): "not" = everything but the rest, as ONE structure (fails without the fix), commas = union, lipid.
+In the app (own instance, the user's file): opened in 5 s; every 10th frame exported (61 frames, 720p): 5 s.
+
+**(1) Lipid.** Mol*'s StructureSelectionQueries.lipid (by residue name: mol-model/structure/model/types/lipids.js:
+POPC, DPPC, CHL...): 59 228 atoms on the membrane (all of chain M), 0 on test.pdb. In KEYWORD_TO_QUERY (a custom
+term too: "lipid", "not lipid", "lipid:M"), the panel's list (globals.js, DynamicRepresentation.vue
+MAPPED_MOLSTAR_SELECTIONS), the commands (SELECTION_KEYWORDS, so describeStructure counts it and a script can need it;
+the selection's description; the guide).
+
+**(2) Licorice.** Mol*'s ball-and-stick with every atom the same size (size theme `uniform`, value 1) and sticks as thick
+as the atoms (`sizeAspectRatio` 1), one stick per bond (`multipleBonds: 'off'`, `aromaticBonds: false`): drawRepresentation.js
+STYLE_PARAMS / styleParams, used when drawn and when a representation's style is switched (useRepresentations.js
+setRepresentationType `extras`, both callers). The radius: rendered on the inhibitor of test.pdb at 0.20, 0.25 and
+0.30 Å next to ball+stick: 0.20 as thin as ball+stick's sticks, 0.30 heavy, 0.25 the usual licorice (VMD / PyMOL's
+sticks): LICORICE_RADIUS 0.25. The slider (globals.js): 1-12, default 4 (0.25 Å; a step a quarter of it). Listed in the
+panel (no longer in UNMAPPED_MOLSTAR_STYLES) and the commands (STYLES, description). Checked in the app: switched to
+licorice (uniform, 0.25, ratio 1, bonds off), radius 8 (value 2: 0.5 Å), back to ball+stick (physical, 0.15, 2/3,
+symmetric). The new-clip / first representations stay ball+stick (comments corrected: licorice now has a mapping).
+
+**(3) Removed.** Workflows: releases.yaml (manual; building.yaml builds and checks the installers),
+export-codecs.yaml and scripts/export-codecs/ (the one-off codec check of 2026-10-19, results in this log),
+inactive_issues.yaml (manual only; the issues are in mmb-irb/biomovies-app, which has its own). Tests: the 0.6.0-era
+Playwright suite (tests/gh.test.js, local.test.js, their reference pictures, tests/tracing, test-results,
+playwright.config.ts), the scripts test:app / test:gh:*, the packages @playwright/test and electron-playwright-helpers
+(`playwright` stays: the smoke test; `pngjs` stays: scripts/analyze-frames.js). README, CLAUDE.md, vitest.config.mjs,
+building.yaml's comment, .gitignore and my notes updated. Left: building.yaml, linting.yaml.
+
+**Version.** By the policy a minor (a project using "lipid" or "licorice" is not drawn that way by 0.11.2: no Mol*
+query / type for them there); the user's habit, patch 0.11.3.
+
+**Checks.** Lint; 64 tests; package, codesign; the app as above.
+
+**To test.**
+1. membranaCavalloDelMalo.biomovies: moving the cursor is smooth, the export's estimate short (about a minute at 1080p).
+2. A custom selection "not ion, protein": the same atoms as before (the membrane), fast.
+3. Selection list: "Lipid" (on the membrane: the whole membrane; on a protein without lipids: the "no atoms" error).
+4. Mol. Representation: "Licorice": smooth tubes, round joints; Radius 1-12 (4 by default); switching to and from
+   ball+stick, copying it to another clip, a transition: as the other styles.

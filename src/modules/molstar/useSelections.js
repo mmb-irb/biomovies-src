@@ -38,6 +38,8 @@ const KEYWORD_TO_QUERY = {
     nucleic: StructureSelectionQueries.nucleic,
     water: StructureSelectionQueries.water,
     ion: StructureSelectionQueries.ion,
+    // membrane lipids: Mol* knows them by their residue names (POPC, DPPC, CHL...: mol-model/structure/model/types/lipids.js)
+    lipid: StructureSelectionQueries.lipid,
     ligand: StructureSelectionQueries.ligand,
     sugar: StructureSelectionQueries.branched,
     polymer: StructureSelectionQueries.polymer,
@@ -179,8 +181,11 @@ export default function useSelections() {
             MS.struct.combinator.merge(queries.map(q => MS.struct.modifier.union([q.expression])))
         )
         if(!negated) return merged
+        // Mol*'s "all" is every atom on its own (Singletons): subtracted from, it was 79 000 subtractions, one per atom
+        // (2.7 s on a membrane; with a trajectory again at every frame: the editor almost hung, 2026-11-06). As one
+        // structure (union), one subtraction: 3 ms.
         return StructureSelectionQuery(`Not ${body}`, MS.struct.modifier.exceptBy({
-            0: StructureSelectionQueries.all.expression,
+            0: MS.struct.modifier.union([StructureSelectionQueries.all.expression]),
             by: merged.expression
         }))
     }

@@ -31,6 +31,7 @@ const getMolstarModules = () => {
             removeMolstarRef: entityRefsMod.default().removeRef,
             resolveColorSchemeName: reprMod.resolveColorSchemeName,
             resolveMolstarType: drawMod.resolveMolstarType,
+            styleParams: drawMod.styleParams,
             getMolstarStage: stageMod.default().getStage,
             getCurrentStructureRef: componentsMod.getCurrentStructureRef,
             getComponentParentRef: componentsMod.getComponentParentRef,
@@ -213,9 +214,9 @@ export default function useRepresentations() {
             const labels = getLabelsByClip(anchor)
             await Promise.all(labels.map(o => cloneLabel(o.name, cloned.labels.filter(item => item.old === o.name)[0].new)))
         } else {
-            // The default representation (globals.representations.initSettings) is stored with style 'licorice', which
-            // Mol* has no mapping for: it is drawn and stored as ball+stick, so the panel does not show "Licorice" for
-            // what the stage draws (as the project's first clip and the panel's + button do).
+            // The default representation (globals.representations.initSettings) is stored with style 'licorice' (NGL's
+            // default): a new clip's is drawn and stored as ball+stick, as the project's first clip and the panel's +
+            // button do (licorice is a style of the list since 0.11.3, not the default).
             const first_repr_id = `id_${nextEntityId()}`
             addFirstRepresentation(name, first_repr_id)
             const ballStickStyle = globals.style.find(item => item.id === 'ball+stick')
@@ -1135,7 +1136,7 @@ export default function useRepresentations() {
             console.warn(e.message)
             return
         }
-        return m.setRepresentationType(m.getMolstarStage(), ref, m.getCurrentStructureRef(), molstarType)
+        return m.setRepresentationType(m.getMolstarStage(), ref, m.getCurrentStructureRef(), molstarType, m.styleParams(molRepr))
     })
 
     const setVisibilityRepresentation = (repname, status) => getMolstarModules().then(m => {

@@ -18,10 +18,7 @@
   "scripts": {
     "lint": "eslint --ext .js,.vue src main-process && stylelint \"src/**/*.{vue,css}\" index.html",
     "test": "vitest run",
-    "test:app": "npx playwright test tests/local.test.js --update-snapshots",
     "test:smoke": "node tests/smoke/smoke.mjs",
-    "test:gh:ubuntu": "xvfb-run --auto-servernum npx playwright test tests/gh.test.js -g \"GitHub Actions Linux\"",
-    "test:gh:win": "npx playwright test tests/gh.test.js -g \"GitHub Actions Windows\"",
     "electron:serve": "node scripts/build-mcp.mjs && DEBUG=true electron-vite dev",
     "electron:serve:win": "node scripts/build-mcp.mjs && set DEBUG=true& electron-vite dev",
     "build:mcp": "node scripts/build-mcp.mjs",
@@ -111,7 +108,6 @@
   "devDependencies": {
     "@fortawesome/fontawesome-free": "^6.0.0",
     "@modelcontextprotocol/sdk": "1.31.0",
-    "@playwright/test": "^1.32.3",
     "@rollup/plugin-commonjs": "^29.0.3",
     "@vitejs/plugin-vue": "^6.0.8",
     "@vue/compiler-sfc": "^3.0.0",
@@ -121,7 +117,6 @@
     "electron": "^43.2.0",
     "electron-builder": "^26.15.3",
     "electron-devtools-installer": "3.1.0",
-    "electron-playwright-helpers": "^2.1.0",
     "electron-vite": "^5.0.0",
     "esbuild": "0.25.12",
     "eslint": "^6.7.2",

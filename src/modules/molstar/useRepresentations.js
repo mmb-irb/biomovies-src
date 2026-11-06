@@ -430,15 +430,18 @@ export default function useRepresentations() {
     // function already did. `createStructureRepresentationParams` returns the
     // complete `{type, colorTheme, sizeTheme}` shape a StructureRepresentation3D
     // takes (createParamsProvider's own return), so nothing is dropped.
-    const setRepresentationType = async (plugin, ref, structureRef, molstarType) => {
+    // `extras`: what the style needs besides its type (molstar/drawRepresentation.js styleParams: licorice's sizes)
+    const setRepresentationType = async (plugin, ref, structureRef, molstarType, extras = {}) => {
         const structureData = plugin.state.data.cells.get(structureRef)?.obj?.data
         const oldParams = plugin.state.data.tree.transforms.get(ref)?.params
         const update = plugin.build()
         update.to(ref).update(createStructureRepresentationParams(plugin, structureData, {
             type: molstarType,
-            typeParams: { alpha: oldParams?.type?.params?.alpha },
+            typeParams: { ...extras.typeParams, alpha: oldParams?.type?.params?.alpha },
             color: oldParams?.colorTheme?.name,
-            colorParams: oldParams?.colorTheme?.params
+            colorParams: oldParams?.colorTheme?.params,
+            size: extras.size,
+            sizeParams: extras.sizeParams
         }))
         await update.commit()
     }

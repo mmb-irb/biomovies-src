@@ -17,13 +17,13 @@
 //   what it sends).
 
 // the keywords of the representation panel's selection list (molstar/useSelections.js KEYWORD_TO_QUERY)
-export const SELECTION_KEYWORDS = ['*', 'protein', 'nucleic', 'ligand', 'ion', 'water', 'sugar', 'polymer', 'backbone', 'sidechain', 'sidechainAttached', 'helix', 'sheet', 'ring']
+export const SELECTION_KEYWORDS = ['*', 'protein', 'nucleic', 'ligand', 'ion', 'lipid', 'water', 'sugar', 'polymer', 'backbone', 'sidechain', 'sidechainAttached', 'helix', 'sheet', 'ring']
 
 // what a command of a script can need (its "needs", commands/scriptFormat.js; roadmap item 27, the templates): a keyword
 // that must match some atoms of the structure, or the command is skipped
 export const NEEDS = SELECTION_KEYWORDS.filter(keyword => keyword !== '*')
 // the panel's styles drawn by Mol* (molstar/drawRepresentation.js), and their Radius slider (globals.js style)
-export const STYLES = ['cartoon', 'ball+stick', 'spacefill', 'surface', 'backbone', 'line']
+export const STYLES = ['cartoon', 'ball+stick', 'licorice', 'spacefill', 'surface', 'backbone', 'line']
 // the panel's colour schemes drawn by Mol* (molstar/useRepresentations.js COLOR_SCHEME_BY_ID)
 export const COLOR_SCHEMES = ['sstruc', 'chainid', 'chainindex', 'element', 'resname', 'residueindex', 'hydrophobicity', 'bfactor', 'plddt', 'atomindex', 'modelindex', 'uniform']
 // descriptions (globals.js captions, captions/captionEffects.js)
@@ -42,7 +42,7 @@ const ref = (description) => ({ anyOf: [{ type: 'integer', minimum: 1 }, { type:
 const CLIP = ref('A clip: its number in time order (1 = the first) or its id.')
 const SELECTION = {
     type: 'string',
-    description: 'Atoms, as in the representation panel: a keyword (* all atoms, protein, nucleic, ligand, ion, water, sugar, polymer, backbone, sidechain, sidechainAttached, helix, sheet, ring) or custom text: a residue "10" (negative "-5", with an insertion code "52A:H"), a range "10-20" ("-7--6"), a chain ":A", residues in a chain "10-20:A", one atom "10:A.CA", a keyword in one chain "water:A" / "ligand:B", several separated by commas (keywords too: "ligand, 25:A"), "not " in front to invert. Residue numbers and chain names are the file\'s; describeStructure gives ready selections (chains, ligands).'
+    description: 'Atoms, as in the representation panel: a keyword (* all atoms, protein, nucleic, ligand, ion, lipid (membrane lipids), water, sugar, polymer, backbone, sidechain, sidechainAttached, helix, sheet, ring) or custom text: a residue "10" (negative "-5", with an insertion code "52A:H"), a range "10-20" ("-7--6"), a chain ":A", residues in a chain "10-20:A", one atom "10:A.CA", a keyword in one chain "water:A" / "ligand:B", several separated by commas (keywords too: "ligand, 25:A"), "not " in front to invert. Residue numbers and chain names are the file\'s; describeStructure gives ready selections (chains, ligands).'
 }
 const COLOR = { type: 'string', pattern: '^#[0-9a-fA-F]{6}$' }
 // a label's look (molstar/labelsAndMeasurements.js DEFAULT_LABEL_PROPS: white on grey, size 100)
@@ -93,7 +93,7 @@ const REPRESENTATION_PROPERTIES = {
     style: {
         type: 'string',
         enum: STYLES,
-        description: 'cartoon (secondary structure of proteins and nucleic acids), ball+stick (atoms and bonds), spacefill (atoms as spheres), surface (molecular surface), backbone (a trace through the backbone), line (bonds as lines).'
+        description: 'cartoon (secondary structure of proteins and nucleic acids), ball+stick (atoms and bonds), licorice (bonds as smooth tubes, atoms the same size), spacefill (atoms as spheres), surface (molecular surface), backbone (a trace through the backbone), line (bonds as lines).'
     },
     colorScheme: {
         type: 'string',

@@ -372,12 +372,12 @@ export default {
             }
         })
         // list of all possible selections
-        // Phase 7c-iii-b: the 14 keyword ids with a confirmed Molstar mapping are
+        // Phase 7c-iii-b: the keyword ids with a confirmed Molstar mapping are
         // useSelections.js's own KEYWORD_TO_QUERY keys -- duplicated here rather than
         // imported for the same eager-Molstar-bundle reason UNMAPPED_MOLSTAR_STYLES
         // is duplicated above (keep in sync by hand), plus 'custom' (the custom text, useSelections.js
         // parseCustomSelection).
-        const MAPPED_MOLSTAR_SELECTIONS = ['*', 'custom', 'backbone', 'sidechain', 'sidechainAttached', 'protein', 'nucleic', 'water', 'ion', 'ligand', 'sugar', 'polymer', 'helix', 'sheet', 'ring']
+        const MAPPED_MOLSTAR_SELECTIONS = ['*', 'custom', 'backbone', 'sidechain', 'sidechainAttached', 'protein', 'nucleic', 'water', 'ion', 'lipid', 'ligand', 'sugar', 'polymer', 'helix', 'sheet', 'ring']
         const listSelection = computed(() => globals.selection.filter(item => MAPPED_MOLSTAR_SELECTIONS.includes(item.id)))
 
         // the custom text: checked and applied a moment after the typing stops, so each pause on a valid selection
@@ -501,7 +501,7 @@ export default {
         // listColor filters 'random' -- confirmed by the user's own manual testing
         // that selecting any of these throws (resolveMolstarType has no mapping for
         // them, see Phase 2's own findings).
-        const UNMAPPED_MOLSTAR_STYLES = ['hyperball', 'licorice', 'ribbon', 'rope', 'trace', 'tube', 'base']
+        const UNMAPPED_MOLSTAR_STYLES = ['hyperball', 'ribbon', 'rope', 'trace', 'tube', 'base']
         const listStyle = computed(() => globals.style.filter(item => !UNMAPPED_MOLSTAR_STYLES.includes(item.id)))
 
         // DOING NOTHING

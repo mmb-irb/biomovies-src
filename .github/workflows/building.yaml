@@ -3,9 +3,7 @@ name: building
 # The Linux (.deb) and Windows (.exe) installers, built on GitHub's machines, each packaged app checked by the smoke test
 # (tests/smoke/smoke.mjs: it starts, its menus and licences, a script of commands, the movie's frames drawn). The
 # installers and the smoke test's pictures are kept as the run's artifacts. About 10-15 minutes a system: run by hand
-# (Actions > building > Run workflow, choosing the branch) and on a version tag (every release built and checked). (The
-# Playwright suite this workflow ran, tests/gh.test.js, was written for 0.6.0's interface: replaced by the smoke test,
-# until the app tests.)
+# (Actions > building > Run workflow, choosing the branch) and on a version tag (every release built and checked).
 on:
   workflow_dispatch: {}
   push:

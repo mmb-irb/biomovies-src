@@ -103,7 +103,7 @@ import TimelineNotice from '@/components/custom/TimelineNotice'
 import useStage from '@/modules/molstar/useStage'
 import useMolstarEntityRefs from '@/modules/molstar/useEntityRefs'
 import useComponents from '@/modules/molstar/useComponents'
-import drawRepresentation, { resolveMolstarType } from '@/modules/molstar/drawRepresentation'
+import drawRepresentation, { resolveMolstarType, styleParams } from '@/modules/molstar/drawRepresentation'
 import useRepresentations, { resolveColorSchemeName } from '@/modules/molstar/useRepresentations'
 import useSelections from '@/modules/molstar/useSelections'
 import useMeasurements from '@/modules/molstar/useMeasurements'
@@ -312,7 +312,7 @@ export default {
       setType: (repRef, type) => {
         const attachedRef = attachedRefByRepRef.get(repRef)
         if(!attachedRef) throw new Error('Unknown representation ref -- was it created via add()?')
-        return setRepresentationType(stage, repRef, attachedRef, resolveMolstarType(type))
+        return setRepresentationType(stage, repRef, attachedRef, resolveMolstarType(type), styleParams(type))
       },
       // Phase 7c-ii-e -- duplicates an EXISTING representation's exact current
       // settings (type/color/radius, including anything setType/setColor/setRadius

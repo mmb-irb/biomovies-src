@@ -295,8 +295,10 @@ export default function useComponents() {
         const color = initSettings.colorScheme.id === 'uniform'
             ? initSettings.color
             : resolveColorSchemeName(initSettings.colorScheme.id)
-        // globals.representations.initRepresentation.style is 'licorice' -- one
-        // of the 7 representation types with no confirmed Molstar mapping
+        // globals.representations.initRepresentation.style is 'licorice' -- then
+        // one of the 7 representation types with no confirmed Molstar mapping
+        // (licorice has one since 0.11.3: drawRepresentation.js STYLE_PARAMS; the
+        // first representation stays ball+stick, the default of new ones)
         // (drawRepresentation.js's MOLSTAR_TYPE_BY_REPR, Phase 2 -- re-confirmed
         // in 7c-iii-a's own follow-up research: none of hyperball/licorice/
         // ribbon/rope/trace/tube/base has a distinct built-in Molstar structure

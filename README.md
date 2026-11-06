@@ -98,12 +98,6 @@ Smoke test of the packaged app, after a build (it starts, its menus and licences
 npm run test:smoke
 ```
 
-Tests on the running app (Playwright, slow; run by GitHub Actions):
-
-```
-npm run test:app
-```
-
 Unpack the app.asar file of a packaged app:
 
 ```

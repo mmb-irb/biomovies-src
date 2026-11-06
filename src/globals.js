@@ -190,6 +190,7 @@ export default {
     { name: 'Hetero', id: 'hetero' },
     { name: 'Ligand', id: 'ligand' },
     { name: 'Ion', id: 'ion' },
+    { name: 'Lipid', id: 'lipid' },
     { name: 'Saccharide / Sugar', id: 'sugar' },
     { name: 'Polymer', id: 'polymer' },
     { name: 'Water', id: 'water' },
@@ -217,7 +218,8 @@ export default {
     { name: 'Ball and stick', id: 'ball+stick', radius: { min: 1, max: 6, def: 3 } },
     { name: 'Cartoon', id: 'cartoon', radius: { min: 1, max: 10, def: 4 } },
     { name: 'Hyperball', id: 'hyperball' },
-    { name: 'Licorice', id: 'licorice', radius: { min: 1, max: 10, def: 2 } },
+    // the slider: the tubes' radius in quarters of drawRepresentation.js LICORICE_RADIUS (0.25 Å at 4)
+    { name: 'Licorice', id: 'licorice', radius: { min: 1, max: 12, def: 4 } },
     { name: 'Line', id: 'line' },
     { name: 'Ribbon', id: 'ribbon' },
     { name: 'Rope', id: 'rope' },

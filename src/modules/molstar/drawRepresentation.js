@@ -9,6 +9,7 @@ import { resolveColorTheme } from '@/modules/molstar/useRepresentations'
 const MOLSTAR_TYPE_BY_REPR = {
     cartoon: 'cartoon',
     'ball+stick': 'ball-and-stick',
+    licorice: 'ball-and-stick',
     backbone: 'backbone',
     line: 'line',
     spacefill: 'spacefill',
@@ -27,6 +28,21 @@ export const resolveMolstarType = (mol_repr) => {
     }
     return molstarType
 }
+
+// The Mol* settings a style needs besides its type. Licorice is Mol*'s ball-and-stick with every atom the same size
+// (the uniform size theme: ball+stick's are each element's own van der Waals radius) and sticks as thick as the atoms
+// (sizeAspectRatio 1), one stick per bond (no double / aromatic bonds drawn): smooth tubes with round joints. Its
+// radius LICORICE_RADIUS Å at the Radius slider's default (the slider scales the size theme's `value`, 1 at its
+// default: molstar/useRepresentations.js setRepresentationRadius).
+export const LICORICE_RADIUS = 0.25
+const STYLE_PARAMS = {
+    licorice: {
+        typeParams: { sizeFactor: LICORICE_RADIUS, sizeAspectRatio: 1, multipleBonds: 'off', aromaticBonds: false },
+        size: 'uniform',
+        sizeParams: { value: 1 }
+    }
+}
+export const styleParams = (mol_repr) => STYLE_PARAMS[mol_repr] || {}
 
 export default function drawRepresentation() {
 
@@ -55,10 +71,14 @@ export default function drawRepresentation() {
         // resolveColorTheme's result gets destructured into the two fields here.
         const { name: color, params: colorParams } = resolveColorTheme(props.color)
         // `props.hidden`: created hidden, never drawn on screen before the timeline shows it (structure/stageWindow.js)
+        const { typeParams, size, sizeParams } = styleParams(mol_repr)
         const selector = await plugin.builders.structure.representation.addRepresentation(selectionRef || structureRef, {
             type: molstarType,
+            typeParams,
             color,
-            colorParams
+            colorParams,
+            size,
+            sizeParams
         }, props.hidden ? { initialState: { isHidden: true } } : undefined)
         if(!selector) throw new Error(`Failed to create representation "${mol_repr}"`)
         if(id) registerRef(id, selector.ref)
