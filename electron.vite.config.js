@@ -33,8 +33,16 @@ module.exports = defineConfig({
     // the dev server pre-bundles the dependencies of every source file when it starts: one it found later (a Mol*
     // module imported by a component loaded on demand, e.g. the sequence strip) made it reload the page, and the
     // editor came back without its project ("Could not read file undefined")
+    // Mol* served unbundled (its own files, in the order the app imports them, as the built app has them): pre-bundled,
+    // Mol*'s circular imports came out in a wrong order whenever the app imported a Mol* module it had not before (one
+    // more entry point re-splits it: 2026-11-06, mol-plugin/config), and the editor was blank ("Cannot read properties
+    // of undefined (reading 'Provider')", mmcif.js using ModelSymmetry before it was defined)
     optimizeDeps: {
-      entries: ['index.html', 'src/**/*.vue', 'src/**/*.js']
+      entries: ['index.html', 'src/**/*.vue', 'src/**/*.js'],
+      exclude: ['molstar'],
+      // what Mol* imports from other packages still pre-bundled, as Mol* resolves them (`molstar > `: its own rxjs is 7,
+      // the project's is ESLint's 6): mutative's file is CommonJS (imported by path), the others fewer requests
+      include: ['molstar > mutative/dist/index.js', 'molstar > rxjs', 'molstar > rxjs/operators', 'molstar > immutable', 'molstar > tslib']
     },
     resolve: {
       alias: {

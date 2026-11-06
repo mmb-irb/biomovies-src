@@ -12734,3 +12734,29 @@ no start screen it reloads the window once and looks again. Here: all six passed
 preload in app.asar, there).
 
 **Commit.** The smoke test's Windows diagnostics (the addendum above) committed as 1798c48 on feature/0.11.3-linux-windows and pushed (on the user's request).
+
+## 2026-11-06 (ninth entry): the dev server's blank editor (`npm run electron:serve`)
+
+**Report.** `npm run electron:serve` on the Mac: blank window, "Uncaught TypeError: Cannot read properties of undefined
+(reading 'Provider') at chunk-TAJR72SD.js:16298".
+
+**Cause.** Vite's dev pre-bundling of Mol* (optimizeDeps: every Mol* module the app imports becomes an entry point,
+split by esbuild into shared chunks). Mol* has circular imports; a new entry point re-splits it and the order inside a
+chunk can break them: there mmcif.js ran `ModelSymmetry.Provider.formatRegistry.add(...)` before symmetry.js had
+defined ModelSymmetry. The new entry was `molstar/lib/mol-plugin/config` (useStage.js, today's
+AllowMajorPerformanceCaveat): reproduced with my own dev instance, gone with that import taken out. The built app
+(Rollup, one graph in the app's import order) was never affected.
+
+**What.** electron.vite.config.js: Mol* served unbundled in dev (`optimizeDeps.exclude: ['molstar']`: the browser
+evaluates its files in the true import order, as the built app does, whatever Mol* modules the app imports later);
+what Mol* imports from other packages still pre-bundled as Mol* resolves them (`molstar > mutative/dist/index.js`,
+CommonJS imported by path; `molstar > rxjs` and `rxjs/operators`: Mol*'s own rxjs is 7.8.2, the project's top-level one
+is ESLint's 6.6.7, without `debounceTime` at its root; `molstar > immutable`, `molstar > tslib`).
+
+**Checks.** My own dev instance (electron-vite dev, own user-data folder): the start screen at once; createProject
+test.pdb in 2 s; addRepresentation (two cards, the canvas); describeStructure's pLDDT note (Mol*'s model-archive
+extension loaded). Lint, 58 tests, package, codesign, the smoke test on the built app: all six passed.
+
+**To test.**
+1. `npm run electron:serve`: the start screen (the first start after this may take a few seconds longer: Vite prepares
+   its files again); open a project, add representations, play: as before.
