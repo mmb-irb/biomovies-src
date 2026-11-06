@@ -12719,3 +12719,5 @@ nothing since touches the preload. Likely the page watched was not the main wind
 opened). The smoke test now finds, among all the app's windows, the one with the start screen; writes main.log (the
 app's stdout / stderr, every page's errors and console messages) uploaded with the pictures; on a failure, a picture
 and the address of every window. Here: all six passed, main.log written, nothing left running.
+
+**Commit.** The smoke test's window search and log (the addendum above) committed as 73bf891 on feature/0.11.3-linux-windows and pushed (on the user's request).
