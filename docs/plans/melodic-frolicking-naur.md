@@ -12613,3 +12613,5 @@ before (picture), overflow-y auto.
 trigger commented out ("Temporarily disabled", workflow_dispatch only), so the branch pushed ran nothing. Now
 linting.yaml runs on every push of a branch (not for tags, nor for changes only to *.md, docs/, the icons or the issue
 templates); building.yaml stays manual (its trigger comes with tests layer 3 and the Linux / Windows work).
+
+**Commit.** The CI trigger (the addendum above) committed as ade8e4a on feature/0.11.3-tests and pushed (on the user's request).
