@@ -12833,3 +12833,5 @@ shortcuts, leave the rest on the roadmap until tested on real machines.
 1. macOS start screen: ⇧⌘N, ⇧⌘T, ⇧⌘P, ⇧⌘M, ⇧⌘I, ⇧⌘O as before.
 2. Windows / Linux (the building run's 0-first-start.png, or a real machine): Ctrl+Shift+N, Ctrl+Shift+T, Ctrl+Shift+P,
    Ctrl+Shift+M, Ctrl+Alt+I, Ctrl+Shift+O; the labels' hint says "Alt and Shift keys".
+
+**Commit.** The shortcuts per system (the tenth entry of 2026-11-06) committed as db68d21 on feature/0.11.3-linux-windows (on the user's request; not pushed, no building run until the next release).
