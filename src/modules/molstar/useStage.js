@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
 import { PluginContext } from 'molstar/lib/mol-plugin/context'
 import { DefaultPluginSpec } from 'molstar/lib/mol-plugin/spec'
+import { PluginConfig } from 'molstar/lib/mol-plugin/config'
 import { PluginBehaviors } from 'molstar/lib/mol-plugin/behavior'
 import { DefaultTrackballBindings } from 'molstar/lib/mol-canvas3d/controls/trackball'
 import { Binding } from 'molstar/lib/mol-util/binding'
@@ -77,7 +78,12 @@ export default function useStage() {
 
     const createStage = async function (canvas, container) {
         if(stage && stage.dispose) stage.dispose()
-        const plugin = new PluginContext(disableNativeFocusLoci(DefaultPluginSpec()))
+        const spec = disableNativeFocusLoci(DefaultPluginSpec())
+        // WebGL drawn by the processor (SwiftShader) where there is no usable graphics card (a virtual machine, a remote
+        // desktop, GitHub's runners): Mol* refuses it by default ("Could not create a WebGL rendering context"), and no
+        // project could open; slow, but drawn. Nothing changes where there is a graphics card.
+        spec.config = [...(spec.config || []), [PluginConfig.General.AllowMajorPerformanceCaveat, true]]
+        const plugin = new PluginContext(spec)
         await plugin.init()
         const ok = await plugin.initViewerAsync(canvas, container)
         if(!ok) throw new Error('Molstar failed to initialize viewer')

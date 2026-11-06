@@ -53,6 +53,11 @@ process.setMaxListeners(0);
 // the editor frees what a closed project held at once (molstar/useStage.js disposeStage, window.gc): V8 alone did not
 // collect it while the start screen sat idle, and gigabytes stayed taken after closing a big project
 app.commandLine.appendSwitch('js-flags', '--expose-gc');
+// a computer without a usable graphics card (a virtual machine, a remote desktop): Chromium draws WebGL on the processor
+// (SwiftShader) only with this switch, and the app is started from its icon, never with switches typed. Nothing changes
+// where there is a graphics card. ("Unsafe" is for web pages misusing that renderer: the app shows only its own pages.)
+// Mol* is allowed to use it too (molstar/useStage.js createStage).
+app.commandLine.appendSwitch('enable-unsafe-swiftshader');
 
 unhandled({
   logger: () => {

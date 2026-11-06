@@ -3,8 +3,9 @@
 // structure file as the saved results say, and the movie's frames are drawn (PNG frames, through the same rendering as
 // the video export). Pictures and a summary in tests/smoke/out (SMOKE_OUT): uploaded by the workflow.
 //
-// Run with Playwright's Electron driver (no browser needed); on a machine without a GPU Chromium draws WebGL with
-// SwiftShader (--enable-unsafe-swiftshader), and Linux CI needs --no-sandbox and a display (xvfb-run).
+// Run with Playwright's Electron driver (no browser needed). Without a GPU (GitHub's machines; here: SMOKE_ARGS=
+// --disable-gpu) the app draws WebGL with SwiftShader by itself (background.js); Linux CI needs --no-sandbox (no setuid
+// sandbox in an unpacked build) and a display (xvfb-run).
 import { _electron as electron } from 'playwright'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'fs'
 import os from 'os'
@@ -48,7 +49,8 @@ try {
     check('the packaged app exists', existsSync(executablePath), executablePath)
     app = await electron.launch({
         executablePath,
-        args: [`--user-data-dir=${userData}`, '--enable-unsafe-swiftshader', ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
+        args: [`--user-data-dir=${userData}`, ...(process.platform === 'linux' ? ['--no-sandbox'] : []),
+            ...(process.env.SMOKE_ARGS ? process.env.SMOKE_ARGS.split(' ') : [])],
         env,
         timeout: 90000
     })
@@ -97,8 +99,14 @@ try {
 } catch(error) {
     check('the run', false, error.message.split('\n')[0])
 } finally {
-    // ended, not closed: closing asks to save the project the script made (a dialog nobody answers)
-    if(app) app.process().kill('SIGKILL')
+    // ended, not closed: closing asks to save the project the script made (a dialog nobody answers); waited for, so that
+    // no window is left behind
+    if(app) {
+        const child = app.process()
+        const exited = new Promise(resolve => child.exitCode !== null ? resolve() : child.once('exit', resolve))
+        child.kill('SIGKILL')
+        await Promise.race([exited, new Promise(resolve => setTimeout(resolve, 10000))])
+    }
 }
 
 const failed = checks.filter(item => !item.ok)

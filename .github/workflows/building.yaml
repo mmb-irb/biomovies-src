@@ -58,6 +58,14 @@ jobs:
       - name: Build 🏗️
         run: npm run ${{ matrix.build }} -- --publish never
 
+      # kept even when the smoke test fails
+      - name: Upload the installer 📤
+        uses: actions/upload-artifact@v4
+        with:
+          name: biomovies-${{ matrix.name }}
+          path: ${{ matrix.installers }}
+          if-no-files-found: error
+
       - name: Smoke test 💨
         run: ${{ matrix.smoke }}
         env:
@@ -67,13 +75,6 @@ jobs:
         if: always()
         shell: bash
         run: cat "$RUNNER_TEMP/smoke/summary.md" >> "$GITHUB_STEP_SUMMARY" || echo "No smoke test summary (see the log of the previous steps)." >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload the installer 📤
-        uses: actions/upload-artifact@v4
-        with:
-          name: biomovies-${{ matrix.name }}
-          path: ${{ matrix.installers }}
-          if-no-files-found: error
 
       - name: Upload the smoke test's pictures 📤
         if: always()

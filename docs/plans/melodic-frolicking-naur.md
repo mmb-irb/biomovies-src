@@ -12691,3 +12691,21 @@ electron-builder then reuses). Checked on a clean copy of the branch (git worktr
 electron-vite build, build:mcp and build:licenses: "running its installer", the four files written.
 
 **Commit.** The fix of the second GitHub run (the addendum above) committed as 1cfd78b on feature/0.11.3-linux-windows and pushed (on the user's request); the building workflow to be run again.
+
+**Addendum (third run on GitHub, logs_114387589840).** Both builds passed and the four licences were in the app; the
+smoke test failed on both: "Could not create a WebGL rendering context", the project never opened. (The smoke pictures
+were uploaded; the installers were not: their upload came after the smoke test.)
+- Reproduced here with `--disable-gpu` (SMOKE_ARGS, new: extra switches for the smoke test). A probe window in Electron
+  43: WebGL2 through SwiftShader as soon as `--enable-unsafe-swiftshader` is given (also the packaged app alone). The
+  refusal is Mol*'s: PluginContext asks for `failIfMajorPerformanceCaveat` unless `PluginConfig.General.
+  AllowMajorPerformanceCaveat` (mol-plugin/context.js), and a software renderer is such a caveat. Not only a test
+  matter: on a computer without a usable graphics card (a virtual machine, a remote desktop) no project could open.
+- useStage.js createStage: the spec's config allows it. Nothing changes with a graphics card.
+- The smoke test waits for the app to exit after killing it (one run left its main process a moment); building.yaml
+  uploads the installer right after the build (kept when the smoke test fails).
+Checks: lint, 58 tests, package, codesign; the smoke test with `--disable-gpu`: all six passed (a frame looked at: as
+with the GPU), nothing left running.
+Decided by the user ("these binaries MUST be installed as easy as possible and run via clicking on an icon, never via
+command line. The end user is not advanced"): background.js appends `enable-unsafe-swiftshader` itself (Chromium draws
+WebGL on the processor only with it; nothing changes with a graphics card; the app shows only its own pages). The smoke
+test no longer passes it: run here with only `--disable-gpu`, all six checks passed, nothing left running.
