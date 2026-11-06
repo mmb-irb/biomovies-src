@@ -12375,3 +12375,39 @@ told from a prediction: the option is offered there.
 6. Ask the assistant to colour an AlphaFold model by confidence: it uses plddt. On 1HSG it is told why not.
 
 **Commit.** pLDDT colours (the third entry of 2026-11-05) committed as f30609e on feature/0.11.1-copy-representations (tested by the user).
+
+## 2026-11-06: the repos moved to the mmb-irb organization (0.11.1)
+
+**Report.** The user transferred the four repos (biomovies-src, biomovies-app, the website and the documentation) from
+gbayarri to the mmb-irb organization (GitHub's Transfer ownership) and updated the git remotes; the website is now
+https://mmb-irb.github.io/biomovies/ (the user adds a redirection page in gbayarri: GitHub Pages addresses are not
+redirected). Before it, a guide of the steps on both sides (in the reply of 2026-11-05).
+
+**What.** Every address of this repo to the new owner:
+- `main-process/settings.js` and `src/globals.js`: `web` and `repo` (Help menu: the website, the repo, Report an issue,
+  License; the "report this error" button of an unhandled error).
+- `main-process/updates.js`: RELEASES_URL (Check for Updates and the start-up check), with a note that versions before
+  0.11.1 ask the old address and get GitHub's redirect.
+- `package.json` `website`; `README.md` (the website links, the version badge, the lint / build badges and the
+  "Maintained" link of biomovies-src); `docs/releases/README.md`.
+- The documentation's address (biomovies-documentation.readthedocs.io) did not change.
+
+**Version.** Patch (0.11.1): no change to the project file.
+
+**Checks.**
+- The old releases address (api.github.com/repos/gbayarri/biomovies-app/releases) answers 301 to the repo by id, which
+  lists v0.11.0 down with their pages under mmb-irb; asked from Electron's main process with net.fetch and the same
+  headers as updates.js (what installed 0.10.0 / 0.11.0 do): 200, the releases, the pages under mmb-irb. So the copies
+  already installed will see 0.11.1 once it is published in mmb-irb/biomovies-app.
+- The new addresses answer 200: the API releases, the repo, issues/new/choose, blob/master/LICENSE, the shields.io
+  version badge, https://mmb-irb.github.io/biomovies/. The old website answers 404 (until the user's redirection page).
+- The biomovies-src badges answer 404 for anyone without access (the repo is private): as before the move.
+- No "gbayarri" left in the built bundles (main, renderer); lint, electron-vite build, package, codesign: OK.
+
+**Keep.** No repo named biomovies-app (or biomovies-src) in the gbayarri account again, forks included: it would end
+GitHub's redirect, and the update check of every copy before 0.11.1 with it.
+
+**To test.**
+1. The packaged app: Help > the website, the repo, Report an issue, License: pages under mmb-irb.
+2. biomovies > Check for Updates...: answers as before (no newer release yet).
+3. After releasing 0.11.1 in mmb-irb/biomovies-app: the installed 0.11.0 offers it in Check for Updates.

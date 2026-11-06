@@ -500,7 +500,7 @@ export default {
   calloutOffset: { x: 0.08, y: -0.08 },
   // how far outside the structure a callout label placed by itself puts its text, in heights of the picture
   calloutGap: 0.03,
-  web: 'https://gbayarri.github.io/biomovies/',
-  repo: 'https://github.com/gbayarri/biomovies-app/',
+  web: 'https://mmb-irb.github.io/biomovies/',
+  repo: 'https://github.com/mmb-irb/biomovies-app/',
   readthedocs: 'https://biomovies-documentation.readthedocs.io/',
 }

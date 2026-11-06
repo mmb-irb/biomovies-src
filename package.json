@@ -13,7 +13,7 @@
     "Modesto Orozco"
   ],
   "copyright": "© Molecular Modeling and Bioinformatics Group. IRB Barcelona.",
-  "website": "https://gbayarri.github.io/biomovies",
+  "website": "https://mmb-irb.github.io/biomovies",
   "versionName": "Alpha release",
   "scripts": {
     "lint": "eslint --ext .js,.vue src main-process",

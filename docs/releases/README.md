@@ -1,6 +1,6 @@
 # Release notes
 
-The text of each GitHub release of biomovies (github.com/gbayarri/biomovies-app/releases), one file per version
+The text of each GitHub release of biomovies (github.com/mmb-irb/biomovies-app/releases), one file per version
 (`vX.Y.Z.md`), pasted as the release's description. `CHANGELOG.md` keeps the detailed record; these are the short,
 user-facing version of it.
 

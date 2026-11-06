@@ -1,10 +1,12 @@
-// Updates (roadmap item 7): the releases of biomovies on GitHub (gbayarri/biomovies-app), asked without a token (GitHub's
+// Updates (roadmap item 7): the releases of biomovies on GitHub (mmb-irb/biomovies-app), asked without a token (GitHub's
 // public API); a newer one is announced on the start screen and in the editor's status bar ('update-available'), and
 // biomovies > Check for Updates... asks again and shows the update window ('show-update', ModalUpdate.vue). Its file for
 // this computer (the macOS .dmg of this architecture) is downloaded to the Downloads folder with its progress
 // ('update-progress') and checked against GitHub's checksum; Quit and Install quits biomovies (asking to save an open
 // project, as a quit does) and opens it. Without a file for this computer, the window offers the release page. No
 // automatic install: that needs an app signed with an Apple Developer ID.
+// The repo was gbayarri/biomovies-app until 0.11.1 (transferred to mmb-irb on 2026-11-06): versions before it ask the
+// old address, which GitHub redirects (301) for as long as no repo of that name is made in gbayarri again.
 const { app, ipcMain, net } = require('electron')
 const { spawn } = require('child_process')
 const crypto = require('crypto')
@@ -15,7 +17,7 @@ const { compareVersions } = require('./common')
 const settings = require('./settings')
 const shared = require('./shared-vars')
 
-const RELEASES_URL = 'https://api.github.com/repos/gbayarri/biomovies-app/releases?per_page=30'
+const RELEASES_URL = 'https://api.github.com/repos/mmb-irb/biomovies-app/releases?per_page=30'
 
 // this computer's file in a release's assets: on macOS the .dmg of this architecture (or one without architecture)
 const assetFor = (assets) => {
