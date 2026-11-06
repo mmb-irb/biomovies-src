@@ -4,6 +4,28 @@ All notable changes to biomovies. Versions follow the policy in `docs/plans/enha
 PATCH = fixes and UI, no project-file change; MINOR = features, project-file changes only additive or migrated (every 0.x
 from 0.6.0 stays compatible); MAJOR = breaking project-file change, with a one-way migration.
 
+## [0.11.2] - 2026-11-06
+
+Licences, a free font and a smaller app. The app carries its licences and those of everything it is built on, Avenir
+(a commercial font) is replaced by Figtree, the app is about a third smaller, and the representation cards look as they
+should again. Projects open unchanged, except that descriptions in Avenir take Figtree; 0.11.1 opens projects saved with
+0.11.2, showing their Figtree descriptions in its default font.
+
+### Added
+- Help > Third-Party Licenses: the licence of every package and font the app ships (THIRD_PARTY_LICENSES.txt, written
+  at build time), in the app's resources with biomovies' own licence (GPL-3.0) and Electron's and Chromium's.
+- A short no-warranty line in the About panel.
+
+### Changed
+- Help > License opens the licence shipped with the app instead of the GitHub page.
+- Figtree (SIL Open Font License) replaces Avenir, a commercial font, in the interface and in the descriptions' font
+  list; descriptions saved in Avenir open in Figtree (a migration), and the assistants get Figtree.
+- Only the packages the main process loads at run time are copied into the app: 499 MB to 320 MB (the .dmg 181 MB to
+  138 MB). The packages the bundles hold are listed in the third-party licences.
+
+### Fixed
+- The representation cards of the right panel had lost their background and coloured border (0.11.1).
+
 ## [0.11.1] - 2026-11-06
 
 Copying representations, pLDDT colours, exporting a part of the movie, and big projects. A representation is copied to

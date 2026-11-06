@@ -12546,3 +12546,18 @@ border-left in the clip's colour and the dark background (picture).
 1. The right panel: every representation card with its dark background and the coloured border on the left.
 
 **Commit.** Figtree instead of Avenir, the smaller app and the cards' style (the fourth and fifth entries of 2026-11-06) committed as 62e62cb on feature/0.11.2-licenses (on the user's request).
+
+## 2026-11-06 (sixth entry): release 0.11.2
+**User:** "merge and release".
+- `feature/0.11.2-licenses` fast-forwarded into `master` (8a1dac7).
+- Version 0.11.2 (`npm version 0.11.2 --no-git-tag-version`).
+- CHANGELOG entry: Help > Third-Party Licenses and the licences in the app, the no-warranty line in About; Help >
+  License from the app, Figtree instead of Avenir (migrated), only the run-time packages in the app (499 -> 320 MB, the
+  .dmg 181 -> 138 MB); fixed: the representation cards' background and border (lost in 0.11.1). Project file: Avenir
+  descriptions take Figtree; 0.11.1 shows Figtree descriptions in its default font.
+- GitHub release text: `docs/releases/v0.11.2.md`, to publish in mmb-irb/biomovies-app.
+- Checked on `master`: eslint, build, package (biomovies-0.11.2-arm64.dmg and -mac.zip, bundle version 0.11.2,
+  Resources/licenses with its four files), codesign OK.
+- Commit "Release 0.11.2", annotated tag `v0.11.2` ("biomovies 0.11.2"). Not pushed (not asked).
+Next: 0.12.0 with the in-app assistant panel (item 9, part 4): its design proposed first, with a mockup; item 20 to
+decide.
