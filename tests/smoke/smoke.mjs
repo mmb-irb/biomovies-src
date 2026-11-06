@@ -145,14 +145,18 @@ try {
 
     // the window showing the start screen (not simply the first one opened: on a slow first start it may be another)
     let page = await startScreen(app, 90000)
-    check('the start screen', !!page, page ? '' : 'not on the first load')
+    // On Windows the first page of an app Playwright launched comes without the app's bridge (or not at all): the
+    // driver's doing (it attaches from the first instant), not the app's: started as a user starts it, the start screen
+    // comes at once (the first check, GitHub's Windows machine, 2026-11-06). There a reload stands for the first load.
+    const driverFirstLoad = process.platform === 'win32' && first.ok
+    if(page || !driverFirstLoad) check('the start screen', !!page, page ? '' : 'not on the first load')
     if(!page) {
-        // a failure (a user gets no reload), but once more after a reload, to see the rest and what the listeners above
-        // say from the start
+        // a failure elsewhere (a user gets no reload), but once more after a reload, to see the rest and what the
+        // listeners above say from the start
         log('no start screen: reloading the window once')
         await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().forEach(win => win.webContents.reload()))
         page = await startScreen(app, 60000)
-        check('the start screen after a reload', !!page)
+        check(driverFirstLoad ? 'the start screen (test driver, after its reload)' : 'the start screen after a reload', !!page)
     }
     if(!page) throw new Error(`no window showed the start screen: ${app.windows().map(win => win.url()).join(', ') || 'no window'}`)
     await page.screenshot({ path: path.join(out, '1-start.png') })

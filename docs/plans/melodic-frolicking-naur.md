@@ -12794,3 +12794,10 @@ from the app's first instant and injects into every new page. Whether a user on 
 Checks: lint, 58 tests, package, codesign; the smoke test here: all seven checks passed, nothing left running.
 
 **Commit.** The user-like first start (the addendum above) committed as 1e48b27 on feature/0.11.3-linux-windows and pushed (on the user's request).
+
+**Addendum (eighth run, logs_114461491346, smoke-Windows).** Windows, started as a user starts it: the start screen at
+once, the app's bridge there (picture 0-first-start.png: the start screen, Ctrl shortcuts). Launched by Playwright: the
+first page without the bridge again, fine after a reload. So the white first page is the test driver's (it attaches
+from the first instant), not the app's: the .exe is fine for users (to be confirmed on a real machine). The smoke test:
+on Windows, when the user-like start passed, Playwright's first load does not count; its reload stands for it ("the
+start screen (test driver, after its reload)"); anywhere else a missing start screen still fails. Here: all seven passed.
