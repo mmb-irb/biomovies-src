@@ -8,6 +8,7 @@ const { runScriptFromMenu } = require('./scripts');
 const { showConnectionWindow, saveClaudeCodeScript } = require('./claudeCode');
 const { importTemplate, templatePending } = require('./templateImport');
 const { checkForUpdates } = require('./updates');
+const { openLicense } = require('./licenses');
 
 // the assistant (roadmap item 9): for now the connection of Claude Code and opencode (main-process/claudeCode.js), on the start screen
 // and in the editor
@@ -644,7 +645,13 @@ const template = [
             {
                 label: 'License',
                 click() {
-                    shell.openExternal(`${settings.repo}blob/master/LICENSE`)
+                    openLicense('LICENSE.txt')
+                }
+            },
+            {
+                label: 'Third-Party Licenses',
+                click() {
+                    openLicense('THIRD_PARTY_LICENSES.txt')
                 }
             }
         ]
@@ -974,7 +981,13 @@ const template2 = [
             {
                 label: 'License',
                 click() {
-                    shell.openExternal(`${settings.repo}blob/master/LICENSE`)
+                    openLicense('LICENSE.txt')
+                }
+            },
+            {
+                label: 'Third-Party Licenses',
+                click() {
+                    openLicense('THIRD_PARTY_LICENSES.txt')
                 }
             }
         ]

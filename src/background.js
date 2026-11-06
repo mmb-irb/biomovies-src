@@ -1245,7 +1245,8 @@ app.setAboutPanelOptions({
   version: versionName,
   credits: contributors.join(', '),
   authors: contributors,
-  copyright: copyright,
+  // the GPL's notice for interactive programs (its section "How to Apply These Terms")
+  copyright: `${copyright}\nGNU GPL v3.0, provided without warranty.`,
   website: website,
   iconPath: path.resolve(getResourceDirectory('public', settings.isWindows ? '' : 'unpacked'), "favicon.png")
 });

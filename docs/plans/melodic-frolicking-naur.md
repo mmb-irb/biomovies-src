@@ -12431,3 +12431,49 @@ GitHub's redirect, and the update check of every copy before 0.11.1 with it.
 - Commit "Release 0.11.1", annotated tag `v0.11.1` ("biomovies 0.11.1"). Not pushed (not asked).
 Next: 0.12.0 with the in-app assistant panel (item 9, part 4): its design proposed first, with a mockup; item 20 to
 decide.
+
+## 2026-11-06 (third entry): the licences shipped with the app (0.11.2, branch `feature/0.11.2-licenses`)
+
+**Report.** The user wants biomovies distributed as "use it freely, at your own risk". GPL-3.0 (kept) says so in its
+sections 15-16; every dependency is compatible (scan of the production tree: 326 MIT, ISC, BSD, 0BSD, 3 Apache-2.0,
+MPL-2.0 Mediabunny, Python-2.0 argparse, Font Awesome CC-BY/OFL/MIT; the helper's 92: MIT, ISC, BSD; the Google Fonts
+OFL; Avenir proprietary, kept by the user's choice). But the packaged app carried no licence text: not the GPL, not
+Electron's or Chromium's, and the bundles strip the packages' notices (main and the helper all of them).
+
+**What.**
+- `scripts/build-licenses.mjs` (new, `npm run build:licenses`, in the three build scripts after build:mcp): writes
+  `dist_electron/bundled/licenses/THIRD_PARTY_LICENSES.txt`: a header (GPL-3.0, no warranty, where Electron's and
+  Chromium's are), then every package of the production tree (electron-builder ships the whole tree in app.asar, about
+  19 000 files, not only what the bundles use) and of the helper's bundle (development dependencies), each with name,
+  version, licence, author, URL and its LICENSE / COPYING / NOTICE files (3 packages carry none: the licence named);
+  then the fonts of src/fonts with the copyright read from each font file (name table, name 0) and the SIL OFL 1.1 text
+  (taken from Font Awesome's licence file), and Avenir said not open source. 352 packages, 15 fonts, 535 KB.
+- `scripts/build-mcp.mjs`: esbuild's metafile gives the packages bundled in the helper
+  (`dist_electron/bundled/licenses/mcp-packages.json`: the MCP SDK, ajv, ajv-formats, fast-deep-equal, fast-uri,
+  json-schema-traverse, zod, zod-to-json-schema).
+- package.json `build.extraResources`: `Resources/licenses/` with LICENSE.txt (the repo's GPL-3.0),
+  THIRD_PARTY_LICENSES.txt, LICENSE.electron.txt and LICENSES.chromium.html (from node_modules/electron/dist); the
+  generated folder kept out of app.asar.
+- `main-process/licenses.js` (new): Help > License opens LICENSE.txt, Help > Third-Party Licenses (new, both Help menus)
+  THIRD_PARTY_LICENSES.txt, with the system's viewer; from the sources, GitHub's LICENSE and the built file (a message
+  when there is none yet).
+- About panel: after the copyright, "GNU GPL v3.0, provided without warranty." (the GPL's advice for interactive
+  programs, short: a longer sentence with the menu items was found too heavy by the user).
+- README: the build step and the script.
+
+**Version.** Patch (0.11.2): no change to the project file.
+
+**Checks.** Lint; the helper's packages from the metafile (10 folders); the file generated (header, entries, fonts with
+their copyright lines, the OFL text, Avenir); package OK, codesign OK; the packaged app has Resources/licenses with the
+four files and nothing of bundled/licenses in app.asar; run as my own instance: Help lists License and Third-Party
+Licenses, the folder is where licenses.js looks.
+
+**Noted, not done.** electron-builder ships the whole production node_modules tree (molstar's server dependencies,
+@types...) though the bundles hold what the renderer uses; only adm-zip, electron-unhandled and electron-util are loaded
+from it by the main process. Excluding the rest would make the app much smaller (a later item, to be proposed).
+
+**To test.**
+1. The packaged app: Help > License opens the GPL text; Help > Third-Party Licenses opens the list (packages, then the
+   fonts).
+2. biomovies > About biomovies: the no-warranty line under the copyright.
+3. Finder: biomovies.app > Show Package Contents > Contents/Resources/licenses: four files.

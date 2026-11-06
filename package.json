@@ -23,9 +23,10 @@
     "electron:serve": "node scripts/build-mcp.mjs && DEBUG=true electron-vite dev",
     "electron:serve:win": "node scripts/build-mcp.mjs && set DEBUG=true& electron-vite dev",
     "build:mcp": "node scripts/build-mcp.mjs",
-    "electron:build:mac": "electron-vite build && npm run build:mcp && electron-builder --mac",
-    "electron:build:linux": "electron-vite build && npm run build:mcp && electron-builder --linux",
-    "electron:build:win": "electron-vite build && npm run build:mcp && electron-builder --win"
+    "build:licenses": "node scripts/build-licenses.mjs",
+    "electron:build:mac": "electron-vite build && npm run build:mcp && npm run build:licenses && electron-builder --mac",
+    "electron:build:linux": "electron-vite build && npm run build:mcp && npm run build:licenses && electron-builder --linux",
+    "electron:build:win": "electron-vite build && npm run build:mcp && npm run build:licenses && electron-builder --win"
   },
   "main": "dist_electron/bundled/main/background.js",
   "build": {
@@ -36,12 +37,29 @@
     "files": [
       "dist_electron/bundled/**/*",
       "!dist_electron/bundled/mcp/**",
-      "package.json"
+      "package.json",
+      "!dist_electron/bundled/licenses/**"
     ],
     "extraResources": [
       {
         "from": "dist_electron/bundled/mcp",
         "to": "mcp"
+      },
+      {
+        "from": "LICENSE",
+        "to": "licenses/LICENSE.txt"
+      },
+      {
+        "from": "dist_electron/bundled/licenses/THIRD_PARTY_LICENSES.txt",
+        "to": "licenses/THIRD_PARTY_LICENSES.txt"
+      },
+      {
+        "from": "node_modules/electron/dist/LICENSE",
+        "to": "licenses/LICENSE.electron.txt"
+      },
+      {
+        "from": "node_modules/electron/dist/LICENSES.chromium.html",
+        "to": "licenses/LICENSES.chromium.html"
       }
     ],
     "fileAssociations": [
