@@ -11,7 +11,7 @@
 // src/fonts (their copyright from the font file; the SIL Open Font License text from Font Awesome's licence file, which
 // carries it).
 import { execSync } from 'child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'fs'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
@@ -135,4 +135,9 @@ lines.push('', 'These fonts are licensed under the SIL Open Font License, Versio
 
 mkdirSync(out, { recursive: true })
 writeFileSync(path.join(out, 'THIRD_PARTY_LICENSES.txt'), lines.join('\n') + '\n')
+// Electron's and Chromium's licences next to it (package.json build.extraResources takes the folder's files: taken
+// straight from node_modules/electron, the Linux and Windows builds left them out)
+const electronDist = path.join(root, 'node_modules/electron/dist')
+copyFileSync(path.join(electronDist, 'LICENSE'), path.join(out, 'LICENSE.electron.txt'))
+copyFileSync(path.join(electronDist, 'LICENSES.chromium.html'), path.join(out, 'LICENSES.chromium.html'))
 console.log(`THIRD_PARTY_LICENSES.txt: ${packages.length} packages, ${fonts.length} fonts`)

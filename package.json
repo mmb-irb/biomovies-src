@@ -56,11 +56,11 @@
         "to": "licenses/THIRD_PARTY_LICENSES.txt"
       },
       {
-        "from": "node_modules/electron/dist/LICENSE",
+        "from": "dist_electron/bundled/licenses/LICENSE.electron.txt",
         "to": "licenses/LICENSE.electron.txt"
       },
       {
-        "from": "node_modules/electron/dist/LICENSES.chromium.html",
+        "from": "dist_electron/bundled/licenses/LICENSES.chromium.html",
         "to": "licenses/LICENSES.chromium.html"
       }
     ],

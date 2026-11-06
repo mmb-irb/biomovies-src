@@ -12667,3 +12667,15 @@ release notes' "macOS only".
    page; the artifacts biomovies-Linux (.deb), biomovies-Windows (.exe), smoke-Linux, smoke-Windows (pictures).
 
 **Commit.** Phase A (the eighth entry of 2026-11-06) committed as 64f1271 on feature/0.11.3-linux-windows and pushed (on the user's request); the building workflow to be run by hand on GitHub.
+
+**Addendum (first run on GitHub, logs_114380571241, artifacts smoke-Linux / smoke-Windows).** Both builds passed
+(lint, logic tests, the .deb and the .exe); the app starts on both, its start screen right (pictures; the shortcuts
+already say Ctrl, written "⇧Ctrl+N" where Windows and Linux write "Ctrl+Shift+N": phase C) and its menus there. Two
+checks failed, neither in the app:
+- the script's check read tests/scripts/representations.results.json, which is gitignored (local runs' output): the
+  check is now that every command of the script ran and succeeded (the script is written so; 14 of 14 here);
+- Electron's and Chromium's licences were not in Resources/licenses on Linux and Windows (biomovies' own two were):
+  build-licenses.mjs now copies them from node_modules/electron/dist into dist_electron/bundled/licenses
+  (LICENSE.electron.txt, LICENSES.chromium.html), and extraResources takes them from there; a missing source now stops
+  the build instead of being skipped silently.
+Checks: lint, 58 tests, package, codesign, the smoke test on the Mac build (all six passed).

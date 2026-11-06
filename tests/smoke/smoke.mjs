@@ -73,17 +73,15 @@ try {
     })
     check('the licences in the app', ['LICENSE.txt', 'THIRD_PARTY_LICENSES.txt', 'LICENSE.electron.txt', 'LICENSES.chromium.html'].every(name => licenses.includes(name)), licenses.join(', '))
 
-    // a movie from tests/files/test.pdb: two clips, a transition, representations added, changed and removed
+    // a movie from tests/files/test.pdb: two clips, a transition, representations added, changed and removed; every
+    // command of that script is meant to succeed (its saved results, *.results.json, are local and not in git)
     const name = 'representations'
-    const expected = JSON.parse(readFileSync(path.join(root, `tests/scripts/${name}.results.json`), 'utf8'))
-    const outcome = await page.evaluate(script => window.biomovies.script(script), scriptWithPaths(name))
+    const script = scriptWithPaths(name)
+    const outcome = await page.evaluate(script => window.biomovies.script(script), script)
     writeFileSync(path.join(out, `${name}.results.json`), JSON.stringify(outcome, null, 1))
-    // the saved results (a run from the menu) do not list createProject
-    const steps = (results) => results.filter(result => result.name !== 'createProject').map(result => `${result.name}:${result.ok}`)
-    const got = steps(outcome.results)
-    const want = steps(expected.results)
-    check(`the script ${name}`, outcome.ok === expected.ok && JSON.stringify(got) === JSON.stringify(want),
-        outcome.ok ? `${got.length} commands` : outcome.error)
+    const failedCommand = outcome.results.find(result => !result.ok)
+    check(`the script ${name}`, outcome.ok && outcome.results.length === script.commands.length && !failedCommand,
+        outcome.ok ? `${outcome.results.length} of ${script.commands.length} commands` : `${failedCommand?.name || ''}: ${outcome.error}`)
     await page.waitForTimeout(1000)
     await page.screenshot({ path: path.join(out, '2-editor.png') })
 
