@@ -12887,3 +12887,5 @@ query / type for them there); the user's habit, patch 0.11.3.
 3. Selection list: "Lipid" (on the membrane: the whole membrane; on a protein without lipids: the "no atoms" error).
 4. Mol. Representation: "Licorice": smooth tubes, round joints; Radius 1-12 (4 by default); switching to and from
    ball+stick, copying it to another clip, a transition: as the other styles.
+
+**Commit.** The fixes (the eleventh entry of 2026-11-06) committed as c939ad3 on feature/0.11.3-fixes (on the user's request).
