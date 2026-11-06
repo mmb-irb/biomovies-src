@@ -12411,3 +12411,5 @@ GitHub's redirect, and the update check of every copy before 0.11.1 with it.
 1. The packaged app: Help > the website, the repo, Report an issue, License: pages under mmb-irb.
 2. biomovies > Check for Updates...: answers as before (no newer release yet).
 3. After releasing 0.11.1 in mmb-irb/biomovies-app: the installed 0.11.0 offers it in Check for Updates.
+
+**Commit.** The repos moved to mmb-irb (the entry of 2026-11-06) committed as edc06ac on feature/0.11.1-copy-representations (on the user's request; its To-test list not reported yet).
