@@ -103,13 +103,15 @@ try {
 
     // the window showing the start screen (not simply the first one opened: on a slow first start it may be another)
     let page = await startScreen(app, 90000)
+    check('the start screen', !!page, page ? '' : 'not on the first load')
     if(!page) {
-        // once more after a reload, with everything above listening from the start
+        // a failure (a user gets no reload), but once more after a reload, to see the rest and what the listeners above
+        // say from the start
         log('no start screen: reloading the window once')
         await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().forEach(win => win.webContents.reload()))
         page = await startScreen(app, 60000)
+        check('the start screen after a reload', !!page)
     }
-    check('the start screen', !!page)
     if(!page) throw new Error(`no window showed the start screen: ${app.windows().map(win => win.url()).join(', ') || 'no window'}`)
     await page.screenshot({ path: path.join(out, '1-start.png') })
 

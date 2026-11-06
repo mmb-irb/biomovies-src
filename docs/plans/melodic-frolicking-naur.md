@@ -12762,3 +12762,20 @@ extension loaded). Lint, 58 tests, package, codesign, the smoke test on the buil
    its files again); open a project, add representations, play: as before.
 
 **Commit.** The dev server fix (the ninth entry of 2026-11-06) committed as 7f6dca6 on feature/0.11.3-linux-windows and pushed (on the user's request).
+
+**Addendum (sixth run: "all passed" on both).** Linux: the start screen at once, all six checks. Windows passed only
+after the smoke test's reload: main.log, first load "Cannot read properties of undefined (reading 'on')" (no
+`window.ipcRenderer`), "no start screen: reloading the window once", then everything fine (the movie, 12 frames in 53 s
+with SwiftShader). No preload-error, no render-process-gone; the console listener in the main process saw the first
+load's error, and no "Unable to load preload script"; the preload file is in app.asar. A user gets no reload: the .exe is
+not ready (the .deb is).
+- The smoke test no longer passes after a reload: the start screen check fails when it is not there on the first load
+  ("not on the first load"), then reloads once to see the rest ("the start screen after a reload").
+- The suspect: the third run's Windows start screen came at once with the switch on the smoke test's command line; since
+  e07c268 the app appends `enable-unsafe-swiftshader` itself. background.js: `BIOMOVIES_SOFTWARE_GL=0` leaves it out
+  (for the smoke test only); building.yaml, Windows only: a second smoke run with it and the switch given on the
+  command line (SMOKE_ARGS), its summary under the first. If only that one starts at once, the switch as the app sets it
+  is the cause.
+- package.json: the .exe and the .deb named as the .dmg: `${productName}-${version}-${arch}.${ext}` (biomovies-0.11.2-x64.exe,
+  biomovies-0.11.2-x64.deb); the macOS names unchanged (the update check looks for the .dmg by its name).
+Checks: lint, 58 tests, package (the macOS names as before), codesign; the smoke test here, both ways: all six passed.

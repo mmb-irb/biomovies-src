@@ -71,10 +71,23 @@ jobs:
         env:
           SMOKE_OUT: ${{ runner.temp }}/smoke
 
+      # Windows only, while its first load is checked: the app without its software-drawing switch, which the smoke
+      # test gives on the command line instead (as in the run whose start screen came at once)
+      - name: Smoke test, switch on the command line 🔬
+        if: always() && matrix.name == 'Windows'
+        continue-on-error: true
+        run: npm run test:smoke
+        env:
+          BIOMOVIES_SOFTWARE_GL: '0'
+          SMOKE_ARGS: --enable-unsafe-swiftshader
+          SMOKE_OUT: ${{ runner.temp }}/smoke/switch-on-command-line
+
       - name: Smoke test summary 📋
         if: always()
         shell: bash
-        run: cat "$RUNNER_TEMP/smoke/summary.md" >> "$GITHUB_STEP_SUMMARY" || echo "No smoke test summary (see the log of the previous steps)." >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          cat "$RUNNER_TEMP/smoke/summary.md" >> "$GITHUB_STEP_SUMMARY" || echo "No smoke test summary (see the log of the previous steps)." >> "$GITHUB_STEP_SUMMARY"
+          if [ -f "$RUNNER_TEMP/smoke/switch-on-command-line/summary.md" ]; then echo; echo "Switch on the command line:"; cat "$RUNNER_TEMP/smoke/switch-on-command-line/summary.md"; fi >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the smoke test's pictures 📤
         if: always()

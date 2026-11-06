@@ -79,7 +79,8 @@
       }
     ],
     "win": {
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "artifactName": "${productName}-${version}-${arch}.${ext}"
     },
     "linux": {
       "icon": "build/",
@@ -92,7 +93,8 @@
             "x64"
           ]
         }
-      ]
+      ],
+      "artifactName": "${productName}-${version}-${arch}.${ext}"
     },
     "mac": {
       "icon": "build/icon.icns",
