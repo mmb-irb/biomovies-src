@@ -12413,3 +12413,21 @@ GitHub's redirect, and the update check of every copy before 0.11.1 with it.
 3. After releasing 0.11.1 in mmb-irb/biomovies-app: the installed 0.11.0 offers it in Check for Updates.
 
 **Commit.** The repos moved to mmb-irb (the entry of 2026-11-06) committed as edc06ac on feature/0.11.1-copy-representations (on the user's request; its To-test list not reported yet).
+
+## 2026-11-06 (second entry): release 0.11.1
+**User:** "commit and merge", then "release".
+- `feature/0.11.1-copy-representations` fast-forwarded into `master` (16c2713).
+- Version 0.11.1 (`npm version 0.11.1 --no-git-tag-version`).
+- CHANGELOG entry: copy to other clips, pLDDT colours, export a part of the movie, Add to Claude Desktop, the memory
+  saving mode; clips named as the assistants name them, the frame counter on transitions, callout labels without jumps,
+  the tools strip lower, the repos moved to mmb-irb; fixed: big projects slow to open and failing to export, a closed
+  project's memory, the first frame of a video, the saving dialog's font. Project file: only the pLDDT colour scheme
+  added (0.11.0 opens 0.11.1 projects without drawing representations coloured by pLDDT); the version kept a patch by
+  the user's choice.
+- GitHub release text: `docs/releases/v0.11.1.md`, to publish in mmb-irb/biomovies-app (a note that 0.11.0 announces it
+  through GitHub's redirect, 0.10.0 needs a manual install).
+- Checked on `master`: eslint, build, package (biomovies-0.11.1-arm64.dmg and -mac.zip, bundle version 0.11.1), codesign
+  OK.
+- Commit "Release 0.11.1", annotated tag `v0.11.1` ("biomovies 0.11.1"). Not pushed (not asked).
+Next: 0.12.0 with the in-app assistant panel (item 9, part 4): its design proposed first, with a mockup; item 20 to
+decide.

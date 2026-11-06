@@ -4,6 +4,50 @@ All notable changes to biomovies. Versions follow the policy in `docs/plans/enha
 PATCH = fixes and UI, no project-file change; MINOR = features, project-file changes only additive or migrated (every 0.x
 from 0.6.0 stays compatible); MAJOR = breaking project-file change, with a one-way migration.
 
+## [0.11.1] - 2026-11-06
+
+Copying representations, pLDDT colours, exporting a part of the movie, and big projects. A representation is copied to
+other clips; AlphaFold models are coloured by their confidence; a part of the movie is exported; projects of hundreds of
+clips or of a million atoms open and export, and a closed project frees its memory. The repos moved to the mmb-irb
+organization. The project file only gains the pLDDT colour scheme: 0.11.0 opens projects saved with 0.11.1, without the
+representations coloured by pLDDT.
+
+### Added
+- Copy to other clips: a button on each representation's card copies it to the biomovies clipboard; a paste button
+  next to + (while something is copied) adds it to the clip on screen, one undo step; a clip that already has an
+  identical one is skipped with a warning.
+- pLDDT (confidence) in the colour list: AlphaFold's confidence colours (very high dark blue, confident light blue, low
+  yellow, very low orange), from the file's own scores (AlphaFold DB, AlphaFold 3, ModelArchive) or its B-factor column
+  (AlphaFold, ColabFold or ESMFold .pdb files). Greyed out, with why, when the file declares an experimental structure
+  (its method: _exptl.method in an mmCIF, EXPDTA in a .pdb) or has no B-factors. The assistants get it too.
+- Export a part of the movie: a switch in the export window (off by default) shows the clips' row in small with two
+  handles (snapping to the clips' edges, Alt to move freely, the moment shown on the stage while dragged), click and
+  Shift+click on blocks, zoom, and From / To fields taking a clip number or seconds. Kept while the project is open.
+- Add to Claude Desktop in Assistant > Connection: the biomovies helper written into Claude Desktop's configuration
+  (with Claude Desktop closed, a backup kept; the lines to paste otherwise), for its chats, Cowork and Code tab.
+- Memory saving mode, for big projects (more than 200 representations, or more than 5 million atoms counted over every
+  copy of the structure the clips draw in): only the clips, transitions and fades near the cursor are kept on the stage,
+  the others drawn when the cursor gets near them (playing, exporting and the assistants wait for them: "Preparing..."
+  on the stage). Said in a message when a project opens that big or grows that big.
+
+### Changed
+- Clips are named as the assistants name them, in the timeline's tooltip and the right panel: Clip N, Transition N
+  (clip A to clip B), Fade N.
+- The frame counter on a transition with a trajectory shows its place among the frames it goes through, instead of N / 0.
+- Callout labels that meet move round each other smoothly instead of jumping; a label placed by itself let go inside
+  the structure becomes a fixed callout there, with a notice; the text no longer shifts inside its box.
+- The tools strip starts lower, below the stage's notes.
+- The repos moved from gbayarri to the mmb-irb organization (github.com/mmb-irb/biomovies-app, the website at
+  mmb-irb.github.io/biomovies): the Help menu, error reports and Check for Updates use the new addresses; 0.11.0
+  keeps finding new releases through GitHub's redirect.
+
+### Fixed
+- A project of about a hundred clips took minutes to open, and exporting a project with a structure of a million atoms
+  failed ("Array buffer allocation failed").
+- A closed project kept its memory until the next one was opened.
+- The first frame of an exported video could show the camera of where the cursor was instead of the movie's start.
+- The saving dialog's text could show in another font.
+
 ## [0.11.0] - 2026-11-03
 
 Templates and updates. Ready-made templates make a movie of any structure, with a preview of each, from the start screen

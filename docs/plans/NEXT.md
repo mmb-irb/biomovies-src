@@ -4,11 +4,11 @@ Short on purpose: read this at the start of a session instead of the plan files.
 (`docs/plans/enhancements-roadmap.md`, ~120 KB) and the log (`docs/plans/melodic-frolicking-naur.md`, ~790 KB) are
 references: read only the section you need (grep its heading), never whole.
 
-**Last updated:** 2026-11-06: item 36 (the repos moved to mmb-irb) and item 35 (pLDDT colours) for 0.11.1 on `feature/0.11.1-copy-representations` (0.11.1 not released yet); before it, item 29 (copy a representation to other clips) for 0.11.1; then 0.12.0, the in-app assistant panel (plan in the roadmap, `## 9.`). **0.11.0 released** 2026-11-03 (master, tag v0.11.0).
+**Last updated:** 2026-11-06: **0.11.1 released** (master, tag v0.11.1), with items 29, 30-36; next 0.12.0, the in-app assistant panel; before it, item 36 (the repos moved to mmb-irb) and item 35 (pLDDT colours); before it, item 29 (copy a representation to other clips) for 0.11.1; then 0.12.0, the in-app assistant panel (plan in the roadmap, `## 9.`). **0.11.0 released** 2026-11-03 (master, tag v0.11.0).
 Update this file when an item is done, the plan changes or a release is made.
 
 ## Where things are
-- `master` = **v0.11.0** (tag `v0.11.0`, 2026-11-03), not pushed yet; v0.10.0 is online.
+- `master` = **v0.11.1** (tag `v0.11.1`, 2026-11-06), not pushed yet; v0.11.0 is online (repos in mmb-irb since 2026-11-06).
 - **Item 9, released in 0.10.0** (the in-app panel, part 4, postponed; history below). Its phases: 0 the commands (done), 1 the assistant panel, 2
   self-checks with screenshots, 3 an MCP adapter (optional); each explained in the roadmap, `## 9.`, "Phases". Phase 0
   decided (roadmap `## 9.`, "Phase 0 as decided"; log 2026-10-23). Done so far:
