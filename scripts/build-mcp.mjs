@@ -6,13 +6,15 @@
 import { build } from 'esbuild'
 import { mkdirSync, readFileSync, writeFileSync } from 'fs'
 import path from 'path'
+import { fileURLToPath } from 'url'
 
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
-const root = new URL('..', import.meta.url).pathname
+// the repo's folder as a path on every system (a URL's path is /D:/... on Windows)
+const root = fileURLToPath(new URL('..', import.meta.url))
 
 const result = await build({
-    entryPoints: [new URL('../src/mcp/biomovies-mcp.js', import.meta.url).pathname],
-    outfile: new URL('../dist_electron/bundled/mcp/biomovies-mcp.cjs', import.meta.url).pathname,
+    entryPoints: [path.join(root, 'src/mcp/biomovies-mcp.js')],
+    outfile: path.join(root, 'dist_electron/bundled/mcp/biomovies-mcp.cjs'),
     bundle: true,
     platform: 'node',
     format: 'cjs',

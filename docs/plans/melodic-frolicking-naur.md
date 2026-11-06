@@ -12624,3 +12624,44 @@ codecs check drive Electron), so every workflow with `npm ci` (linting, building
 variable, then `npm run lint` and `npm test` (58 passed).
 
 **Commit.** The CI fix (the addendum above) committed as a689cd1 on feature/0.11.3-tests and pushed (on the user's request).
+
+## 2026-11-06 (eighth entry): Linux and Windows, phase A: builds and a smoke test on GitHub Actions (branch `feature/0.11.3-linux-windows`)
+
+**Report.** Linux and Windows builds, checked at first only by GitHub Actions (the user has no machine to test on yet).
+Known: H.264 export works on both runners (item 10's codec check, 2026-10-19). Branched from `feature/0.11.3-tests`.
+
+**What.**
+- background.js: a file given on the command line (Linux, Windows: a double-clicked .biomovies) was `process.argv[1]`,
+  whatever it was: any launch with a flag first (`--no-sandbox`, which some Linux systems need, a test tool's flags)
+  showed "Incorrect extension" at start. Now the first argument that is an existing file.
+- `tests/smoke/smoke.mjs` (`npm run test:smoke`, after a build): Playwright's Electron driver on the packaged app (no
+  browser), its own user-data folder, `--enable-unsafe-swiftshader` (WebGL without a GPU) and on Linux `--no-sandbox`:
+  the start screen; the menus (Help with License and Third-Party Licenses); the four licence files; the script
+  tests/scripts/representations.json (files made absolute) through `window.biomovies.script`, every command's outcome
+  as in its saved results (which do not list createProject); the movie's frames through `__exportPngFrames` (720p, one
+  in 10), the folder dialog answered by replacing `dialog.showOpenDialog`. Pictures, results and summary.md in
+  tests/smoke/out (SMOKE_OUT; gitignored). It ends the app with SIGKILL: closing asked to save the project made (the
+  first run here left that dialog on the user's screen; closed).
+- `.github/workflows/building.yaml` rewritten: Linux (ubuntu-latest, .deb) and Windows (windows-latest, .exe) in a
+  matrix: npm ci, lint, logic tests, the build (`--publish never`), the smoke test (xvfb-run on Linux), its summary in
+  the run's page, the installer and the smoke pictures as artifacts. By hand (Actions > building > Run workflow) and
+  on `v*` tags only (the user: not on every push; master is pushed with the tag at a release). The old Playwright suite
+  it ran (tests/gh.test.js, 0.6.0's interface) left out.
+- scripts/build-mcp.mjs, build-licenses.mjs, the smoke test: the repo's folder by `fileURLToPath` (a URL's path is
+  /D:/... on Windows: the helper's build would have failed there).
+- README (`npm run test:smoke`), CLAUDE.md (the app tests: GitHub Actions, locally before a release or on request).
+
+**Version.** The command-line fix: patch (0.11.3).
+
+**Checks.** Lint, 58 logic tests; package and codesign; the smoke test on the Mac build: all six checks passed (13
+commands, 12 frames; a frame looked at: the protein transparent, the inhibitor and pocket in ball+stick, the logo), no
+process left. The workflow file parsed (js-yaml). Linux and Windows: on GitHub, after the push.
+
+**Next (phase B / C).** What the runs show, then the code that differs by system: the assistants' connection (Claude
+Desktop's file on Windows, `code` / `claude` commands), a second instance when a file is double-clicked with the app
+open (no single-instance lock), the shortcuts shown (Cmd / Ctrl), the update window (release page off macOS), the
+release notes' "macOS only".
+
+**To test.**
+1. Push the branch, then Actions > building > Run workflow on `feature/0.11.3-linux-windows`: Linux and Windows; each job green with the smoke summary on the run's
+   page; the artifacts biomovies-Linux (.deb), biomovies-Windows (.exe), smoke-Linux, smoke-Windows (pictures).

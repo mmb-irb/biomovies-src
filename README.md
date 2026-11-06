@@ -92,6 +92,12 @@ Logic tests ([Vitest](https://vitest.dev/), the pure modules in node, in seconds
 npm test
 ```
 
+Smoke test of the packaged app, after a build (it starts, its menus and licences, a script of commands builds a movie, the movie's frames are drawn; pictures and a summary in `tests/smoke/out`). GitHub Actions runs it on the Linux and Windows builds ([building.yaml](.github/workflows/building.yaml)), whose installers are kept as the run's artifacts:
+
+```
+npm run test:smoke
+```
+
 Tests on the running app (Playwright, slow; run by GitHub Actions):
 
 ```

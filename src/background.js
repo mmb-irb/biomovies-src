@@ -422,9 +422,13 @@ app.on('ready', async (event) => {
   createWindow()
 
   // the code below is for opening a file from the command line (double click, drag and drop, etc.)
-  // same as app.on('open-file', (event, filePath) => { ... }) but for linux and windows
-  if (!settings.isMac && process.env.DEBUG !== 'true' && process.argv.length >= 2) { // or electron.remote.process.argv
-    let filePath = process.argv[1];
+  // same as app.on('open-file', (event, filePath) => { ... }) but for linux and windows: the first argument that is
+  // a file (Chromium's flags come before or after it: --no-sandbox, which some Linux systems need, or a test tool's)
+  const fileFromArgs = !settings.isMac && process.env.DEBUG !== 'true'
+    ? process.argv.slice(1).find(arg => !arg.startsWith('-') && fs.existsSync(arg) && fs.statSync(arg).isFile())
+    : null
+  if (fileFromArgs) {
+    let filePath = fileFromArgs;
 
     controlOpenDirect(event, filePath);    
 

@@ -19,6 +19,7 @@
     "lint": "eslint --ext .js,.vue src main-process && stylelint \"src/**/*.{vue,css}\" index.html",
     "test": "vitest run",
     "test:app": "npx playwright test tests/local.test.js --update-snapshots",
+    "test:smoke": "node tests/smoke/smoke.mjs",
     "test:gh:ubuntu": "xvfb-run --auto-servernum npx playwright test tests/gh.test.js -g \"GitHub Actions Linux\"",
     "test:gh:win": "npx playwright test tests/gh.test.js -g \"GitHub Actions Windows\"",
     "electron:serve": "node scripts/build-mcp.mjs && DEBUG=true electron-vite dev",

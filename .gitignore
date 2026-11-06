@@ -47,3 +47,6 @@ scripts/export-codecs/out/
 # outputs of the command scripts (Debugging > Run Script..., roadmap item 9)
 tests/scripts/**/*.results.json
 tests/scripts/**/*.screenshot-*.png
+
+# the smoke test's pictures and summary (tests/smoke/smoke.mjs)
+tests/smoke/out

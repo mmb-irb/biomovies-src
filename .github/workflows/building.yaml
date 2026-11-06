@@ -1,18 +1,16 @@
 name: building
 
+# The Linux (.deb) and Windows (.exe) installers, built on GitHub's machines, each packaged app checked by the smoke test
+# (tests/smoke/smoke.mjs: it starts, its menus and licences, a script of commands, the movie's frames drawn). The
+# installers and the smoke test's pictures are kept as the run's artifacts. About 10-15 minutes a system: run by hand
+# (Actions > building > Run workflow, choosing the branch) and on a version tag (every release built and checked). (The
+# Playwright suite this workflow ran, tests/gh.test.js, was written for 0.6.0's interface: replaced by the smoke test,
+# until the app tests.)
 on:
   workflow_dispatch: {}
-  # Temporarily disabled - all triggers commented out
-  # push:
-  #   tags:
-  #     - '*'
-  #   # branches: [ master ]
-  #   paths-ignore:
-  #     - '.gitignore'
-  #     - 'LICENSE'
-  #     - 'README.md'
-  #     - .github/ISSUE_TEMPLATE/**
-  #     - 'build/**'
+  push:
+    tags:
+      - 'v*'
 
 # npm ci would download Playwright's own browsers (the old `playwright` package installs them): nothing here uses them
 # (the app tests drive Electron), and an old build's download can fail (WebKit, 2026-11-06), failing the install
@@ -20,26 +18,27 @@ env:
   PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
 
 jobs:
-
-  #ui-tests-mac:
-  #  runs-on: macOS-latest
-
-  #  TODO? https://github.com/kubeshop/monokle/blob/main/.github/workflows/monokle-ui-tests.yml
-
-  ui-tests-ubuntu:
-
-    name: Install, Lint, Build and Test in Ubuntu
-
-    runs-on: ubuntu-latest
+  build:
+    name: Build and smoke test (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-latest
+            build: electron:build:linux
+            smoke: xvfb-run --auto-servernum npm run test:smoke
+            installers: dist_electron/*.deb
+          - name: Windows
+            os: windows-latest
+            build: electron:build:win
+            smoke: npm run test:smoke
+            installers: dist_electron/*.exe
+    runs-on: ${{ matrix.os }}
 
     steps:
       - name: Check out repository code 📥
         uses: actions/checkout@v4
-
-      - run: echo "Repository -> ${{ github.repository }}" ℹ️
-      - run: echo "Branch -> ${{ github.ref }}" ℹ️
-      - run: echo "Trigger event -> ${{ github.event_name }}" ℹ️
-      - run: echo "Runner OS -> ${{ runner.os }}" ℹ️
 
       - name: Install Node.js ⚙️
         uses: actions/setup-node@v4
@@ -48,97 +47,37 @@ jobs:
 
       - name: Install dependencies ⚙️
         run: npm ci
-        
+
       - name: Lint 🐞
         run: npm run lint
 
+      - name: Logic tests 🧪
+        run: npm test
+
+      # --publish never: on a tag electron-builder would otherwise try to publish the release itself
       - name: Build 🏗️
-        run: npm run electron:build:linux
+        run: npm run ${{ matrix.build }} -- --publish never
 
-      - name: List build folder 🗂️
-        run: ls ${{ github.workspace }}/dist_electron
+      - name: Smoke test 💨
+        run: ${{ matrix.smoke }}
+        env:
+          SMOKE_OUT: ${{ runner.temp }}/smoke
 
-      - name: Build Succeeded 👍🏼
-        run: |
-          ls -alh dist_electron | grep biomovies && du -sh dist_electron/linux-unpacked || true
-        if: ${{ success() }}
+      - name: Smoke test summary 📋
+        if: always()
+        shell: bash
+        run: cat "$RUNNER_TEMP/smoke/summary.md" >> "$GITHUB_STEP_SUMMARY" || echo "No smoke test summary (see the log of the previous steps)." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Test for Electron 📋
-        run: npm run test:gh:ubuntu
+      - name: Upload the installer 📤
+        uses: actions/upload-artifact@v4
+        with:
+          name: biomovies-${{ matrix.name }}
+          path: ${{ matrix.installers }}
+          if-no-files-found: error
 
-      - name: Upload Test Screenshots 📤
+      - name: Upload the smoke test's pictures 📤
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: screenshots-linux
-          path: tests/screenshots/**
-
-      - name: Upload Tracing 📤
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: tracing-linux
-          path: tests/tracing/trace.zip
-
-  # ui-tests-windows:
-
-  #   name: Install, Lint, Build and Test in Windows
-
-  #   runs-on: windows-latest
-
-  #   steps:
-  #     - name: Cleanup files before run 🧼
-  #       run: |
-  #         cmd /r dir
-  #       if: ${{ always() }}
-
-  #     - name: Check out repository code 📥
-  #       uses: actions/checkout@v4
-
-  #     - run: echo "Repository -> ${{ github.repository }}" ℹ️
-  #     - run: echo "Branch -> ${{ github.ref }}" ℹ️
-  #     - run: echo "Trigger event -> ${{ github.event_name }}" ℹ️
-  #     - run: echo "Runner OS -> ${{ runner.os }}" ℹ️
-
-  #     - name: Install Node.js ⚙️
-  #       uses: actions/setup-node@v4
-  #       with:
-  #         node-version: '22'
-
-  #     - name: Install dependencies ⚙️
-  #       run: npm ci
-
-  #     - name: Lint 🐞
-  #       run: npm run lint
-
-  #     - name: Build 🏗️
-  #       run: npm run electron:build:win
-  #       env:
-  #         GITHUB_TOKEN: ${{ secrets.github_token }}
-
-  #     - name: List build folder 🗂️
-  #       run: dir ${{ github.workspace }}/dist_electron
-
-  #     - name: Build Succeeded 👍🏼
-  #       run: |
-  #         cmd /r dir .\dist_electron
-  #       if: ${{ success() }}
-
-  #     - name: Test for Electron 📋
-  #       run: npm run test:gh:win
-
-  #     - name: Upload Test Screenshots 📤
-  #       if: always()
-  #       uses: actions/upload-artifact@v4
-  #       with:
-  #         name: screenshots-win32
-  #         path: tests/screenshots/**
-
-  #     - name: Upload Tracing 📤
-  #       if: always()
-  #       uses: actions/upload-artifact@v4
-  #       with:
-  #         name: tracing-win32
-  #         path: tests/tracing/trace.zip
-
-      
+          name: smoke-${{ matrix.name }}
+          path: ${{ runner.temp }}/smoke

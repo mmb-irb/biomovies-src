@@ -13,8 +13,9 @@
 import { execSync } from 'child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'fs'
 import path from 'path'
+import { fileURLToPath } from 'url'
 
-const root = new URL('..', import.meta.url).pathname
+const root = fileURLToPath(new URL('..', import.meta.url))
 const out = path.join(root, 'dist_electron/bundled/licenses')
 const own = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'))
 
