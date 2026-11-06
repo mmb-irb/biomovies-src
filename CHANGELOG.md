@@ -4,6 +4,38 @@ All notable changes to biomovies. Versions follow the policy in `docs/plans/enha
 PATCH = fixes and UI, no project-file change; MINOR = features, project-file changes only additive or migrated (every 0.x
 from 0.6.0 stays compatible); MAJOR = breaking project-file change, with a one-way migration.
 
+## [0.11.3] - 2026-11-06
+
+Linux and Windows, lipids and licorice, and a slow selection fixed. biomovies is built for Linux (.deb) and Windows
+(.exe) too, and draws on computers without a graphics card; "Lipid" joins the selections and "Licorice" the
+representations; a custom selection starting with "not" no longer slows a trajectory down. Projects open unchanged;
+0.11.2 opens projects saved with 0.11.3, without drawing a "Lipid" selection or a "Licorice" representation.
+
+### Added
+- Linux (x64, .deb) and Windows (x64, .exe) installers, built and checked on GitHub's machines (a smoke test of each
+  packaged app: it starts, its menus and licences, a movie built by a script, its frames exported).
+- "Lipid" in the selection list (membrane lipids, known by their residue names: POPC, DPPC, cholesterol...), in custom
+  selections ("lipid", "not lipid", "lipid:M") and for the assistants.
+- "Licorice" in the representations: bonds as smooth tubes with round joints, every atom the same size (0.25 Å by
+  default, Radius from 1 to 12).
+- Lint of the styles (stylelint) and logic tests (Vitest, `npm test`), run on every push.
+
+### Changed
+- On a computer without a usable graphics card (a virtual machine, a remote desktop) biomovies draws on the processor
+  instead of failing to open any project.
+- The start screen writes the shortcuts as each system does (Ctrl+Shift+N on Windows and Linux, ⇧⌘N on macOS); the
+  labels' hint says Shift on Windows and Linux.
+- The start screen's dialog scrolls when its forms make it taller than a small window.
+- The .exe and the .deb are named as the .dmg (biomovies-version-arch).
+- Unused GitHub workflows and the old Playwright tests removed.
+
+### Fixed
+- A custom selection starting with "not" took seconds to compute on a big structure (2.7 s on a 79 000-atom membrane),
+  again at every frame of a trajectory: the cursor almost hung and an export took about an hour. Now about a
+  millisecond.
+- On Linux and Windows, starting the app with an option (such as --no-sandbox) showed an "Incorrect extension" warning.
+- `npm run electron:serve` (development) showed a blank editor after a new Mol* module was imported.
+
 ## [0.11.2] - 2026-11-06
 
 Licences, a free font and a smaller app. The app carries its licences and those of everything it is built on, Avenir

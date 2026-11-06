@@ -12889,3 +12889,21 @@ query / type for them there); the user's habit, patch 0.11.3.
    ball+stick, copying it to another clip, a transition: as the other styles.
 
 **Commit.** The fixes (the eleventh entry of 2026-11-06) committed as c939ad3 on feature/0.11.3-fixes (on the user's request).
+
+## 2026-11-06 (twelfth entry): release 0.11.3
+**User:** "ok, commit, merge and release".
+- `feature/0.11.3-fixes` (on top of `feature/0.11.3-linux-windows` and `feature/0.11.3-tests`) fast-forwarded into
+  `master` (8ccfaa6).
+- Version 0.11.3 (`npm version 0.11.3 --no-git-tag-version`).
+- CHANGELOG entry: the Linux and Windows installers (built and smoke-tested on GitHub), Lipid, Licorice, the style lint
+  and logic tests; drawing without a graphics card, the shortcuts per system, the start dialog's scroll, the installers'
+  names, the old workflows and tests removed; fixed: "not" selections (2.7 s per frame), the command-line option warning
+  on Linux / Windows, the dev server's blank editor. Project file: 0.11.2 opens 0.11.3 projects without drawing Lipid /
+  Licorice (the version kept a patch by the user's habit).
+- GitHub release text: `docs/releases/v0.11.3.md`; `docs/releases/v0.11.2.md`'s notes: the Linux / Windows lines given
+  for the installers added to that release.
+- Checked on `master`: eslint and stylelint, 64 tests, package (biomovies-0.11.3-arm64.dmg and -mac.zip, bundle version
+  0.11.3), codesign OK, the smoke test on the Mac build (all seven).
+- Commit "Release 0.11.3", annotated tag `v0.11.3` ("biomovies 0.11.3"). Not pushed (not asked): pushing the tag runs
+  building.yaml, which builds and checks the .deb and the .exe (biomovies-0.11.3-x64.*), kept as the run's artifacts.
+Next: the user's tests on real Linux / Windows machines (NEXT.md item 42); then step 0 of the assistant panel, the docs.
