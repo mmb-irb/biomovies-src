@@ -12792,3 +12792,5 @@ from the app's first instant and injects into every new page. Whether a user on 
   the app's bridge (window.ipcRenderer), a picture (0-first-start.png). Then the Playwright run as before.
 - The comparison removed (the second Windows run, `BIOMOVIES_SOFTWARE_GL`): the switch is appended as before.
 Checks: lint, 58 tests, package, codesign; the smoke test here: all seven checks passed, nothing left running.
+
+**Commit.** The user-like first start (the addendum above) committed as 1e48b27 on feature/0.11.3-linux-windows and pushed (on the user's request).
