@@ -96,6 +96,8 @@ npx @electron/asar extract /path/to/app.asar destfolder
 
 Each build script bundles the app with [electron-vite](https://electron-vite.org/) (`electron-vite build`, into `dist_electron/bundled`), bundles the assistants' helper (`npm run build:mcp`, see [Project structure](#project-structure)), writes the licences of everything the app ships that is not its own (`npm run build:licenses`: `THIRD_PARTY_LICENSES.txt`) and packages the result with [electron-builder](https://www.electron.build/) into `dist_electron`. The app carries its licences in `Resources/licenses` (biomovies' own, the third-party ones, Electron's and Chromium's), opened from *Help > License* and *Help > Third-Party Licenses*.
 
+The `dependencies` of [package.json](package.json) are only the packages the main process loads at run time (electron-builder copies them into the app); every package the bundles hold goes in `devDependencies`.
+
 ### mac
 
 Builds a **.dmg** and a **.zip** for the architecture of the computer where it runs (**arm64** on Apple silicon). For other architectures, see [Config Build](#config-build).

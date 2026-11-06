@@ -31,24 +31,9 @@
 }
 
 @font-face {
-    font-family: "Avenir";
-    src: local("Avenir"), url(../fonts/avenir_lt_std_35_light.ttf) format("truetype");
-    font-weight: 300;
-}
-@font-face {
-    font-family: "Avenir";
-    src: local("Avenir"), url(../fonts/avenir_lt_std_45_book.ttf) format("truetype");
-    font-weight: normal;
-}
-@font-face {
-    font-family: "Avenir";
-    src: local("Avenir"), url(../fonts/avenir_lt_std_65_medium.ttf) format("truetype");
-    font-weight: 500;
-}
-@font-face {
-    font-family: "Avenir";
-    src: local("Avenir"), url(../fonts/avenir_lt_std_85_heavy.ttf) format("truetype");
-    font-weight: 600;
+    font-family: "Figtree";
+    src: local("Figtree"), url(../fonts/Figtree-VariableFont_wght.ttf) format("truetype");
+    font-weight: 300 900;
 }
 
 @font-face {
@@ -346,7 +331,7 @@ body, html { scrollbar-color: #858f98 #f1f1f1; scrollbar-width: thin; }
 .caption.caption-draggable { cursor: move; }
 
 .caption-arial { font-family: 'Arial'; }
-.caption-avenir { font-family: 'Avenir'; }
+.caption-figtree { font-family: 'Figtree'; }
 .caption-merriweather { font-family: 'Merriweather'; }
 .caption-anton { font-family: 'Anton'; }
 .caption-quicksand { font-family: 'Quicksand'; }

@@ -27,7 +27,7 @@ export const STYLES = ['cartoon', 'ball+stick', 'spacefill', 'surface', 'backbon
 // the panel's colour schemes drawn by Mol* (molstar/useRepresentations.js COLOR_SCHEME_BY_ID)
 export const COLOR_SCHEMES = ['sstruc', 'chainid', 'chainindex', 'element', 'resname', 'residueindex', 'hydrophobicity', 'bfactor', 'plddt', 'atomindex', 'modelindex', 'uniform']
 // descriptions (globals.js captions, captions/captionEffects.js)
-export const FONTS = ['Arial', 'Avenir', 'Anton', 'Caveat', 'Merriweather', 'Quicksand']
+export const FONTS = ['Arial', 'Figtree', 'Anton', 'Caveat', 'Merriweather', 'Quicksand']
 export const POSITIONS = ['tl', 'tc', 'tr', 'ml', 'mc', 'mr', 'bl', 'bc', 'br']
 export const APPEAR_EFFECTS = ['fade', 'slide-left', 'slide-right', 'slide-top', 'slide-bottom', 'grow', 'typewriter', 'highlight']
 export const DISAPPEAR_EFFECTS = ['fade', 'slide-left', 'slide-right', 'slide-top', 'slide-bottom', 'shrink']

@@ -12479,3 +12479,68 @@ from it by the main process. Excluding the rest would make the app much smaller 
 3. Finder: biomovies.app > Show Package Contents > Contents/Resources/licenses: four files.
 
 **Commit.** The licences shipped with the app (the third entry of 2026-11-06) committed as 5ae4cef on feature/0.11.2-licenses (on the user's request, before the Avenir replacement and the smaller node_modules).
+
+## 2026-11-06 (fourth entry): Figtree instead of Avenir; only the run-time packages in the app (0.11.2)
+
+**Report.** Avenir LT Std (Adobe / Linotype) is a commercial font: shipping its files inside an open-source app
+needs a licence IRB does not have. The user chose Figtree (SIL OFL) in its place and no trace of Avenir; and the app's
+node_modules cleaned (noted in the third entry).
+
+**What.**
+- `src/fonts/Figtree-VariableFont_wght.ttf` (Google Fonts, ofl/figtree, one variable font for weights 300-900); the
+  five avenir_lt_std_*.ttf removed. main.css: one Figtree @font-face where Avenir's four were; `.caption-figtree`.
+- The interface: App.vue `#app` in Figtree (it was Avenir; the PrimeVue components stay in Open Sans).
+- Descriptions: Figtree in the font list (globals.js captions.fonts) and in the commands' FONTS (definitions.js).
+- projectMigrations.js `retired-fonts`: a description saved with "Avenir" takes "Figtree" (projects and templates:
+  Home.vue's opening and templateInfo.js); shape-gated, idempotent. The only mention of Avenir left in the code.
+- scripts/build-licenses.mjs: every font of src/fonts is OFL now (the Avenir note removed).
+- package.json: `dependencies` only what the main process loads at run time (adm-zip, electron-unhandled,
+  electron-util); every package the bundles hold (molstar, vue, primevue, mediabunny, gifenc, three, ...) moved to
+  `devDependencies`, so electron-builder no longer copies the whole tree (19 000 files: molstar's server dependencies,
+  @types, the Vue compiler...) into app.asar.
+- `scripts/bundled-packages.cjs` (new): a Vite / Rollup plugin on the three electron-vite builds (main, preload,
+  renderer; builds only) writing the packages each bundle took code or styles from
+  (`dist_electron/bundled/licenses/<name>-packages.json`); build-licenses.mjs reads them with the production tree and the
+  helper's list: their licences stay in THIRD_PARTY_LICENSES.txt now that they are not in node_modules.
+
+**Version.** Patch (0.11.2) by the user's habit; by the policy a minor (a stored value changed, with a migration): 0.11.1
+opening a project saved with 0.11.2 shows its Figtree descriptions in its default font (Figtree unknown there).
+
+**Checks.**
+- Node: the migration on a project-shaped object (Avenir -> Figtree, others untouched, the input not changed, a second
+  run not needed; a project without descriptions untouched).
+- Lint; build; package; codesign OK. The app: 499 MB -> 320 MB, the .dmg 181 MB -> 138 MB; app.asar's node_modules: the
+  three packages and their 7 dependencies. THIRD_PARTY_LICENSES.txt: 71 packages (main bundle 31: electron-devtools-installer
+  and its dependencies, already bundled before; renderer 21; helper 10; the production tree), 11 fonts.
+- The packaged app as my own instance: Figtree loaded (document.fonts), #app in Figtree; createProject 1hsg; a
+  description in Figtree on the stage (picture), the panel showing Figtree; updateDescription with font Avenir refused
+  with the list of fonts.
+
+**Left.** The Avenir files stay in the git history and in the releases already published (0.6.0-0.11.1).
+
+**To test.**
+1. The packaged app opens and works as before (a project, playing, an export): it is much smaller now.
+2. The interface's text in Figtree (close to Avenir: slightly different letters).
+3. A description: Figtree in the font list, no Avenir.
+4. A project with a description in Avenir (made with 0.11.1): it opens with Figtree.
+5. Help > Third-Party Licenses: Figtree among the fonts, no Avenir.
+
+## 2026-11-06 (fifth entry): the representation cards' style back (0.11.2)
+
+**Report.** The user (representations.png): the right panel's representation cards had lost their background and
+coloured left border.
+
+**Cause.** In the pLDDT change (f30609e, released in 0.11.1), the edit that put `.color-unavailable` at the top of
+DynamicRepresentation.vue's `<style>` wrote the `<style>` tag a second time inside the block. The stray `<style>` text
+became part of the next selector, and the browser dropped that rule: `.block-repr { background; border-left; padding;
+border-radius }`. The rules after it (`.block-repr .col-6`, ...) were fine, hence only the card's own look was lost.
+
+**What.** The stray tag removed. Checked every component for a `<style>` tag inside a style block (none other).
+
+**Version.** Patch (0.11.2); a bug of 0.11.1.
+
+**Checks.** The built CSS has the `.block-repr` rule whole; the packaged app (own instance): two cards with a 7 px
+border-left in the clip's colour and the dark background (picture).
+
+**To test.**
+1. The right panel: every representation card with its dark background and the coloured border on the left.

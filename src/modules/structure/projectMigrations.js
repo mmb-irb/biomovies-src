@@ -82,9 +82,21 @@ export default function projectMigrations() {
         return migrated
     }
 
+    // 0.11.2: the descriptions' font "Avenir" (a commercial font, which the app no longer ships) is now Figtree, a free
+    // font of the same kind (SIL Open Font License); a description saved with it takes Figtree.
+    const RETIRED_FONTS = { Avenir: 'Figtree' }
+    const hasRetiredFonts = (project) => (project?.captions || []).some(caption => RETIRED_FONTS[caption?.props?.font])
+    const migrateRetiredFonts = (project) => ({
+        ...project,
+        captions: project.captions.map(caption => RETIRED_FONTS[caption?.props?.font]
+            ? { ...caption, props: { ...caption.props, font: RETIRED_FONTS[caption.props.font] } }
+            : caption)
+    })
+
     // appliesTo/migrate both take the parsed project JSON, run in registration order.
     const MIGRATIONS = [
-        { id: 'backfill-identity-fields', appliesTo: hasUntaggedIdentityFields, migrate: migrateIdentityFields }
+        { id: 'backfill-identity-fields', appliesTo: hasUntaggedIdentityFields, migrate: migrateIdentityFields },
+        { id: 'retired-fonts', appliesTo: hasRetiredFonts, migrate: migrateRetiredFonts }
     ]
 
     const runMigrations = (project) => MIGRATIONS.reduce(
@@ -96,7 +108,9 @@ export default function projectMigrations() {
         MIGRATIONS,
         runMigrations,
         migrateIdentityFields,
-        hasUntaggedIdentityFields
+        hasUntaggedIdentityFields,
+        migrateRetiredFonts,
+        hasRetiredFonts
     }
 
 }

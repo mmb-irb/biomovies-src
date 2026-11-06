@@ -642,7 +642,6 @@ export default {
 <style>
     /* the colour list is drawn on the body: under a scheme the structure does not take, why */
     .color-unavailable { font-size: .65rem; font-style: italic; opacity: .8; }
-<style>
     .block-repr { background: var(--dark-background); padding: .3rem 0 .6rem 0; width: calc(100% - 6px); left:3px; position: relative;border-radius: 3px; border-left: 7px solid #7c7c7c; }
     .block-repr.repr-strip-selected { box-shadow: 0 0 0 2px var(--strip-color, var(--notice-info)); }
     .block-repr .col-6, .block-repr .col-12 { padding-top:0; }

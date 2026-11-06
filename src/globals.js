@@ -128,8 +128,8 @@ export default {
     fonts : [
       { name: 'Anton', id: 'anton' },
       { name: 'Arial', id: 'arial' },
-      { name: 'Avenir', id: 'avenir' },
       { name: 'Caveat', id: 'caveat' },
+      { name: 'Figtree', id: 'figtree' },
       { name: 'Merriweather', id: 'merriweather' },
       { name: 'Quicksand', id: 'quicksand' }
     ],

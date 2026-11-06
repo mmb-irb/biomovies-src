@@ -2,12 +2,14 @@
 // its own, as their licences ask (a copy of the copyright notice and licence with every copy). Shipped in the app's
 // resources (package.json build.extraResources: Resources/licenses/), next to biomovies' own licence (GPL-3.0) and
 // Electron's and Chromium's, and opened by Help > Third-Party Licenses (main-process/licenses.js). Run by the build
-// scripts, after build-mcp.mjs.
+// scripts, after electron-vite build and build-mcp.mjs.
 //
-// What is listed: every package of the production dependency tree (electron-builder puts the whole tree in the app's
-// app.asar, not only what the bundles use), the packages bundled in the assistants' helper (development dependencies:
-// dist_electron/bundled/licenses/mcp-packages.json, from build-mcp.mjs), and the fonts of src/fonts (their copyright from
-// the font file; the SIL Open Font License text from Font Awesome's licence file, which carries it).
+// What is listed: every package of the production dependency tree (package.json dependencies: what the main process
+// loads at run time, which electron-builder puts in the app's node_modules), the packages bundled in the main process,
+// the preload script and the renderer (dist_electron/bundled/licenses/{main,preload,renderer}-packages.json, from
+// scripts/bundled-packages.cjs) and in the assistants' helper (mcp-packages.json, from build-mcp.mjs), and the fonts of
+// src/fonts (their copyright from the font file; the SIL Open Font License text from Font Awesome's licence file, which
+// carries it).
 import { execSync } from 'child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'fs'
 import path from 'path'
@@ -28,11 +30,13 @@ const productionTree = () => {
     return text.split('\n').filter(line => line.includes(`${path.sep}node_modules${path.sep}`))
 }
 
-const helperPackages = () => {
-    const file = path.join(out, 'mcp-packages.json')
-    if(!existsSync(file)) throw new Error('mcp-packages.json is missing: run "npm run build:mcp" first')
+// the packages the bundles took code from
+const BUNDLES = { main: 'electron-vite build', preload: 'electron-vite build', renderer: 'electron-vite build', mcp: 'npm run build:mcp' }
+const bundledPackages = () => Object.entries(BUNDLES).flatMap(([name, command]) => {
+    const file = path.join(out, `${name}-packages.json`)
+    if(!existsSync(file)) throw new Error(`${name}-packages.json is missing: run "${command}" first`)
     return JSON.parse(readFileSync(file, 'utf8'))
-}
+})
 
 const LICENSE_FILE = /^(licen[cs]e|copying|notice)([-._].*)?$/i
 
@@ -83,7 +87,7 @@ const rule = '-'.repeat(100)
 
 // one entry per package and version (the tree can hold several copies of the same one)
 const entries = new Map()
-for(const dir of [...productionTree(), ...helperPackages()]) {
+for(const dir of [...productionTree(), ...bundledPackages()]) {
     if(!existsSync(path.join(dir, 'package.json'))) continue
     const entry = describe(dir)
     const key = `${entry.name}@${entry.version}`
@@ -93,8 +97,6 @@ const packages = [...entries.values()].sort((a, b) => a.name.localeCompare(b.nam
 
 const fontsDir = path.join(root, 'src/fonts')
 const fonts = readdirSync(fontsDir).filter(name => /\.(ttf|otf)$/i.test(name)).sort()
-const openFonts = fonts.filter(name => !/^avenir/i.test(name))
-const avenir = fonts.filter(name => /^avenir/i.test(name))
 
 const lines = [
     `biomovies ${own.version}: third-party licences`,
@@ -124,16 +126,11 @@ for(const p of packages) {
 }
 
 lines.push('', RULE, 'FONTS', RULE, '')
-for(const name of openFonts) {
+for(const name of fonts) {
     const copyright = fontCopyright(path.join(fontsDir, name))
     lines.push(`${name}${copyright ? `: ${copyright}` : ''}`)
 }
-lines.push('', 'These fonts are licensed under the SIL Open Font License, Version 1.1:', '', oflText(), '', rule, '')
-for(const name of avenir) {
-    const copyright = fontCopyright(path.join(fontsDir, name))
-    lines.push(`${name}${copyright ? `: ${copyright}` : ''}`)
-}
-if(avenir.length) lines.push('', 'Avenir is not open source: it is not covered by biomovies\' licence, nor by any licence above.')
+lines.push('', 'These fonts are licensed under the SIL Open Font License, Version 1.1:', '', oflText())
 
 mkdirSync(out, { recursive: true })
 writeFileSync(path.join(out, 'THIRD_PARTY_LICENSES.txt'), lines.join('\n') + '\n')
