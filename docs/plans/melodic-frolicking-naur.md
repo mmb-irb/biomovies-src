@@ -12711,3 +12711,11 @@ WebGL on the processor only with it; nothing changes with a graphics card; the a
 test no longer passes it: run here with only `--disable-gpu`, all six checks passed, nothing left running.
 
 **Commit.** Drawing without a graphics card (the addendum above) committed as e07c268 on feature/0.11.3-linux-windows and pushed (on the user's request); the building workflow to be run again.
+
+**Addendum (fourth run on GitHub, logs_114421061586).** Linux: all six checks passed (the editor and 12 frames drawn
+with SwiftShader). Windows: no start screen in 90 s, page error "Cannot read properties of undefined (reading 'on')":
+`window.ipcRenderer` (preload.js) missing on the page watched, which the third run had (its start screen was there);
+nothing since touches the preload. Likely the page watched was not the main window (`firstWindow()` is the first window
+opened). The smoke test now finds, among all the app's windows, the one with the start screen; writes main.log (the
+app's stdout / stderr, every page's errors and console messages) uploaded with the pictures; on a failure, a picture
+and the address of every window. Here: all six passed, main.log written, nothing left running.

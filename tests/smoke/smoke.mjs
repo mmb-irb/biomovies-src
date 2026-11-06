@@ -41,6 +41,21 @@ const scriptWithPaths = (name) => {
     return script
 }
 
+const logLines = []
+const log = (line) => logLines.push(line)
+
+// every second until `timeout` ms: the first window with the start screen's dialog, or null
+const startScreen = async (app, timeout) => {
+    const until = Date.now() + timeout
+    while(Date.now() < until) {
+        for(const win of app.windows()) {
+            if(await win.$('.ss-dialog').catch(() => null)) return win
+        }
+        await new Promise(resolve => setTimeout(resolve, 1000))
+    }
+    return null
+}
+
 const env = { ...process.env }
 delete env.ELECTRON_RUN_AS_NODE
 const userData = mkdtempSync(path.join(os.tmpdir(), 'biomovies-smoke-'))
@@ -54,11 +69,21 @@ try {
         env,
         timeout: 90000
     })
-    const page = await app.firstWindow()
-    page.on('pageerror', error => console.log(`page error: ${error.message}`))
+    // what the app and its pages say, in main.log (uploaded with the pictures)
+    const child = app.process()
+    child.stdout?.on('data', data => log(`main: ${data}`.trimEnd()))
+    child.stderr?.on('data', data => log(`main (stderr): ${data}`.trimEnd()))
+    const listen = (win) => {
+        win.on('pageerror', error => { console.log(`page error: ${error.message}`); log(`page error (${win.url()}): ${error.stack || error.message}`) })
+        win.on('console', message => log(`console ${message.type()} (${win.url()}): ${message.text()}`))
+    }
+    app.windows().forEach(listen)
+    app.on('window', listen)
 
-    await page.waitForSelector('.ss-dialog', { timeout: 90000 })
-    check('the start screen', true)
+    // the window showing the start screen (not simply the first one opened: on a slow first start it may be another)
+    const page = await startScreen(app, 90000)
+    check('the start screen', !!page)
+    if(!page) throw new Error(`no window showed the start screen: ${app.windows().map(win => win.url()).join(', ') || 'no window'}`)
     await page.screenshot({ path: path.join(out, '1-start.png') })
 
     const menus = await app.evaluate(({ Menu }) => {
@@ -98,6 +123,11 @@ try {
     check('the movie\'s frames', exported && written.length > 0, `${written.length} PNG frames`)
 } catch(error) {
     check('the run', false, error.message.split('\n')[0])
+    // every window as it is, to see what went wrong
+    for(const [i, win] of (app ? app.windows() : []).entries()) {
+        log(`window ${i + 1}: ${win.url()}`)
+        await win.screenshot({ path: path.join(out, `failed-window-${i + 1}.png`) }).catch(() => {})
+    }
 } finally {
     // ended, not closed: closing asks to save the project the script made (a dialog nobody answers); waited for, so that
     // no window is left behind
@@ -109,6 +139,7 @@ try {
     }
 }
 
+writeFileSync(path.join(out, 'main.log'), logLines.join('\n') + '\n')
 const failed = checks.filter(item => !item.ok)
 writeFileSync(path.join(out, 'summary.md'), [
     `### Smoke test (${process.platform} ${process.arch}): ${failed.length ? `${failed.length} failed` : 'all passed'}`,
