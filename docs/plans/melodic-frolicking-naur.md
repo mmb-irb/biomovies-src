@@ -12615,3 +12615,10 @@ linting.yaml runs on every push of a branch (not for tags, nor for changes only 
 templates); building.yaml stays manual (its trigger comes with tests layer 3 and the Linux / Windows work).
 
 **Commit.** The CI trigger (the addendum above) committed as ade8e4a on feature/0.11.3-tests and pushed (on the user's request).
+
+**Addendum (CI, first run).** The first run (logs_114373820498) failed in `npm ci`, before lint and tests: the old
+`playwright` package (1.32) downloads its own browsers when installed, and WebKit's (build v1811) did not unzip ("end
+of central directory record signature not found"). Nothing in the workflows uses those browsers (the app tests and the
+codecs check drive Electron), so every workflow with `npm ci` (linting, building, export-codecs, releases) sets
+`PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'`. Checked on a clean copy of the branch (git worktree): `npm ci` with the
+variable, then `npm run lint` and `npm test` (58 passed).

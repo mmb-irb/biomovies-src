@@ -13,6 +13,11 @@ on:
       - 'scripts/export-codecs/**'
       - '.github/workflows/export-codecs.yaml'
 
+# npm ci would download Playwright's own browsers (the old `playwright` package installs them): nothing here uses them
+# (the app tests drive Electron), and an old build's download can fail (WebKit, 2026-11-06), failing the install
+env:
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+
 jobs:
   codecs:
     name: Video encoders (${{ matrix.os }})
