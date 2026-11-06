@@ -56,9 +56,8 @@ app.commandLine.appendSwitch('js-flags', '--expose-gc');
 // a computer without a usable graphics card (a virtual machine, a remote desktop): Chromium draws WebGL on the processor
 // (SwiftShader) only with this switch, and the app is started from its icon, never with switches typed. Nothing changes
 // where there is a graphics card. ("Unsafe" is for web pages misusing that renderer: the app shows only its own pages.)
-// Mol* is allowed to use it too (molstar/useStage.js createStage). BIOMOVIES_SOFTWARE_GL=0 leaves it out: only for the
-// smoke test, which compares (building.yaml: Windows showed its start screen only after a reload with the switch here).
-if (process.env.BIOMOVIES_SOFTWARE_GL !== '0') app.commandLine.appendSwitch('enable-unsafe-swiftshader');
+// Mol* is allowed to use it too (molstar/useStage.js createStage).
+app.commandLine.appendSwitch('enable-unsafe-swiftshader');
 
 unhandled({
   logger: () => {

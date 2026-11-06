@@ -12781,3 +12781,14 @@ not ready (the .deb is).
 Checks: lint, 58 tests, package (the macOS names as before), codesign; the smoke test here, both ways: all six passed.
 
 **Commit.** The Windows comparison and the installers' names (the addendum above) committed as e39fb05 on feature/0.11.3-linux-windows and pushed (on the user's request).
+
+**Addendum (seventh run, logs_114447942248, smoke-Windows).** Both Windows runs failed the first load: with the app's
+switch (no `window.ipcRenderer`, as before) and with the switch on the command line instead (the first page did
+nothing for 90 s: no error, no log); both fine after the reload. So the switch is not the cause; the third run's start
+screen was luck. Two different first-load failures that a reload clears point at the test driver: Playwright attaches
+from the app's first instant and injects into every new page. Whether a user on Windows sees it is open.
+- The smoke test's first check is now the app started as a user starts it: launched with nothing attached (only
+  Chromium's debugging port), Playwright attached (`chromium.connectOverCDP`) once the page is there; the start screen,
+  the app's bridge (window.ipcRenderer), a picture (0-first-start.png). Then the Playwright run as before.
+- The comparison removed (the second Windows run, `BIOMOVIES_SOFTWARE_GL`): the switch is appended as before.
+Checks: lint, 58 tests, package, codesign; the smoke test here: all seven checks passed, nothing left running.

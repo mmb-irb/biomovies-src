@@ -6,7 +6,8 @@
 // Run with Playwright's Electron driver (no browser needed). Without a GPU (GitHub's machines; here: SMOKE_ARGS=
 // --disable-gpu) the app draws WebGL with SwiftShader by itself (background.js); Linux CI needs --no-sandbox (no setuid
 // sandbox in an unpacked build) and a display (xvfb-run).
-import { _electron as electron } from 'playwright'
+import { _electron as electron, chromium } from 'playwright'
+import { spawn } from 'child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'fs'
 import os from 'os'
 import path from 'path'
@@ -59,9 +60,50 @@ const startScreen = async (app, timeout) => {
 const env = { ...process.env }
 delete env.ELECTRON_RUN_AS_NODE
 const userData = mkdtempSync(path.join(os.tmpdir(), 'biomovies-smoke-'))
+const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms))
+
+// The app started as a user starts it: nothing attached at its start (Playwright attaches from the first instant and
+// injects into every new page, which on Windows disturbed the first page); the page looked at through Chromium's
+// debugging port once it is there. Whether the start screen came, whether the page has the app's bridge
+// (window.ipcRenderer, preload.js), a picture.
+const firstStart = async () => {
+    const port = 9339
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'biomovies-smoke-first-'))
+    const child = spawn(executablePath, [`--user-data-dir=${dir}`, `--remote-debugging-port=${port}`, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])], { env, stdio: 'ignore' })
+    try {
+        let target = null
+        for(let i = 0; i < 90 && !target; i++) {
+            await sleep(1000)
+            const targets = await fetch(`http://127.0.0.1:${port}/json`).then(r => r.json()).catch(() => [])
+            target = targets.find(t => t.type === 'page' && t.url.startsWith('file:'))
+        }
+        if(!target) return { ok: false, detail: 'no page in 90 s' }
+        // attached only now, after the page started
+        const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`)
+        const page = browser.contexts().flatMap(context => context.pages()).find(p => p.url().startsWith('file:'))
+        if(!page) return { ok: false, detail: 'the page not found once attached' }
+        const look = () => page.evaluate(() => ({ start: !!document.querySelector('.ss-dialog'), bridge: !!window.ipcRenderer })).catch(() => ({}))
+        let seen = {}
+        for(let i = 0; i < 60 && !seen.start; i++) {
+            seen = await look()
+            if(!seen.start) await sleep(1000)
+        }
+        await page.screenshot({ path: path.join(out, '0-first-start.png') }).catch(() => {})
+        await browser.close().catch(() => {})
+        return { ok: !!seen.start, detail: `start screen ${seen.start ? 'there' : 'not there'}, the app's bridge ${seen.bridge ? 'there' : 'missing'}` }
+    } catch(error) {
+        return { ok: false, detail: error.message }
+    } finally {
+        child.kill('SIGKILL')
+        await sleep(2000)
+    }
+}
+
 let app
 try {
     check('the packaged app exists', existsSync(executablePath), executablePath)
+    const first = await firstStart()
+    check('the start screen, started as a user starts it', first.ok, first.detail)
     app = await electron.launch({
         executablePath,
         args: [`--user-data-dir=${userData}`, ...(process.platform === 'linux' ? ['--no-sandbox'] : []),
