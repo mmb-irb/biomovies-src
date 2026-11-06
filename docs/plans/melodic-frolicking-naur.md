@@ -12801,3 +12801,5 @@ first page without the bridge again, fine after a reload. So the white first pag
 from the first instant), not the app's: the .exe is fine for users (to be confirmed on a real machine). The smoke test:
 on Windows, when the user-like start passed, Playwright's first load does not count; its reload stands for it ("the
 start screen (test driver, after its reload)"); anywhere else a missing start screen still fails. Here: all seven passed.
+
+**Commit.** The smoke test's Windows rule (the addendum above) committed as 379f48a on feature/0.11.3-linux-windows and pushed (on the user's request); the .exe and the .deb of the eighth run to be added to the 0.11.2 release by the user.
