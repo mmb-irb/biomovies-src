@@ -12544,3 +12544,5 @@ border-left in the clip's colour and the dark background (picture).
 
 **To test.**
 1. The right panel: every representation card with its dark background and the coloured border on the left.
+
+**Commit.** Figtree instead of Avenir, the smaller app and the cards' style (the fourth and fifth entries of 2026-11-06) committed as 62e62cb on feature/0.11.2-licenses (on the user's request).
