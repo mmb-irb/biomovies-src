@@ -12803,3 +12803,33 @@ on Windows, when the user-like start passed, Playwright's first load does not co
 start screen (test driver, after its reload)"); anywhere else a missing start screen still fails. Here: all seven passed.
 
 **Commit.** The smoke test's Windows rule (the addendum above) committed as 379f48a on feature/0.11.3-linux-windows and pushed (on the user's request); the .exe and the .deb of the eighth run to be added to the 0.11.2 release by the user.
+
+**Addendum (ninth run: all green on Linux and Windows).** Windows: the user-like start, the test driver's start after
+its reload, the menus, the licences, 14 of 14 commands, 12 frames. The user adds the .exe and the .deb of this run to the
+0.11.2 release; the rest of the Linux / Windows work waits for the user's tests on real machines (NEXT.md, item 42).
+
+## 2026-11-06 (tenth entry): shortcuts written as each system writes them (0.11.3)
+
+**Report.** The start screen showed "⇧Ctrl+N" on Windows and Linux (the Mac's ⇧ before "Ctrl+"); the user: fix the
+shortcuts, leave the rest on the roadmap until tested on real machines.
+
+**What.**
+- `src/modules/common/shortcutKeys.js` (new): a menu shortcut as each system writes it: ⇧⌘N, ⌥⇧⌘C on macOS (the order of
+  its menus), Ctrl+Shift+N, Ctrl+Alt+I, Ctrl+Alt+Shift+C on Windows and Linux.
+- Home.vue: the six shortcuts of the start screen through it (New project, with trajectory, from structure code, from
+  MDposit: Shift; from template: Alt on Windows / Linux, Shift on macOS, as menu.js's accelerators; Open project);
+  nothing shown until the system is known (`ctrl_cmd` / `import_trick` gone).
+- LabelsList.vue: "press Alt and ⇧ keys" on Windows / Linux: Shift there (⇧ on macOS).
+- tests/unit/shortcutKeys.test.js: both systems (60 tests).
+- Looked at and left: the trajectory window (Ctrl+Alt+1 on Windows / Linux, right), the distances / angles (Alt / ⌥),
+  the status bar ("Ctrl / ⌘"), the assistants' undo hint (⌘Z / Ctrl+Z); EditorBackdrop shows no shortcuts.
+
+**Version.** Patch (0.11.3).
+
+**Checks.** Lint, 60 tests; package, codesign; the smoke test here (all seven); the Mac's start screen: ⇧⌘N ... ⇧⌘I ...
+⇧⌘O as before (picture). Windows / Linux: in the next building run (0-first-start.png).
+
+**To test.**
+1. macOS start screen: ⇧⌘N, ⇧⌘T, ⇧⌘P, ⇧⌘M, ⇧⌘I, ⇧⌘O as before.
+2. Windows / Linux (the building run's 0-first-start.png, or a real machine): Ctrl+Shift+N, Ctrl+Shift+T, Ctrl+Shift+P,
+   Ctrl+Shift+M, Ctrl+Alt+I, Ctrl+Shift+O; the labels' hint says "Alt and Shift keys".

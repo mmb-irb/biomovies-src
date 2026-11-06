@@ -4,10 +4,10 @@
         just outside the structure as it turns; drag it to choose the side and how far out. <em>Where I drag it</em>: its text stays where you drop it,
         beside its atom. <em>3D text at the atom</em>: no line.
             To create a new one, <strong>
-            you must press {{ alt_cmd }} and &#8679; keys and click on an atom with the <u>mouse left button</u></strong>, the label will be positioned near this atom.
+            you must press {{ alt_cmd }} and {{ shift_key }} keys and click on an atom with the <u>mouse left button</u></strong>, the label will be positioned near this atom.
     </p>
     <p v-else class="margin-bottom-30">There are no labels in the current clip. To create a new one, <strong>
-            you must press {{ alt_cmd }} and &#8679; keys and click on an atom with the <u>mouse left button</u></strong>, the label will be positioned near this atom.
+            you must press {{ alt_cmd }} and {{ shift_key }} keys and click on an atom with the <u>mouse left button</u></strong>, the label will be positioned near this atom.
     </p>
 
     <div v-if="labelsList.length > 0" class="measurements-list">
@@ -92,11 +92,14 @@ export default {
         }
 
         let alt_cmd = ref('')
+        // ⇧ on macOS, Shift on Windows and Linux
+        let shift_key = ref('')
         onMounted(async () => {
             // check platform
             var platform = await ipcRenderer.invoke('platform')
             var isMac = platform.isMac
             alt_cmd.value = isMac ? '⌥' : 'Alt'
+            shift_key.value = isMac ? '⇧' : 'Shift'
         })
 
         /* LABEL TEXT */
@@ -200,7 +203,7 @@ export default {
 
 
         return { 
-            alt_cmd,
+            alt_cmd, shift_key,
             labelsList, 
             changeText,
             changeSize,

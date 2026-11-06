@@ -23,21 +23,21 @@
             <div v-else class="ss-title">New</div>
             <a v-if="!template.name" id="btn-new-project" :class="['ss-item', { 'ss-disabled': newBusy }]" @click="createProject(1)">
               <i class="fa-solid fa-file-circle-plus"></i><span>New project</span>
-              <span class="ss-keys">⇧{{ ctrl_cmd }}N</span>
+              <span class="ss-keys">{{ keys(['shift'], 'N') }}</span>
             </a>
             <a v-else-if="!template.trajectory" id="btn-template-file" :class="['ss-item', { 'ss-disabled': newBusy }]" @click="templateFiles">
               <i class="fa-solid fa-file-circle-plus"></i><span>Structure file…</span>
             </a>
             <a v-if="!template.name" id="btn-new-trajectory" :class="['ss-item', { 'ss-disabled': newBusy }]" @click="createProject(2)">
               <i class="fa-solid fa-film"></i><span>New project with trajectory</span>
-              <span class="ss-keys">⇧{{ ctrl_cmd }}T</span>
+              <span class="ss-keys">{{ keys(['shift'], 'T') }}</span>
             </a>
             <a v-else-if="template.trajectory" id="btn-template-files" :class="['ss-item', { 'ss-disabled': newBusy }]" @click="templateFiles">
               <i class="fa-solid fa-film"></i><span>Structure and trajectory files…</span>
             </a>
             <a v-if="!template.name || !template.trajectory" id="btn-new-code" :class="['ss-item', { 'ss-disabled': newBusy }]" @click="toggleCodeForm">
               <i class="fa-solid fa-cloud-arrow-down"></i><span>{{ template.name ? 'Structure code (PDBe, AlphaFold DB)' : 'New project from structure code' }}</span>
-              <span v-if="!template.name" class="ss-keys">⇧{{ ctrl_cmd }}P</span>
+              <span v-if="!template.name" class="ss-keys">{{ keys(['shift'], 'P') }}</span>
             </a>
             <form v-if="codeForm.open" class="ss-code" @submit.prevent="openCode">
               <div class="ss-code-row">
@@ -53,13 +53,13 @@
             </form>
             <a v-if="!template.name || template.trajectory" id="btn-new-mdposit" :class="['ss-item', { 'ss-disabled': newBusy }]" @click="toggleMdposit">
               <i class="fa-solid fa-database"></i><span>{{ template.name ? 'MDposit simulation' : 'New project from MDposit' }}</span>
-              <span v-if="!template.name" class="ss-keys">⇧{{ ctrl_cmd }}M</span>
+              <span v-if="!template.name" class="ss-keys">{{ keys(['shift'], 'M') }}</span>
             </a>
             <MdpositForm v-if="mdpositOpen" class="ss-mdposit" :template="!!template.name" @busy="mdpositBusy = $event" />
             <div v-if="template.trajectory && !template.builtin" class="ss-template-note">If the trajectory has a different number of frames from the one the template was made with, the clips' frames are fitted to it.</div>
             <a v-if="!template.name" id="btn-import-template" :class="['ss-item', { 'ss-disabled': startBusy }]" @click="importTemplate">
               <i class="fa-solid fa-shapes"></i><span>New project from template</span>
-              <span class="ss-keys">{{ import_trick }}{{ ctrl_cmd }}I</span>
+              <span class="ss-keys">{{ keys(isMac ? ['shift'] : ['alt'], 'I') }}</span>
             </a>
             <a v-else id="btn-template-back" :class="['ss-item', { 'ss-disabled': newBusy }]" @click="templateBack">
               <i class="fa-solid fa-arrow-left"></i><span>Back</span>
@@ -68,7 +68,7 @@
             <div v-if="!template.name" class="ss-title">Open</div>
             <a v-if="!template.name" id="btn-open-project" :class="['ss-item', { 'ss-disabled': startBusy }]" @click="openProject">
               <i class="fa-solid fa-folder-open"></i><span>Open project…</span>
-              <span class="ss-keys">⇧{{ ctrl_cmd }}O</span>
+              <span class="ss-keys">{{ keys(['shift'], 'O') }}</span>
             </a>
           </div>
 
@@ -99,6 +99,7 @@
 </template>
 
 <script>
+import { shortcutKeys } from '@/modules/common/shortcutKeys'
 import { inject, ref, reactive, computed, onMounted, nextTick } from 'vue'
 import globals from '@/globals'
 import structureSettings from '@/modules/structure/structureSettings'
@@ -224,20 +225,19 @@ export default {
     const recent = ref([])
     const openRecent = (filePath) => { if(!startBusy.value) ipcRenderer.send('open-recent', filePath) }
 
-    let ctrl_cmd = ref('')
-    let import_trick  =ref('')
+    // a menu shortcut as each system writes it (common/shortcutKeys.js); nothing until the system is known
+    const isMac = ref(null)
+    const keys = (mods, key) => isMac.value === null ? '' : shortcutKeys(mods, key, isMac.value)
     onMounted(async () => {
       // check platform
       var platform = await ipcRenderer.invoke('platform')
-      var isMac = platform.isMac
-      ctrl_cmd.value = isMac ? '⌘' : 'Ctrl+'
+      isMac.value = !!platform.isMac
       recent.value = await ipcRenderer.invoke('get-recent') || []
       // a template chosen before the window was opened again (macOS)
       const pendingTemplate = await ipcRenderer.invoke('template-pending')
       if(pendingTemplate) showTemplate(pendingTemplate)
       // the main process may be waiting for this to send a project to open (background.js ensureMainWindow)
       ipcRenderer.send('start-screen-ready')
-      import_trick.value = !isMac ? 'Alt+' : '⇧'
 
       document.title = `${pckg.name}`
       setProperty('projecTitle', `${pckg.name}`)
@@ -470,7 +470,7 @@ export default {
     return { 
       loadingProject, loadingTraj, closingProject, commandMessage,
       pckg,
-      ctrl_cmd, import_trick,
+      isMac, keys,
       recent, openRecent,
       codeForm, codeInput, toggleCodeForm, openCode,
       mdpositOpen, mdpositBusy, newBusy, startBusy, toggleMdposit,
