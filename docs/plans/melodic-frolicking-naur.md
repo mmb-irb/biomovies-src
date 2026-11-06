@@ -12709,3 +12709,5 @@ Decided by the user ("these binaries MUST be installed as easy as possible and r
 command line. The end user is not advanced"): background.js appends `enable-unsafe-swiftshader` itself (Chromium draws
 WebGL on the processor only with it; nothing changes with a graphics card; the app shows only its own pages). The smoke
 test no longer passes it: run here with only `--disable-gpu`, all six checks passed, nothing left running.
+
+**Commit.** Drawing without a graphics card (the addendum above) committed as e07c268 on feature/0.11.3-linux-windows and pushed (on the user's request); the building workflow to be run again.
