@@ -12779,3 +12779,5 @@ not ready (the .deb is).
 - package.json: the .exe and the .deb named as the .dmg: `${productName}-${version}-${arch}.${ext}` (biomovies-0.11.2-x64.exe,
   biomovies-0.11.2-x64.deb); the macOS names unchanged (the update check looks for the .dmg by its name).
 Checks: lint, 58 tests, package (the macOS names as before), codesign; the smoke test here, both ways: all six passed.
+
+**Commit.** The Windows comparison and the installers' names (the addendum above) committed as e39fb05 on feature/0.11.3-linux-windows and pushed (on the user's request).
