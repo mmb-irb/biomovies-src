@@ -12622,3 +12622,5 @@ of central directory record signature not found"). Nothing in the workflows uses
 codecs check drive Electron), so every workflow with `npm ci` (linting, building, export-codecs, releases) sets
 `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'`. Checked on a clean copy of the branch (git worktree): `npm ci` with the
 variable, then `npm run lint` and `npm test` (58 passed).
+
+**Commit.** The CI fix (the addendum above) committed as a689cd1 on feature/0.11.3-tests and pushed (on the user's request).
