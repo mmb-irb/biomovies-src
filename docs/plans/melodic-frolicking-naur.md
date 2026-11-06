@@ -12679,3 +12679,5 @@ checks failed, neither in the app:
   (LICENSE.electron.txt, LICENSES.chromium.html), and extraResources takes them from there; a missing source now stops
   the build instead of being skipped silently.
 Checks: lint, 58 tests, package, codesign, the smoke test on the Mac build (all six passed).
+
+**Commit.** The fixes of the first GitHub run (the addendum above) committed as 7318e1b on feature/0.11.3-linux-windows and pushed (on the user's request); the building workflow to be run again.
