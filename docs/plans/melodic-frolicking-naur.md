@@ -12606,3 +12606,5 @@ before (picture), overflow-y auto.
 **To test.**
 1. `npm run lint` and `npm test` on your machine: clean, 58 tests passed.
 2. The start screen with a small window and an inline form open (structure code, MDposit): the dialog scrolls.
+
+**Commit.** Tests, layers 1 and 2 (the seventh entry of 2026-11-06) committed as dd83eda on feature/0.11.3-tests (on the user's request).
