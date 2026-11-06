@@ -12608,3 +12608,8 @@ before (picture), overflow-y auto.
 2. The start screen with a small window and an inline form open (structure code, MDposit): the dialog scrolls.
 
 **Commit.** Tests, layers 1 and 2 (the seventh entry of 2026-11-06) committed as dd83eda on feature/0.11.3-tests (on the user's request).
+
+**Addendum (CI).** The user asked whether the new tests run in GitHub Actions: the linting workflow had its push
+trigger commented out ("Temporarily disabled", workflow_dispatch only), so the branch pushed ran nothing. Now
+linting.yaml runs on every push of a branch (not for tags, nor for changes only to *.md, docs/, the icons or the issue
+templates); building.yaml stays manual (its trigger comes with tests layer 3 and the Linux / Windows work).

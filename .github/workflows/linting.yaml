@@ -1,19 +1,21 @@
 name: linting
 
+# The fast checks (lint and the logic tests, about a minute) on every push of a branch; not for changes that only touch
+# the docs, the plans or the icons. The tests on the running app are in building.yaml.
 on:
   workflow_dispatch: {}
-  # Temporarily disabled - all triggers commented out
-  # push:
-  #   branches:
-  #     - '*'
-  #   tags-ignore:
-  #     - '*'
-  #   paths-ignore:
-  #     - '.gitignore'
-  #     - 'LICENSE'
-  #     - 'README.md'
-  #     - .github/ISSUE_TEMPLATE/**
-  #     - 'build/**'
+  push:
+    branches:
+      - '**'
+    tags-ignore:
+      - '**'
+    paths-ignore:
+      - '.gitignore'
+      - 'LICENSE'
+      - '**.md'
+      - 'docs/**'
+      - .github/ISSUE_TEMPLATE/**
+      - 'build/**'
 
 jobs:
   lint-tests:
