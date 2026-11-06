@@ -12721,3 +12721,14 @@ app's stdout / stderr, every page's errors and console messages) uploaded with t
 and the address of every window. Here: all six passed, main.log written, nothing left running.
 
 **Commit.** The smoke test's window search and log (the addendum above) committed as 73bf891 on feature/0.11.3-linux-windows and pushed (on the user's request).
+
+**Addendum (fifth run, logs_114426114911, smoke-Windows).** Windows has a single window, the main one
+(index.html), all white: its page has no `window.ipcRenderer` (the first use, useExport.js's `export-cancel` listener,
+throws), so preload.js did not run there. A real Windows failure, not the test's window. The third run's Windows start
+screen worked; since then, app side: the `enable-unsafe-swiftshader` switch appended in background.js (in the third run
+it came from the smoke test's command line) and Mol*'s AllowMajorPerformanceCaveat (renderer, after the page's start).
+Electron reports a preload failure in the main process ('preload-error'), not on the page: the smoke test now listens
+there (preload-error, render-process-gone, the console as the main process sees it) from launch, writes the switches
+started with and the preload path as windows-module.js names it (and whether it exists), on every run in main.log; with
+no start screen it reloads the window once and looks again. Here: all six passed; the notes (argv, the switch on, the
+preload in app.asar, there).

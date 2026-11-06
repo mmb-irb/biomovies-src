@@ -79,9 +79,36 @@ try {
     }
     app.windows().forEach(listen)
     app.on('window', listen)
+    // the main process's side (read back on a failure): a preload script that failed, a page's process gone, the
+    // console as the main process sees it, each window's preload and whether it is there, the switches started with
+    await app.evaluate(({ app: electronApp, BrowserWindow }) => {
+        const fs = process.mainModule.require('fs')
+        const notes = globalThis.__smokeNotes = [`argv: ${process.argv.join(' ')}`,
+            `enable-unsafe-swiftshader: ${electronApp.commandLine.hasSwitch('enable-unsafe-swiftshader')}`]
+        const watch = (contents) => {
+            contents.on('preload-error', (event, preloadPath, error) => notes.push(`preload-error ${preloadPath}: ${error.stack || error}`))
+            contents.on('render-process-gone', (event, details) => notes.push(`render-process-gone: ${JSON.stringify(details)}`))
+            contents.on('console-message', (...args) => {
+                const message = args[0]?.message ?? args[2]
+                notes.push(`console (main's view): ${message}`)
+            })
+        }
+        // the preload as main-process/windows-module.js names it (next to the main bundle's folder)
+        const path = process.mainModule.require('path')
+        const preload = path.join(path.dirname(process.mainModule.filename), '../preload/preload.js')
+        notes.push(`preload: ${preload} (exists: ${fs.existsSync(preload)})`)
+        BrowserWindow.getAllWindows().forEach(win => watch(win.webContents))
+        electronApp.on('web-contents-created', (event, contents) => watch(contents))
+    })
 
     // the window showing the start screen (not simply the first one opened: on a slow first start it may be another)
-    const page = await startScreen(app, 90000)
+    let page = await startScreen(app, 90000)
+    if(!page) {
+        // once more after a reload, with everything above listening from the start
+        log('no start screen: reloading the window once')
+        await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().forEach(win => win.webContents.reload()))
+        page = await startScreen(app, 60000)
+    }
     check('the start screen', !!page)
     if(!page) throw new Error(`no window showed the start screen: ${app.windows().map(win => win.url()).join(', ') || 'no window'}`)
     await page.screenshot({ path: path.join(out, '1-start.png') })
@@ -132,6 +159,9 @@ try {
     // ended, not closed: closing asks to save the project the script made (a dialog nobody answers); waited for, so that
     // no window is left behind
     if(app) {
+        // what the main process saw (a passing run's notes, to compare with a failing one's)
+        const notes = await app.evaluate(() => globalThis.__smokeNotes || []).catch(() => [])
+        notes.forEach(note => log(`main's view: ${note}`))
         const child = app.process()
         const exited = new Promise(resolve => child.exitCode !== null ? resolve() : child.once('exit', resolve))
         child.kill('SIGKILL')
