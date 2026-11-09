@@ -13154,3 +13154,17 @@ working" card (beginRequest from the console does not show it): that picture lef
 the old picture folders (create_movie, get_started, installation, interface: ~38 MB) removed from the docs repo.
 Checks: lint clean, tests 64 of 64; no app build (nothing in the app changed). Not committed.
 **Commit.** The pictures script as 550affe (app repo, master); the pictures as 2b77cec on the docs repo's feature/docs-rewrite (on the user's request).
+
+**Addendum: the offline manual.** Help > Offline Documentation saves public/manual.pdf, which was the old docs (9.5 MB,
+from Read the Docs' LaTeX build: it drops the pages' HTML pictures, so not usable for the new pages).
+- Docs repo: docs/source/manual.rst (orphan: every page but Releases, with a line pointing to the online docs) and
+  print styles in theme_overrides.css (no breadcrumbs, footer or sidebar; each chapter on a new page; pictures and
+  tables kept whole). Not committed.
+- **scripts/docs-manual.mjs** (app repo, new; `npm run docs:manual`): Sphinx in its own environment
+  (node_modules/.cache/docs-venv, made on first use with python3), the singlehtml builder with master_doc=manual, then
+  this repo's Electron prints it (a hidden window, printToPDF: A4, page numbers) into public/manual.pdf.
+- public/manual.pdf replaced: 43 pages, 3.1 MB (the app 6 MB smaller). Pages looked at (pypdf + sips).
+- Implied bump: patch (a file the app ships; no change to the project format). Checks: lint clean; tests 64 of 64;
+  built, signed, verified. Not committed.
+To test: 1. In the built app, Help > Offline Documentation, save the PDF, open it: the new docs, chapters on new pages,
+with pictures.
