@@ -23,6 +23,7 @@
     "electron:serve:win": "node scripts/build-mcp.mjs && set DEBUG=true& electron-vite dev",
     "build:mcp": "node scripts/build-mcp.mjs",
     "build:licenses": "node scripts/build-licenses.mjs",
+    "docs:shortcuts": "node scripts/docs-shortcuts.mjs",
     "electron:build:mac": "electron-vite build && npm run build:mcp && npm run build:licenses && electron-builder --mac",
     "electron:build:linux": "electron-vite build && npm run build:mcp && npm run build:licenses && electron-builder --linux",
     "electron:build:win": "electron-vite build && npm run build:mcp && npm run build:licenses && electron-builder --win"

@@ -13128,3 +13128,15 @@ carries a "to remove" comment in menu.js; if it goes, the two script entries nee
 when in beta, maybe it could be available via shortcut (but out of the menu)". Proposed and agreed ("ok to all"): the
 two script entries move to the Assistant menu before the beta; the rest behind a hidden shortcut at the beta. NEXT 46.
 **Commit.** The AI assistants page as 2bf0f40 on the docs repo's feature/docs-rewrite; NEXT 46 with it (on the user's request).
+
+**Addendum: Tips and shortcuts, and the shortcuts generator.** tips.md (new, replaces utilities.md, removed; not
+committed): making good movies (from the guide's advice), working with biomovies, big projects (the memory saving
+mode: stageWindow.js / stageWindowSync.js), frequent questions, licences, shortcuts, other keys and gestures.
+- **scripts/docs-shortcuts.mjs** (app repo, new; `npm run docs:shortcuts`): loads main-process/menu.js in node once per
+  system (process.platform set; Electron and menu.js's modules stubbed; Menu.buildFromTemplate records the editor's and
+  the start screen's templates), lists every item with an accelerator (and the macOS app menu's Quit / Hide / Hide
+  Others roles) by top menu, keys as each system writes them (⇧⌘T; Ctrl+Shift+T), the start screen's own entries
+  marked, the Debugging menu left out; writes the tables between `<!-- shortcuts:start -->` and `<!-- shortcuts:end -->`
+  of the docs page (default ../docs/docs/source/tips.md). 51 shortcuts in 7 menus. Run it after a menu change.
+- Checks: lint clean; tests 64 of 64. No build: nothing in the app changed (a script outside the bundle and an npm
+  script entry). No bump.
