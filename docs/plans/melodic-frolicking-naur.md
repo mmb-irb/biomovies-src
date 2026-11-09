@@ -13114,3 +13114,17 @@ From a file…, Use this template), the start screen's sources for each kind (te
 Template… (Apply: a new project from the open one's structure, the open one closed after asking to save), Project >
 Export Project As Template, what fits any structure and what may not (templateInfo.js).
 **Commit.** The Templates page as 762ac94 on the docs repo's feature/docs-rewrite (on the user's request).
+
+**Addendum: the AI assistants page.** ai-assistants.md (new, after Templates; not committed): the four assistants
+with the user's own account (no AI or key in biomovies), connecting (ModalClaudeCode.vue: the Connection switch,
+remembered across restarts, claudeCode.js; Add to ..., Claude Desktop closed, backups, VS Code's trust question, the
+lines to paste on failure, Update when the tools run a copy that is gone), asking (plain words; the movie and paper
+prompts: /biomovies:movie, /mcp.biomovies.movie; not in Claude Desktop, log 2026-11-04 third entry), what the guide
+makes the assistant do (start screen, assembly question, one structure), while it works (ClaudeCodeWorking.vue: the
+locked editor, Esc), one undo for the whole request, pictures (opencode's switch), scripts (the Debugging menu's Run
+Script and Save the Assistant's Commands as Script). Getting started links to it. To ask the user: the Debugging menu
+carries a "to remove" comment in menu.js; if it goes, the two script entries need a home.
+**User** (on the Debugging menu): "should stay while we are in alpha (probably until the assistant is finished) and,
+when in beta, maybe it could be available via shortcut (but out of the menu)". Proposed and agreed ("ok to all"): the
+two script entries move to the Assistant menu before the beta; the rest behind a hidden shortcut at the beta. NEXT 46.
+**Commit.** The AI assistants page as 2bf0f40 on the docs repo's feature/docs-rewrite; NEXT 46 with it (on the user's request).
