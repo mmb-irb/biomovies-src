@@ -13087,3 +13087,12 @@ through transitions (the window's cases and fixes: transitionFrames.js), splitti
 link now points to it. Found: the timeline's old "Fit trajectory" switch is commented out in Timeline.vue (NEXT 45
 mentioned its (?): nothing to link there).
 **Commit.** The Trajectories page as 29ef87c on the docs repo's feature/docs-rewrite (on the user's request).
+
+**Addendum: the Descriptions page.** descriptions.md (new, after Trajectories; not committed): adding one (the first at
+0-1 s, then After / Before / Cloned next to the selected one), the settings (Caption.vue: text, the six fonts, colours,
+background on or off, the nine positions and dragging on the stage, size 20-80, opacity, Appear and Disappear with
+their effects from captionEffects.js, Highlight needing the background), Animate (first and last keyframe values,
+Easing from captionAnimation.js, the drag undone per end). The timeline page links to it. The old "Video Editor" page
+(interface.md) is now fully replaced: removed from the contents and the repo (its pictures in _static/interface stay
+until the pictures phase).
+**Commit.** The Descriptions page (and interface.md removed) as d74ae13 on the docs repo's feature/docs-rewrite (on the user's request).
