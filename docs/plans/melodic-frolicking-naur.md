@@ -13153,3 +13153,4 @@ its settings, export window, eight styles, trajectory window. Not possible from 
 working" card (beginRequest from the console does not show it): that picture left out. All placeholders replaced;
 the old picture folders (create_movie, get_started, installation, interface: ~38 MB) removed from the docs repo.
 Checks: lint clean, tests 64 of 64; no app build (nothing in the app changed). Not committed.
+**Commit.** The pictures script as 550affe (app repo, master); the pictures as 2b77cec on the docs repo's feature/docs-rewrite (on the user's request).
