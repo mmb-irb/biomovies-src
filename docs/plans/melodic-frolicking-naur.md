@@ -13188,3 +13188,6 @@ pointed to the old project's PDF. **Done (not committed):**
 - Left to the user (Read the Docs dashboard, needs the account): delete or deactivate the old `biomovies` project (and
   the docs repo's `pdf` branch, if wanted); both RTD projects still name gbayarri/biomovies_documentation as their
   repository (GitHub redirects it; worth updating to mmb-irb in the dashboard).
+**Commit and push** (the user: "biomovies project deleted in read the docs. commit and push docs and web. commit the
+app repo"): docs 8563d2e and web 24a9d0a merged into main and pushed; the app repo 345b473 (not pushed). The old `biomovies` Read
+the Docs project was deleted by the user.
