@@ -13078,3 +13078,12 @@ between clips (representationClipboard.js).
 Note it for doing when we come back to the app." Noted as NEXT item 45 (the (?) of a custom selection opens
 representations.html#custom-selections; the Fit trajectory (?) and the start screen's Help links looked at too).
 **Commit.** The Representations page as 3a25d8b on the docs repo's feature/docs-rewrite; NEXT item 45 with it (on the user's request).
+
+**Addendum: the Trajectories page.** trajectories.md (new, in the contents after Representations; not committed):
+adding one (the start screen, MDposit, Project > Load / Remove Trajectory), the panel's switch and the floating
+trajectory window (TrajectoryWindow.vue: Range with its keys, Step, Timeout, Play in reverse, the summary and its
+three states, Fit the clip to the trajectory with its ripple question), the frame counter in the toolbar, playing
+through transitions (the window's cases and fixes: transitionFrames.js), splitting and templates. The timeline page's
+link now points to it. Found: the timeline's old "Fit trajectory" switch is commented out in Timeline.vue (NEXT 45
+mentioned its (?): nothing to link there).
+**Commit.** The Trajectories page as 29ef87c on the docs repo's feature/docs-rewrite (on the user's request).
