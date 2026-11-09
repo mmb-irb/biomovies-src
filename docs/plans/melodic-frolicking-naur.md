@@ -13141,3 +13141,15 @@ mode: stageWindow.js / stageWindowSync.js), frequent questions, licences, shortc
 - Checks: lint clean; tests 64 of 64. No build: nothing in the app changed (a script outside the bundle and an npm
   script entry). No bump.
 **Commit.** The generator as cbb5dd1 (app repo, master); Tips and shortcuts as bb55404 on the docs repo's feature/docs-rewrite (on the user's request).
+
+**Addendum: the pictures.** **scripts/docs-pictures.mjs** (app repo, new; `npm run docs:pictures`, after a build): the
+packaged app started with a short user folder of its own (/tmp/bmdocs-*: the connection's socket path must stay under
+macOS's 104 bytes; a long temp path gave "listen EINVAL"), 1600 × 960 at scale 1, dark theme; states built with
+window.biomovies (the guide's 1HSG example plus a label; a trajectory project from tests/files) and the menus; the
+cursor placed with the screenshot command; each picture the window or one element; SIGKILL at the end of each of its
+two sessions. 23 pictures (2.6 MB) into the docs repo's _static/pictures: start screen, templates and connection
+windows, editor, right panel, timeline and its toolbar, tools strip, stage, sequences, a description at both ends and
+its settings, export window, eight styles, trajectory window. Not possible from the console: the assistant's "is
+working" card (beginRequest from the console does not show it): that picture left out. All placeholders replaced;
+the old picture folders (create_movie, get_started, installation, interface: ~38 MB) removed from the docs repo.
+Checks: lint clean, tests 64 of 64; no app build (nothing in the app changed). Not committed.

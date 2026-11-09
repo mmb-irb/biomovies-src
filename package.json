@@ -24,6 +24,7 @@
     "build:mcp": "node scripts/build-mcp.mjs",
     "build:licenses": "node scripts/build-licenses.mjs",
     "docs:shortcuts": "node scripts/docs-shortcuts.mjs",
+    "docs:pictures": "node scripts/docs-pictures.mjs",
     "electron:build:mac": "electron-vite build && npm run build:mcp && npm run build:licenses && electron-builder --mac",
     "electron:build:linux": "electron-vite build && npm run build:mcp && npm run build:licenses && electron-builder --linux",
     "electron:build:win": "electron-vite build && npm run build:mcp && npm run build:licenses && electron-builder --win"
