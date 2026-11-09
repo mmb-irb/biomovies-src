@@ -13045,3 +13045,12 @@ docs repo and continue, everything is ok".
 on master; in the docs repo 8d8c3d5 on feature/docs-rewrite (Introduction, Installation, Getting started, the addresses);
 in the binaries repo d1bae0f on feature/readme-requirements (the README); the website's change was committed by the user
 (b73091f on feature/downloads-mmb-irb). Nothing pushed.
+
+**Addendum: the stage page.** **User:** "perfect, move on" (and "commit": done above). editor-stage.md (new, in the
+contents after Getting started; not committed): what the mouse does by selection state (stageInteraction.js: camera on
+one clip keyframe, picks with the cursor on a clip, nothing otherwise); the mouse table (Alt+click distance, Alt+right-click
+angle, Alt+Shift+click label: mouseObserver.js); the 12 tools of the strip (Explore, Center, Background, Measurements,
+Labels with its three styles, Camera, Center view in atom, Legend, Keyframe editor, Video frame, Ambient occlusion,
+Sequences) and when they work; Explore and Use this view (exploration.js); the sequence strip (SequenceStrip.vue);
+arranging the editor (splitters, View menu, light theme, status bar). Built and looked at in headless Chrome.
+**Commit.** The stage page as 4bb4087 on the docs repo's feature/docs-rewrite (on the user's request: "all ok, commit and move on").
