@@ -316,7 +316,7 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
       with the sessions by assistant; for opencode the pictures are replaced by a note (the measurements stay) unless the
       Pictures switch is on. The in-app panel (part 4) is postponed.
     - **Other assistants** (2026-10-30): VS Code's Copilot added (log tenth entry: `code --add-mcp`, its chat in Agent
-      mode). Proposed and left for later (the user: "leave the rest for a future"): Claude Desktop (no terminal; needs
+      mode; works, tested by the user 2026-11-09 after a macOS update). Proposed and left for later (the user: "leave the rest for a future"): Claude Desktop (no terminal; needs
       a newer macOS on the user's machine; an Enterprise admin may turn off local tools), a generic "other app" section
       with the standard lines (`mcpServers`: Cursor, Windsurf, Gemini CLI...) and the Pictures switch for any app, LM
       Studio (local models with a window), Gemini CLI, Codex (OpenAI's local way in; ChatGPT's own connectors are remote

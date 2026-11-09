@@ -12959,3 +12959,84 @@ but pushed below the panel's visible height: moved up, after the buttons. The mo
 the token line in view; 5 the switch off; 7 ⌘L).
 
 **Commit.** The mockup and the decisions (the second entry of 2026-11-09) committed as 5691c6f on master (on the user's request).
+
+## 2026-11-09 (third entry): the documentation rewrite, decided (not started)
+
+**User:** "go for the docs"; then, on the proposal: "I agree with the structure, pictures in dark theme. One caveat:
+the current 0.6.0 is the same as the old. Let's structure the docs as if nothing existed before 0.6.0. The app is not
+public yet, so no users outside my team are using it."
+- Docs repo: /Users/gbayarri/projects/biomovies/docs (mmb-irb/biomovies_documentation, branch main; Sphinx +
+  recommonmark, Markdown pages in docs/source, pictures in docs/source/_static, Read the Docs). Last content: 0.6.0.
+- Structure agreed: 1 Introduction; 2 Installation (macOS .dmg + right-click Open, Windows .exe + More info > Run
+  anyway, Ubuntu .deb; updates in the app; requirements); 3 Getting started (the start screen, a first movie step by
+  step); 4 The editor, split into pages (stage and tools strip, timeline, right panel, status bar: a button-by-button
+  reference); 5 Representations (selections with the custom syntax and Lipid, styles with Licorice, colours with
+  pLDDT, interactions, copy to other clips); 6 Trajectories; 7 Descriptions; 8 Exporting videos (MP4 720p-4K, 3D, GIF,
+  PNG frames, a part of the movie); 9 Templates; 10 AI assistants (Claude Code, Claude Desktop, opencode, VS Code;
+  scripts; the in-app panel when built); 11 Tips and shortcuts (shortcuts generated from main-process/menu.js, FAQ,
+  the memory saving mode, licences); 12 Releases (read from mmb-irb/biomovies-app).
+- Written as if nothing existed before 0.6.0: no pre-0.6.0 history (changelog.old.md and its private biomovies-src
+  links go), no notes about older versions or the NGL era, no "not supported before 0.6.0" in the docs.
+- Every address to mmb-irb (19 gbayarri links; theme_overrides.js reads the releases from the GitHub API).
+- Pictures: all retaken in the DARK theme by a script driving the app (the assistants' commands to build each
+  state, then a capture), kept in the app repo, writing into the docs repo's _static; same look and size, retaken
+  after any interface change.
+- Work: a branch in the docs repo, nothing committed until the user says so; order: quick fixes (addresses,
+  installation, introduction), then page by page for review, then the pictures. About 2-3 days.
+
+## 2026-11-09 (fourth entry): VS Code's Copilot works
+
+**User:** "I've updated my OS, so now the mcp works with copilot for vscode, note it."
+- VS Code's Copilot as an assistant (log, tenth and eleventh entries of 2026-10-30, commit 5ee1e05; in releases since
+  0.10.0) was committed untested because the user's Copilot needed a macOS / VS Code update. After the macOS update
+  (27.2) the user connected it through the MCP helper and it works: tested.
+- NEXT.md (the Copilot line and the "Next" line) and the roadmap (`## 9.`, Other assistants) say so.
+- With this, all four assistants of the connection window are tested by the user: Claude Code, opencode, Claude
+  Desktop (2026-11-04) and VS Code's Copilot. LM Studio, left for later partly for the old macOS, stays for later.
+  Nothing changed in the code; no bump.
+
+## 2026-11-09 (fifth entry): local models through Ollama tried; the documentation rewrite started (quick fixes)
+
+**Ollama (user's question).** The user ran qwen3:14b in Ollama (0.30.7, M1 Pro 32 GB) and added it to opencode
+(`ollama` provider, `@ai-sdk/openai-compatible`, http://localhost:11434/v1). `ollama run` answered at once; in opencode a
+"hi" took minutes: opencode sends ~22 500 tokens with every request (its instructions, its tools and biomovies' 33
+tools), read at ~100-120 tokens/s on the laptop (3-4 minutes before the first word), and fills 2/3 of a 32k context.
+Ollama's own chat window has no MCP, so it cannot drive biomovies; `ollama launch opencode|claude|vscode` starts those
+apps on an Ollama model. **User:** "we will wait until we have the assistant finished": local models are for the
+in-app panel (9b), which sends only biomovies' tools and short instructions (a much smaller prompt). No code changed.
+
+**Docs (item 44), quick fixes**, in the docs repo on branch `feature/docs-rewrite` (not committed):
+- Introduction rewritten (what you can do: sources, clips, export, projects and templates, AI assistants; the Alpha
+  note; requirements as a table: macOS 12+ Apple silicon, Windows 10/11 x64, Ubuntu 22.04+ x64, 16 GB, no GPU needed;
+  technology with Mol*; acknowledgements Mol*, Mediabunny, gifenc, Animation Timeline Control). The old NGL / FFMPEG
+  acknowledgements, the old per-system feature table and the old embedded demo video gone.
+- Installation rewritten: the three files; macOS (Privacy & Security > Open Anyway on macOS 15+, right-click Open on
+  12-14, `xattr -cr` for "damaged"); Windows (Keep, More info > Run anyway, per-user install, uninstall); Ubuntu (Keep,
+  App Center / Ubuntu Software, Open With, `sudo apt install ./...deb` as the last resort, uninstall); Updates. No
+  pictures yet (the old installation pictures are no longer referenced; new ones in the pictures phase).
+- Every address to mmb-irb (README, index.rst, get-started.md, theme_overrides.js; the releases asked with
+  `?per_page=100`); conf.py version 0.11 / 0.11.3; the docs repo README rewritten (what the repo is, how to build it).
+- changelog.old.md and test.html are untracked (gitignored) local files: not in the published docs; left on disk.
+- Checks: Sphinx build in a scratch venv (only the usual recommonmark warnings); both pages looked at in headless
+  Chrome.
+- Not verified by me: the macOS 15+ dialog wording on a downloaded .dmg, App Center on Ubuntu 22.04 with a local .deb.
+
+**Addendum (same day): the two fixes outside the docs repo, and Getting started.** **User:** "fix both things outside the
+docs repo and continue, everything is ok".
+- Website (web repo, branch `feature/downloads-mmb-irb`, not committed): the macOS Universal and Ubuntu AppImage
+  download entries removed (no release from 0.6.0 on has them) with their code in js/scripts.js; the releases read from
+  mmb-irb (`?per_page=100`); the issue links to mmb-irb; "Beta" -> "Alpha"; the requirements link to the docs'
+  new #requirements. Checked in headless Chrome: the three download links of 0.11.3.
+- biomovies-app README (binaries repo, branch `feature/readme-requirements`, not committed): requirements (Windows 10/11
+  x64, Ubuntu 22.04+ x64, no graphics card needed) and installation for the three systems.
+- Docs: Getting started rewritten (get-started.md, the name the app links to): the start screen's six ways in a table
+  with both systems' shortcuts, notes (assembly, trajectories, templates), the editor's four areas, "Your first movie"
+  (1HSG in ten steps: the clip, its representations, the camera at its keyframes, a cloned clip, a close-up, a
+  transition, a description, a fade out, save and export), what next. Gestures checked in the code: a clip selected
+  by a double click on its bar or Cmd/Ctrl+click (useTimeline.js), a transition needs two consecutive keyframes of
+  different clips 0.4 s apart (useTransitions.js; a new clip goes right after the last, so the user drags it), play
+  Shift+P. The pages the app links to by name stay: get-started.html, create-videos.html, releases.html.
+- Found: *Help > Offline Documentation* saves public/manual.pdf, the old docs (pre-rewrite): to regenerate from the
+  new docs (the docs repo's `pdf` branch) when the rewrite is done, or the entry removed.
+- A private app instance (Playwright, own user-data-dir) built the guide's 1HSG example to look at the editor; its
+  close asked to save on the user's screen: killed (SIGKILL from now on, as the smoke test does).
