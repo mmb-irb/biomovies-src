@@ -12907,3 +12907,15 @@ query / type for them there); the user's habit, patch 0.11.3.
 - Commit "Release 0.11.3", annotated tag `v0.11.3` ("biomovies 0.11.3"). Not pushed (not asked): pushing the tag runs
   building.yaml, which builds and checks the .deb and the .exe (biomovies-0.11.3-x64.*), kept as the run's artifacts.
 Next: the user's tests on real Linux / Windows machines (NEXT.md item 42); then step 0 of the assistant panel, the docs.
+
+## 2026-11-09: Linux and Windows, first tests on real machines
+
+**User:** "The first tests in Win + Linux worked properly. Right now I only have access to an old machine with ubuntu
+22 and windows 10 (both in the same machine) [...] So we can mark this as done and then come back to do it more
+intensively and (if possible) with different OS."
+- NEXT.md item 41 (Linux and Windows, phase A, released in 0.11.3): done, first tests on Ubuntu 22 and Windows 10
+  passed.
+- Item 42 kept on the roadmap, for later: more intensive tests on other systems, then the assistants' connection on
+  Windows, a .biomovies double-clicked with the app open (a second instance), the update window downloading the .exe /
+  .deb, Windows signing, a Linux store.
+No code changed.
