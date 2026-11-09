@@ -13107,3 +13107,10 @@ from the old HD export, not in the UI for now"; the smoke test uses them): "PNG 
 Introduction and Getting started, and of the biomovies-app README (binaries repo, uncommitted on
 feature/readme-requirements).
 **Commit.** The Exporting videos page as 452035e on the docs repo's feature/docs-rewrite; the README without PNG frames as 9019bdb on the binaries repo's feature/readme-requirements (on the user's request).
+
+**Addendum: the Templates page.** templates.md (new, after Exporting videos; not committed): what a template holds,
+the templates window (ModalTemplates.vue: the two ready-made templates from readyTemplates.js with their summaries,
+From a file…, Use this template), the start screen's sources for each kind (templateImport.js), Project > Apply
+Template… (Apply: a new project from the open one's structure, the open one closed after asking to save), Project >
+Export Project As Template, what fits any structure and what may not (templateInfo.js).
+**Commit.** The Templates page as 762ac94 on the docs repo's feature/docs-rewrite (on the user's request).
