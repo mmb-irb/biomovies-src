@@ -13054,3 +13054,15 @@ Labels with its three styles, Camera, Center view in atom, Legend, Keyframe edit
 Sequences) and when they work; Explore and Use this view (exploration.js); the sequence strip (SequenceStrip.vue);
 arranging the editor (splitters, View menu, light theme, status bar). Built and looked at in headless Chrome.
 **Commit.** The stage page as 4bb4087 on the docs repo's feature/docs-rewrite (on the user's request: "all ok, commit and move on").
+
+**Addendum: the timeline page.** editor-timeline.md (new, in the contents after the stage; not committed): the two
+rows, keyframes, cursor, timer, the 0.04 s step; what each item is; moving around (player keys Shift+P / arrows, zoom by
+Ctrl+scroll or pinch, Zoom and Pan buttons, Reset); selecting (click, double-click or Cmd/Ctrl+click a bar, Shift+click,
+rectangle, Select all); moving and resizing (a keyframe cannot pass its neighbour: useTimeline.js bounds, so room is
+made by moving what follows; Move left/right one step); + New with what each entry needs (useRepresentations.js
+addClipNextToSelected: a new clip in ball+stick, its camera where the anchor ends or starts; transitions 0.4 s; fades
+0.48 s; the first description at 0-1 s, later ones next to the selected one, useCaptions.js); the toolbar button by
+button (Remove twice, Split, Join, Reset, Pan, Zoom, the three Align, Select all, Associate transition to clip, Move,
+player). Getting started step 8 corrected (the first description goes at the start, 1 s). Links to Descriptions,
+Trajectories and the shortcuts still point at the old pages until those are rewritten.
+**Commit.** The timeline page as cc1aba2 on the docs repo's feature/docs-rewrite (on the user's request).
