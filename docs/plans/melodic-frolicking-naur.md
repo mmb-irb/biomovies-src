@@ -13096,3 +13096,14 @@ Easing from captionAnimation.js, the drag undone per end). The timeline page lin
 (interface.md) is now fully replaced: removed from the contents and the repo (its pictures in _static/interface stay
 until the pictures phase).
 **Commit.** The Descriptions page (and interface.md removed) as d74ae13 on the docs repo's feature/docs-rewrite (on the user's request).
+
+**Addendum: the Exporting videos page.** create-videos.md rewritten (the name the start screen links to; "Exporting
+videos" in the contents; not committed): the three Create Video entries and their presets (useExport.js
+EXPORT_PRESETS), the settings (sizes, frame rates, qualities, 3D, a part of the movie; sizes not encodable marked),
+16:9 and the Video frame tool, the descriptions and the logo on every frame, making it (progress, Cancel, Save…, Show
+in folder, New export, the question on closing unsaved), a part of the movie (ExportRange.vue), 3D (stereo.js: four
+layouts, Depth, Screen plane, the 3D still). **Found:** PNG frames are not in the export window (useExport.js: "kept
+from the old HD export, not in the UI for now"; the smoke test uses them): "PNG frames" taken out of the docs'
+Introduction and Getting started, and of the biomovies-app README (binaries repo, uncommitted on
+feature/readme-requirements).
+**Commit.** The Exporting videos page as 452035e on the docs repo's feature/docs-rewrite; the README without PNG frames as 9019bdb on the binaries repo's feature/readme-requirements (on the user's request).
