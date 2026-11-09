@@ -13040,3 +13040,8 @@ docs repo and continue, everything is ok".
   new docs (the docs repo's `pdf` branch) when the rewrite is done, or the entry removed.
 - A private app instance (Playwright, own user-data-dir) built the guide's 1HSG example to look at the editor; its
   close asked to save on the user's screen: killed (SIGKILL from now on, as the smoke test does).
+
+**Commit.** On the user's request: the plan notes (Copilot working, Ollama, the docs rewrite decided and started) as cd7f153
+on master; in the docs repo 8d8c3d5 on feature/docs-rewrite (Introduction, Installation, Getting started, the addresses);
+in the binaries repo d1bae0f on feature/readme-requirements (the README); the website's change was committed by the user
+(b73091f on feature/downloads-mmb-irb). Nothing pushed.
