@@ -13168,3 +13168,9 @@ from Read the Docs' LaTeX build: it drops the pages' HTML pictures, so not usabl
   built, signed, verified. Not committed.
 To test: 1. In the built app, Help > Offline Documentation, save the PDF, open it: the new docs, chapters on new pages,
 with pictures.
+**Commit, merge and push** (the user: "commit this repo (only commit), merge and push docs, app and web"): the
+offline manual as 1156090 on master (app repo, not pushed); the docs repo's manual.rst and print styles as 738e6f5,
+then feature/docs-rewrite fast-forwarded into main and pushed (ada0422..738e6f5: Read the Docs builds it); the
+biomovies-app README (feature/readme-requirements) into main and pushed (e255b64..9019bdb); the website
+(feature/downloads-mmb-irb) into main and pushed (2d17eb9..b73091f: GitHub Pages publishes it). The merged feature
+branches are kept locally.
