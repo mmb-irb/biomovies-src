@@ -12919,3 +12919,5 @@ intensively and (if possible) with different OS."
   Windows, a .biomovies double-clicked with the app open (a second instance), the update window downloading the .exe /
   .deb, Windows signing, a Linux store.
 No code changed.
+
+**Commit.** The plan update (the entry of 2026-11-09) committed as f55538c on master and pushed (on the user's request).
