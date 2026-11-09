@@ -364,6 +364,10 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
     3. The panel UI (from the mockup), tested with Gemini Flash on a free AI Studio key.
     4. Anthropic's Messages API as a second provider (its own format: tool_use blocks, images, prompt caching), tested
        when the user has credits; until then built and checked against its documentation only.
+    Step 0 decided (2026-11-09, mockup https://claude.ai/artifact/5KHqE1hCHFb3T3cnfkEQ4J): a tab in the right column
+    (Clips | Assistant); the settings an "In biomovies" tab of the Assistant > Connection window; the start screen's
+    "New project with the assistant" (the panel beside the dialog; a request creates the project); âŒ˜L / Ctrl+L and
+    Assistant > Assistant panel open it; pictures off by default; the request's calls and tokens shown when it is done.
 - **Before 8, in 0.10.0** (decided by the user 2026-10-21, so that every improvement but 8 is out soon; it was the last
   item, decided 2026-10-16, because the commands must address several structures). What that implies:
   - the commands are built on the single-structure data model, through the same editor functions as the UI. 8 refactors

@@ -12921,3 +12921,39 @@ intensively and (if possible) with different OS."
 No code changed.
 
 **Commit.** The plan update (the entry of 2026-11-09) committed as f55538c on master and pushed (on the user's request).
+
+## 2026-11-09 (second entry): the in-app assistant panel, step 0: the mockup (proposal only)
+
+**User:** "ok, go on with the mockup" (item 9b, roadmap `## 9.`, part 4, step 0). A design canvas, seven artboards in
+the editor's own colours and fonts (Figtree, the dark right column, the light stage, the clip green #84c2a1):
+https://claude.ai/artifact/5KHqE1hCHFb3T3cnfkEQ4J
+1. Where it sits: A, a tab in the right column (Clips | Assistant; recommended: the stage keeps its size, fits a
+   laptop); B, a column of its own (cards and chat together, a narrower stage); C, a window of its own (a second
+   screen, but covers the stage on one).
+2. Open, waiting: the provider and model on a line, "pictures on"; four example requests; a request box with a Paper
+   (PDF) button; New conversation and settings buttons.
+3. While it works: the request, the steps as plain lines ("Clip 2 · the inhibitor in licorice"), the current one
+   turning; Stop; a note on the stage that the editor is locked; the tools strip and the timeline toolbar dimmed.
+4. Done: the summary, the steps folded ("23 steps"), the pictures of each clip it checked, "Undo all of it" (one undo
+   step), "Preview the movie", the calls and tokens of the request, the box for a follow-up.
+5. Settings: a tab "In biomovies" of today's Assistant > Connection window (the other tab: Claude Code, Claude
+   Desktop, opencode, VS Code): the provider (Google AI Studio, Anthropic, OpenRouter, On this computer (LM Studio,
+   Ollama), DeepSeek / Groq, Other: address, key, model), the key (kept on this computer, encrypted), the model, Test,
+   "Let it look at pictures of the movie".
+6. First use: what is sent (the request, a paper, the structure's summary, the movie's outline, pictures if allowed)
+   and what is not (the structure and trajectory files, the project, the key); free plans may use it to improve their
+   models: a paid plan or a local model for unpublished work; one undo step per request; the conversation not saved.
+7. The start screen: "New project with the assistant" in NEW, the panel beside the dialog with examples (a PDB code,
+   an AlphaFold model, a paper).
+To decide with the user: the placement, settings in the Connection window, the start-screen entry and its shortcut (the mockup's ⇧⌘A is taken in the editor: Associate Transition to Clip),
+pictures on by default, the token line. No code.
+
+**Decisions (the user, 2026-11-09).** 1. Placement A: a tab in the right column (Clips | Assistant). 2. The settings
+as drawn: an "In biomovies" tab of the Assistant > Connection window. 3. "specify": the start-screen entry "New
+project with the assistant" opens the panel beside the dialog with the request box focused; sending a request creates
+the project (createProject) and builds the movie, the editor taking the dialog's place. Shortcut: ⌘L / Ctrl+L, free in
+both menus (⇧⌘A is the editor's Associate Transition to Clip), the same key opening the Assistant tab in the editor;
+Assistant > Assistant panel in the menu too. 4. Pictures off by default (costs). 5. The token line was in artboard 4
+but pushed below the panel's visible height: moved up, after the buttons. The mockup updated (artboard 1 "Chosen";
+2 "Pictures off"; 4 without the pictures, "Pictures are off, so I did not look at the movie: preview it to check",
+the token line in view; 5 the switch off; 7 ⌘L).
