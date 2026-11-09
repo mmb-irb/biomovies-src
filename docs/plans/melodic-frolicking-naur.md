@@ -12957,3 +12957,5 @@ Assistant > Assistant panel in the menu too. 4. Pictures off by default (costs).
 but pushed below the panel's visible height: moved up, after the buttons. The mockup updated (artboard 1 "Chosen";
 2 "Pictures off"; 4 without the pictures, "Pictures are off, so I did not look at the movie: preview it to check",
 the token line in view; 5 the switch off; 7 ⌘L).
+
+**Commit.** The mockup and the decisions (the second entry of 2026-11-09) committed as 5691c6f on master (on the user's request).
