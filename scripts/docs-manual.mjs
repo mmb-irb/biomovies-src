@@ -1,12 +1,13 @@
 // The offline manual (Help > Offline Documentation saves public/manual.pdf): the docs repo's pages in one PDF.
-// Sphinx builds them as one page (its singlehtml builder, from docs/source/manual.rst: every page but the release
+// A copy goes into the docs (source/_static/biomovies-manual.pdf), which Read the Docs serves with them (the website's
+// PDF button and the Introduction link to it). Sphinx builds them as one page (its singlehtml builder, from docs/source/manual.rst: every page but the release
 // notes, which are read from GitHub), and this repo's Electron prints it to PDF (A4, page numbers; the print styles
 // are in the docs' theme_overrides.css). Sphinx runs in a Python environment of its own, made on first use in
 // node_modules/.cache/docs-venv (needs python3). Run it when the docs change:
 //   node scripts/docs-manual.mjs [docs folder] [pdf]   (defaults: ../docs/docs, public/manual.pdf)
 
 import { execFileSync, spawnSync } from 'child_process'
-import { existsSync, mkdtempSync, writeFileSync, statSync } from 'fs'
+import { copyFileSync, existsSync, mkdtempSync, writeFileSync, statSync } from 'fs'
 import { createRequire } from 'module'
 import os from 'os'
 import path from 'path'
@@ -59,3 +60,6 @@ delete env.ELECTRON_RUN_AS_NODE
 const printed = spawnSync(require('electron'), [main], { env, encoding: 'utf8', timeout: 120000 })
 if(printed.status !== 0) throw new Error(`printing failed:\n${printed.stderr}`)
 console.log(`${pdf}: ${(statSync(pdf).size / 1e6).toFixed(1)} MB`)
+const published = path.join(docs, 'source/_static/biomovies-manual.pdf')
+copyFileSync(pdf, published)
+console.log(`copied to ${published}`)

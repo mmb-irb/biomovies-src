@@ -13174,3 +13174,17 @@ then feature/docs-rewrite fast-forwarded into main and pushed (ada0422..738e6f5:
 biomovies-app README (feature/readme-requirements) into main and pushed (e255b64..9019bdb); the website
 (feature/downloads-mmb-irb) into main and pushed (2d17eb9..b73091f: GitHub Pages publishes it). The merged feature
 branches are kept locally.
+
+**The PDF on the website** (the user: "all ok except for the pdf manual in read the docs that still shows the old
+one: https://biomovies.readthedocs.io/_/downloads/en/latest/pdf/"). **Found:** a second Read the Docs project,
+`biomovies` (biomovies.readthedocs.io), builds the docs repo's old `pdf` branch with LaTeX (last built 2023-12-04,
+24.8 MB); the app and the website link to `biomovies-documentation` (main). The website's Help button "Open in PDF"
+pointed to the old project's PDF. **Done (not committed):**
+- scripts/docs-manual.mjs also copies the PDF into the docs, source/_static/biomovies-manual.pdf (served by Read the
+  Docs at biomovies-documentation.readthedocs.io/en/latest/_static/biomovies-manual.pdf); public/manual.pdf and the
+  copy rebuilt (the Introduction now links the PDF).
+- Docs (feature/docs-rewrite, fast-forwarded to main first): the PDF and a line in the Introduction linking it.
+- Website (feature/downloads-mmb-irb, fast-forwarded to main first): the "Open in PDF" button to the new address.
+- Left to the user (Read the Docs dashboard, needs the account): delete or deactivate the old `biomovies` project (and
+  the docs repo's `pdf` branch, if wanted); both RTD projects still name gbayarri/biomovies_documentation as their
+  repository (GitHub redirects it; worth updating to mmb-irb in the dashboard).
