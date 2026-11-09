@@ -13140,3 +13140,4 @@ mode: stageWindow.js / stageWindowSync.js), frequent questions, licences, shortc
   of the docs page (default ../docs/docs/source/tips.md). 51 shortcuts in 7 menus. Run it after a menu change.
 - Checks: lint clean; tests 64 of 64. No build: nothing in the app changed (a script outside the bundle and an npm
   script entry). No bump.
+**Commit.** The generator as cbb5dd1 (app repo, master); Tips and shortcuts as bb55404 on the docs repo's feature/docs-rewrite (on the user's request).
