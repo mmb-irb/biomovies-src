@@ -13066,3 +13066,15 @@ button (Remove twice, Split, Join, Reset, Pan, Zoom, the three Align, Select all
 player). Getting started step 8 corrected (the first description goes at the start, 1 s). Links to Descriptions,
 Trajectories and the shortcuts still point at the old pages until those are rewritten.
 **Commit.** The timeline page as cc1aba2 on the docs repo's feature/docs-rewrite (on the user's request).
+
+**Addendum: the Representations page.** representations.md (new, in the contents after the timeline; not committed):
+the panel (which clip it shows; +, Paste, Hide all, Collapse all: Controls.vue), the card's buttons and fields
+(DynamicRepresentation.vue), the selection list grouped (globals.js), the custom syntax (the card's tooltip and the
+guide; keywords from useSelections.js KEYWORD_TO_QUERY), atoms around a selection (distance 1-50 Å, whole residues),
+opacity, the 13 styles with Radius where it exists, the 13 colour schemes with pLDDT's rule (molstar/plddt.js:
+greyed out with the reason for an experimental structure or a file without scores), Show interactions, copy and paste
+between clips (representationClipboard.js).
+**User:** "clicking on the custom selection (?) should open in browser the new section Custom selections in this page.
+Note it for doing when we come back to the app." Noted as NEXT item 45 (the (?) of a custom selection opens
+representations.html#custom-selections; the Fit trajectory (?) and the start screen's Help links looked at too).
+**Commit.** The Representations page as 3a25d8b on the docs repo's feature/docs-rewrite; NEXT item 45 with it (on the user's request).
