@@ -5,7 +5,8 @@
        middle. Claude is stopped from Claude Code itself (Esc): during a call biomovies is told, and the editor is freed
        after the command running; between two calls it is not, so while it waits the card counts down to the unlock and
        Esc here unlocks it at once. When it stops, the card says why for a few seconds, without the layer. -->
-  <div v-if="work.working" ref="root" class="ccw-overlay" tabindex="-1" @keydown.stop="onKey" @wheel.prevent @contextmenu.prevent></div>
+  <!-- the in-app assistant's panel stays usable (a hole in the layer: its steps, Stop) -->
+  <div v-if="work.working" ref="root" class="ccw-overlay" :style="holeStyle" tabindex="-1" @keydown.stop="onKey" @wheel.prevent @contextmenu.prevent></div>
   <!-- a click on the card keeps the keyboard on the layer (else it would go to the editor's own keys) -->
   <div v-if="work.working || work.notice" :class="['ccw-card', { 'ccw-notice': !work.working }]" @mousedown.prevent>
     <template v-if="work.working">
@@ -28,7 +29,7 @@
 </template>
 
 <script>
-import { ref, watch, nextTick, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { claudeCodeWork, unlockWhileWaiting, stopInAppWork } from '@/modules/commands/claudeCode'
 
 // seconds of waiting for Claude before the card says how to unlock
@@ -47,7 +48,20 @@ export default {
       waited.value = work.waitingSince === null ? 0 : Math.floor((now - work.waitingSince) / 1000)
       left.value = work.idleAt === null ? 0 : Math.max(0, Math.ceil((work.idleAt - now) / 1000))
     }
-    const ticker = setInterval(tick, 500)
+    // the in-app assistant's panel (AssistantPanel.vue), left out of the layer
+    const hole = ref(null)
+    const findHole = () => {
+      const panel = work.working && work.inApp ? document.querySelector('.ap') : null
+      const rect = panel?.getBoundingClientRect()
+      hole.value = rect && rect.width > 0 ? { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom } : null
+    }
+    const holeStyle = computed(() => {
+      const h = hole.value
+      if(!h) return {}
+      return { clipPath: `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${h.left}px ${h.top}px, ${h.right}px ${h.top}px, ${h.right}px ${h.bottom}px, ${h.left}px ${h.bottom}px, ${h.left}px ${h.top}px)` }
+    })
+    const ticker = setInterval(() => { tick(); findHole() }, 500)
+    watch(() => [work.working, work.inApp], () => nextTick(findHole))
     onBeforeUnmount(() => clearInterval(ticker))
     watch(() => work.waitingSince, tick)
 
@@ -64,7 +78,7 @@ export default {
       if(e.key === 'Escape') { if(work.inApp) stopInAppWork(); else unlockWhileWaiting() }
     }
 
-    return { work, root, waited, left, HINT_AFTER, onKey }
+    return { work, root, waited, left, HINT_AFTER, onKey, holeStyle }
   }
 }
 </script>

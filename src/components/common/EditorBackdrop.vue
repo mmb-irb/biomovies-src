@@ -10,6 +10,7 @@
        - globals.js timeline options (headerHeight, stepPx / stepSmallPx, leftMargin, row heights / marginBottom, cursor) -> the ruler SVG and .ss-tml-*
        - globals.js themeColors.timeline colours -> the --tml-fill / --tml-header / --tml-tick / --tml-row variables (main.css and themeColors.css)
        - Main.vue split sizes / gutters / timeline height (160 px), controls panel width / background, StatusBar.vue height -> .ss-gutter, .ss-controls, .ss-timeline, .ss-status-bar
+       - Main.vue's right-column tabs (Clips | Assistant, .ctrl-tabs) -> .ss-ctrl-tabs
        Each of those places carries a KEEP IN SYNC note pointing here. -->
   <div class="ss-editor" aria-hidden="true">
     <div class="ss-main">
@@ -22,7 +23,10 @@
         </div>
         <div class="ss-gutter ss-gutter-h"></div>
         <!-- empty: no project behind the start screen, so no clip under the timeline cursor for the representations panel -->
-        <div class="ss-controls"></div>
+        <div class="ss-controls">
+          <!-- the right column's tabs (Main.vue .ctrl-tabs) -->
+          <div class="ss-ctrl-tabs"><span class="on">Clips</span><span>Assistant</span></div>
+        </div>
       </div>
       <div class="ss-gutter ss-gutter-v"></div>
       <div class="ss-timeline">
@@ -135,6 +139,9 @@ export default {
 
 /* controls panel (Controls.vue) */
 .ss-controls { width: 20%; background: var(--black-background); }
+.ss-ctrl-tabs { display: flex; gap: 2px; padding: 6px 8px; border-bottom: 1px solid rgba(128, 128, 128, .25); }
+.ss-ctrl-tabs span { font: 600 12px Figtree, sans-serif; color: var(--light-text); opacity: .7; border-radius: 4px; padding: 4px 12px; }
+.ss-ctrl-tabs span.on { opacity: 1; background: #6b9080; color: #fff; }
 
 /* timeline (Timeline.vue): 160 px, as Main.vue sizes it */
 .ss-timeline { height: 160px; flex: none; display: flex; flex-direction: column; background: var(--black-background); }

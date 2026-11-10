@@ -18,7 +18,7 @@ export const createChatStream = (onEvent = () => {}) => {
         if(Number.isInteger(piece.index)) call = state.calls.find(entry => entry.index === piece.index)
         else if(piece.id) call = state.calls.find(entry => entry.id === piece.id)
         if(!call) {
-            call = { index: Number.isInteger(piece.index) ? piece.index : state.calls.length, id: piece.id || null, name: '', arguments: '' }
+            call = { index: Number.isInteger(piece.index) ? piece.index : state.calls.length, id: piece.id || null, name: '', arguments: '', extra: null }
             state.calls.push(call)
         }
         return call
@@ -40,6 +40,14 @@ export const createChatStream = (onEvent = () => {}) => {
                     call.name = name
                     onEvent({ type: 'tool', name })
                 } else if(name && call.name !== name) call.name += name
+                // a provider's own data on the call, to be sent back with it unchanged (Gemini's thought signature:
+                // extra_content.google.thought_signature; without it the next request is refused)
+                if(piece.extra_content && typeof piece.extra_content === 'object') {
+                    call.extra = call.extra || {}
+                    for(const [key, value] of Object.entries(piece.extra_content)) {
+                        call.extra[key] = value && typeof value === 'object' && !Array.isArray(value) ? { ...(call.extra[key] || {}), ...value } : value
+                    }
+                }
                 if(typeof piece.function?.arguments === 'string') call.arguments += piece.function.arguments
                 else if(piece.function?.arguments && typeof piece.function.arguments === 'object') call.arguments = JSON.stringify(piece.function.arguments)
             }
@@ -79,8 +87,9 @@ export const createChatStream = (onEvent = () => {}) => {
             .sort((a, b) => a.index - b.index)
             .map((call, i) => {
                 const text = call.arguments.trim() || '{}'
-                try { return { id: call.id || `call_${i + 1}`, name: call.name, input: JSON.parse(text) } }
-                catch (e) { return { id: call.id || `call_${i + 1}`, name: call.name, input: null, raw: text, error: 'its arguments are not valid JSON' } }
+                const extra = call.extra ? { extra: call.extra } : {}
+                try { return { id: call.id || `call_${i + 1}`, name: call.name, input: JSON.parse(text), ...extra } }
+                catch (e) { return { id: call.id || `call_${i + 1}`, name: call.name, input: null, raw: text, error: 'its arguments are not valid JSON', ...extra } }
             })
         return { content: state.content, toolCalls, finishReason: state.finishReason, usage: state.usage, done }
     }
@@ -152,6 +161,14 @@ export const describeError = (failure, context = {}) => {
     // a model or the service not offered where the user is (OpenRouter answers 403 "not available in your region")
     if((status === 403 || status === 400 || status === 451) && REGION.test(said)) {
         return { kind: 'region', message: `${who} does not offer ${context.model ? `"${context.model}"` : 'this'} in your region: choose another model or provider.${detail}`, retryAfter: null }
+    }
+    // a request larger than the key's tokens a minute (Groq: 413 "Request too large ... tokens per minute (TPM): Limit
+    // 8000, Requested 15476"): the plan of the key is too small for the assistant
+    if(status === 413 || /tokens per minute|\bTPM\b|request too large/i.test(said)) {
+        const limit = /limit:?\s*(\d+)/i.exec(said)?.[1]
+        const requested = /requested:?\s*(\d+)/i.exec(said)?.[1]
+        const numbers = limit && requested ? ` (${Number(limit).toLocaleString('en')} tokens a minute; one step of the assistant sends about ${Number(requested).toLocaleString('en')})` : ''
+        return { kind: 'size', message: `The plan of this key at ${who} is too small for the assistant${numbers}: use a paid plan for the key, or another provider.`, retryAfter: null }
     }
     // the model cannot use tools: the assistant cannot work with it
     if(NO_TOOLS.test(said)) {

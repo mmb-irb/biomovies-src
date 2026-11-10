@@ -13383,3 +13383,57 @@ qwen3:14b as the slow baseline, Claude later as the reference. Proposed (not don
   runScript, an answer saying what it did; the clip: 3 s, protein, cartoon, chainid. 5.4 minutes on the laptop.
 - Implied bump: in 0.11.4. Built, signed, verified. Not committed. Next: step 3, the panel.
 **Commit.** Steps 1 and 2 of the in-app assistant as 7ee48cf on feature/0.11.4-fixes (on the user's request: "commit and move on"; not pushed).
+
+## 2026-11-10 (fourth entry): the user's tries of step 2; Gemini's thought signatures, Groq's limit; step 3, the panel
+
+**User:** biomovies.ask('Make a 10-second movie of 1HSG') worked with OpenRouter qwen3.8 in a few minutes; Groq
+(gpt-oss-120b and the other two): "error 413 Request too large ... tokens per minute (TPM): Limit 8000, Requested
+15476"; Gemini 3.5: "error 400 Function call is missing a thought_signature in functionCall parts" (3.6 overloaded);
+Ollama with a 3-second prompt; "commit and move on" (committed 7ee48cf).
+- **Gemini's thought signatures:** its OpenAI-compatible API puts one on each tool call (extra_content.google.
+  thought_signature) and wants it back with the call. chatStream.js keeps a call's extra_content (`extra`), the
+  conversation keeps it, toOpenAIMessages sends it back as extra_content. Test.
+- **Groq's 413:** kind 'size': "The plan of this key at Groq is too small for the assistant (8,000 tokens a minute; one
+  step of the assistant sends about 15,476): use a paid plan for the key, or another provider." Test.
+- **Step 3, the panel** (from the mockup):
+  - src/components/common/AssistantPanel.vue: the model line (settings, new conversation; on the start screen a close
+    button), the examples (start screen: new movies; editor: changes), "Set up the assistant" without a model, the
+    exchanges (the user's request; the reply with its steps folded under "N steps" (live while it works), its text with
+    **bold** and `code`, the streamed text or the step, errors), "Undo all of it" (enabled while the request's undo step
+    is the last and current one; two undo presses: cursor, then undo), "Preview the movie" (first frame, play), the
+    token line ("This request: N calls to the model, about X tokens"), the request box (Enter sends, Shift+Enter a new
+    line), Stop while it works.
+  - src/modules/assistant/assistantPanel.js: the right column's tab, the start screen's panel, the draft (kept from the
+    start screen to the editor), focus; openAssistantPanel.
+  - assistantLoop.js: reply.changed and its undo step's id; canUndoReply, undoReply, previewMovie ('assistant-preview':
+    main-process/assistant.js sends the Player's 'first' then 'play').
+  - Main.vue: the right column's tabs Clips | Assistant (.ctrl-tabs; Controls kept mounted with v-show; Clips disabled
+    while the assistant works); EditorBackdrop.vue mirrors them (.ss-ctrl-tabs).
+  - Home.vue: "New project with the assistant" (⌘L / Ctrl+L) after "New project from template"; the panel on the right
+    of the start screen, the dialog centred in the room left.
+  - menu.js: Assistant > Assistant Panel (CommandOrControl+L) in both menus ('assistant-panel', App.vue).
+  - ModalClaudeCode.vue: the tab in claudeCodeConnection.tab (the panel opens the window on "In biomovies", now the
+    first tab shown).
+  - ClaudeCodeWorking.vue: for the in-app assistant the lock layer leaves the panel out (clip-path with an even-odd
+    hole over .ap): its steps can be read and Stop pressed while the rest is locked.
+- Checked in the built app (own user folder, a scripted stand-in model): ⌘L on the start screen opens the panel beside
+  the dialog; a request typed and sent with Enter creates the project and builds; the editor opens on the Assistant
+  tab with the reply (3 steps, the text, Undo all of it, Preview the movie, "4 calls to the model, about 76,000
+  tokens"); Undo all of it: back to one clip, "Undone"; while working: the editor dimmed but the panel, the steps live,
+  Clips disabled; Stop: the request stopped, the editor free. Pictures looked at.
+- Checks: lint clean; tests 93 of 93; built, signed, verified. Implied bump: in 0.11.4. Not committed.
+To test: 1. ⌘L on the start screen, an example, Send: the project created and the movie built (Gemini, OpenRouter or
+Ollama). 2. In the editor: the Assistant tab, a change ("make clip 1 longer"), Undo all of it, Preview the movie.
+3. Stop (or Esc) while it works. 4. The gear: the settings; the broom: a new conversation.
+
+**Addendum: the panel ready only when set up; the pictures script.** **User:** "1. yes to your proposal" (the panel
+asks for setup when it cannot take a request), "2. ok, I let you know when I have credits" (Claude: about $1-2 a
+movie with Opus 5.5, $0.50-1 with Sonnet 5.5, cents with Haiku 5.5, estimated; $10-20 to test Opus, $5 for Sonnet /
+Haiku; a spend limit in the console), "commit, merge, push and update docs".
+- AssistantPanel.vue `ready`: a model chosen and a key saved when the provider needs one ('assistant-current'
+  keySaved; a model on this computer needs none); else "Set up the assistant" in place of Send, the request box
+  disabled, the reason said ("<provider> needs your key"); assistantLoop.ask refuses likewise.
+- scripts/docs-pictures.mjs: assistant-settings (the In biomovies tab, no key), assistant-start (the panel beside the
+  start dialog, a model on this computer chosen), assistant-panel (the editor's Assistant tab); connection-window now
+  on the other apps' tab; the right column back on Clips before the clips pictures.
+- Checks: lint clean; tests 93 of 93; built, signed, verified.

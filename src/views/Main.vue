@@ -26,7 +26,16 @@
                 <SequenceStrip v-if="stageLoaded && sequenceShown" />
               </div>
               <div id="split-ctrl">
-                <Controls v-if="stageLoaded && timelineLoaded" :isProject="is_project" :isTraj="is_traj" />
+                <!-- the right column: the clip's representations (Clips) or the in-app assistant (roadmap item 9, part 4);
+                     Clips stays mounted while hidden, and cannot be chosen while the assistant works -->
+                <div v-if="stageLoaded && timelineLoaded" class="ctrl-tabs" role="tablist">
+                  <button type="button" role="tab" :aria-selected="panel.tab === 'clips'" :class="{ on: panel.tab === 'clips' }" :disabled="assistantState.working" @click="panel.tab = 'clips'">Clips</button>
+                  <button type="button" role="tab" :aria-selected="panel.tab === 'assistant'" :class="{ on: panel.tab === 'assistant' }" @click="panel.tab = 'assistant'">Assistant</button>
+                </div>
+                <div class="ctrl-body">
+                  <Controls v-if="stageLoaded && timelineLoaded" v-show="panel.tab === 'clips'" :isProject="is_project" :isTraj="is_traj" />
+                  <AssistantPanel v-if="stageLoaded && timelineLoaded && panel.tab === 'assistant'" />
+                </div>
               </div>
           </div>
       </div>
@@ -49,6 +58,9 @@ import useFlags from '@/modules/common/useFlags'
 import useStatusBar from '@/modules/statusbar/useStatusBar'
 import StatusBar from '@/components/status/StatusBar'
 import Controls from '@/components/controls/Controls'
+import AssistantPanel from '@/components/common/AssistantPanel'
+import { assistantPanel } from '@/modules/assistant/assistantPanel'
+import { assistant as assistantState } from '@/modules/assistant/assistantLoop'
 import Timeline from '@/components/timeline/Timeline'
 import Tools from '@/components/representation/Tools'
 import LoaderProject from '@/components/common/LoaderProject'
@@ -67,7 +79,7 @@ const MolstarViewport = defineAsyncComponent(() => import('@/components/represen
 const SequenceStrip = defineAsyncComponent(() => import('@/components/representation/SequenceStrip'))
 
 export default {
-  components: { MolstarViewport, SequenceStrip, Tools, Controls, Timeline, StatusBar, LoaderProject, ModalMeasurements, ModalLabels, ModalBlock, ModalExport, TrajectoryWindow },
+  components: { MolstarViewport, SequenceStrip, Tools, Controls, AssistantPanel, Timeline, StatusBar, LoaderProject, ModalMeasurements, ModalLabels, ModalBlock, ModalExport, TrajectoryWindow },
   props: ["path", "isProject", "isTraj", "isTemplate"],
   setup(props) {
 
@@ -326,7 +338,8 @@ export default {
       loadingProject,
       pdb_path,
       is_project, is_traj, is_temp,
-      stageLoaded, timelineLoaded, sequenceShown, flags
+      stageLoaded, timelineLoaded, sequenceShown, flags,
+      panel: assistantPanel, assistantState
     }
 
   },
@@ -334,6 +347,14 @@ export default {
 </script>
 
 <style>
+
+  /* the right column's tabs (Clips | Assistant): KEEP IN SYNC with EditorBackdrop.vue's .ss-ctrl-tabs */
+  #split-ctrl { display: flex; flex-direction: column; min-width: 0; }
+  .ctrl-tabs { flex: none; display: flex; gap: 2px; padding: 6px 8px; background: var(--black-background); border-bottom: 1px solid rgba(128, 128, 128, .25); }
+  .ctrl-tabs button { font: 600 12px Figtree, sans-serif; color: var(--light-text); opacity: .7; background: transparent; border: 0; border-radius: 4px; padding: 4px 12px; cursor: pointer; }
+  .ctrl-tabs button.on { opacity: 1; background: #6b9080; color: #fff; }
+  .ctrl-tabs button:disabled { opacity: .35; cursor: default; }
+  .ctrl-body { flex: 1; min-height: 0; position: relative; }
 
   #main-container {
     width:100%; 

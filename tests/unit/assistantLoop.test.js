@@ -127,6 +127,18 @@ describe('formats', () => {
         expect(messages[5].content[1]).toEqual({ type: 'image_url', image_url: { url: `data:image/png;base64,${IMAGE.data}` } })
     })
 
+    test('Gemini\'s thought signature kept on the call and sent back with it', async () => {
+        const { createChatStream } = await import('@/modules/assistant/chatStream')
+        const stream = createChatStream()
+        stream.push(`data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, id: 'g1', type: 'function', function: { name: 'describeEntry', arguments: '{"code":"1HSG"}' }, extra_content: { google: { thought_signature: 'SIG==' } } }] } }] })}\n\n`)
+        const [call] = stream.result().toolCalls
+        expect(call.extra).toEqual({ google: { thought_signature: 'SIG==' } })
+        const history = []
+        await runConversation({ history, text: 'x', toolNames: ['describeEntry'], chat: scripted([{ toolCalls: [call] }, { text: 'ok', toolCalls: [] }]), call: async () => ({ ok: true, result: {} }) })
+        const sent = toOpenAIMessages('S', history)
+        expect(sent[2].tool_calls[0].extra_content).toEqual({ google: { thought_signature: 'SIG==' } })
+    })
+
     test('Anthropic: the results of a turn in one user message, pictures inside, errors marked; raw blocks kept', () => {
         const messages = toAnthropicMessages(history)
         expect(messages.map(m => m.role)).toEqual(['user', 'assistant', 'user', 'assistant'])

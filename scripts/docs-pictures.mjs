@@ -118,9 +118,22 @@ try {
             await press('Escape')
             await sleep(500)
         }
+        // the in-app assistant's settings (the window's first tab), with no key: as a new user sees them
+        if(wanted('assistant-settings')) {
+            await menu('Assistant', 'Connection…')
+            await sleep(1500)
+            await page.click('.cc-tabs button >> nth=0')
+            await sleep(1200)
+            await shot('assistant-settings', '.cc-box', 16)
+            await page.click('.cc-box .cc-end button')
+            await sleep(500)
+        }
         if(wanted('connection-window')) {
             await menu('Assistant', 'Connection…')
             await sleep(1500)
+            // the other apps' assistants
+            await page.click('.cc-tabs button >> nth=1')
+            await sleep(800)
             await page.click('.cc-switch >> nth=0')
             await sleep(1500)
             await shot('connection-window', '.cc-box', 16)
@@ -130,9 +143,21 @@ try {
             await sleep(500)
         }
 
+        // the in-app assistant's panel beside the start dialog, with a model on this computer chosen (no key needed)
+        await page.evaluate(() => window.ipcRenderer.invoke('assistant-save', { provider: 'local', baseURL: 'http://localhost:11434/v1', model: 'qwen3:14b', pictures: false }))
+        if(wanted('assistant-start')) {
+            await menu('Assistant', 'Assistant Panel')
+            await sleep(1500)
+            await shot('assistant-start')
+            await page.click('.ap-head .fa-xmark')
+            await sleep(500)
+        }
+
         await script(EXAMPLE.filter(command => command.name !== 'previewMovie'))
         await run('addLabel', label)
         await fitWindow()
+        // the right column on Clips (the start screen's panel left it on the Assistant tab)
+        await page.click('.ctrl-tabs button >> nth=0').catch(() => {})
         await sleep(2500)
         // clip 2 (the close-up): the panel shows its representations
         await cursorAt(8)
@@ -166,6 +191,15 @@ try {
             await run('updateDescription', { description: 2, text: 'Indinavir fills the active site' })
             await sleep(300)
             await shot('description-panel', '#controls')
+        }
+
+        // the in-app assistant's panel in the editor (the right column's Assistant tab), then back to Clips
+        if(wanted('assistant-panel')) {
+            await menu('Assistant', 'Assistant Panel')
+            await sleep(1500)
+            await shot('assistant-panel', '#split-ctrl')
+            await page.click('.ctrl-tabs button >> nth=0')
+            await sleep(800)
         }
 
         // the export window

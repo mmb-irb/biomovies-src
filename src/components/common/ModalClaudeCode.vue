@@ -110,8 +110,6 @@ import { ref, reactive, computed, watch, nextTick, onMounted, onBeforeUnmount } 
 import { claudeCodeConnection } from '@/modules/commands/claudeCode'
 import AssistantSettings from '@/components/common/AssistantSettings'
 
-// the tab shown, kept while the app runs: the other apps' assistants until the panel is there (step 3)
-const lastTab = { value: 'apps' }
 
 // "1 Claude Code session and 2 opencode sessions"
 const sessionsText = (assistants) => {
@@ -133,8 +131,8 @@ export default {
     const added = reactive({ claudeCode: null, claudeDesktop: null, opencode: null, vscode: null })
     // which was copied a moment ago
     const copied = ref(null)
-    const tab = ref(lastTab.value)
-    watch(tab, (value) => { lastTab.value = value })
+    // the tab shown (claudeCode.js claudeCodeConnection.tab: the panel opens the window on 'app')
+    const tab = computed({ get: () => connection.tab, set: (value) => { connection.tab = value } })
     let copiedTimer = null
 
     watch(() => connection.visible, (visible) => {

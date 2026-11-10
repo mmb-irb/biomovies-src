@@ -113,6 +113,12 @@ describe('errors in words', () => {
         expect([waitInWords(7), waitInWords(300), waitInWords(77870)]).toEqual(['7 s', '5 min', 'about 22 h'])
     })
 
+    test('a key whose plan allows fewer tokens a minute than a step sends (Groq 413)', () => {
+        const e = describeError({ status: 413, body: '{"error":{"message":"Request too large for model `openai/gpt-oss-120b` in organization `org_x` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 15476, please reduce your message size and try again."}}' }, { providerName: 'Groq' })
+        expect(e.kind).toBe('size')
+        expect(e.message).toMatch(/plan of this key at Groq is too small.*8,000 tokens a minute.*15,476/)
+    })
+
     test('an overloaded model, and one that cannot use tools', () => {
         const busy = describeError({ status: 503, body: JSON.stringify([{ error: { code: 503, message: 'The model is overloaded due to high demand. Please try again later.', status: 'UNAVAILABLE' } }]) }, { ...google, model: 'gemini-3.8-flash' })
         expect(busy.kind).toBe('busy')

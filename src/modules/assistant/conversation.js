@@ -31,7 +31,7 @@ export const runConversation = async ({ history, text, toolNames, chat, call, va
         usage.input += turn.usage?.input || 0
         usage.output += turn.usage?.output || 0
         const toolCalls = turn.toolCalls || []
-        history.push({ role: 'assistant', text: turn.text || '', toolCalls: toolCalls.map(({ id, name, input }) => ({ id, name, input: input ?? {} })), ...(turn.raw ? { raw: turn.raw } : {}) })
+        history.push({ role: 'assistant', text: turn.text || '', toolCalls: toolCalls.map(({ id, name, input, extra }) => ({ id, name, input: input ?? {}, ...(extra ? { extra } : {}) })), ...(turn.raw ? { raw: turn.raw } : {}) })
         if(turn.text) {
             lastText = turn.text
             onEvent({ type: 'text', text: turn.text })

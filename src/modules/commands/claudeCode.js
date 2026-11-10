@@ -21,7 +21,9 @@ const { closeHistoryGroup } = structureHistory()
 // pictures), for its window (ModalClaudeCode.vue), which `visible` shows
 export const claudeCodeConnection = reactive({
     visible: false, on: false, sessions: 0, assistants: {}, error: null, command: '', opencodeSnippet: '', vscodeSnippet: '',
-    setup: { claudeCode: 'added', opencode: 'absent', vscode: 'absent' }, pictures: { opencode: false }
+    setup: { claudeCode: 'added', opencode: 'absent', vscode: 'absent' }, pictures: { opencode: false },
+    // the window's tab: 'app' (the assistant in biomovies) or 'apps' (the other apps'); kept while the app runs
+    tab: 'app'
 })
 
 // The assistant working on a request (ClaudeCodeWorking.vue): from beginRequest (or a call that changes the movie) until

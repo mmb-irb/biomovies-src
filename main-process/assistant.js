@@ -7,6 +7,7 @@
 // model's tool calls through the assistants' runner; step 4 adds Anthropic's own API.
 
 import { app, ipcMain, net, safeStorage } from 'electron'
+import shared from './shared-vars'
 import fs from 'fs'
 import path from 'path'
 import { PROVIDERS, DEFAULT_PROVIDER, providerById, suggestedModel, cleanBaseURL, chatModels, sortModels } from '../src/modules/assistant/providers'
@@ -342,6 +343,14 @@ export const registerAssistantHandlers = () => {
     ipcMain.handle('assistant-test', (event, form) => test(form || {}))
     ipcMain.handle('assistant-chat', (event, request) => chatStep(event.sender, request || {}))
     ipcMain.handle('assistant-stop', (event, requestId) => { running.get(requestId)?.abort(); return true })
+    // the panel's "Preview the movie": the Player menu's first frame, then play (main-process/menu.js 'shortcut')
+    ipcMain.handle('assistant-preview', () => {
+        const win = shared.mainWindow
+        if(!win || win.isDestroyed()) return false
+        win.webContents.send('shortcut', 'first')
+        setTimeout(() => { if(!win.isDestroyed()) win.webContents.send('shortcut', 'play') }, 300)
+        return true
+    })
     // what the panel says it works with (no key)
     ipcMain.handle('assistant-current', () => {
         const connection = connectionOf()

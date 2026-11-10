@@ -12,6 +12,7 @@
 <script>
 import { runScriptFile } from '@/modules/commands/runner'
 import { handleClaudeCodeCall, cancelClaudeCodeCall, claudeCodeScript, claudeCodeConnection, stopWork } from '@/modules/commands/claudeCode'
+import { openAssistantPanel } from '@/modules/assistant/assistantPanel'
 import ModalClaudeCode from '@/components/common/ModalClaudeCode'
 import ClaudeCodeWorking from '@/components/common/ClaudeCodeWorking'
 import ModalTemplates from '@/components/common/ModalTemplates'
@@ -29,6 +30,8 @@ export default {
     // Debugging > Save the Assistant's Commands as Script...
     window.ipcRenderer.on('claude-code-call', (call) => handleClaudeCodeCall(call))
     window.ipcRenderer.on('claude-code-cancel', (id) => cancelClaudeCodeCall(id))
+    // Assistant > Assistant Panel (Cmd/Ctrl+L): the in-app assistant's panel, in the editor or beside the start dialog
+    window.ipcRenderer.on('assistant-panel', () => openAssistantPanel())
     window.ipcRenderer.on('claude-code-get-script', () => window.ipcRenderer.invoke('claude-code-save-script', claudeCodeScript()))
     // its window (Assistant > Connection...) and its state, kept up to date; with no session left, or the
     // connection off, nobody is working: the editor is unlocked

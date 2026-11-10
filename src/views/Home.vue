@@ -2,7 +2,7 @@
   <!-- Start screen: a still picture of the editor (empty stage, controls and timeline) behind a dialog with what
        used to be the Home page. Nothing in the editor can be used until a structure is loaded (the real editor,
        Main.vue, only mounts then). -->
-  <div class="home">
+  <div :class="['home', { 'ss-with-assistant': assistantPanel.startOpen && !loadingProject }]">
     <LoaderProject v-if="loadingProject" :isTraj="loadingTraj" :message="closingProject ? 'Closing project…' : commandMessage" :hideNote="closingProject || !!commandMessage" />
     <template v-else>
       <EditorBackdrop />
@@ -61,6 +61,11 @@
               <i class="fa-solid fa-shapes"></i><span>New project from template</span>
               <span class="ss-keys">{{ keys(isMac ? ['shift'] : ['alt'], 'I') }}</span>
             </a>
+            <!-- the in-app assistant's panel beside this dialog (roadmap item 9, part 4): a request creates the project -->
+            <a v-if="!template.name" id="btn-new-assistant" :class="['ss-item', { 'ss-disabled': startBusy }]" @click="openAssistant">
+              <i class="fa-solid fa-wand-magic-sparkles"></i><span>New project with the assistant</span>
+              <span class="ss-keys">{{ keys([], 'L') }}</span>
+            </a>
             <a v-else id="btn-template-back" :class="['ss-item', { 'ss-disabled': newBusy }]" @click="templateBack">
               <i class="fa-solid fa-arrow-left"></i><span>Back</span>
             </a>
@@ -94,6 +99,7 @@
         </div>
         <div class="ss-footer">{{ pckg.copyright }}</div>
       </div>
+      <AssistantPanel v-if="assistantPanel.startOpen" start class="ss-assistant-panel" @close="assistantPanel.startOpen = false" />
     </template>
   </div>
 </template>
@@ -108,6 +114,8 @@ import structureHistory from '@/modules/structure/structureHistory'
 import LoaderProject from '@/components/common/LoaderProject'
 import EditorBackdrop from '@/components/common/EditorBackdrop'
 import StartBanner from '@/components/common/StartBanner'
+import AssistantPanel from '@/components/common/AssistantPanel'
+import { assistantPanel, openAssistantPanel } from '@/modules/assistant/assistantPanel'
 import MdpositForm from '@/components/common/MdpositForm'
 import useFlags from '@/modules/common/useFlags'
 import useModals from '@/modules/common/useModals'
@@ -122,7 +130,7 @@ import { clearExportRange } from '@/modules/videos/exportRange'
 import { forgetStageWindow } from '@/modules/structure/stageWindowState'
 
 export default {
-  components: { LoaderProject, EditorBackdrop, StartBanner, MdpositForm },
+  components: { LoaderProject, EditorBackdrop, StartBanner, MdpositForm, AssistantPanel },
   props: ["closing"],
   setup (props) {
 
@@ -477,7 +485,8 @@ export default {
       template, templateFiles, templateBack,
       createProject,
       openProject, importTemplate,
-      update, openUpdateWindow, docs_url, web_url
+      update, openUpdateWindow, docs_url, web_url,
+      assistantPanel, openAssistant: () => { if(!startBusy.value) openAssistantPanel() }
     };
   },
 };
@@ -485,6 +494,9 @@ export default {
 
 <style>
 .home { position: absolute; inset: 0; overflow: hidden; user-select: none; }
+/* the assistant's panel beside the dialog, on the right; the dialog centred in the room left */
+.ss-assistant-panel { position: absolute; top: 0; right: 0; bottom: 0; width: 380px; max-width: 45vw; z-index: 5; box-shadow: -8px 0 24px rgba(0, 0, 0, .35); user-select: text; }
+.home.ss-with-assistant .ss-dialog { left: calc((100% - min(380px, 45vw)) / 2); max-width: calc(100vw - min(380px, 45vw) - 32px); }
 
 
 .ss-columns { display: flex; gap: 24px; padding: 18px 26px 10px; }

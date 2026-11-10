@@ -1,7 +1,8 @@
 // The in-app assistant's conversation (roadmap item 9, part 4, step 2) in a form of its own, put into each provider's
 // format for each request (the user can change provider between two requests):
 //   { role: 'user', text }
-//   { role: 'assistant', text, toolCalls: [{ id, name, input }], raw?: { anthropic: content blocks } }
+//   { role: 'assistant', text, toolCalls: [{ id, name, input, extra? }], raw?: { anthropic: content blocks } }
+// (`extra`: a provider's own data on a call, sent back with it: Gemini's thought signature)
 //   { role: 'tool', id, name, ok, text, images: [{ data, mediaType }] }   (one per tool call, in order)
 // Anthropic's own content blocks are kept as they came (`raw`) and sent back unchanged: its API needs its thinking
 // blocks back as they were. A tool's pictures go only when `pictures` (the user's switch); else a note says so.
@@ -59,7 +60,7 @@ export const toOpenAIMessages = (system, history) => {
         else if(entry.role === 'assistant') {
             const message = { role: 'assistant', content: entry.text || '' }
             if(entry.toolCalls?.length) {
-                message.tool_calls = entry.toolCalls.map(call => ({ id: call.id, type: 'function', function: { name: call.name, arguments: JSON.stringify(call.input ?? {}) } }))
+                message.tool_calls = entry.toolCalls.map(call => ({ id: call.id, type: 'function', function: { name: call.name, arguments: JSON.stringify(call.input ?? {}) }, ...(call.extra ? { extra_content: call.extra } : {}) }))
                 // some servers refuse an empty string beside tool calls
                 if(!message.content) message.content = null
             }

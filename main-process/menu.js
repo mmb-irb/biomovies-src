@@ -17,6 +17,15 @@ const assistantMenu = {
     label: 'Assistant',
     submenu: [
         {
+            // the in-app assistant's panel (roadmap item 9, part 4): the editor's Assistant tab, or beside the start dialog
+            label: 'Assistant Panel',
+            accelerator: 'CommandOrControl+L',
+            click: () => {
+                const win = shared.mainWindow
+                if(win && !win.isDestroyed()) win.webContents.send('assistant-panel')
+            }
+        },
+        {
             label: 'Connection…',
             click: () => showConnectionWindow()
         }
