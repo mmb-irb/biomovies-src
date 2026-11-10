@@ -98,6 +98,15 @@
     },
     "mac": {
       "icon": "build/icon.icns",
+      "extraResources": [
+        {
+          "from": "build/Assets.car",
+          "to": "Assets.car"
+        }
+      ],
+      "extendInfo": {
+        "CFBundleIconName": "icon"
+      },
       "identity": null,
       "strictVerify": false,
       "type": "development"

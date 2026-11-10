@@ -13243,3 +13243,12 @@ fill my HD for a logo. The most quality version I have is material/logo/icon.xcf
 To test: 1. The (?) of a custom selection: no underline. 2. Assistant > Connection, turn it on and off, Esc: it closes.
 **Commit, merge and push** (on the user's request): the fixes as d16ceb0 and the icon source and workflow as 86a9d28 on
 feature/0.11.4-fixes, fast-forwarded into master and pushed.
+
+**Addendum: the icon, step 2.** The user ran the icon workflow and put its artifact in ~/Downloads/icon (Assets.car,
+icon.icns, the partial Info.plist: CFBundleIconName "icon"). build/Assets.car added; package.json mac.extraResources
+(build/Assets.car -> Resources/Assets.car) and mac.extendInfo.CFBundleIconName "icon" (build/icon.icns stays the
+CFBundleIconFile for older macOS). Built: Resources has Assets.car, icon.icns and the licences; Info.plist has both
+keys. macOS 27.2's own rendering of the app's icon (NSWorkspace icon(forFile:), a copy of the app) is the new squircle
+icon, without the grey tile. Implied bump: patch. Built, signed, verified. Not committed.
+To test: 1. Open the built app (dist_electron/mac-arm64/biomovies.app): the Dock icon fills the shape. 2. On an older
+macOS (12-15), the icon is today's.
