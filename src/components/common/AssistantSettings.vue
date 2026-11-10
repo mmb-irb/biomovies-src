@@ -62,8 +62,6 @@
       <span><strong>Let it look at pictures of the movie</strong> (off by default)<br /><span class="as-small">It checks each clip as it builds it and fixes what looks wrong. Needs a model that reads pictures; each request costs more.</span></span>
     </div>
 
-    <div class="cc-note">The assistant panel itself comes next: for now, connect a model here and test it.</div>
-
     <div class="cc-actions cc-end">
       <span v-if="savedNote" class="as-small as-ok as-saved">{{ savedNote }}</span>
       <button type="button" class="cc-secondary" @click="$emit('close')">Close</button>
