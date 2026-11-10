@@ -144,6 +144,13 @@ const start = () => new Promise((resolve) => {
     if(server) return resolve(true)
     startError = null
     const file = socketPath()
+    // a socket's path has a limit (104 bytes on macOS, 108 on Linux, the last one a NUL): longer, listen fails with a bare
+    // "EINVAL" (found with a user folder deep in /var/folders, 2026-11-10); said in words instead
+    const limit = process.platform === 'darwin' ? 103 : 107
+    if(!isWindows && Buffer.byteLength(file) > limit) {
+        startError = `the path of biomovies' settings folder is too long for the connection (${Buffer.byteLength(file)} characters, at most ${limit}): ${path.dirname(file)}`
+        return resolve(false)
+    }
     const listen = (retry) => {
         const candidate = net.createServer(onConnection)
         candidate.once('error', (e) => {

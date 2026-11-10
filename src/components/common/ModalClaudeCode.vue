@@ -99,7 +99,7 @@
 </template>
 
 <script>
-import { ref, reactive, computed, watch, nextTick } from 'vue'
+import { ref, reactive, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { claudeCodeConnection } from '@/modules/commands/claudeCode'
 
 // "1 Claude Code session and 2 opencode sessions"
@@ -189,6 +189,13 @@ export default {
     const onKey = (e) => {
       if(e.key === 'Escape') close()
     }
+    // Esc also when the window has lost the keyboard (a button it holds is disabled while it works, e.g. the switch
+    // while the connection turns on: the focus goes to the page, and Esc used to do nothing)
+    const onPageKey = (e) => {
+      if(connection.visible && e.key === 'Escape') close()
+    }
+    onMounted(() => window.addEventListener('keydown', onPageKey))
+    onBeforeUnmount(() => window.removeEventListener('keydown', onPageKey))
 
     return { connection, root, turning, switching, adding, added, copied, statusKind, statusIcon, statusText, turn, turnPictures, add, copy, close, onKey }
   }

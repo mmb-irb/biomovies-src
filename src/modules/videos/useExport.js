@@ -7,7 +7,7 @@
 // -- Molstar's render loop is stopped during the export, so nothing is drawn on screen; the frame is rendered OFFSCREEN
 // at the output size by Mol*'s image pass, read back into one reused buffer, the captions and the logo are drawn over
 // it on a 2D canvas, and that canvas is encoded in memory: MP4 through WebCodecs (Mediabunny: H.264, hardware when
-// available, constant quality) or GIF (gifenc, one palette per frame).
+// available, constant quality) or GIF (gifenc, one palette per frame, its flat colours kept exact: gifPalette.js).
 //
 // Framing: rendered directly at the output size. Mol*'s camera keeps its VERTICAL field of view whatever the aspect
 // (camera.js, perspective and orthographic alike), so the video shows exactly the height the stage shows and only
@@ -22,6 +22,7 @@
 import { reactive } from 'vue'
 import { Output, Mp4OutputFormat, BufferTarget, CanvasSource, Quality, getFirstEncodableVideoCodec } from 'mediabunny'
 import { GIFEncoder, quantize, applyPalette } from 'gifenc'
+import { stablePalette } from '@/modules/videos/gifPalette'
 import { SyncRuntimeContext } from 'molstar/lib/mol-task/execution/synchronous'
 import globals from '@/globals'
 import structureSettings from '@/modules/structure/structureSettings'
@@ -564,7 +565,8 @@ export const renderVideo = async (opts, onFrame = () => {}) => {
             }
             if(gif) {
                 const rgba = ctx.getImageData(0, 0, W, H).data
-                const palette = quantize(rgba, 256)
+                // the frame's flat colours (background, description boxes) exact, so that they do not blink
+                const palette = stablePalette(rgba, quantize)
                 gif.writeFrame(applyPalette(rgba, palette), W, H, { palette, delay: 1000 / fps, repeat: 0 })
             } else if(png) {
                 const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'))

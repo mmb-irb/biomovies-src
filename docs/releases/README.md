@@ -21,7 +21,12 @@ user-facing version of it.
   keyboard shortcuts unless they are the point.
 - **Notes**, always: project compatibility, then
   - `Projects created with versions older than 0.6.0 are not supported.`
-  - `macOS Apple silicon (arm64) only for now.` (while true)
-  - the note on the app not being notarized, word for word as in the other files (while true)
+  - the systems, while true: `macOS Apple silicon (arm64), Windows (x64) and Linux (x64, .deb).`
+  - the first launch, word for word, while the app is not signed (updated 2026-11-10: right-click > *Open* no longer
+    works from macOS 15):
+    `The app is not signed with a paid certificate, so the first time your computer asks you to confirm: on macOS, open
+    it, click *Done*, then *System Settings > Privacy & Security > Open Anyway* (on macOS 12 to 14: right-click the app
+    and choose *Open*); on Windows, click *More info* and then *Run anyway*; on Linux, open the .deb file and click
+    *Install*. Step by step: [Installation](https://biomovies-documentation.readthedocs.io/en/latest/installation.html).`
   - and anything specific to the release.
 - **Last line**: the release date, `[DD/MM/YYYY]`.

@@ -17,7 +17,8 @@
     </div>
     <div class="grid mt-1" v-if="show">
         <div class="col-12">
-            <label class="label-repr pb-1">Selection&nbsp;<i v-tooltip.bottom="customSelection ? tselection[1] : tselection[0]" class="fa-regular fa-circle-question"></i></label>
+            <!-- custom: the (?) also opens the docs' "Custom selections" (in the browser: background.js setWindowOpenHandler) -->
+            <label class="label-repr pb-1">Selection&nbsp;<a v-if="customSelection" :href="customSelectionDocs" target="_blank" class="help-link" v-tooltip.bottom="tselection[1]"><i class="fa-regular fa-circle-question"></i></a><i v-else v-tooltip.bottom="tselection[0]" class="fa-regular fa-circle-question"></i></label>
             <Dropdown 
             v-if="!customSelection"
             v-model="modelSelection" 
@@ -169,6 +170,9 @@ export default {
         const toast = useToast()
 
 
+        // the docs' section on custom selections, opened by the (?) of a custom selection
+        const customSelectionDocs = `${globals.readthedocs}en/latest/representations.html#custom-selections`
+
         const tooltips = reactive({
             visibility: ['Hide', 'Show'],
             tshow: ['Collapse', 'Expand'],
@@ -176,7 +180,7 @@ export default {
             tcopy: 'Copy to other clips: then paste it in another clip with the paste button next to +',
             tcenter: 'Center in this representation',
             tremove: 'Remove representation',
-            tselection: ['Predefined structure selection', 'Custom structure selection. Residue (10, -5, 52A:H), range (10-20, -7--6), chain (:A), residues in a chain (10-20:A), atom (10:A.C2) or a keyword, in one chain too (ligand, water:A). Separate terms with commas; start with "not" to invert the selection'],
+            tselection: ['Predefined structure selection', 'Custom structure selection. Residue (10, -5, 52A:H), range (10-20, -7--6), chain (:A), residues in a chain (10-20:A), atom (10:A.C2) or a keyword, in one chain too (ligand, water:A). Separate terms with commas; start with "not" to invert the selection. Click for the documentation.'],
             ssel: 'Go back to standard selection',
             dsel: ['Distance-based selection: gets the atoms that are within a certain distance of the selection', 'Common selection: gets the atoms indicated in the selection'],
             twhole: ['Enable to select the whole residue for all the selected atoms', 'Disable to elect only the selected atoms'],
@@ -624,7 +628,7 @@ export default {
         const stripColor = computed(() => stripColorOf(getClipRepresentations(props.parentName).findIndex(item => item.id === props.item.id)))
 
         return {
-            ...toRefs(tooltips),
+            ...toRefs(tooltips), customSelectionDocs,
             show, settings, canRemove, stripSelected, selectForStrip, stripColor,
             toggleVisibility, visible, removeRepresentation, cloneCurrentRepresentation, copyToOtherClips, centerInRepresentation, canCenter,
             customSelection, modelSelection, listSelection, switchSelection, modelCustomSelection, leaveCustomText, selectionError, distBased, toggleDistSelection, distance, modelResidues,
@@ -680,6 +684,7 @@ export default {
     }
     .repr-menu .collapse-button:hover { color:var(--light-text)!important; background: transparent!important; }
     .label-repr { font-size:.75rem; display: flex; user-select: none; }
+    .label-repr .help-link, .label-repr .help-link:hover { color: inherit; display: flex; align-items: center; text-decoration: none; }
     .label-res { position:relative; top:-.55rem; left: .5rem; user-select: none; }
     .text-selection { width: 100%; border:none; }
     .switch-sel { height: auto; font-size:.82rem!important; }
