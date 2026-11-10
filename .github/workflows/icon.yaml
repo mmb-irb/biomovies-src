@@ -1,0 +1,34 @@
+name: icon
+
+# The macOS 26+ app icon (build/icon.icon, an Icon Composer file) compiled into build/Assets.car on GitHub's Mac, which
+# has Xcode 26 (its actool): the local builds need no Xcode. The arguments are electron-builder's own
+# (app-builder-lib/out/util/macosIconComposer.js). Run by hand after changing the icon (Actions > icon > Run workflow);
+# download the artifact "icon" and put its Assets.car in build/ (package.json: mac.extraResources and
+# mac.extendInfo.CFBundleIconName put it in the app; build/icon.icns stays the icon of older macOS).
+on:
+  workflow_dispatch: {}
+
+jobs:
+  icon:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode 26 or later
+        run: |
+          xcode=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$xcode" ]; then echo "no Xcode 26 on this machine"; ls /Applications | grep Xcode; exit 1; fi
+          sudo xcode-select -s "$xcode"
+          xcrun actool --version
+      - name: Compile
+        run: |
+          mkdir -p out
+          xcrun actool build/icon.icon --compile out --output-format human-readable-text --notices --warnings \
+            --output-partial-info-plist out/assetcatalog_generated_info.plist --app-icon icon --include-all-app-icons \
+            --enable-on-demand-resources NO --development-region en --target-device mac \
+            --minimum-deployment-target 26.0 --platform macosx
+          ls -la out
+          test -f out/Assets.car
+      - uses: actions/upload-artifact@v4
+        with:
+          name: icon
+          path: out/
