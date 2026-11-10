@@ -13382,3 +13382,4 @@ qwen3:14b as the slow baseline, Claude later as the reference. Proposed (not don
   the protein as a cartoon coloured by chain" -> 2 model calls (31,672 input tokens: ~15.8K a step, measured), one
   runScript, an answer saying what it did; the clip: 3 s, protein, cartoon, chainid. 5.4 minutes on the laptop.
 - Implied bump: in 0.11.4. Built, signed, verified. Not committed. Next: step 3, the panel.
+**Commit.** Steps 1 and 2 of the in-app assistant as 7ee48cf on feature/0.11.4-fixes (on the user's request: "commit and move on"; not pushed).
