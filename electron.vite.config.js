@@ -12,6 +12,11 @@ module.exports = defineConfig({
       outDir: 'dist_electron/bundled/main',
       lib: {
         entry: resolve(__dirname, 'src/background.js')
+      },
+      // Anthropic's SDK (main-process/assistantAnthropic.js) loaded from node_modules at run time, not bundled: rollup
+      // cannot read the named exports of one of its CommonJS dependencies (standardwebhooks); a run-time dependency
+      rollupOptions: {
+        external: ['@anthropic-ai/sdk', /^@anthropic-ai\/sdk\//]
       }
     }
   },

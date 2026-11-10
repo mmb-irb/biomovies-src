@@ -33,7 +33,7 @@ export const claudeCodeConnection = reactive({
 // check takes a second: its own step flashes by), `waitingSince`: when its last call ended (null while one runs),
 // `idleAt`: when it unlocks by itself, `changed`: whether it changed the movie, `notice`: what happened when it stopped
 // (shown a few seconds)
-export const claudeCodeWork = reactive({ working: false, assistant: 'Claude Code', title: '', step: '', last: '', waitingSince: null, idleAt: null, changed: false, notice: '' })
+export const claudeCodeWork = reactive({ working: false, assistant: 'Claude Code', title: '', step: '', last: '', waitingSince: null, idleAt: null, changed: false, notice: '', inApp: false })
 export const IDLE = 60000
 const NOTICE = 6000
 let idleTimer = null
@@ -56,7 +56,9 @@ const noticeOf = (reason, detail) => {
         cancelled: `${who} was stopped${detail ? ` ${detail}` : ''}.${kept}`,
         idle: `${who} sent nothing for a minute: the editor is unlocked.${kept}`,
         user: `The editor is unlocked.${kept} If ${who} goes on, it locks again.`,
-        gone: `${who} disconnected: the editor is unlocked.${kept}`
+        gone: `${who} disconnected: the editor is unlocked.${kept}`,
+        error: `${who} stopped: ${detail}${kept}`,
+        limit: `${who} took too many steps and stopped.${kept}`
     }[reason] || ''
 }
 // `reason`: see claudeCodeWork; `detail`: where a stopped script stopped
@@ -64,7 +66,7 @@ export const stopWork = (reason = 'end', detail = '') => {
     clearTimeout(idleTimer)
     if(!claudeCodeWork.working) return
     const notice = noticeOf(reason, detail)
-    Object.assign(claudeCodeWork, { working: false, title: '', step: '', last: '', waitingSince: null, idleAt: null, notice })
+    Object.assign(claudeCodeWork, { working: false, title: '', step: '', last: '', waitingSince: null, idleAt: null, notice, inApp: false })
     clearTimeout(noticeTimer)
     if(notice) noticeTimer = setTimeout(() => { claudeCodeWork.notice = '' }, NOTICE)
     setBusy(false)
@@ -133,7 +135,8 @@ export const cancelClaudeCodeCall = (id) => {
     stopping = true
 }
 
-const runTool = async (name, input, id) => {
+// `isCancelled`: whether a script stops before its next command (an external assistant's call: cancelled by its id)
+const runTool = async (name, input, id, isCancelled = () => cancelled.has(id)) => {
     if(name === 'beginRequest') {
         const invalid = checkInput(name, input)
         if(invalid) return { ok: false, error: invalid }
@@ -157,7 +160,7 @@ const runTool = async (name, input, id) => {
             if(!claudeCodeWork.working) return
             claudeCodeWork.step = READ_ONLY.includes(command.name) ? stepOf(command.name, command.input) : `Building: command ${i + 1} of ${count} (${command.name})`
         }
-        const outcome = await runScript({ commands: input.commands }, { historyGroup: GROUP, onProgress, isCancelled: () => cancelled.has(id) })
+        const outcome = await runScript({ commands: input.commands }, { historyGroup: GROUP, onProgress, isCancelled })
         record(input.commands.filter((command, i) => outcome.results[i]?.ok && !outcome.results[i].skipped))
         return outcome.ok
             ? { ok: true, result: { results: outcome.results } }
@@ -215,6 +218,47 @@ export const handleClaudeCodeCall = ({ id, name, input, assistant }) => {
     })
     return queue
 }
+
+// The in-app assistant (src/modules/assistant/assistantLoop.js, roadmap item 9, part 4): the same card, lock, runner,
+// record and undo step as an external assistant's, for a whole request (from the user's request to the model's last
+// answer). `stopper`: what Esc on the card does (stops the request).
+let inAppStopper = null
+export const beginInAppWork = (assistant, title, stopper) => {
+    closeHistoryGroup()
+    inAppStopper = stopper
+    claudeCodeWork.assistant = assistant
+    session.assistant = assistant
+    if(!session.started) session.started = new Date()
+    if(title) session.requests.push(title)
+    startWork()
+    Object.assign(claudeCodeWork, { inApp: true, title, step: 'Thinking', last: '' })
+}
+export const setInAppStep = (step) => {
+    if(claudeCodeWork.working && claudeCodeWork.inApp) claudeCodeWork.step = step
+}
+// one call of the model, run as an external assistant's is
+export const runInAppCall = async (name, input, isCancelled) => {
+    if(claudeCodeWork.working) Object.assign(claudeCodeWork, { step: stepOf(name, input), last: '' })
+    let outcome
+    try {
+        outcome = await runTool(name, input ?? {}, null, isCancelled)
+    } catch (e) {
+        console.error(e)
+        outcome = { ok: false, error: `${name} failed: ${e.message}` }
+    }
+    if(!READ_ONLY.includes(name) && (outcome.ok || outcome.result?.results?.some(item => item.ok))) claudeCodeWork.changed = true
+    if(claudeCodeWork.working) claudeCodeWork.last = doneOf(name, input ?? {}, outcome)
+    // the result as plain JSON (it may hold reactive objects of the project)
+    return JSON.parse(JSON.stringify(outcome))
+}
+// `reason`: 'end', 'cancelled', 'error' (with `detail`), 'limit'
+export const endInAppWork = (reason = 'end', detail = '') => {
+    inAppStopper = null
+    closeHistoryGroup()
+    stopWork(reason, detail)
+}
+// Esc on the card while the in-app assistant works (ClaudeCodeWorking.vue)
+export const stopInAppWork = () => inAppStopper?.()
 
 // what Claude Code ran in this session, as a script (null when nothing): run again from Debugging > Run Script...
 export const claudeCodeScript = () => {

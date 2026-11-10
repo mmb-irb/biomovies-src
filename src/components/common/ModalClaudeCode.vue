@@ -6,12 +6,18 @@
        fails, the command to run or the lines to paste; for opencode once it has them, whether it gets pictures (its
        models often read text only). The same look as the export window. -->
   <div v-if="connection.visible" ref="root" class="cc-modal" tabindex="-1" @keydown.stop="onKey" @mousedown.self="close">
-    <div class="cc-box">
+    <div :class="['cc-box', { 'cc-wide': tab === 'app' }]">
       <div class="cc-head">
         <span><i class="fa-solid fa-wand-magic-sparkles"></i> Assistant</span>
         <i class="fa-solid fa-xmark" @click="close"></i>
       </div>
-
+      <!-- the assistant in biomovies (its model: AssistantSettings.vue), and the assistants of other apps -->
+      <div class="cc-tabs" role="tablist">
+        <button type="button" role="tab" :aria-selected="tab === 'app'" :class="{ on: tab === 'app' }" @click="tab = 'app'">In biomovies</button>
+        <button type="button" role="tab" :aria-selected="tab === 'apps'" :class="{ on: tab === 'apps' }" @click="tab = 'apps'">Claude Code, Claude Desktop, opencode, VS Code</button>
+      </div>
+      <AssistantSettings v-if="tab === 'app'" @close="close" />
+      <template v-else>
       <div class="cc-row">
         <span class="cc-label">Connection</span>
         <button type="button" :class="['cc-switch', { on: connection.on }]" :disabled="turning" @click="turn">
@@ -94,6 +100,7 @@
       <div class="cc-actions cc-end">
         <button type="button" class="cc-secondary" @click="close">Close</button>
       </div>
+      </template>
     </div>
   </div>
 </template>
@@ -101,6 +108,10 @@
 <script>
 import { ref, reactive, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { claudeCodeConnection } from '@/modules/commands/claudeCode'
+import AssistantSettings from '@/components/common/AssistantSettings'
+
+// the tab shown, kept while the app runs: the other apps' assistants until the panel is there (step 3)
+const lastTab = { value: 'apps' }
 
 // "1 Claude Code session and 2 opencode sessions"
 const sessionsText = (assistants) => {
@@ -110,6 +121,7 @@ const sessionsText = (assistants) => {
 
 export default {
   name: 'ModalClaudeCode',
+  components: { AssistantSettings },
   setup() {
     const ipcRenderer = window.ipcRenderer
     const connection = claudeCodeConnection
@@ -121,6 +133,8 @@ export default {
     const added = reactive({ claudeCode: null, claudeDesktop: null, opencode: null, vscode: null })
     // which was copied a moment ago
     const copied = ref(null)
+    const tab = ref(lastTab.value)
+    watch(tab, (value) => { lastTab.value = value })
     let copiedTimer = null
 
     watch(() => connection.visible, (visible) => {
@@ -197,7 +211,7 @@ export default {
     onMounted(() => window.addEventListener('keydown', onPageKey))
     onBeforeUnmount(() => window.removeEventListener('keydown', onPageKey))
 
-    return { connection, root, turning, switching, adding, added, copied, statusKind, statusIcon, statusText, turn, turnPictures, add, copy, close, onKey }
+    return { connection, root, tab, turning, switching, adding, added, copied, statusKind, statusIcon, statusText, turn, turnPictures, add, copy, close, onKey }
   }
 }
 </script>
@@ -209,6 +223,10 @@ export default {
 .cc-box { width: 460px; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); overflow-y: auto; background: #222224; border-radius: 6px; padding: 14px 18px 16px; box-shadow: 0 12px 40px rgba(0, 0, 0, .5); text-align: left; font-size: 13px; color: #d6d6d6; }
 .cc-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; color: #fff; font-size: 15px; font-weight: 600; user-select: none; }
 .cc-head i.fa-xmark { color: #9a9a9d; cursor: pointer; }
+.cc-box.cc-wide { width: 640px; }
+.cc-tabs { display: flex; gap: 18px; border-bottom: 1px solid #3a3a3d; margin-bottom: 14px; }
+.cc-box .cc-tabs button { background: transparent; border-radius: 0; padding: 0 0 8px; color: #9a9a9d; font-weight: 600; border-bottom: 2px solid transparent; }
+.cc-box .cc-tabs button.on { color: #fff; border-bottom-color: #6b9080; }
 .cc-head i.fa-xmark:hover { color: #fff; }
 .cc-head span i { margin-right: 4px; color: #b9b9bc; }
 .cc-row { display: flex; align-items: center; gap: 10px; }

@@ -22,6 +22,8 @@ const { downloadStructureCode, fetchStructureCode, classify } = require('../main
 const { getMdpositInfo, downloadMdposit, cancelMdposit, isMdpositBusy } = require('../main-process/mdposit');
 const { registerScriptHandlers } = require('../main-process/scripts');
 const { registerClaudeCodeHandlers } = require('../main-process/claudeCode');
+// the in-app assistant's model: settings, keys, requests (roadmap item 9, part 4)
+import { registerAssistantHandlers } from '../main-process/assistant'
 const { registerTemplateHandlers } = require('../main-process/templateImport');
 const { lockMenu, unlockMenu, relockMenu } = require('../main-process/menuLock');
 const fs = require('fs');
@@ -1187,6 +1189,7 @@ app.on('ready', async (event) => {
   registerScriptHandlers()
   // the assistant connection (Assistant > Connection...: Claude Code, opencode; roadmap item 9): on again if it was on
   registerClaudeCodeHandlers()
+  registerAssistantHandlers()
 
   // a warning the user can accept or not (e.g. a trajectory that does not seem to match its structure); resolves true
   // to go on

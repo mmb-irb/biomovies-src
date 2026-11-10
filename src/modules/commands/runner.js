@@ -150,7 +150,7 @@ export const runScriptFile = async ({ name, dir, content }) => {
     return outcome
 }
 
-// In the DevTools console: biomovies.run('describeTimeline'), biomovies.run('addClip', { duration: 3 }),
+// In the DevTools console: biomovies.run('describeTimeline'), biomovies.run('addClip', { duration: 3 }), biomovies.ask('...'),
 // biomovies.script({ biomoviesScript: 1, commands: [...] }), biomovies.commands (the definitions). Screenshots are shown.
 export const installConsoleHandle = () => {
     window.biomovies = {
@@ -164,6 +164,11 @@ export const installConsoleHandle = () => {
             printImages(outcome.results)
             return outcome
         },
-        commands: COMMANDS
+        commands: COMMANDS,
+        // the in-app assistant (assistant/assistantLoop.js; loaded when used: it imports this module through
+        // commands/claudeCode.js): biomovies.ask('A movie of 1HSG'), biomovies.stopAssistant(), biomovies.assistant
+        ask: async (text) => (await import('@/modules/assistant/assistantLoop')).ask(text),
+        stopAssistant: async () => (await import('@/modules/assistant/assistantLoop')).stopAssistant(),
+        get assistantState() { return import('@/modules/assistant/assistantLoop').then(m => JSON.parse(JSON.stringify(m.assistant))) }
     }
 }

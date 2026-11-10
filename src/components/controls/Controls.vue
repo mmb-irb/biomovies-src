@@ -107,12 +107,13 @@ export default {
     const { /*representations,*/ getClipRepresentations, getStorage, getKeyframeInfo } = structureStorage()
     const { initHistory } = useStructureHistory()
     const { generateStructure } = commonUtils()
-    const { pushToHistory } = structureHistory()
+    const { pushToHistory, history } = structureHistory()
 
     console.log("controls loaded")
 
-    const allStructure = generateStructure(getStorage(), getTimeline(), getSettings())
-    initHistory(allStructure)
+    // the project's first history entry, once (a new project's history is emptied before it opens: Home.vue): shown
+    // again while the project is open, the panel would add a second "first" entry
+    if(!history.stack.length) initHistory(generateStructure(getStorage(), getTimeline(), getSettings()))
 
     const tooltips = reactive({
       visibility: ['Hide all', 'Show all'],

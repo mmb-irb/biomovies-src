@@ -13253,3 +13253,132 @@ icon, without the grey tile. Implied bump: patch. Built, signed, verified. Not c
 To test: 1. Open the built app (dist_electron/mac-arm64/biomovies.app): the Dock icon fills the shape. 2. On an older
 macOS (12-15), the icon is today's.
 **Commit.** The icon step 2 as 6bd9d15 on feature/0.11.4-fixes (on the user's request; not pushed).
+
+## 2026-11-10 (second entry): the in-app panel, step 1: the model's connection (branch `feature/0.11.4-fixes`)
+
+**User:** "go to step 1 and release later all in 11.4" (the panel's steps go into 0.11.4, released later with the
+fixes and the icon).
+- **src/modules/assistant/providers.js** (pure): the presets, each with the user's own key (biomovies ships none):
+  Google AI Studio (generativelanguage.googleapis.com/v1beta/openai), OpenRouter, DeepSeek, Groq, On this computer
+  (LM Studio :1234 / Ollama :11434, no key), Other (an address, an optional key); the model suggested from a server's
+  list (Gemini: the plain "-flash"); addresses cleaned. Anthropic's own API stays for step 4.
+- **src/modules/assistant/chatStream.js** (pure): a streamed chat completion (server-sent events) put together: text,
+  tool calls in fragments by index (OpenAI) or whole without one, arguments parsed (invalid JSON flagged), usage,
+  [DONE], an error inside the stream; describeError: wrong key (401/403, Google's "API key not valid"), quota (402, or
+  429/400 naming quota/credits; Google's retryDelay), rate limit (Retry-After), unknown model, no connection (on this
+  computer: "is LM Studio or Ollama running"), server down.
+- **main-process/assistant.js** (ESM, imported by background.js): settings in userData/assistant.json (provider,
+  model per provider, addresses, pictures); keys in userData/assistant-keys.json encrypted with safeStorage (Keychain /
+  DPAPI / keyring; with Linux's basic_text, kept in memory for the session only), never sent to the renderer (state
+  says saved + last four characters); requests with net.fetch (Bearer key; OpenRouter's app headers; timeouts; Stop);
+  chat() streamed with tools and include_usage; listModels(); test(): a ping tool call (the assistant needs tools) and
+  a 32 px picture (whether it takes pictures). IPC: assistant-state, -save, -models, -test.
+- **AssistantSettings.vue** (from the mockup's settings artboard): the provider cards, the address (LM Studio / Ollama
+  links), the key (password field; "saved (…1234)"; Forget), the model (the server's list as suggestions, refresh),
+  Test with its line, the pictures switch (off by default), Save; a note that the panel comes next.
+  **ModalClaudeCode.vue**: two tabs, "In biomovies" and "Claude Code, Claude Desktop, opencode, VS Code" (the latter
+  first until the panel is there; the tab kept while the app runs).
+- tests/unit/assistantChat.test.js: 12 tests (streams cut anywhere, tool calls both ways, errors, presets).
+- Checked in the built app (own user folder): against a stand-in OpenAI-style server: models, wrong key, test (tools,
+  pictures), rate limit (7 s), save (the key file has no key in clear; state "…1234"), test with the saved key, nothing
+  on this computer, Google without a key; against the user's Ollama (qwen3:14b): models listed, "answered in 19.4 s;
+  it uses tools; it does not take pictures". The settings tab looked at. "Other" said as "The server" in messages.
+- The check created the keychain item "biomovies Safe Storage" (deleting it was refused by the session's safety rules;
+  harmless: the app uses that item for the keys).
+- Implied bump: in 0.11.4 (the user's choice). Checks: lint clean; tests 78 of 78; built, signed, verified.
+  Not committed.
+To test: 1. Assistant > Connection > In biomovies: Google AI Studio, paste a free key (link "get a free one"), the
+model list fills, Test: "Connected: … it uses tools; it reads pictures". 2. On this computer, Ollama link, qwen3:14b,
+Test. 3. Save, close and reopen: the key shows as "saved (…last four)".
+
+**Addendum (same day): the user's tests of step 1, and what changed.** **User:** local Ollama test ok; "Every time I
+open the app and this tab I get the safe storage prompt ... Unless I select Allow forever this appears always ... this
+should be mentioned in the documentation"; Gemini: gemini-2.5-flash and -flash-lite "no longer available to new users
+... use models/gemini-3.8-flash" (3.5-flash-lite), a TTS model refused (audio only), "quota used up ... 77870 s", "aqa
+not found"; the list "started to increase indefinitely"; OpenRouter "did not accept the key ... (This model is not
+available in your region.)"; Groq: orpheus (TTS) needing terms, then "does not support chat completions"; "Please add
+anthropic and group groq and deepseek as you did in the first draft".
+- **Keychain:** opening the tab no longer touches it: assistant.json keeps the last four characters of each saved key
+  (keyHints) and whether keys are encrypted (secure); a key saved before the hints shows as "saved" from the key file
+  (not decrypted). A key is decrypted only when used (the models button, Test, later the panel) and kept in memory for
+  the run: one system question at most per run, none with "Always Allow". The models are no longer listed by
+  themselves with a saved key (only a typed one, or the button). Each new build (ad-hoc signed) and the dev app
+  ("Electron") ask again: for the docs (the panel's page): choose Always Allow. NEXT 9b notes it for the docs.
+- **Models:** providers.js chatModels: out the models that cannot chat with tools by name (tts, audio, native-audio,
+  speech, whisper, transcription, orpheus, playai, embedding, imagen, veo, -image, aqa, guard, moderation, rerank, live,
+  lyria, robotics, computer-use), OpenRouter's without "tools" in supported_parameters, Google's non-Gemini; sortModels:
+  Gemini newest version first; suggested: Google's newest plain Flash. The model a real dropdown (the browser's input
+  history was the "list growing indefinitely"), "Type a name instead" for others.
+- **Errors:** a model closed to new keys: "use gemini-3.8-flash" with a "Use gemini-3.8-flash" button that retests;
+  403/400/451 naming the region: kind 'region' (not a wrong key); long waits in words ("about 22 h"); Google's
+  "limit: 0" (a model outside the free tier): "has no free quota ... a Flash one, or add billing"; Google's "Please pass
+  a valid API key" (400) as a wrong key.
+- **Cards** as in the first draft (CARDS): Google AI Studio | Anthropic, OpenRouter | On this computer, DeepSeek, Groq
+  (a DeepSeek / Groq switch under it) | Other.
+- **Anthropic** (main-process/assistantAnthropic.js): @anthropic-ai/sdk 1.7.0 (pinned; a run-time dependency loaded
+  from node_modules: rollup could not bundle its CommonJS dependency standardwebhooks; electron.vite.config.js
+  externals; in THIRD_PARTY_LICENSES; app +9 MB): models.list (with image_input), messages.stream with user tools
+  (eager_input_streaming) and, for Claude Fable 5.1 / Opus 5.5 / Opus 5 / Sonnet 5.5, the server-side refusal fallback
+  (beta server-side-fallback-2026-07-01, fallbacks "default"); the Test: models.retrieve (key, model, pictures) and a
+  ping tool call; errors from the SDK's typed classes (AuthenticationError, NotFoundError, RateLimitError with
+  retry-after, PermissionDeniedError, APIConnectionError, 402/billing_error, 5xx); suggested model claude-opus-5-5.
+  Checked in the packaged app: a fake key -> "Anthropic did not accept the key".
+- tests: 16 in assistantChat.test.js (82 in all). Lint clean; built, signed, verified. Not committed.
+To test: 1. Open the tab: no keychain question. 2. Google: paste the key, the list has only chat models, newest Flash
+chosen, Test. 3. Anthropic with a key (when there are credits). 4. DeepSeek / Groq switch; Groq's list without
+orpheus or whisper. 5. Models button with the saved key: one keychain question per run at most (Always Allow).
+
+**User's Test results (2026-11-10), for step 2's model choice:** Gemini 3.7 and 3.8 "permanently under high demand";
+3.5 and 3.6 work at times (gemini-3.5-flash-lite 1.2 s, tools, no pictures; gemini-3.5-flash 1.4 s, tools, pictures;
+gemini-3.6-flash 4.7 s, tools, pictures; 3.1 once). OpenRouter qwen/qwen3.5-122b-a10b: 1.0 s, tools, pictures. Groq:
+qwen3.8-27b, gpt-oss-20b, gpt-oss-120b work (answers at once); allam-2-7b: 400 "`tool calling` is not supported with
+this model". Advice given: the Test proves the connection only (a tiny request); a real step is ~18K tokens and grows
+over a movie, so free tiers' per-minute and per-day token limits (Groq especially) decide more than the context
+windows; shortlist for step 2: gemini-3.6-flash / 3.5-flash, Groq gpt-oss-120b, OpenRouter qwen3.5-122b-a10b, local
+qwen3:14b as the slow baseline, Claude later as the reference. Proposed (not done): name "high demand" (503) and
+"tool calling not supported" in words.
+
+## 2026-11-10 (third entry): the in-app panel, step 2: the loop (branch `feature/0.11.4-fixes`)
+
+**User:** "yes, add both improvements and then step 2".
+- **Two messages** (chatStream.js describeError): kind 'busy' (503/529/429/500 saying high demand, overloaded,
+  unavailable): "<model> is overloaded at <provider> right now (too much demand): try again later, or choose an older
+  or smaller model"; kind 'tools' ("`tool calling` is not supported", "does not support tools"...): "<model> cannot
+  use tools, which the assistant needs: choose another one". Anthropic's 529 / overloaded_error the same. Tests.
+- **src/modules/assistant/messageFormat.js** (pure): the conversation's own form (user / assistant with toolCalls and,
+  for Anthropic, its blocks kept raw / tool results with text and pictures); toolResultOf (a command's outcome as JSON
+  text, its pictures out: also inside runScript's results; without the pictures switch a note in their place);
+  toOpenAIMessages (system first, `tool` messages, then one user message with the turn's pictures); toAnthropicMessages
+  (raw blocks sent back unchanged, a turn's results in one user message as tool_result blocks with their pictures,
+  is_error); withoutPictures (for a model that refuses pictures).
+- **src/modules/assistant/conversation.js** (pure): runConversation: the model asked, its calls run in order, each
+  answered (unknown tool, invalid JSON, input not matching the command's schema, a failing command: answered with what
+  is wrong); an answer cut off at its length limit runs none of its calls; Stop: the calls not run answered "Stopped"
+  (the conversation stays valid); refusal; MAX_STEPS 40; usage summed.
+- **main-process/assistant.js** 'assistant-chat' (one step: the conversation in the provider's format, streamed; the
+  text and tool starts sent as 'assistant-event'; the turn back), 'assistant-stop' (aborts), 'assistant-current' (the
+  provider, model, pictures; no key). Output: 16000 tokens (DeepSeek 8192). Anthropic: turnOfAnthropic (text, tool
+  calls, stop, tokens with the cached ones, raw blocks), top-level cache_control ephemeral (the conversation's start
+  cached between steps), fallback blocks dropped when sent to a model without the fallback.
+- **src/modules/assistant/assistantLoop.js** (the editor): ask(text) with the tools (the commands and runScript; not
+  beginRequest / endRequest: the request is one undo step) and the system prompt (guide.js PANEL_INSTRUCTIONS, new, then
+  the GUIDE); pictures as the settings say, once more without them if the model refuses them; the conversation kept for
+  the session (clearConversation); `assistant` (reactive: the exchanges with each request's steps and tokens) for the
+  panel (step 3). Console: biomovies.ask(...), biomovies.stopAssistant(), biomovies.assistantState (runner.js, loaded on
+  use: no circular import).
+- **commands/claudeCode.js**: beginInAppWork / setInAppStep / runInAppCall / endInAppWork / stopInAppWork: the same card,
+  lock, runner, record and undo step as an external assistant's, for a whole request; notices 'error' and 'limit'.
+  ClaudeCodeWorking.vue: for the in-app assistant "Esc stops it" (Esc stops the request), "· thinking".
+- **Controls.vue**: the project's first history entry only when the history is empty (the panel shown again while a
+  project is open would add a second "first" entry). Found while checking undo, not a cause: the first Undo takes the
+  cursor to the change, the second undoes it (by design).
+- Size per step: the 28 tools ~13.9K tokens, the instructions and guide ~4.2K: ~18K, as planned.
+- tests/unit/assistantLoop.test.js: 8 tests (the loop with a scripted model, the formats). 91 in all; lint clean.
+- Checked in the built app (own user folder) with a scripted stand-in model: a request creating a project, looking,
+  building (runScript), a picture, an answer: 5 model calls, 4 commands, each result back in order as a `tool` message
+  with its id, the editor locked then free, the reply with its steps and tokens; one Undo (two presses: cursor, then
+  undo) takes the whole request back; a second request on the open project likewise.
+- **A real model** (the user's Ollama, qwen3:14b, on the laptop; test.pdb open): "Make clip 1 last 3 seconds and show
+  the protein as a cartoon coloured by chain" -> 2 model calls (31,672 input tokens: ~15.8K a step, measured), one
+  runScript, an answer saying what it did; the clip: 3 s, protein, cartoon, chainid. 5.4 minutes on the laptop.
+- Implied bump: in 0.11.4. Built, signed, verified. Not committed. Next: step 3, the panel.

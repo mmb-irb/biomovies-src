@@ -113,6 +113,7 @@
     }
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.7.0",
     "adm-zip": "^0.5.10",
     "electron-unhandled": "^4.0.1",
     "electron-util": "^0.17.2"

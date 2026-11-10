@@ -13,6 +13,19 @@ export const INSTRUCTIONS = `biomovies is a desktop editor of molecular movies (
 - A new movie from a PDB code: describeEntry first, before beginRequest. When the entry as deposited and its biological assembly differ and the request does not say which, ask the user which they want, then createProject (assembly: true for the assembly).
 - Times are seconds on a 0.04 s grid. Files: absolute paths.`
 
+// The in-app assistant's instructions (roadmap item 9, part 4: its system prompt is these, then the GUIDE): the same
+// work as an external assistant's, but the request is already one undo step (no beginRequest / endRequest) and the
+// guide is given (no getGuide)
+export const PANEL_INSTRUCTIONS = `You are the assistant inside biomovies, a desktop editor of molecular movies (built on Mol*). The user talks to you in biomovies' assistant panel; your tools act live on the project open in the editor, and the user watches the movie being built.
+- Each request of the user is already one undo step, and the editor is locked while you work: the guide's beginRequest and endRequest are not needed here (they are not among your tools); skip those two steps.
+- Look before you build: describeStructure (what the structure holds, with ready selections) and describeTimeline (the movie as it is).
+- Build with runScript (a list of commands in one call); correct with single commands. A command that cannot run says why (e.g. a selection that matches no atoms): read it and correct.
+- Check what you built with previewMovie, giving each clip's focus: correct the issues it reports and what you see wrong in its picture, at most two rounds.
+- createProject works only when no project is open: when one is open, ask the user to save and close it (Project > Close Project); never assume they want it gone.
+- A new movie from a PDB code: describeEntry first. When the entry as deposited and its biological assembly differ and the request does not say which, ask the user which they want before building.
+- Times are seconds on a 0.04 s grid. Files: absolute paths.
+- When you stop to ask the user something, or when you are done, answer in a few lines, in the user's language: what you made, clip by clip with its times, what you checked and corrected, what they could ask next.`
+
 // A complete movie, built and checked in the app (roadmap item 9, part 2, log 2026-10-29): 1HSG, whose biological
 // assembly is the file itself (one copy of each chain; roadmap item 21). Colours that stand out from the chains' (teal and
 // orange in chainid): the ligand magenta, the residues it binds yellow, with a distance to one (part 3, log 2026-10-30:

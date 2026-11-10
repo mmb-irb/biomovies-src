@@ -14,8 +14,10 @@
         <div class="ccw-title">{{ work.assistant }} is working</div>
         <div v-if="work.title" class="ccw-request">{{ work.title }}</div>
         <!-- while it waits, what the assistant's last call did first: "Checked the movie: 2 issues found · waiting for Claude Code… 4 s" -->
-        <div class="ccw-step"><template v-if="work.last">{{ work.last }} · waiting for {{ work.assistant }}</template><template v-else>{{ work.step }}</template>…<span v-if="waited >= 1"> {{ waited }} s</span></div>
-        <div v-if="waited >= HINT_AFTER" class="ccw-hint">If you stopped {{ work.assistant }}, press Esc to unlock the editor now (it unlocks by itself in {{ left }} s).</div>
+        <div class="ccw-step"><template v-if="work.last">{{ work.last }} · {{ work.inApp ? 'thinking' : `waiting for ${work.assistant}` }}</template><template v-else>{{ work.step }}</template>…<span v-if="waited >= 1"> {{ waited }} s</span></div>
+        <!-- the in-app assistant: Esc stops its request -->
+        <div v-if="work.inApp" class="ccw-hint">Esc stops it.</div>
+        <div v-else-if="waited >= HINT_AFTER" class="ccw-hint">If you stopped {{ work.assistant }}, press Esc to unlock the editor now (it unlocks by itself in {{ left }} s).</div>
       </div>
     </template>
     <template v-else>
@@ -27,7 +29,7 @@
 
 <script>
 import { ref, watch, nextTick, onBeforeUnmount } from 'vue'
-import { claudeCodeWork, unlockWhileWaiting } from '@/modules/commands/claudeCode'
+import { claudeCodeWork, unlockWhileWaiting, stopInAppWork } from '@/modules/commands/claudeCode'
 
 // seconds of waiting for Claude before the card says how to unlock
 const HINT_AFTER = 10
@@ -58,7 +60,8 @@ export default {
     const onKey = (e) => {
       // Tab would reach the editor's fields behind
       if(e.key === 'Tab') e.preventDefault()
-      if(e.key === 'Escape') unlockWhileWaiting()
+      // the in-app assistant stops (its request); an external one's wait ends
+      if(e.key === 'Escape') { if(work.inApp) stopInAppWork(); else unlockWhileWaiting() }
     }
 
     return { work, root, waited, left, HINT_AFTER, onKey }
