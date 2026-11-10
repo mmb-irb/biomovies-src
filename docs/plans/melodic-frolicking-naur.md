@@ -13191,3 +13191,55 @@ pointed to the old project's PDF. **Done (not committed):**
 **Commit and push** (the user: "biomovies project deleted in read the docs. commit and push docs and web. commit the
 app repo"): docs 8563d2e and web 24a9d0a merged into main and pushed; the app repo 345b473 (not pushed). The old `biomovies` Read
 the Docs project was deleted by the user.
+
+## 2026-11-10: the description box blinking in GIFs, the custom selection's (?) to the docs, the macOS icon (branch `feature/0.11.4-fixes`)
+
+**User:** before step 1 of the panel: the icon looks too small on the new macOS (icon.png: inside a grey tile); a
+GIF's description background blinks (movie.gif); the custom selection's (?) to link the new docs' Custom selections;
+any small fix or enhancement left in the roadmap.
+- **GIF blink:** a GIF frame has its own 256-colour palette (gifenc quantize); the description box's grey (96, 96, 96)
+  was mapped to (107, 107, 107) in some frames (measured on the user's movie.gif: 9 of 127 frames at the box's
+  centre). New src/modules/videos/gifPalette.js: stablePalette keeps the frame's most frequent exact colours (up to 8,
+  each at least 0.2 % of the pixels: background, boxes, text) in every palette and quantizes the rest; useExport.js
+  uses it. tests/unit/gifPalette.test.js (2 tests): the box keeps its exact grey in six noisy frames quantized to 16
+  colours (plain quantize got a different grey in all six).
+- **(?) of a custom selection** (NEXT 45): DynamicRepresentation.vue: in custom mode the (?) is a link to
+  representations.html#custom-selections (opened in the browser by the window-open handler), its tooltip ending
+  "Click for the documentation."
+- **Icon:** macOS 26+ puts an icon that is not in its new format (Icon Composer `.icon`, compiled into Assets.car by
+  actool) inside a grey tile. electron-builder 26.15 supports `mac.icon: "*.icon"` (Assets.car for macOS 26+, the
+  .icns kept for older ones) but needs actool from Xcode 26; the user's Mac has only the Command Line Tools. Options to
+  the user (not started).
+- **Roadmap check:** nothing small left in NEXT (the rest: 46 at the beta, 42 later, 20 to decide, 8/12/13/14 big).
+  Small things found during the docs: Esc does not close the connection window when it shows an error; a connection
+  socket path over macOS's 104 bytes gives "listen EINVAL" (only with an unusual user folder); the release texts'
+  macOS steps (right-click Open) outdated since macOS 15.
+- Implied bump: patch (0.11.4). Checks: lint clean; tests 66 of 66; built, signed, verified. Not committed.
+To test: 1. New GIF of a movie with a description on a light background: the box no longer blinks. 2. A custom
+selection: its (?) opens the browser at Custom selections.
+
+**Addendum (same day): the underline, the three small fixes, the icon without Xcode.** **User:** "GIF ok; (?) custom
+selection icon is underlined, remove underline; do the 3 small fixes; let's do the no Xcode solution, I don't want to
+fill my HD for a logo. The most quality version I have is material/logo/icon.xcf".
+- The (?) link without underline (DynamicRepresentation.vue `.help-link`, also on hover).
+- **Esc in the connection window:** a button it holds is disabled while it works (the switch while turning on), the
+  focus went to the page and Esc did nothing: ModalClaudeCode.vue also listens on the window while it is open.
+- **A socket path too long** (main-process/claudeCode.js start): over 103 bytes on macOS (107 on Linux) the connection
+  says "the path of biomovies' settings folder is too long for the connection (N characters, at most 103): <folder>"
+  instead of "listen EINVAL".
+- **Release notes:** docs/releases/README.md: the systems line (macOS arm64, Windows x64, Linux x64 .deb) and the first
+  launch note word for word, with Privacy & Security > Open Anyway (right-click Open only on macOS 12-14) and a link
+  to the docs' Installation.
+- **Icon (macOS 26+):** icon.xcf is 512 × 512 (no larger source); its layer 1 is the film (white, holes transparent)
+  with the DNA and the protein. build/icon.icon (Icon Composer format, hand-written icon.json, one opaque layer):
+  Assets/biomovies.png, 1024 × 1024, the film with its holes painted in the brand green (#6b9080), scaled to 90 % on
+  white (the holes keep a margin as today), the system's squircle as the mask. Previewed against today's (option B,
+  light grey holes, kept aside). **.github/workflows/icon.yaml** (by hand): on macos-latest, the newest Xcode 26+,
+  actool with electron-builder's arguments (app icon "icon"), out/ as the artifact "icon". Next: the user runs it
+  (the workflow must be on the default branch to run: master pushed), sends Assets.car; then package.json:
+  mac.extraResources build/Assets.car -> Assets.car and mac.extendInfo.CFBundleIconName "icon" (build/icon.icns stays
+  for older macOS).
+- Checks: lint clean; tests 66 of 66; built, signed, verified. Not committed.
+To test: 1. The (?) of a custom selection: no underline. 2. Assistant > Connection, turn it on and off, Esc: it closes.
+**Commit, merge and push** (on the user's request): the fixes as d16ceb0 and the icon source and workflow as 86a9d28 on
+feature/0.11.4-fixes, fast-forwarded into master and pushed.
