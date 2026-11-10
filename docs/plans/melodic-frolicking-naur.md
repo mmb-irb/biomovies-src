@@ -13437,3 +13437,4 @@ Haiku; a spend limit in the console), "commit, merge, push and update docs".
   start dialog, a model on this computer chosen), assistant-panel (the editor's Assistant tab); connection-window now
   on the other apps' tab; the right column back on Clips before the clips pictures.
 - Checks: lint clean; tests 93 of 93; built, signed, verified.
+**Commit, merge and push.** Step 3 and the fixes as 6961cfe on feature/0.11.4-fixes, fast-forwarded into master and pushed (on the user's request).
