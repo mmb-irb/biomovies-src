@@ -13252,3 +13252,4 @@ keys. macOS 27.2's own rendering of the app's icon (NSWorkspace icon(forFile:), 
 icon, without the grey tile. Implied bump: patch. Built, signed, verified. Not committed.
 To test: 1. Open the built app (dist_electron/mac-arm64/biomovies.app): the Dock icon fills the shape. 2. On an older
 macOS (12-15), the icon is today's.
+**Commit.** The icon step 2 as 6bd9d15 on feature/0.11.4-fixes (on the user's request; not pushed).
