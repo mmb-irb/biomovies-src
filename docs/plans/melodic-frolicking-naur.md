@@ -13439,3 +13439,13 @@ Haiku; a spend limit in the console), "commit, merge, push and update docs".
 - Checks: lint clean; tests 93 of 93; built, signed, verified.
 **Commit, merge and push.** Step 3 and the fixes as 6961cfe on feature/0.11.4-fixes, fast-forwarded into master and pushed (on the user's request).
 **Commit and push.** The settings' outdated note removed as f89b113 on master (found while retaking the docs pictures).
+
+**Docs for 0.11.4** (the user: "update docs"): in the docs repo, branch feature/0.11.4-assistant (ad9cec2, committed, not
+merged or pushed: it describes 0.11.4, to be published with the release): ai-assistants.md "The assistant in
+biomovies" (setting it up: the providers' table, the key kept encrypted, the model list, Test, pictures, Save, the macOS
+keychain question and Always Allow, what it costs; the panel: opening it, asking, while it works, Undo all of it,
+Preview, the tokens, the conversation for the session) and "Assistants in other apps" (the earlier sections under it);
+introduction.md, get-started.md (New project with the assistant ⌘L; the right panel's Clips | Assistant tabs),
+representations.md (the Clips tab); tips.md shortcuts regenerated (Assistant Panel ⌘L: 52 in 8 menus); all 26
+pictures retaken (the editor's right column now has the tabs; new: assistant-settings, assistant-start,
+assistant-panel). At the release: merge that branch, and npm run docs:manual (the offline manual and its copy).
