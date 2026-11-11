@@ -13573,3 +13573,8 @@ settings. 2. Ask something in the panel: the window comes; Not now keeps the req
 3. Restart the app, ask: the window again (once a session); tick Do not show this again: never again, until
 biomovies.resetAssistant(). 4. The tools strip near the top of the stage, also on the start screen; a big project:
 "Preparing ..." at the top right.
+
+**Commit.** **User:** "commit and go with the release". On a new branch feature/0.11.4-beta: 5b2aec1 (the 0.11.4 fixes:
+the first-request window and resetAssistant, the credit message, Other apps (MCP), EPIPE, Representation, the tools
+strip) and 7daee63 (the tutorials plan and recorder, with the log and NEXT.md). Docs repo, branch
+feature/0.11.4-assistant: e8b9564.
