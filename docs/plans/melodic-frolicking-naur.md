@@ -13449,3 +13449,127 @@ introduction.md, get-started.md (New project with the assistant ⌘L; the right 
 representations.md (the Clips tab); tips.md shortcuts regenerated (Assistant Panel ⌘L: 52 in 8 menus); all 26
 pictures retaken (the editor's right column now has the tabs; new: assistant-settings, assistant-start,
 assistant-panel). At the release: merge that branch, and npm run docs:manual (the offline manual and its copy).
+
+**Addendum: a prepaid balance used up, in words.** **User** (on OpenRouter showing "Total available -$0.02" without a
+card): explained (billed after each request: the last ones took the balance below zero; about two cents for the 1HSG
+movie with qwen; the next paid requests refused until credit is added); "yes, change that": describeError kind
+'credit' (402, or "insufficient credits / balance", "add credits"): "No credit left at OpenRouter: add credit on its
+credits page (https://openrouter.ai/settings/credits), or use a free model." providers.js creditsURL (OpenRouter,
+DeepSeek). Test. Lint clean; tests 94 of 94; built, signed, verified. Not committed.
+
+**Addendum: the Connection window's second tab named "Other apps (MCP)".** **User:** "Change the "Claude Code, Claude
+Desktop, opencode, VS Code" text in the assistant window for something more generic such as "MCP" or similar" (and: the
+OpenRouter balance came from a welcome credit). ModalClaudeCode.vue: the tab reads "Other apps (MCP)", its tooltip
+names the apps ("Claude Code, Claude Desktop, opencode, VS Code's Copilot and other apps that use MCP"); the text inside
+the tab unchanged. Docs branch feature/0.11.4-assistant (not committed): ai-assistants.md names the tab and says what
+MCP is; assistant-settings and connection-window pictures retaken. Lint clean; built, signed, verified. Implied bump:
+in 0.11.4. Not committed.
+To test: 1. Assistant > Connection...: the tabs "In biomovies" | "Other apps (MCP)". 2. Hover the second: the apps
+named. 3. Click it: the connection switch and the opencode pictures switch as before.
+
+## 2026-11-10 — Tutorials for the website: a plan
+
+**User:** "take a look to the tutorials section of the website ... tell me which tutorial you'd do taking into account
+all the new features. I don't want interminable tutorials, they should be short and easy to follow. The less as
+possible. Can you generate the tutorials? If not: make a plan and a script for each one".
+- The website (web repo, index.html #tutorials): six YouTube videos with subtitles, from an old version (a transition
+  between clips; transitions, representations and fades; a topology and a trajectory; the representation options; the
+  Timeline menu; the trajectory settings).
+- Proposed: four, 1.5 to 2.5 minutes each (docs/plans/tutorials.md, with a storyboard per tutorial): your first movie,
+  point at what matters, a simulation movie from a template, ask the assistant. Made by a script driving the packaged
+  app (as the docs pictures), with a drawn pointer, key badges, menu breadcrumbs, captions burned in plus an .srt,
+  waits sped up.
+- Feasibility checked: Playwright's recordVideo on the packaged app (own user folder, killed after) records the window
+  with the Mol* stage (1HSG loaded); soft (VP8), so the plan is screencast frames encoded with h264-mp4-encoder. The
+  test scripts deleted.
+- NEXT.md item 47. Nothing built; waiting for the user's go and the hosting choice. Implied bump: none (website and
+  scripts).
+
+**Addendum: the recorder, a sample; EPIPE on quitting.** **User:** the representation options and the Timeline menu
+tutorials done again too (NGL and the old interface); the assistant with OpenRouter's qwen or Claude; on YouTube (the
+team's channel); "do a few seconds (~20? ~30?) of the one you prefer"; all of them after the 0.11.4 release. Also: "you
+left 2 instances of biomovies open and when closing without save both gave errors" (Unhandled Error, write EPIPE,
+background.js console.log).
+- The two instances: my test script called app.close() before SIGKILL (close asks to save and waited), and perl's
+  alarm then killed the script, not the app. The recorder never closes the app: SIGKILL in finally, on exit and on
+  SIGINT / SIGTERM / SIGHUP / SIGALRM.
+- The EPIPE: the app wrote "closing application" (and "before!!!") to its console on quitting, whose reader (my
+  script) was gone; the write failed and electron-unhandled showed it. src/background.js: the two logs removed; an
+  'error' listener on process.stdout / stderr ignores EPIPE (and ERR_STREAM_DESTROYED), as from a closed terminal.
+- scripts/tutorial-videos.mjs (the recorder) and scripts/tutorial-encode.cjs (the MP4: mediabunny / WebCodecs H.264
+  in a hidden Electron window on a local page, WebCodecs needing a secure page), scripts/tutorials/first-movie.mjs
+  (tutorial 1's opening). commands/runner.js: window.biomovies.timelinePoints() (the keyframes on screen) and
+  timelineX(val), for driving the timeline like a user. The h264-mp4-encoder attempt dropped: its file did not open in
+  QuickTime ("Cannot Decode").
+- The sample: videos/tutorials/first-movie.mp4 (1920x1080, 40 s) and .srt; frames looked at (captions, pointer, the
+  stage, the panel).
+- docs/plans/tutorials.md: six tutorials (5, the representation options; 6, the timeline at a glance), YouTube, the
+  recorder. NEXT.md item 47.
+- Checks: lint clean; tests 94 of 94; built, signed, verified. Implied bump: patch (the EPIPE), in 0.11.4. Not
+  committed.
+To test: 1. Watch videos/tutorials/first-movie.mp4 (QuickTime). 2. Quit the built app (with and without a project
+open): it quits as before, no Unhandled Error.
+
+**Addendum: the title card first, the pointer the script's own; "Representation".** **User:** "The green screen at
+the beginning is not at the beginning, I see the initial screen for less than one second, then the green screen" (and
+the pointer moved: the user's mouse over the window); "The label for molecular representations is "Mol.
+Representations", when the window is small ... "Representation" jumps to a new line ... leave only "Representation"
+in the label. Modify the docs pictures as needed"; "do again the video".
+- The recorder: the title card is put on screen (without its fade) before the screencast starts, so the video opens on
+  it; it fades out after 2.4 s; the pointer hidden under it. The drawn pointer and the click rings are moved by the
+  storyboard only (window.tutPointer / tutRing), no longer by mouse events: the real mouse over the window does not
+  move it. A storyboard's `subtitle` goes on the card.
+- DynamicRepresentation.vue: the label "Representation" (one line in a narrow panel); its tooltip "How it is drawn:
+  cartoon, surface, ball and stick..." (it said "Appearance of the representation"). Docs (branch
+  feature/0.11.4-assistant, not committed): representations.md (the card's line, the section "## Representation"),
+  get-started.md (step 3); pictures editor, right-panel, trajectory-window retaken.
+- The sample recorded again (videos/tutorials/first-movie.mp4, 41 s): frame 0 the title card; the label on one line.
+- Checks: lint clean; tests 94 of 94; built, signed, verified. Implied bump: patch, in 0.11.4. Not committed.
+To test: 1. Watch the video: it opens on the title card. 2. In the app, a representation card: "Representation" on one
+line, with the window narrow; its (?) tooltip.
+
+**Addendum: tested with Claude; the plan for 2026-11-11.** **User:** Anthropic credits bought; "The AlphaFold model of
+P69905 coloured by confidence, turning slowly" took $0.11 with Sonnet; "the assistant has been tested in claude as
+well". For tomorrow: release 0.11.4, the six tutorials, seven prompts for the website's gallery (the other two:
+sars-cov.biomovies as it is, membrillo.biomovies with descriptions), 0.11.4 as the first beta (the Debugging menu
+behind a hidden shortcut), and Windows: what may fail in the MCP connection (Ubuntu tested with MCP; Windows without).
+- Answered from the code (main-process/vscode.js, claudeCode.js, claudeDesktop.js): see NEXT.md "Next", point 4.
+  Nothing changed. NEXT.md updated with the order for tomorrow.
+- **User:** "We should document Run Script... and Save the Assistant's Commands as Script in docs, note it": noted in
+  NEXT.md, step 1 (with the move to the Assistant menu at the beta); today the docs have one paragraph (ai-assistants.md,
+  "## Scripts", naming the Debugging menu).
+
+## 2026-11-11 — Before the release: the first-request window, a reset for development, the tools strip back up
+
+**User:** "I've not seen the "before your first request" modal ... Is it implemented?" (the mockup's FirstUse artboard);
+"do a console instruction for removing all the keys and show this window again even after clicking "Do not show this
+again". For developing purposes"; "tools menu should come back to the previous position ... put it down again (-30px)
+and move the "preparing clip" message to the top right. Modify the docs images with this menu and remember to move the
+mock menu in the initial screen".
+- It was not implemented (planned in the roadmap, "the privacy note on first use", left out of step 3). Now
+  src/components/common/AssistantNotice.vue, the mockup's window: what is sent to the provider (what you write, a
+  summary of the structure, the movie's outline, pictures when Pictures is on, saying whether it is) and what is not
+  (the structure and trajectory files, the project file, the key to anyone else), the free plans' line (not for a
+  model on this computer, which says "Nothing leaves this computer"), one undo step and the conversation not saved;
+  Do not show this again; Not now (Esc) keeps the request in the box, Continue sends it. Shown by AssistantPanel.vue
+  before the session's first request (assistantPanel.noticeSeen), unless assistant.json noticeHidden (IPC
+  'assistant-notice-hidden'). The mockup's "a paper you attach" left out (the panel takes no paper), and "Your key: it
+  stays on this computer" corrected (the key goes to the provider): "Your key to anyone else: it is kept encrypted on
+  this computer".
+- The console: biomovies.resetAssistant() (commands/runner.js; main-process/assistant.js 'assistant-reset'): the key
+  file emptied, the hints and the session's keys gone, noticeHidden false, the session's noticeSeen false; the
+  provider, models and addresses kept; the keychain item untouched.
+- Tools.vue #tools top 48px -> 18px, EditorBackdrop.vue .ss-tools the same; MolstarViewport.vue .stage-preparing at
+  the top right (the legend is at the bottom right, nothing else at the top right).
+- Docs (branch feature/0.11.4-assistant, not committed): ai-assistants.md, the panel: "Before your first request";
+  all 26 pictures retaken (the strip in most of them).
+- Checked on my own instance (Google with a dummy key): the window on Send; Not now keeps the request; Continue with
+  the box ticked sends it and noticeHidden is saved; resetAssistant() gives noticeHidden false and no key; #tools at
+  18px. Pictures looked at (the window, the editor).
+- Checks: lint clean; tests 94 of 94; built, signed, verified. Implied bump: patch (noticeHidden: a new optional
+  setting in assistant.json, not the project file), in 0.11.4. Not committed.
+To test: 1. In the console (Debugging > Developer tools): biomovies.resetAssistant(); save your key again in the
+settings. 2. Ask something in the panel: the window comes; Not now keeps the request; Send again, Continue: it goes.
+3. Restart the app, ask: the window again (once a session); tick Do not show this again: never again, until
+biomovies.resetAssistant(). 4. The tools strip near the top of the stage, also on the start screen; a big project:
+"Preparing ..." at the top right.
