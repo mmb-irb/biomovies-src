@@ -13772,3 +13772,25 @@ No version bump (scripts only). Not committed.
    scripts/tutorial-videos.mjs ask-the-assistant`; around 0:42 the editor opens without being squeezed.
 
 **Commit:** bd15d55 (tutorials 4, 5 and 6; the recorder keeps the window size).
+
+## 2026-11-11 — The window keeps its size when a project opens
+
+**User:** "disable the automatic full screen after loading a file". Opening or making a project (a file, a PDB code, a
+template, the assistant's createProject...) called resizeWindow(win, 1), which made the window as big as the screen
+(setBounds to the primary display, 100 ms later). It now only sets the editor's menu (and relocks it when Claude Code
+works): the window keeps the size and place the user gave it. It still opens at full size when the app starts
+(openMainWindow), so nothing changes for whoever does not resize it. The recorder's workaround of the morning
+(fitWindow making setBounds a no-op) removed: no longer needed.
+
+**Implied version bump:** patch (the app's behaviour; nothing in the file format).
+
+**Checks**: lint, Vitest (97 tests), build, codesign. On the built app (a throwaway storyboard, deleted): the window at
+1280 x 736 on the start screen, 1HSG made from a PDB code, the window still 1280 x 736 throughout.
+
+**To test**
+1. Start the app, make the window smaller (drag a corner) and move it.
+2. Open a project (File > Open, or a PDB code): the window keeps that size and place.
+3. Close the project and open another one: same.
+4. With the window at full size, open a project: it stays at full size.
+
+**Tutorial 4 approved.** The user: "tutorial 4 is ok, before asking for this last change I have run and tested, all is ok" (the take with the window kept at the video size). All six tutorials recorded and approved.

@@ -35,14 +35,9 @@ module.exports.openMainWindow = () => {
 
 module.exports.resizeWindow = (win, type) => {
   const { menu, menu_init } = require('./menu')
-    // increase window size
+    // a project opened: the editor's menu. The window keeps the size and place the user gave it (it used to be made as
+    // big as the screen here, 2026-11-11: no longer, the window opens at full size anyway)
     if(type === 1) {
-        // this timeout avoids overlap between home and main screens
-        setTimeout(() => {
-            const primaryDisplay = screen.getPrimaryDisplay()
-            win.setBounds({ x: settings.main_window.x, y: settings.main_window.y, width: primaryDisplay.size.width, height: primaryDisplay.size.height }, true)
-        }, 100)
-
         Menu.setApplicationMenu(menu)
         // a project made by Claude Code while it works: the editor's menu locked too (menuLock.js)
         relockMenu()
