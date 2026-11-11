@@ -13794,3 +13794,5 @@ works): the window keeps the size and place the user gave it. It still opens at 
 4. With the window at full size, open a project: it stays at full size.
 
 **Tutorial 4 approved.** The user: "tutorial 4 is ok, before asking for this last change I have run and tested, all is ok" (the take with the window kept at the video size). All six tutorials recorded and approved.
+
+**Commit:** b06f562 (the window keeps its size; tutorial 4 approved).
