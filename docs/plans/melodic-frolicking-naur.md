@@ -13770,3 +13770,5 @@ No version bump (scripts only). Not committed.
 **To test**
 1. Tutorial 4 again, as before: `read -s BIOMOVIES_TUTORIAL_KEY && export BIOMOVIES_TUTORIAL_KEY && node
    scripts/tutorial-videos.mjs ask-the-assistant`; around 0:42 the editor opens without being squeezed.
+
+**Commit:** bd15d55 (tutorials 4, 5 and 6; the recorder keeps the window size).
