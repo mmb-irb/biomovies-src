@@ -13607,3 +13607,7 @@ feature/0.11.4-assistant: e8b9564.
   the .exe; Read the Docs the docs).
 **Commit.** Release 0.11.4 as d61a95a (master, tag v0.11.4); the beta changes 0e34371; docs main d7cee4a (merged) and
 a3974d0 (the offline manual). Nothing pushed.
+**Push.** **User:** "push". master (93597d3) and the tag v0.11.4 pushed to mmb-irb/biomovies-src (the tag runs
+building.yaml: the .deb and the .exe); the docs main (a3974d0) pushed to mmb-irb/biomovies_documentation (Read the Docs
+publishes it). Left to the user: the GitHub release in biomovies-app (title biomovies v0.11.4, pre-release,
+docs/releases/v0.11.4.md, the .dmg, the -mac.zip and the installers from the run).
