@@ -13630,3 +13630,5 @@ docs/plans/tutorials.md); "go for tutorial 1".
   movie within ~9 s); Mol* zooms a lot per wheel event (3 small turns); the export waits for its Save button; the
   pointer moved off the structure after turning it (Mol* lights what is under it).
 - videos/tutorials/first-movie.mp4 (1920x1080, 136 s) and .srt; frames looked at through the take. Not committed.
+
+**Commit.** ccd316d (the storyboard, the recorder, the plan).
