@@ -29,7 +29,8 @@ const writeJSON = (file, value) => {
 }
 
 // { provider, models: { id: model }, baseURLs: { local, other }, pictures, keyHints: { id: last four characters },
-// secure: whether the keys are encrypted (found when one is saved) }. The hints let the settings say "saved (…1234)"
+// secure: whether the keys are encrypted (found when one is saved), noticeHidden: the panel's "Before your first
+// request" window not to be shown again }. The hints let the settings say "saved (…1234)"
 // without opening the keychain (macOS asks for each new build of the app: only when a key is used).
 const readSettings = () => {
     const stored = readJSON(settingsFile(), {})
@@ -39,7 +40,8 @@ const readSettings = () => {
         baseURLs: stored.baseURLs && typeof stored.baseURLs === 'object' ? stored.baseURLs : {},
         pictures: stored.pictures === true,
         keyHints: stored.keyHints && typeof stored.keyHints === 'object' ? stored.keyHints : {},
-        secure: stored.secure !== false
+        secure: stored.secure !== false,
+        noticeHidden: stored.noticeHidden === true
     }
 }
 
@@ -138,6 +140,7 @@ const contextOf = (connection) => ({
     // a server the user typed is "the server", not "Other"
     providerName: connection.provider.id === 'other' ? 'The server' : connection.provider.name,
     keyURL: connection.provider.keyURL,
+    creditsURL: connection.provider.creditsURL,
     model: connection.model,
     baseURL: connection.baseURL,
     local: connection.provider.id === 'local'
@@ -354,7 +357,36 @@ export const registerAssistantHandlers = () => {
     // what the panel says it works with (no key)
     ipcMain.handle('assistant-current', () => {
         const connection = connectionOf()
-        return { provider: connection.provider.id, providerName: connection.provider.name, model: connection.model, pictures: connection.pictures, keySaved: !connection.provider.needsKey || !!(readSettings().keyHints[connection.provider.id] || readJSON(keysFile(), {})[connection.provider.id] || sessionKeys[connection.provider.id]) }
+        const settings = readSettings()
+        return {
+            provider: connection.provider.id,
+            providerName: connection.provider.name,
+            model: connection.model,
+            pictures: connection.pictures,
+            local: connection.provider.id === 'local',
+            noticeHidden: settings.noticeHidden,
+            keySaved: !connection.provider.needsKey || !!(settings.keyHints[connection.provider.id] || readJSON(keysFile(), {})[connection.provider.id] || sessionKeys[connection.provider.id])
+        }
+    })
+    // "Do not show this again" in the panel's "Before your first request" window
+    ipcMain.handle('assistant-notice-hidden', (event, hidden) => {
+        const settings = readSettings()
+        settings.noticeHidden = hidden !== false
+        writeJSON(settingsFile(), settings)
+        return settings.noticeHidden
+    })
+    // for development (the console: biomovies.resetAssistant()): every saved key forgotten (the key file emptied, the
+    // hints and the session's keys gone) and the first-request window shown again; the provider, models and addresses
+    // kept. The keychain item itself is the system's: left as it is.
+    ipcMain.handle('assistant-reset', () => {
+        writeJSON(keysFile(), {})
+        for(const id of Object.keys(sessionKeys)) delete sessionKeys[id]
+        for(const id of Object.keys(readKeys)) delete readKeys[id]
+        const settings = readSettings()
+        settings.keyHints = {}
+        settings.noticeHidden = false
+        writeJSON(settingsFile(), settings)
+        return state()
     })
 }
 

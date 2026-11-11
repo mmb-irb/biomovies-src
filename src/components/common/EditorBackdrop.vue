@@ -128,7 +128,7 @@ export default {
 
 /* stage + tools (Tools.vue, Handler.vue) */
 .ss-stage { flex: 1; background: #f1f1f1; position: relative; }
-.ss-tools { position: absolute; left: .5%; top: 48px; width: 45px; box-sizing: content-box; background: var(--tools-background); border: solid 1px #d1d1d1df; padding: .25rem 0; border-radius: 5px; text-align: center; }
+.ss-tools { position: absolute; left: .5%; top: 18px; width: 45px; box-sizing: content-box; background: var(--tools-background); border: solid 1px #d1d1d1df; padding: .25rem 0; border-radius: 5px; text-align: center; }
 .ss-handler { height: 25px; background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB4AAAAFAQMAAABo7865AAAABlBMVEVHcEzMzMzyAv2sAAAAAXRSTlMAQObYZgAAABBJREFUeF5jOAMEEAIEEFwAn3kMwcB6I2AAAAAASUVORK5CYII='); background-repeat: no-repeat; background-position: center; }
 .ss-tool-btn { display: flex; align-items: center; justify-content: center; width: 2.2rem; height: 2rem; margin: .2rem auto 0; background: var(--button-grey); border: 1px solid var(--button-grey); border-radius: 3px; color: var(--light-text); font-size: 1rem; box-sizing: border-box; box-shadow: 0 3px 1px -2px rgba(0,0,0,.2), 0 2px 2px 0 rgba(0,0,0,.14), 0 1px 5px 0 rgba(0,0,0,.12); }
 

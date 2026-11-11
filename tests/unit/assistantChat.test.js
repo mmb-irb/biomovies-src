@@ -113,6 +113,13 @@ describe('errors in words', () => {
         expect([waitInWords(7), waitInWords(300), waitInWords(77870)]).toEqual(['7 s', '5 min', 'about 22 h'])
     })
 
+    test('a prepaid balance used up (OpenRouter 402)', () => {
+        const e = describeError({ status: 402, body: '{"error":{"message":"Insufficient credits. Add more using https://openrouter.ai/settings/credits","code":402}}' }, { providerName: 'OpenRouter', creditsURL: 'https://openrouter.ai/settings/credits' })
+        expect(e.kind).toBe('credit')
+        expect(e.message).toBe('No credit left at OpenRouter: add credit on its credits page (https://openrouter.ai/settings/credits), or use a free model.')
+        expect(describeError({ status: 402, body: '{"error":{"message":"Insufficient Balance"}}' }, { providerName: 'DeepSeek' }).kind).toBe('credit')
+    })
+
     test('a key whose plan allows fewer tokens a minute than a step sends (Groq 413)', () => {
         const e = describeError({ status: 413, body: '{"error":{"message":"Request too large for model `openai/gpt-oss-120b` in organization `org_x` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 15476, please reduce your message size and try again."}}' }, { providerName: 'Groq' })
         expect(e.kind).toBe('size')

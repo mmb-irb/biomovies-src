@@ -14,7 +14,7 @@
       <!-- the assistant in biomovies (its model: AssistantSettings.vue), and the assistants of other apps -->
       <div class="cc-tabs" role="tablist">
         <button type="button" role="tab" :aria-selected="tab === 'app'" :class="{ on: tab === 'app' }" @click="tab = 'app'">In biomovies</button>
-        <button type="button" role="tab" :aria-selected="tab === 'apps'" :class="{ on: tab === 'apps' }" @click="tab = 'apps'">Claude Code, Claude Desktop, opencode, VS Code</button>
+        <button type="button" role="tab" :aria-selected="tab === 'apps'" :class="{ on: tab === 'apps' }" @click="tab = 'apps'" title="Claude Code, Claude Desktop, opencode, VS Code's Copilot and other apps that use MCP">Other apps (MCP)</button>
       </div>
       <AssistantSettings v-if="tab === 'app'" @close="close" />
       <template v-else>

@@ -60,7 +60,7 @@
             <Slider v-model="opacity" class="opacity-slider" :min="0" :max="100" :step="1" />
         </div>
         <div class="col-6 pt-1">
-            <label class="label-repr pb-1">Mol. Representation&nbsp;<i class="fa-regular fa-circle-question" v-tooltip.bottom="tmolrepr"></i></label>
+            <label class="label-repr pb-1">Representation&nbsp;<i class="fa-regular fa-circle-question" v-tooltip.bottom="tmolrepr"></i></label>
             <Dropdown
             v-model="modelStyle" 
             :options="listStyle" 
@@ -186,7 +186,7 @@ export default {
             twhole: ['Enable to select the whole residue for all the selected atoms', 'Disable to elect only the selected atoms'],
             tdistance: 'Distance from selection in Ångströms',
             topacity: 'Percentage of opacity for\nthe current representation',
-            tmolrepr: 'Appearance of\nthe representation',
+            tmolrepr: 'How it is drawn:\ncartoon, surface, ball and stick...',
             tcolor: 'Color scheme for\nthe representation',
             tradius: 'Radius of the\nmolecular representation',
             tinteractions: 'Show non-covalent interactions (hydrogen bonds, ionic,\nhydrophobic, pi-stacking, halogen bonds, metal coordination)\nfor this selection, always as ball+stick regardless of\nthe representation\'s own style'

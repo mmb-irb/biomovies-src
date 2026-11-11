@@ -14,6 +14,7 @@ import { validateCommand } from '@/modules/commands/validate'
 import { COMMANDS } from '@/modules/commands/definitions'
 import { COMMAND_HANDLERS, missingNeed } from '@/modules/commands/commands'
 import structureHistory from '@/modules/structure/structureHistory'
+import structureSettings from '@/modules/structure/structureSettings'
 import useFlags from '@/modules/common/useFlags'
 import { notify } from '@/modules/common/notify'
 import { parseScript } from '@/modules/commands/scriptFormat'
@@ -169,6 +170,37 @@ export const installConsoleHandle = () => {
         // commands/claudeCode.js): biomovies.ask('A movie of 1HSG'), biomovies.stopAssistant(), biomovies.assistant
         ask: async (text) => (await import('@/modules/assistant/assistantLoop')).ask(text),
         stopAssistant: async () => (await import('@/modules/assistant/assistantLoop')).stopAssistant(),
-        get assistantState() { return import('@/modules/assistant/assistantLoop').then(m => JSON.parse(JSON.stringify(m.assistant))) }
+        get assistantState() { return import('@/modules/assistant/assistantLoop').then(m => JSON.parse(JSON.stringify(m.assistant))) },
+        // for development: every saved key forgotten and the "Before your first request" window shown again, also
+        // after "Do not show this again" (main-process/assistant.js 'assistant-reset'); the provider and models kept
+        resetAssistant: async () => {
+            const state = await window.ipcRenderer.invoke('assistant-reset')
+            const { assistantPanel } = await import('@/modules/assistant/assistantPanel')
+            assistantPanel.noticeSeen = false
+            console.log('The assistant\'s keys forgotten; its first-request window comes back. Reopen the panel or the settings to see it.')
+            return state
+        },
+        // where the timeline draws things, in the window's CSS pixels, for the scripts that drive the editor like a
+        // user (scripts/tutorial-videos.mjs): every keyframe on screen ({ row: its row's index, rowId, val, x, y }),
+        // and the x of a value of the timeline (`val`, its own unit) with the y of its ruler
+        timelinePoints: () => {
+            const tl = structureSettings().timeline.object
+            if(!tl?._canvas) return []
+            const rect = tl._canvas.getBoundingClientRect()
+            const view = tl._generateViewModel()
+            return view.keyframesViewModels.filter(kf => kf.size).map(kf => ({
+                row: view.rowsViewModels.indexOf(kf.rowViewModel),
+                rowId: kf.rowViewModel.model?.id ?? null,
+                val: kf.model.val,
+                x: rect.left + kf.size.x + (kf.shape === 'rect' ? kf.size.width / 2 : 0),
+                y: rect.top + kf.size.y + (kf.shape === 'rect' ? kf.size.height / 2 : 0)
+            }))
+        },
+        timelineX: (val) => {
+            const tl = structureSettings().timeline.object
+            if(!tl?._canvas) return null
+            const rect = tl._canvas.getBoundingClientRect()
+            return { x: rect.left + tl._toScreenPx(val), y: rect.top + (tl.getOptions().headerHeight || 30) / 2 }
+        }
     }
 }

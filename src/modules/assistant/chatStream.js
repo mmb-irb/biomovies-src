@@ -182,7 +182,12 @@ export const describeError = (failure, context = {}) => {
     if(status === 401 || status === 403 || /api key not valid|invalid api key|incorrect api key|valid api key|api key (is )?missing|unauthorized/i.test(said)) {
         return { kind: 'key', message: `${who} did not accept the key: check it${context.keyURL ? `, or make a new one at ${context.keyURL}` : ''}.${detail}`, retryAfter: null }
     }
-    if(status === 402 || (status === 429 && QUOTA.test(said)) || (status === 400 && QUOTA.test(said))) {
+    // a prepaid balance used up (OpenRouter, DeepSeek: 402 "insufficient credits" / "insufficient balance")
+    if(status === 402 || /insufficient (credits?|balance)|credit balance|add (more )?credits?|out of credits/i.test(said)) {
+        const where = context.creditsURL ? ` (${context.creditsURL})` : ''
+        return { kind: 'credit', message: `No credit left at ${who}: add credit on its credits page${where}, or use a free model.`, retryAfter: null }
+    }
+    if((status === 429 && QUOTA.test(said)) || (status === 400 && QUOTA.test(said))) {
         const retryAfter = retryAfterOf(headers, body)
         // Google: "limit: 0" is a model the free tier does not include at all
         if(/limit:\s*0\b/.test(said)) {

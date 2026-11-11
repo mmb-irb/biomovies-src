@@ -5,7 +5,7 @@
 // it, and node checks it (tests/unit/assistantChat.test.js).
 //
 // `baseURL`: where /chat/completions and /models are (the user types it for 'local' and 'other'); `keyURL`: where a key
-// is made; `needsKey`: false for a server on this computer; `card`: the settings card it is under (DeepSeek and Groq
+// is made; `creditsURL`: where prepaid credit is added (the providers that bill a balance); `needsKey`: false for a server on this computer; `card`: the settings card it is under (DeepSeek and Groq
 // share one, as in the mockup).
 
 export const PROVIDERS = [
@@ -35,6 +35,7 @@ export const PROVIDERS = [
         note: 'Many models, some free',
         baseURL: 'https://openrouter.ai/api/v1',
         keyURL: 'https://openrouter.ai/keys',
+        creditsURL: 'https://openrouter.ai/settings/credits',
         keyLabel: 'get one',
         needsKey: true
     },
@@ -60,6 +61,7 @@ export const PROVIDERS = [
         note: 'Its own key, prepaid',
         baseURL: 'https://api.deepseek.com/v1',
         keyURL: 'https://platform.deepseek.com/api_keys',
+        creditsURL: 'https://platform.deepseek.com/top_up',
         keyLabel: 'get one',
         needsKey: true
     },

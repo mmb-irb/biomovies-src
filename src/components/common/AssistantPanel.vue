@@ -72,6 +72,8 @@
         <button v-else type="button" class="ap-button" @click="openSettings">Set up the assistant</button>
       </div>
     </div>
+    <!-- what is sent to the provider, before the session's first request (until "Do not show this again") -->
+    <AssistantNotice v-if="noticeOpen" :provider-name="current.providerName" :local="current.local" :pictures="current.pictures" @continue="acceptNotice" @cancel="noticeOpen = false" />
   </section>
 </template>
 
@@ -79,19 +81,21 @@
 import { ref, reactive, computed, watch, nextTick, onMounted } from 'vue'
 import { assistant, ask, stopAssistant, clearConversation, canUndoReply, undoReply, previewMovie } from '@/modules/assistant/assistantLoop'
 import { assistantPanel } from '@/modules/assistant/assistantPanel'
+import AssistantNotice from '@/components/common/AssistantNotice.vue'
 import { claudeCodeConnection, claudeCodeWork } from '@/modules/commands/claudeCode'
 
 const escapeHTML = (text) => text.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
 export default {
   name: 'AssistantPanel',
+  components: { AssistantNotice },
   props: { start: { type: Boolean, default: false } },
   emits: ['close'],
   setup(props) {
     const panel = assistantPanel
     const box = ref(null)
     const scroller = ref(null)
-    const current = reactive({ model: '', providerName: '', pictures: false, keySaved: false })
+    const current = reactive({ model: '', providerName: '', pictures: false, keySaved: false, local: false, noticeHidden: false })
     // ready to take a request: a model chosen, and a key saved when the provider needs one (main-process/assistant.js
     // 'assistant-current'; a model on this computer needs none); else the panel asks to set it up
     const ready = computed(() => !!current.model && current.keySaved)
@@ -125,12 +129,26 @@ export default {
     watch(() => panel.focus, focusBox)
     onMounted(() => { scrollDown(); focusBox() })
 
+    // "Before your first request": once a session (panel.noticeSeen), unless the user chose not to see it again
+    const noticeOpen = ref(false)
     const send = async () => {
       const text = panel.draft.trim()
       if(!text || assistant.working || !ready.value) return
+      if(!panel.noticeSeen) {
+        await refresh()
+        // the settings may have changed meanwhile (a key forgotten)
+        if(!ready.value) return
+        if(!current.noticeHidden) { noticeOpen.value = true; return }
+      }
       panel.draft = ''
       await ask(text)
       focusBox()
+    }
+    const acceptNotice = async (hide) => {
+      noticeOpen.value = false
+      panel.noticeSeen = true
+      if(hide) current.noticeHidden = await window.ipcRenderer.invoke('assistant-notice-hidden', true)
+      send()
     }
     const useExample = (example) => { panel.draft = example; focusBox() }
     const stop = () => stopAssistant()
@@ -142,7 +160,7 @@ export default {
       claudeCodeConnection.visible = true
     }
 
-    return { panel, box, scroller, current, ready, assistant, examples, editorOpen, isLast, failed, tokens, tail, stepText, render, canUndo, send, useExample, stop, undo, preview, newConversation, openSettings }
+    return { panel, box, scroller, current, ready, assistant, examples, editorOpen, isLast, failed, tokens, tail, stepText, render, canUndo, send, useExample, stop, undo, preview, newConversation, openSettings, noticeOpen, acceptNotice }
   }
 }
 </script>

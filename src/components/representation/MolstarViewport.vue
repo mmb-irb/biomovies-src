@@ -719,8 +719,9 @@ export default {
 }
 .stage-exploring-label i { margin-right: .35rem; }
 .stage-exploring-label span { font-weight: 400; }
+/* at the top right: the tools strip is at the top left (Tools.vue) */
 .stage-preparing {
-  position: absolute; top: 10px; left: 10px; z-index: 15; pointer-events: none;
+  position: absolute; top: 10px; right: 10px; z-index: 15; pointer-events: none;
   padding: .25rem .75rem; border-radius: 999px; white-space: nowrap;
   background: var(--notice-panel); color: var(--notice-text); border: 1px solid var(--notice-border);
   font-size: 13px; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); user-select: none;

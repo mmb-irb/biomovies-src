@@ -348,7 +348,7 @@ export default function useComponents() {
         // state bootstraps with (representations.value's hardcoded default, fed
         // by this same globals.representations.initSettings.style) still said
         // 'Licorice' underneath, confirmed by the user's own manual testing: the
-        // Mol. Representation dropdown showed "Licorice" selected for a
+        // Representation dropdown showed "Licorice" selected for a
         // representation that was actually rendering as ball-and-stick, and
         // re-selecting it (or any of the other 6 unmapped ids) threw. Patches
         // just this one bootstrap entry's persisted `style`/`radius` to match

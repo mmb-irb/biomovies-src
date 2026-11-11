@@ -4,7 +4,8 @@
 // (Cmd/Ctrl+L, main-process/menu.js 'assistant-panel') and the start screen's "New project with the assistant" open it.
 import { reactive } from 'vue'
 
-export const assistantPanel = reactive({ tab: 'clips', startOpen: false, draft: '', focus: 0 })
+// noticeSeen: the "Before your first request" window accepted in this session (AssistantPanel.vue)
+export const assistantPanel = reactive({ tab: 'clips', startOpen: false, draft: '', focus: 0, noticeSeen: false })
 
 // shows the panel where the user is, and puts the cursor in its request box
 export const openAssistantPanel = () => {

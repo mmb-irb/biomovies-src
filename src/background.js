@@ -61,6 +61,14 @@ app.commandLine.appendSwitch('js-flags', '--expose-gc');
 // Mol* is allowed to use it too (molstar/useStage.js createStage).
 app.commandLine.appendSwitch('enable-unsafe-swiftshader');
 
+// the console's output gone (the terminal or the program that started the app closed): a write to it fails with EPIPE,
+// an "Unhandled Error" on quitting otherwise. Nobody reads that output any more, so the failure is ignored.
+for(const stream of [process.stdout, process.stderr]) {
+  stream?.on?.('error', (error) => {
+    if(error?.code !== 'EPIPE' && error?.code !== 'ERR_STREAM_DESTROYED') throw error
+  })
+}
+
 unhandled({
   logger: () => {
       console.error('throwing error');
@@ -1235,7 +1243,6 @@ app.on('before-quit', (e) => {
 
   //if(settings.quitting) app.quit();
 
-  console.log("before!!!")
   settings.quitting = true
   /*console.log(e, allowQuit)
   if(!allowQuit) {
@@ -1247,7 +1254,6 @@ app.on('before-quit', (e) => {
 // Quit when all windows are closed.
 app.on('quit', () => {
   //disableWindowClose = true
-  console.log('closing application');
   removeTmpFolder()
 })
 
