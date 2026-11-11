@@ -1,7 +1,7 @@
 # Scripts of the editor's commands
 
 Each file here is a script of the editor's commands (roadmap item 9, `src/modules/commands/`), run from
-**Debugging > Run Script...** on the start screen or in the editor. The format:
+**Assistant > Run Script...** on the start screen or in the editor. The format:
 
 ```json
 {

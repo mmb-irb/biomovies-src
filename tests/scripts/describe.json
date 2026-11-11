@@ -1,7 +1,7 @@
 {
     "biomoviesScript": 1,
     "title": "Describe the open project",
-    "description": "Run from Debugging > Run Script... with a project open in the editor: describe.results.json, next to this file, gets what describeStructure and describeTimeline say.",
+    "description": "Run from Assistant > Run Script... with a project open in the editor: describe.results.json, next to this file, gets what describeStructure and describeTimeline say.",
     "commands": [
         { "name": "describeStructure" },
         { "name": "describeTimeline" }

@@ -4,7 +4,7 @@
 // other (an assistant may ask for several at once), through the same runner as scripts (commands/runner.js), on the start
 // screen or in the editor. What the assistant changes for one request is one undo step: beginRequest starts a new one, and
 // so does anything the user does (structureHistory.js openGroup). While it works on a request the editor is locked
-// (ClaudeCodeWorking.vue, and the menu: main-process/menuLock.js). What it ran is kept for Debugging > Save the
+// (ClaudeCodeWorking.vue, and the menu: main-process/menuLock.js). What it ran is kept for Assistant > Save the
 // Assistant's Commands as Script.
 import { reactive } from 'vue'
 import { runCommand, runScript } from '@/modules/commands/runner'
@@ -262,7 +262,7 @@ export const endInAppWork = (reason = 'end', detail = '') => {
 // Esc on the card while the in-app assistant works (ClaudeCodeWorking.vue)
 export const stopInAppWork = () => inAppStopper?.()
 
-// what Claude Code ran in this session, as a script (null when nothing): run again from Debugging > Run Script...
+// what Claude Code ran in this session, as a script (null when nothing): run again from Assistant > Run Script...
 export const claudeCodeScript = () => {
     if(!session.commands.length) return null
     return {

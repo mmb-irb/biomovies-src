@@ -9,7 +9,7 @@ const AdmZip = require('adm-zip');
 
 //const path = require('path')
 const settings = require('../main-process/settings')
-const { menu_init, template_in } = require('../main-process/menu')
+const { menu_init, template_in, toggleDebugging } = require('../main-process/menu')
 const shared = require('../main-process/shared-vars')
 const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, /*decompressProject,*/
         openFileContent, openTrajectoryContent, saveImage,
@@ -68,6 +68,18 @@ for(const stream of [process.stdout, process.stderr]) {
     if(error?.code !== 'EPIPE' && error?.code !== 'ERR_STREAM_DESTROYED') throw error
   })
 }
+
+// the Debugging menu, hidden in the released app: Cmd+Alt+Shift+D (Ctrl+Alt+Shift+D) shows or hides it, in any window
+// (main-process/menu.js toggleDebugging; by its key code: with Alt held, macOS gives D another character)
+app.on('browser-window-created', (event, win) => {
+  win.webContents.on('before-input-event', (inputEvent, input) => {
+    const command = process.platform === 'darwin' ? input.meta : input.control
+    if(input.type === 'keyDown' && input.code === 'KeyD' && command && input.alt && input.shift) {
+      inputEvent.preventDefault()
+      toggleDebugging()
+    }
+  })
+})
 
 unhandled({
   logger: () => {
@@ -1193,7 +1205,7 @@ app.on('ready', async (event) => {
     }
   })
 
-  // scripts of the editor's commands (Debugging > Run Script..., roadmap item 9)
+  // scripts of the editor's commands (Assistant > Run Script..., roadmap item 9)
   registerScriptHandlers()
   // the assistant connection (Assistant > Connection...: Claude Code, opencode; roadmap item 9): on again if it was on
   registerClaudeCodeHandlers()

@@ -327,7 +327,7 @@ const showConnectionWindow = async () => {
     if(win && !win.isDestroyed()) win.webContents.send('show-claude-code', { ...status(), setup: setups() })
 }
 
-// Debugging > Save Claude Code's Commands as Script...: the renderer gives what Claude Code ran (claudeCode.js)
+// Assistant > Save the Assistant's Commands as Script...: the renderer gives what Claude Code ran (claudeCode.js)
 const saveClaudeCodeScript = () => {
     if(shared.mainWindow && !shared.mainWindow.isDestroyed()) shared.mainWindow.webContents.send('claude-code-get-script')
 }

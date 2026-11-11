@@ -1,5 +1,5 @@
 // Runs the editor's commands (roadmap item 9): one at a time (the console handle; the assistant in phase 1) or a script
-// of them (Debugging > Run Script..., main-process/scripts.js). A command's input is checked against its definition
+// of them (Assistant > Run Script..., main-process/scripts.js). A command's input is checked against its definition
 // first (commands/validate.js); it then runs through the editor's own functions (commands/commands.js) and gives back
 // { ok: true, result } or { ok: false, error } with a message that says why.
 //
@@ -127,7 +127,7 @@ const saveImages = async (results, scriptName) => {
     }
 }
 
-// Debugging > Run Script... (main-process/scripts.js sends the file): runs it, writes its results next to it and says
+// Assistant > Run Script... (main-process/scripts.js sends the file): runs it, writes its results next to it and says
 // how it went: a toast in the editor when it went well, else a dialog (the start screen has no toasts)
 export const runScriptFile = async ({ name, dir, content }) => {
     const parsed = parseScript(content)

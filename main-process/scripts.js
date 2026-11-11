@@ -1,4 +1,4 @@
-// Scripts of the editor's commands (roadmap item 9, src/modules/commands): Debugging > Run Script... picks a JSON
+// Scripts of the editor's commands (roadmap item 9, src/modules/commands): Assistant > Run Script... picks a JSON
 // script, which the renderer runs (src/modules/commands/runner.js runScriptFile), on the start screen or in the editor.
 // What a script makes goes next to it, in its folder only: its results (<script>.results.json).
 const { dialog, ipcMain } = require('electron')

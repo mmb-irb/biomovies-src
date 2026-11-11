@@ -7,9 +7,9 @@ user-facing version of it.
 ## Style (decided 2026-10-21)
 
 - **Release title** (on GitHub): `biomovies vX.Y.Z`. While the version is 0.x, the release is marked as a pre-release
-  and called an *Alpha release*.
+  and called a *Beta release* (from 0.11.4; an *Alpha release* before it).
 - **First line**, no heading (the release title is already one):
-  `**Alpha release** — <what the release is about, in one sentence>. Development version: expect rough edges.`
+  `**Beta release** — <what the release is about, in one sentence>. Please report anything that goes wrong.`
   A bug-fix release says `bug fixes for X.Y.Z`.
 - **Sections**, in this order, only those with something in them: `### New`, `### Changed`, `### Fixed`, `### Notes`.
 - **Bullets** with `-`. In *New* and *Changed*, each bullet starts with a bold lead-in: `- **Feature name:** what it

@@ -28,9 +28,44 @@ const assistantMenu = {
         {
             label: 'Connection…',
             click: () => showConnectionWindow()
+        },
+        { type: 'separator' },
+        {
+            // a script of the editor's commands (roadmap item 9, main-process/scripts.js); locked while something drives
+            // the editor (menuLock.js, by its id)
+            id: 'runScript',
+            label: 'Run Script…',
+            click() { runScriptFromMenu() }
+        },
+        {
+            // what the assistants (in biomovies or in other apps) ran since the app opened (main-process/claudeCode.js)
+            label: 'Save the Assistant\'s Commands as Script…',
+            click() { saveClaudeCodeScript() }
         }
     ]
 }
+
+// The Debugging menu (the developer tools, an error thrown on purpose): hidden in the released app (the beta, 0.11.4),
+// shown by a key combination nobody types by chance, Cmd+Alt+Shift+D (Ctrl+Alt+Shift+D), which shows or hides it
+// again (background.js, before-input-event: a hidden item's accelerator does not fire). Shown from the start when run
+// from the sources (npm run electron:serve).
+const debugging = { shown: !app.isPackaged }
+const debugMenu = () => ({
+    id: 'debugMenu',
+    label: 'Debugging',
+    visible: debugging.shown,
+    submenu: [
+        {
+            role: 'toggledevtools'
+        },
+        {
+            label: 'Throw error',
+            click() {
+                throw new Error('THIS IS AN ERROR IN THE BG');
+            }
+        }
+    ]
+})
 
 // an MDposit download is preparing a new project, or a template waits for its structure on the start screen
 // (main-process/templateImport.js): nothing else may start one meanwhile
@@ -667,46 +702,8 @@ const template = [
     }
 ]
 
-// this menu only in debug mode
-// ***************
-// ***************
-// ***************
-// TO REMOVE WHEN FINISHING TESTS!!!!
-// REMOVE win.webContents.openDevTools() FROM background.js AS WELL
-// ***************
-// ***************
-// ***************
-//if (process.env.DEBUG) {
-    template.push(
-        {
-            label: 'Debugging',
-            submenu: [
-                {
-                    role: 'toggledevtools'
-                },
-                {
-                    // a script of the editor's commands (roadmap item 9, main-process/scripts.js)
-                    label: 'Run Script…',
-                    click() { runScriptFromMenu() }
-                },
-                {
-                    // what the assistant (Claude Code, opencode) ran since the app opened (main-process/claudeCode.js)
-                    label: 'Save the Assistant\'s Commands as Script…',
-                    click() { saveClaudeCodeScript() }
-                },
-                {
-                    label: 'Throw error',
-                    click() {
-                        throw new Error('THIS IS AN ERROR IN THE BG');
-                    }
-                }/*,
-                {
-                    role: 'reload'
-                }*/
-            ]
-        }
-    )
-//}
+// the Debugging menu, hidden in the released app (debugMenu above)
+template.push(debugMenu())
 
 // this menu only in linux
 /*if (process.platform == 'linux') { // darwin, win32
@@ -732,6 +729,24 @@ module.exports = menu*/
 module.exports.menu = Menu.buildFromTemplate(template)
 
 module.exports.template_in = template
+
+// shows or hides the Debugging menu (the key combination, background.js): in both menus and their templates (the
+// editor's menu is built again from its template when items are enabled, background.js)
+module.exports.toggleDebugging = () => {
+    debugging.shown = !debugging.shown
+    for(const entries of [template, template2]) {
+        const entry = entries.find(item => item.id === 'debugMenu')
+        if(entry) entry.visible = debugging.shown
+    }
+    for(const built of [module.exports.menu, module.exports.menu_init, Menu.getApplicationMenu()]) {
+        const item = built && built.getMenuItemById('debugMenu')
+        if(item) item.visible = debugging.shown
+    }
+    // macOS draws the menu bar again only when a menu is set
+    const current = Menu.getApplicationMenu()
+    if(current) Menu.setApplicationMenu(current)
+    return debugging.shown
+}
 
 
 const template2 = [
@@ -1003,46 +1018,8 @@ const template2 = [
     }
 ]
 
-// this menu only in debug mode
-// ***************
-// ***************
-// ***************
-// TO REMOVE WHEN FINISHING TESTS!!!!
-// REMOVE win.webContents.openDevTools() FROM background.js AS WELL
-// ***************
-// ***************
-// ***************
-//if (process.env.DEBUG) {
-    template2.push(
-        {
-            label: 'Debugging',
-            submenu: [
-                {
-                    role: 'toggledevtools'
-                },
-                {
-                    // a script of the editor's commands (roadmap item 9, main-process/scripts.js)
-                    label: 'Run Script…',
-                    click() { runScriptFromMenu() }
-                },
-                {
-                    // what the assistant (Claude Code, opencode) ran since the app opened (main-process/claudeCode.js)
-                    label: 'Save the Assistant\'s Commands as Script…',
-                    click() { saveClaudeCodeScript() }
-                },
-                {
-                    label: 'Throw error',
-                    click() {
-                        throw new Error('THIS IS AN ERROR IN THE BG');
-                    }
-                }/*,
-                {
-                    role: 'reload'
-                }*/
-            ]
-        }
-    )
-//}
+// the Debugging menu, hidden in the released app (debugMenu above)
+template2.push(debugMenu())
 
 /*const menu_init = Menu.buildFromTemplate(template2)
 module.exports = menu_init*/

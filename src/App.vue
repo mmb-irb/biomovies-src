@@ -23,11 +23,11 @@ import { updateState } from '@/modules/common/updates'
 export default {
   components: { ModalClaudeCode, ClaudeCodeWorking, ModalTemplates, ModalUpdate },
   setup() {
-    // Debugging > Run Script... (main-process/scripts.js): a script of the editor's commands, on the start screen or in
+    // Assistant > Run Script... (main-process/scripts.js): a script of the editor's commands, on the start screen or in
     // the editor, so listened to here, where it is not removed with a project (roadmap item 9)
     window.ipcRenderer.on('run-script', (payload) => runScriptFile(payload))
     // the assistant connection (main-process/claudeCode.js: Claude Code, opencode): its calls, and what it ran for
-    // Debugging > Save the Assistant's Commands as Script...
+    // Assistant > Save the Assistant's Commands as Script...
     window.ipcRenderer.on('claude-code-call', (call) => handleClaudeCodeCall(call))
     window.ipcRenderer.on('claude-code-cancel', (id) => cancelClaudeCodeCall(id))
     // Assistant > Assistant Panel (Cmd/Ctrl+L): the in-app assistant's panel, in the editor or beside the start dialog
