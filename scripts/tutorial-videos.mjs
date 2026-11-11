@@ -123,30 +123,6 @@ const record = async (name) => {
         await page.evaluate(OVERLAY)
         await page.mouse.move(WIDTH / 2, HEIGHT / 2)
         await page.evaluate(([x, y]) => window.tutPointer(x, y), [WIDTH / 2, HEIGHT / 2])
-        // the title card on screen before the first frame: the video starts with it
-        await page.evaluate(([kicker, name, sub]) => {
-            const el = document.getElementById('tut-title')
-            el.querySelector('.kicker').textContent = kicker
-            el.querySelector('.name').textContent = name
-            el.querySelector('.sub').textContent = sub
-            el.style.transition = 'none'
-            el.classList.add('on')
-            el.getBoundingClientRect()
-            el.style.transition = ''
-        }, ['biomovies tutorial', storyboard.title, storyboard.subtitle || ''])
-        await sleep(1500)
-
-        // the frames: Chromium sends one when the picture changes, each acknowledged
-        cdp = await page.context().newCDPSession(page)
-        let n = 0
-        cdp.on('Page.screencastFrame', async ({ data, metadata, sessionId }) => {
-            const file = `frame-${String(n++).padStart(6, '0')}.jpg`
-            writeFileSync(path.join(work, file), Buffer.from(data, 'base64'))
-            frames.push({ file, t: metadata.timestamp || now() })
-            cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {})
-        })
-        await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: VIDEO.width, maxHeight: VIDEO.height, everyNthFrame: 1 })
-
         // what a storyboard uses
         let pointer = { x: WIDTH / 2, y: HEIGHT / 2 }
         const ease = (u) => u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2
@@ -212,16 +188,21 @@ const record = async (name) => {
             }, [text, kind, ms]),
             clearBadges: () => page.evaluate(() => document.querySelectorAll('.tut-badge').forEach(el => el.remove())),
             moveTo: async (target, ms) => { const p = await centre(target); await glide(p.x, p.y, ms) },
-            // a click; { shift: true } with Shift held (a badge says so), { double: true } a double click
-            click: async (target, ms, { shift = false, double = false } = {}) => {
+            // a click; { shift, alt }: with those keys held (a badge says so), { double: true } a double click
+            click: async (target, ms, { shift = false, alt = false, double = false } = {}) => {
                 const p = await centre(target)
                 await glide(p.x, p.y, ms)
                 await sleep(150)
-                if(shift) { await t.badge('Shift + click', 'key', 1500); await page.keyboard.down('Shift') }
+                const keys = [alt && 'Alt', shift && 'Shift'].filter(Boolean)
+                if(keys.length) {
+                    await t.badge(`${keys.map(k => k === 'Alt' && process.platform === 'darwin' ? '⌥ Alt' : k).join(' + ')} + click`, 'key', 1800)
+                    for(const key of keys) await page.keyboard.down(key)
+                    await sleep(250)
+                }
                 await page.evaluate(([x, y]) => window.tutRing(x, y), [p.x, p.y])
                 if(double) await page.mouse.dblclick(p.x, p.y)
                 else { await page.mouse.down(); await sleep(70); await page.mouse.up() }
-                if(shift) await page.keyboard.up('Shift')
+                for(const key of keys.reverse()) await page.keyboard.up(key)
                 await sleep(250)
             },
             // the mouse wheel where the pointer is (negative: zoom in on the stage), in small turns
@@ -273,6 +254,29 @@ const record = async (name) => {
                 }, labels)
                 await sleep(500)
             },
+            // `action` (a function) opens a native message box, not in the picture: it is answered with its button
+            // `label`, and its question shows as a badge with the answer
+            answerDialog: async (label, action) => {
+                await app.evaluate(({ dialog }, label) => {
+                    const original = dialog.showMessageBox
+                    globalThis.tutDialog = null
+                    dialog.showMessageBox = async (...args) => {
+                        dialog.showMessageBox = original
+                        const options = args.find(arg => arg && Array.isArray(arg.buttons)) || { buttons: [] }
+                        globalThis.tutDialog = options.message || options.title || ''
+                        const index = options.buttons.indexOf(label)
+                        return { response: index < 0 ? 0 : index, checkboxChecked: false }
+                    }
+                }, label)
+                await action()
+                let message = null
+                for(let i = 0; i < 50 && message === null; i++) {
+                    await sleep(100)
+                    message = await app.evaluate(() => globalThis.tutDialog)
+                }
+                if(message === null) throw new Error(`no dialog to answer with "${label}"`)
+                await t.badge(`${message}  ›  ${label}`, '', 3200)
+            },
             // `wait` (a function) sped up by `factor` in the video, with a badge
             fast: async (factor, wait) => {
                 await t.badge(`sped up ×${factor}`, 'fast', 0)
@@ -284,7 +288,15 @@ const record = async (name) => {
             // the timeline's keyframes on screen (commands/runner.js timelinePoints), and the point of a value on it
             keyframes: () => page.evaluate(() => window.biomovies.timelinePoints()),
             timelineX: (val) => page.evaluate((val) => window.biomovies.timelineX(val), val),
+            // where an atom is drawn on the stage (commands/runner.js atomPoint)
+            atomPoint: (selection) => page.evaluate((selection) => window.biomovies.atomPoint(selection), selection),
             run: (name, input = {}) => page.evaluate(([name, input]) => window.biomovies.run(name, input), [name, input]),
+            // a script of commands (off camera, in prepare): throws when one fails
+            script: async (commands) => {
+                const outcome = await page.evaluate((script) => window.biomovies.script(script), { biomoviesScript: 1, commands })
+                if(!outcome.ok) throw new Error(`script: ${outcome.error}`)
+                return outcome
+            },
             // the editor open and the structure drawn
             editorReady: async () => {
                 await page.waitForSelector('#split-stg', { timeout: 120000 })
@@ -296,6 +308,32 @@ const record = async (name) => {
                 }
             }
         }
+        // what the tutorial starts from, made before the first frame (a project built by commands)
+        if(storyboard.prepare) await storyboard.prepare(t)
+        // the title card on screen before the first frame: the video starts with it
+        await page.evaluate(([kicker, name, sub]) => {
+            const el = document.getElementById('tut-title')
+            el.querySelector('.kicker').textContent = kicker
+            el.querySelector('.name').textContent = name
+            el.querySelector('.sub').textContent = sub
+            el.style.transition = 'none'
+            el.classList.add('on')
+            el.getBoundingClientRect()
+            el.style.transition = ''
+        }, ['biomovies tutorial', storyboard.title, storyboard.subtitle || ''])
+        await sleep(1500)
+
+        // the frames: Chromium sends one when the picture changes, each acknowledged
+        cdp = await page.context().newCDPSession(page)
+        let n = 0
+        cdp.on('Page.screencastFrame', async ({ data, metadata, sessionId }) => {
+            const file = `frame-${String(n++).padStart(6, '0')}.jpg`
+            writeFileSync(path.join(work, file), Buffer.from(data, 'base64'))
+            frames.push({ file, t: metadata.timestamp || now() })
+            cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {})
+        })
+        await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: VIDEO.width, maxHeight: VIDEO.height, everyNthFrame: 1 })
+
         // the title card a moment, then the tutorial
         await sleep(2400)
         await t.title('', '')

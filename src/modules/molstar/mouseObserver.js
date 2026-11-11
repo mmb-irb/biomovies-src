@@ -11,6 +11,7 @@ import useRepresentations from '@/modules/representations/useRepresentations'
 import useLegend from '@/modules/viewport/useLegend'
 import useCameraActions from '@/modules/molstar/useCameraActions'
 import { pickOf, addMeasurementToClip, addLabelToClip } from '@/modules/molstar/labelsAndMeasurements'
+import { residueLabelText } from '@/modules/molstar/residueLabel'
 
 // Phase 7e-iii: real click-modifier creation wiring, the Molstar-side counterpart
 // of ngl/mouseObserver.js. Only ever imported by MolstarViewport.vue, which is
@@ -150,7 +151,9 @@ export default function mouseObserver() {
         if(!repr) return
         let id
         try {
-            id = await addLabelToClip(repr, pickOf(loci))
+            const pick = pickOf(loci)
+            const text = residueLabelText(pick.loci)
+            id = await addLabelToClip(repr, pick, text ? { text } : {})
         } catch (e) {
             reportFailure('label', e)
             return

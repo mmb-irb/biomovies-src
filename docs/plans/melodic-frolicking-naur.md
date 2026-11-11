@@ -13632,3 +13632,61 @@ docs/plans/tutorials.md); "go for tutorial 1".
 - videos/tutorials/first-movie.mp4 (1920x1080, 136 s) and .srt; frames looked at through the take. Not committed.
 
 **Commit.** ccd316d (the storyboard, the recorder, the plan).
+
+**Tutorial 2 recorded.** **User:** "it's perfect, commit and go for the second one" (tutorial 1 committed, ccd316d).
+- scripts/tutorials/point-at-what-matters.mjs (1:54): tutorial 1's movie built off camera by commands (a storyboard's
+  `prepare`, run by the recorder before the title card and the first frame); the close-up's last keyframe; + Custom
+  "ligand", the bullseye (within a distance), whole residues, 10 Å dragged to 5 Å, Line, Element; Show interactions on
+  the inhibitor card; Alt+Shift+click Asp25 (25:A.CG): a label, renamed "Asp25" in the tools strip's Labels window (Esc
+  closes it); Alt+click the inhibitor and 25:B.CG: a distance; + New > Description, its keyframes dragged to the
+  close-up's times, its text; the close-up played; Create Video > GIF, only a part, From/To "2" (clip 2), Create GIF
+  (sped up), the GIF in the window; the end card.
+- commands/runner.js: window.biomovies.atomPoint(selection): where an atom (the selection's central heavy atom) is drawn
+  on the stage, in window pixels (labelsAndMeasurements atomsOfSelection + centralAtom, calloutLabels
+  pictureProjector), so that a storyboard Alt+clicks real atoms. The recorder: click { alt }, t.script, prepare.
+- Found: a label made by Alt+Shift+click says "LABEL" (DEFAULT_LABEL_PROPS.text), while the docs (editor-stage.md, the
+  Alt clicks table) say "A label with its name". To decide with the user: the atom's name as the default text, or the
+  docs corrected.
+- Lint clean; built, signed, verified. videos/tutorials/point-at-what-matters.mp4 (114 s) and .srt. Not committed.
+
+## 2026-11-11 — Labels named after their residue; tutorial 2 again; tutorial 3 recorded
+
+**User:** "go for A and change it in the video. the rest of the video is ok / as for MDposit, pick yourself".
+
+**Alt+Shift+click labels take the residue's name.** A label made on the stage said "LABEL" until renamed; the docs
+promised "a label with its name".
+- src/modules/molstar/residueLabel.js (new, Mol* only, so checked in node): residueLabelText(loci): "ASP 25 A" (the
+  residue's name, its number with its insertion code, its chain); null when the atom has none of them (the label keeps
+  "LABEL").
+- molstar/mouseObserver.js addNewLabel: the label made with that text. The addLabel command is unchanged (it needs its
+  text); so are the Labels window and the labels already in projects.
+- tests/unit/labels.test.js: a protein atom ("SER 1 A"), a ligand atom ("02J 1 C"), nothing picked (null).
+- Docs (docs repo): editor-stage.md, the Alt clicks table: "A label with the name of its residue (ASP 25 A); change it
+  in the Labels tool"; tips.md: "A label with the name of its residue".
+- Bump: patch (a default of the editor; the file format is unchanged).
+
+**Tutorial 2 recorded again** without the renaming: the caption "Alt + Shift + click an atom: a label with the name of
+its residue", the pointer moved off the label after the click (it covered it). videos/tutorials/point-at-what-matters.mp4
+(1:49).
+
+**Tutorial 3, "A simulation movie from a template", recorded** (scripts/tutorials/simulation-from-template.mjs). The
+simulation: MDposit MD-A00008 (MoDEL 1APQ, complement C1r's EGF module, 772 atoms, 10 000 frames; 200 of them by
+default, about 0.6 MB; the one the template's preview was made on).
+- New project from template, Structure and trajectory (its preview playing), Use this template; MDposit simulation,
+  MD-A00008, Look up, the estimate; Open template (download and template sped up, until its "applied" notice); the
+  notice closed (it covers the toolbar's edge: a click on the go-to-start button did not reach it, the movie played from
+  12 s); the movie played; the title's last keyframe clicked (its first is at 0 s, under the cursor: the click took clip
+  1), "Complement C1r in motion" typed with the caption hidden (the title is at the top there); clip 2's trajectory
+  window, moved down out of the caption band; the Range handles dragged to 40-160; Step 2 to 1; Fit the clip, which
+  asks to move clip 3 and the fade later (a native dialog); the movie played again; the end card.
+- The recorder: t.answerDialog(label, action): the next native message box (not in the picture) answered with its
+  button `label`, its question shown as a badge with the answer ("Move everything after 8.04 s later by 0.80 s? ›
+  Move and fit").
+- Lint and tests (labels.test.js new) pass; built, signed, verified. videos/tutorials/simulation-from-template.mp4 (1:52)
+  and .srt; frames looked at. Not committed.
+
+**To test**
+1. In the editor, Alt+Shift+click an atom of a protein: the label says its residue, e.g. "ASP 25 A".
+2. Alt+Shift+click an atom of a ligand: its name, number and chain.
+3. The Labels tool: the text can still be changed.
+4. Watch videos/tutorials/point-at-what-matters.mp4 and simulation-from-template.mp4.

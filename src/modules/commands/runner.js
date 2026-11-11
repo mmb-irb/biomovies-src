@@ -196,6 +196,19 @@ export const installConsoleHandle = () => {
                 y: rect.top + kf.size.y + (kf.shape === 'rect' ? kf.size.height / 2 : 0)
             }))
         },
+        // where an atom of `selection` is drawn now, in the window's CSS pixels ({ x, y }, or null behind the camera):
+        // its central heavy atom ("25:A.CG" is one atom), for clicking it like a user (scripts/tutorial-videos.mjs)
+        atomPoint: async (selection) => {
+            const { atomsOfSelection, centralAtom } = await import('@/modules/molstar/labelsAndMeasurements')
+            const { pictureProjector } = await import('@/modules/molstar/calloutLabels')
+            const plugin = (await import('@/modules/molstar/useStage')).default().getStage()
+            const canvas = plugin?.canvas3d?.webgl?.gl?.canvas
+            if(!canvas) return null
+            const atom = centralAtom(atomsOfSelection(selection))
+            const rect = canvas.getBoundingClientRect()
+            const at = pictureProjector(plugin, rect.width, rect.height)(atom.position)
+            return at ? { x: rect.left + at[0], y: rect.top + at[1] } : null
+        },
         timelineX: (val) => {
             const tl = structureSettings().timeline.object
             if(!tl?._canvas) return null

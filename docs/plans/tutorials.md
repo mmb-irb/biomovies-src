@@ -62,7 +62,7 @@ Starts from tutorial 1's project, opened from *Recent projects* (the script save
 1. Recent projects, the 1HSG movie. — "The movie from tutorial 1."
 2. Cursor on clip 2, + : *Atoms around* the ligand, 5 Å, *Ball and stick*. — "The residues within 5 Å of the inhibitor."
 3. On the ligand's card, *Show interactions*. — "Hydrogen bonds and other contacts, drawn for you."
-4. Alt+Shift+click Asp25's atom, then its label text. — "Alt+Shift+click: a label."
+4. Alt+Shift+click Asp25's atom: the label says "ASP 25 A". — "Alt+Shift+click: a label with the name of its residue."
 5. Alt+click two atoms (the inhibitor and Asp25). — "Alt+click two atoms: a distance."
 6. *+ New > Description* over clip 2, "Asp25 holds the inhibitor", placed at the bottom; drag its keyframes to the clip's.
    — "A text, for as long as you want it."
@@ -133,9 +133,11 @@ A two-clip project (made unseen by commands), the timeline (editor-timeline.md).
 ## The recorder (made 2026-11-10)
 
 `node scripts/tutorial-videos.mjs <name...>` after a build (one storyboard per tutorial in scripts/tutorials/; only
-first-movie.mjs so far, its opening): videos/tutorials/<name>.mp4 and .srt (git ignores videos/). The app with a user
+first-movie, point-at-what-matters, simulation-from-template so far): videos/tutorials/<name>.mp4 and .srt (git ignores videos/). The app with a user
 folder of its own, always ended with SIGKILL (also when the script is stopped). What a storyboard has: title, caption,
-click, drag, moveTo, type, key (a badge), choose (a dropdown), menu (a badge with the path), fast (a wait sped up),
+click (shift, alt, double), drag, wheel, moveTo, type, key (a badge), choose (a dropdown), menu (a badge with the path),
+answerDialog (a native message box answered, a badge with its question), fast (a wait sped up), prepare (commands run
+before the first frame), script, atomPoint (where an atom is drawn),
 keyframes / timelineX (window.biomovies.timelinePoints / timelineX, commands/runner.js), run (a command),
 editorReady, fitWindow.
 
