@@ -13796,3 +13796,17 @@ works): the window keeps the size and place the user gave it. It still opens at 
 **Tutorial 4 approved.** The user: "tutorial 4 is ok, before asking for this last change I have run and tested, all is ok" (the take with the window kept at the video size). All six tutorials recorded and approved.
 
 **Commit:** b06f562 (the window keeps its size; tutorial 4 approved).
+
+**Tutorials 1 and 3 recorded again** (on the build where the window keeps its size). **User:** "first-movie.mp4 must be redone because it does the shrink after loading the cif from pdbe". Both open their project while recording (a PDB code; a template with MDposit), so the window grew to the screen there for a moment (the picture squeezed and smaller): tutorial 3 had it too, around 0:26. Tutorials 2, 5 and 6 open theirs in prepare, before the first frame; tutorial 4 was taken with the fix. Frames checked around the loads: no squeeze. first-movie 2:17, simulation-from-template 1:51.
+
+## 2026-11-11 — The website's Tutorials section
+
+**User:** "Add all the videos to the website repo" (the six YouTube links; the thumbnails already replaced by the user,
+web/assets/img/tutorials/tutorial01-06.png). web/index.html: the six grid entries (their short names and alt texts)
+and the six modals (title, the embed of the new video, a short text from the YouTube descriptions, "The captions are in
+the video; English subtitles too.") replace the old NGL-era tutorials, in the same order as the videos. The docs have
+no YouTube links. Checked in headless Chrome through a local server: the grid with the new thumbnails, the modal of
+tutorial 4 playing its embed (from file:// YouTube refuses embeds, error 153: not a problem of the page). Not committed
+(the web repo, branch main).
+
+**Commit:** web 3f4767d (the Tutorials section).
