@@ -13578,3 +13578,30 @@ biomovies.resetAssistant(). 4. The tools strip near the top of the stage, also o
 the first-request window and resetAssistant, the credit message, Other apps (MCP), EPIPE, Representation, the tools
 strip) and 7daee63 (the tutorials plan and recorder, with the log and NEXT.md). Docs repo, branch
 feature/0.11.4-assistant: e8b9564.
+
+## 2026-11-11 (second entry): 0.11.4, the first beta, released
+
+**User:** "commit and go with the release".
+- The fixes and the recorder committed on feature/0.11.4-beta (5b2aec1, 7daee63); docs e8b9564.
+- Beta (0e34371): *Run Script…* and *Save the Assistant's Commands as Script…* moved to the Assistant menu (after a
+  separator; Run Script locked while something drives the editor, menuLock.js LOCKED_IN_ASSISTANT by its id
+  'runScript'); the Debugging menu (Toggle Developer Tools, Throw error) built once by debugMenu(), `visible` only when
+  run from the sources (!app.isPackaged), toggled by Cmd+Alt+Shift+D (Ctrl+Alt+Shift+D): background.js listens to
+  before-input-event on every window (by input.code KeyD: with Alt, macOS gives D another character) and calls
+  menu.js toggleDebugging (both templates and both built menus, the menu set again so that macOS redraws it).
+  Checked on my instance: the Assistant menu with the four entries, Debugging hidden; the combination sent through the
+  window's input (sendInputEvent) shows it (Playwright's own key presses do not reach before-input-event, so its press
+  did nothing: the real keyboard does). versionName "Beta release" (start screen, About); README badge beta;
+  docs/releases/README.md: the Beta line ("Please report anything that goes wrong."). The comments and the test
+  scripts' descriptions name Assistant > Run Script.
+- Docs (d7cee4a): introduction "in its Beta version"; the Scripts section rewritten (saving: every command that worked
+  since biomovies opened, also an undone request's; running: on the start screen it makes the project, in the editor
+  one undo step, stops at the first failure, the results and pictures next to it; what for); tips regenerated (no
+  change: the script entries have no shortcut). The docs branch fast-forwarded into the docs main (not pushed); the
+  offline manual rebuilt (npm run docs:manual: public/manual.pdf and the docs copy, 3.2 MB).
+- Version 0.11.4; CHANGELOG entry; docs/releases/v0.11.4.md (the release text).
+- Checked: lint; 94 tests; built (biomovies-0.11.4-arm64.dmg and -mac.zip, bundle version 0.11.4), signed, verified;
+  the smoke test on the Mac build, all seven.
+- feature/0.11.4-beta fast-forwarded into master; commit "Release 0.11.4", annotated tag v0.11.4 ("biomovies 0.11.4").
+  Not pushed (not asked): pushing master, the tag and the docs main publishes it (building.yaml builds the .deb and
+  the .exe; Read the Docs the docs).

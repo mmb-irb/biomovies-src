@@ -4,6 +4,46 @@ All notable changes to biomovies. Versions follow the policy in `docs/plans/enha
 PATCH = fixes and UI, no project-file change; MINOR = features, project-file changes only additive or migrated (every 0.x
 from 0.6.0 stays compatible); MAJOR = breaking project-file change, with a one-way migration.
 
+## [0.11.4] - 2026-11-11
+
+The first beta: the assistant inside biomovies. A panel in the editor (and beside the start screen) asks a model of the
+user's choice to build or change the movie, with the user's own key (Google AI Studio, Anthropic, OpenRouter, DeepSeek,
+Groq, any OpenAI-style server) or a model on the computer (LM Studio, Ollama); a new icon for macOS 26; the debugging
+tools out of the menus; the documentation rewritten. Projects open unchanged, in both directions (nothing new in the
+project file).
+
+### Added
+- The assistant panel: the Assistant tab of the editor's right column, *New project with the assistant* on the start
+  screen, *Assistant > Assistant Panel* (Cmd/Ctrl+L). A request builds or changes the movie in the editor while the user
+  watches (each step listed), as one undo step (*Undo all of it*); *Preview the movie*; the calls and tokens of each
+  request; Stop or Esc stops it. The conversation lasts the session.
+- Its settings, in *Assistant > Connection…*, tab *In biomovies*: the provider, its address, the key (encrypted by the
+  system: macOS Keychain, Windows DPAPI, the Linux keyring; never in the project), the model from the provider's list,
+  *Test*, and whether the model sees pictures of the movie. Anthropic's models through Anthropic's own API.
+- *Before your first request*: what is sent to the provider and what is not, once a session until *Do not show this
+  again*.
+- The provider's errors in words: a wrong key, no credit left (with the provider's credits page), a free tier's limits
+  and waits, a busy model, a model not available in the user's region, a request too big for a free tier.
+- *Assistant > Run Script…* and *Assistant > Save the Assistant's Commands as Script…* (from the Debugging menu).
+- The macOS 26 icon (Icon Composer, compiled into Assets.car), shown in its own shape instead of a small icon on a grey
+  tile; older macOS keep icon.icns.
+- The offline manual (*Help > Offline Documentation*) made from the new documentation.
+
+### Changed
+- Beta release: the Debugging menu (the developer tools) is hidden; Cmd+Alt+Shift+D (Ctrl+Alt+Shift+D) shows or hides
+  it.
+- *Assistant > Connection…* has two tabs: *In biomovies* and *Other apps (MCP)* (Claude Code, Claude Desktop, opencode,
+  VS Code's Copilot).
+- The representation card's *Mol. Representation* is now *Representation* (one line in a narrow panel).
+- The tools strip sits near the top of the stage again; the *Preparing…* note of a clip being drawn is at the top right.
+- The custom selection's (?) opens the documentation on custom selections.
+
+### Fixed
+- In animated GIFs, a description's box blinked from frame to frame.
+- Esc did not close the connection window after its switch had been used.
+- A settings folder with a long path broke the assistants' connection without saying why.
+- Quitting the app with its console output gone (started by another program) showed an "Unhandled Error" (EPIPE).
+
 ## [0.11.3] - 2026-11-06
 
 Linux and Windows, lipids and licorice, and a slow selection fixed. biomovies is built for Linux (.deb) and Windows
