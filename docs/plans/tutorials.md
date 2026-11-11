@@ -11,7 +11,7 @@ release; a sample of tutorial 1's opening made 2026-11-10 (videos/tutorials/firs
 | 2 | Point at what matters | ~1:30 | atoms around a ligand, interactions, a label, a distance, a description, a part of the movie as a GIF |
 | 3 | A simulation movie from a template | ~1:30 | a ready-made template, an MDposit simulation, the trajectory window, fit the clip |
 | 4 | Ask the assistant | ~1:30 | the settings, a request, Preview, a follow-up, Undo all of it, the other apps (MCP) |
-| 5 | The representation options | ~1:30 | the selections (custom ones, atoms around), opacity, the styles, the colours, interactions, copying to other clips |
+| 5 | The representation options | ~1:45 | the selections (custom ones, atoms around), opacity, the styles, the colours, interactions, copying to other clips, the sequences |
 | 6 | The timeline at a glance | ~1:30 | moving and zooming, selecting, moving and resizing, + New, the toolbar's buttons |
 
 ## How they are made
@@ -83,19 +83,26 @@ Starts from tutorial 1's project, opened from *Recent projects* (the script save
 
 ## 4. Ask the assistant (~1:30)
 
-1. *Assistant > Connection…*, *In biomovies*: the providers; *On this computer* (Ollama) chosen, its model, Test, Save.
-   A line over Google AI Studio: "or a free key from Google, OpenRouter, Groq..." (no real key on screen). — "Set it up
-   once."
+1. *Assistant > Connection…*, *In biomovies*: the providers; *Anthropic* chosen, the key already saved (its hint
+   "saved (…1234)" masked as "saved (…••••)" by the recorder), Claude Sonnet 5.5 from the list. — "Set it up once: your
+   provider, your key."
 2. Start screen, ⌘L, type "Make a 15-second movie of 1HSG: the protein turning, then a close-up of the inhibitor with the
    residues around it, and a title", Send. — "Ask for a movie in your words."
-3. It works (sped up ×8): the steps in the panel, the editor building. — "It builds the movie as you watch."
-4. The reply, *Preview the movie*. — "It checks its work; preview it yourself."
-5. A follow-up: "Colour the protein by chain and make the close-up slower." — "Ask for changes."
-6. *Undo all of it*. — "A whole request is one undo."
-7. End card: "Claude Code, Claude Desktop, opencode, VS Code's Copilot: Assistant > Connection…, Other apps (MCP)."
+3. **Before your first request** comes up (a fresh user folder: never seen); a pause on it, then Continue. — "First, what
+   is sent to the provider, and what is not."
+4. It works (sped up ×8): the steps in the panel, the editor building. — "It builds the movie as you watch."
+5. The reply, *Preview the movie*. — "It checks its work; preview it yourself."
+6. A follow-up: "Colour the protein by chain and make the close-up slower." — "Ask for changes."
+7. *Undo all of it*. — "A whole request is one undo."
+8. End card: "Claude Code, Claude Desktop, opencode, VS Code's Copilot: Assistant > Connection…, Other apps (MCP)."
 
-The model: OpenRouter's qwen or Claude (the user's choice, 2026-11-10; Anthropic credits to come); the key typed in the
-recording's own settings, off camera.
+**The key** (decided 2026-11-11): the user's Anthropic key never goes through Claude Code's chat or a file. The user
+runs this one tutorial in their own terminal, the key in an environment variable typed without echo:
+`read -s BIOMOVIES_TUTORIAL_KEY && export BIOMOVIES_TUTORIAL_KEY && node scripts/tutorial-videos.mjs ask-the-assistant`.
+The recorder hands it to the app through its own settings call ('assistant-save', provider anthropic) before the first
+frame, so it is kept like any key (encrypted, in the recording's own user folder, deleted with it at the end); macOS may
+ask once to let this build use the "biomovies Safe Storage" keychain item (Always Allow). The model: Claude Sonnet 5.5
+(about $0.10-0.30 a take).
 
 ## 5. The representation options (~1:30)
 
@@ -109,6 +116,9 @@ recording's own settings, off camera.
 6. The colours (Chain id, Element, Hydrophobicity, a uniform colour). — "And the colours."
 7. Show interactions on the ligand. — "The contacts, drawn for you."
 8. Copy to other clips, then paste. — "The same card in another clip."
+9. The **sequences** (the user, 2026-11-11: to be shown): the Sequence button of the tools strip, the strip under the
+   stage; a card selected, its residues lit in its lane; a click on residues, Shift+click for a range: the card's
+   selection becomes that list. — "The sequence: see and pick the residues a card draws."
 
 ## 6. The timeline at a glance (~1:30)
 

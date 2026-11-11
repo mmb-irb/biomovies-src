@@ -168,6 +168,8 @@ const record = async (name) => {
             if(typeof target !== 'string' && !target?.boundingBox) return target
             const locator = typeof target === 'string' ? page.locator(target).first() : target.first()
             await locator.waitFor({ state: 'visible', timeout: 30000 })
+            // an item in a list scrolled away (a dropdown opens on its chosen item)
+            await locator.scrollIntoViewIfNeeded().catch(() => {})
             const box = await locator.boundingBox()
             return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
         }
@@ -210,13 +212,22 @@ const record = async (name) => {
             }, [text, kind, ms]),
             clearBadges: () => page.evaluate(() => document.querySelectorAll('.tut-badge').forEach(el => el.remove())),
             moveTo: async (target, ms) => { const p = await centre(target); await glide(p.x, p.y, ms) },
-            click: async (target, ms) => {
+            // a click; { shift: true } with Shift held (a badge says so), { double: true } a double click
+            click: async (target, ms, { shift = false, double = false } = {}) => {
                 const p = await centre(target)
                 await glide(p.x, p.y, ms)
                 await sleep(150)
+                if(shift) { await t.badge('Shift + click', 'key', 1500); await page.keyboard.down('Shift') }
                 await page.evaluate(([x, y]) => window.tutRing(x, y), [p.x, p.y])
-                await page.mouse.down(); await sleep(70); await page.mouse.up()
+                if(double) await page.mouse.dblclick(p.x, p.y)
+                else { await page.mouse.down(); await sleep(70); await page.mouse.up() }
+                if(shift) await page.keyboard.up('Shift')
                 await sleep(250)
+            },
+            // the mouse wheel where the pointer is (negative: zoom in on the stage), in small turns
+            wheel: async (dy, turns = 8) => {
+                for(let i = 0; i < turns; i++) { await page.mouse.wheel(0, dy / turns); await sleep(60) }
+                await sleep(300)
             },
             drag: async (from, to, ms = 1200) => {
                 const a = await centre(from)
@@ -243,7 +254,7 @@ const record = async (name) => {
             choose: async (dropdown, option) => {
                 await t.click(dropdown)
                 await sleep(350)
-                await t.click(page.locator('.p-dropdown-panel li.p-dropdown-item').filter({ hasText: new RegExp(`^\\s*${option}\\s*$`) }), 500)
+                await t.click(page.locator('.p-dropdown-panel li.p-dropdown-item').filter({ hasText: new RegExp(`^\\s*${option}`) }), 500)
                 await sleep(400)
             },
             // a menu entry by its labels (native menus are not in the picture: the path shows as a badge)

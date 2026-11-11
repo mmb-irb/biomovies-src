@@ -13611,3 +13611,22 @@ a3974d0 (the offline manual). Nothing pushed.
 building.yaml: the .deb and the .exe); the docs main (a3974d0) pushed to mmb-irb/biomovies_documentation (Read the Docs
 publishes it). Left to the user: the GitHub release in biomovies-app (title biomovies v0.11.4, pre-release,
 docs/releases/v0.11.4.md, the .dmg, the -mac.zip and the installers from the run).
+
+## 2026-11-11 (third entry): the tutorials, tutorial 1 recorded
+
+**User:** sequences to be shown in one of the videos (added to tutorial 5); the assistant video shows "Before your first
+request"; how the Anthropic key goes in (answered: the user runs that one tutorial in their own terminal, the key in an
+environment variable read without echo, passed to the app's own settings call off camera; plan in
+docs/plans/tutorials.md); "go for tutorial 1".
+- scripts/tutorials/first-movie.mjs, the whole tutorial (2:16): 1HSG from its code; the clip to 4 s; Protein, Cartoon,
+  Chain id; + Ligand; the first keyframe turned and lightly zoomed, the last a quarter turn; played; Cloned Clip After
+  (it comes selected: dragged 0.5 s right, a double click would deselect it); clip 2's keyframes framed with the ligand
+  card's bullseye, one turned; the protein at 30 % opacity; a transition (last keyframe of clip 1, Shift+click the first
+  of clip 2); a fade out; the movie played; Create Video > New Movie, Create video (sped up), the video in the window;
+  the end card.
+- The recorder: click { shift, double }, wheel; an item scrolled into view before it is clicked (a dropdown opens on
+  its chosen item, "Chain id" was above it); option names matched by their start (a disabled colour has a second line).
+- Lessons for the next storyboards: a clip longer than the timeline's view puts its last keyframe off screen (kept the
+  movie within ~9 s); Mol* zooms a lot per wheel event (3 small turns); the export waits for its Save button; the
+  pointer moved off the structure after turning it (Mol* lights what is under it).
+- videos/tutorials/first-movie.mp4 (1920x1080, 136 s) and .srt; frames looked at through the take. Not committed.
