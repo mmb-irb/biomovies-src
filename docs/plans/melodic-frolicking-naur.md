@@ -13810,3 +13810,5 @@ tutorial 4 playing its embed (from file:// YouTube refuses embeds, error 153: no
 (the web repo, branch main).
 
 **Commit:** web 3f4767d (the Tutorials section).
+
+**Commit:** fe1dc84 (the log and NEXT.md of the re-recordings and the website).
