@@ -13605,3 +13605,5 @@ feature/0.11.4-assistant: e8b9564.
 - feature/0.11.4-beta fast-forwarded into master; commit "Release 0.11.4", annotated tag v0.11.4 ("biomovies 0.11.4").
   Not pushed (not asked): pushing master, the tag and the docs main publishes it (building.yaml builds the .deb and
   the .exe; Read the Docs the docs).
+**Commit.** Release 0.11.4 as d61a95a (master, tag v0.11.4); the beta changes 0e34371; docs main d7cee4a (merged) and
+a3974d0 (the offline manual). Nothing pushed.
