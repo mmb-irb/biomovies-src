@@ -13,9 +13,9 @@
 [![Tests - lint](https://github.com/mmb-irb/biomovies-src/actions/workflows/linting.yaml/badge.svg)](https://github.com/mmb-irb/biomovies-src/actions/workflows/linting.yaml)
 [![Tests - build](https://github.com/mmb-irb/biomovies-src/actions/workflows/building.yaml/badge.svg)](https://github.com/mmb-irb/biomovies-src/actions/workflows/building.yaml)
 
-[![macos](https://img.shields.io/badge/mac%20os-alpha-yellow.svg?&logo=apple)](https://mmb-irb.github.io/biomovies/#download)
-[![ubuntu](https://img.shields.io/badge/ubuntu-alpha-yellow.svg?&logo=ubuntu)](https://mmb-irb.github.io/biomovies/#download)
-[![windows](https://img.shields.io/badge/windows-alpha-yellow.svg?logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40djExLjRIMHpNMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHpNMTIuNiAxMi42SDI0VjI0SDEyLjZ6Ii8+PC9zdmc+)](https://mmb-irb.github.io/biomovies/#download)
+[![macos](https://img.shields.io/badge/mac%20os-beta-yellowgreen.svg?&logo=apple)](https://mmb-irb.github.io/biomovies/#download)
+[![ubuntu](https://img.shields.io/badge/ubuntu-beta-yellowgreen.svg?&logo=ubuntu)](https://mmb-irb.github.io/biomovies/#download)
+[![windows](https://img.shields.io/badge/windows-beta-yellowgreen.svg?logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40djExLjRIMHpNMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHpNMTIuNiAxMi42SDI0VjI0SDEyLjZ6Ii8+PC9zdmc+)](https://mmb-irb.github.io/biomovies/#download)
 [![License: GPL](https://img.shields.io/badge/License-GPL_v3.0-green.svg)](https://opensource.org/license/gpl-3-0/)
 
 <a href="https://www.electronjs.org/"><img src="https://img.shields.io/badge/--2a2d38?logo=electron&logoColor=9be5f3" height="30" /></a>
