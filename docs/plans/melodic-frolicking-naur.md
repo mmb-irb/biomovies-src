@@ -13692,3 +13692,81 @@ default, about 0.6 MB; the one the template's preview was made on).
 4. Watch videos/tutorials/point-at-what-matters.mp4 and simulation-from-template.mp4.
 
 **Commit.** 60fcedf (the app, the storyboards, the recorder, the plan); docs repo f2282a1 (editor-stage.md, tips.md).
+
+## 2026-11-11 — Tutorials 5 and 6 recorded; tutorial 4 ready for the user
+
+**User:** "the tutorial 2 is ok / the tutorial 3 is ok / labels are ok / commit and move on" (committed: 60fcedf, docs
+f2282a1).
+
+**Tutorial 5, "The representation options"** (scripts/tutorials/representation-options.mjs, 1:58). 1HSG made off camera
+(protein cartoon by chain, the inhibitor, two clips of 3 s). The Selection list opened; + Custom "25:A,25:B",
+Spacefill, Element; opacity down and back; the styles (Surface, Spacefill, Licorice, Cartoon); the colours
+(Hydrophobicity, Secondary structure, Residue index, Chain id); Show interactions on the inhibitor card; the custom card
+copied (Copy to other clips), clip 2's last keyframe, pasted (the paste button next to +); the Sequence button of the
+tools strip; the pasted card selected (its residues lit in their lane); residue 27 of chain A clicked, Shift+click 30:
+the card's selection becomes "25:A, 27-30:A, 25:B"; the end card. Take 2: the opacity slider dragged past its end (it
+stopped at 99), the captions say only what is shown.
+
+**Tutorial 6, "The timeline at a glance"** (scripts/tutorials/timeline-at-a-glance.mjs, 1:39). Two clips, a transition,
+a fade out and a description made off camera. The items pointed at; the ruler clicked; play and pause; Ctrl + scroll
+over the timeline (a badge); Reset timeline; a keyframe, Shift+click another; a double click on a bar; a description's
+keyframe dragged; the description moved; + New's list; Split (a double click on the clip where to cut, the scissors);
+Remove (the description, a double click on the bin); Edit > Undo twice (a badge: native menu); the player's buttons;
+the movie played; the end card "More in the documentation". Found while making it:
+- Shift+P and Cmd+Z are menu accelerators: Playwright's key presses do not reach them (the play button and the Edit
+  menu instead).
+- The Zoom tool's clicks zoom by a few per cent each: Ctrl + wheel (13 events of 40 px) shows it.
+- A double click on a bar takes the cursor there, and a drag that starts on the cursor moves the cursor: the drag of
+  the description starts elsewhere on its bar.
+- Join was left out: after a split the two keyframes are 0.04 s apart, one pixel at this zoom.
+
+**Tutorial 4, "Ask the assistant"** (scripts/tutorials/ask-the-assistant.mjs), for the user to run with their key:
+`read -s BIOMOVIES_TUTORIAL_KEY && export BIOMOVIES_TUTORIAL_KEY && node scripts/tutorial-videos.mjs ask-the-assistant`
+(after a build). Before the first frame the key is saved through 'assistant-save' (Anthropic, claude-sonnet-5-5), and
+a mutation observer masks its hint in the password field's placeholder ("saved (…••••)") before the page is drawn. The
+storyboard: Assistant > Connection… (In biomovies: the provider, the key, the model); New project with the assistant,
+the request typed, Send; Before your first request (a pause, Continue); the build sped up ×8 (until the Stop button
+goes); the reply, Preview the movie; a follow-up ("Colour the protein by chain and make the close-up slower"), its
+preview; Undo all of it; Connection…, Other apps (MCP); the end card. Checked with a dry run on the local provider (no
+key, no keychain) up to the first reply; the captions are shown before the Connection window opens (it reaches the
+caption band).
+
+**Checks**: lint of the storyboards; frames of tutorials 5 and 6 looked at. Not committed.
+
+**To test**
+1. Watch videos/tutorials/representation-options.mp4 and timeline-at-a-glance.mp4.
+2. Tutorial 4: in a terminal, in the app's folder, after `npm run electron:build:mac` and the codesign steps: `read -s
+   BIOMOVIES_TUTORIAL_KEY && export BIOMOVIES_TUTORIAL_KEY && node scripts/tutorial-videos.mjs ask-the-assistant`, paste
+   the key, Enter. macOS may ask once to use the "biomovies Safe Storage" keychain item: Always Allow.
+
+**Tutorials 5 and 6 changed.** **User:** "tutorial 5 is ok, except that, when copying a representation from one clip to
+another, it should scroll down to the representation copied and show it, then come back to the second one and show
+the sequences / tutorial 6: change "double click a bar" by "double click an item". In undo, reading the text, it seems
+that the split is also undone, but is not. Either undone it or change the description. Add an example of one of the 3
+types of kfs alignment (moving something in the stage) and name the other 2 in the descriptions." (Asked: the
+sequences on the pasted card.)
+- Tutorial 5 (2:03): after the paste, the panel scrolled down (the wheel over it) to the pasted card ("The card, now in
+  clip 2 too"), then the sequences on it.
+- Tutorial 6 (1:53): "Double-click an item: all of it selected"; the undo pressed three times, its captions: "the
+  description..." then "...the split: a first press takes the cursor to it, the next one undoes it" (the split was not
+  undone because the second press only took the cursor to it: undo and the cursor, option A, decided 2026-10-26;
+  checked in the app: no empty undo step, a change suspected and dropped); Align: the close-up's last keyframe,
+  Shift+click the movie's first, Align with the first (the stage changes to the overview), the caption naming the
+  other two (with the last, with the cursor's).
+
+**Tutorial 4, the user's takes.** The first take (about $0.15): the follow-up's colour by chain changed nothing (the
+protein was already by chain), the ×8 speed-up stopped after ~10 s (it waited for the Stop button, which goes when the
+panel moves from the start screen to the editor), the captions covered the assistant's notice and the movie's title.
+Changed: the follow-up is "Colour the protein by secondary structure and make the close-up slower"; a request is over
+when its reply shows its usage line or an error; the captions hidden during the build and after 2.5 s of each preview,
+the "finished" notice closed; in Other apps (MCP) the connection switched on (its socket and state in the recording's
+own user folder, main-process/claudeCode.js; nothing else touched). The second take: from 42 to 45 s the picture was
+squeezed sideways. The app makes its window as big as the screen when a project opens (windows-module.js resizeWindow,
+setBounds), and the recorder fitted it back only after the build. The recorder (scripts/tutorial-videos.mjs fitWindow)
+now keeps the window at the recording's size: setBounds is a no-op on the recording's windows. Checked with a throwaway
+storyboard (createProject while recording: the window 1280 x 736 throughout, the editor's frames not squeezed; deleted).
+No version bump (scripts only). Not committed.
+
+**To test**
+1. Tutorial 4 again, as before: `read -s BIOMOVIES_TUTORIAL_KEY && export BIOMOVIES_TUTORIAL_KEY && node
+   scripts/tutorial-videos.mjs ask-the-assistant`; around 0:42 the editor opens without being squeezed.

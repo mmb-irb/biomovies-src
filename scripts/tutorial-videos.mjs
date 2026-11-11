@@ -116,7 +116,11 @@ const record = async (name) => {
             if(!page) await sleep(500)
         }
         if(!page) throw new Error('no start screen')
+        // the window kept at the recording's size: the app makes it as big as the screen when a project opens
+        // (main-process/windows-module.js resizeWindow, setBounds), which squeezed the frames of a project opened while
+        // recording (the assistant's) until the next fitWindow
         const fitWindow = () => app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows().forEach(win => {
+            if(!win.tutorialSize) { win.setBounds = () => {}; win.tutorialSize = true }
             win.unmaximize(); win.setContentSize(w, h); win.center()
         }), [WIDTH, HEIGHT])
         await fitWindow()
