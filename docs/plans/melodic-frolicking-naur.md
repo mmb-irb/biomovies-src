@@ -13690,3 +13690,5 @@ default, about 0.6 MB; the one the template's preview was made on).
 2. Alt+Shift+click an atom of a ligand: its name, number and chain.
 3. The Labels tool: the text can still be changed.
 4. Watch videos/tutorials/point-at-what-matters.mp4 and simulation-from-template.mp4.
+
+**Commit.** 60fcedf (the app, the storyboards, the recorder, the plan); docs repo f2282a1 (editor-stage.md, tips.md).
