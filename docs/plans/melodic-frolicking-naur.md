@@ -13965,3 +13965,5 @@ run docs:manual: public/manual.pdf and the docs copy, with the script paragraph 
   .deb and the .exe); the docs main (the manual's copy) pushed. Left to the user: the GitHub release in biomovies-app
   (title biomovies v0.11.5, pre-release, docs/releases/v0.11.5.md, the .dmg, the -mac.zip and the installers from the
   run), then the Windows test of the connection.
+
+**Commit.** Release 0.11.5 as 9744492 (master, tag v0.11.5), pushed with the tag; the docs main with the manual.
