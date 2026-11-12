@@ -17,6 +17,11 @@ import { SELECTION_KEYWORDS } from '@/modules/commands/definitions'
 // beyond these, a list says how many more there are (the summary goes to the assistant, whose context is not endless)
 const MAX_LIGANDS = 100
 const MAX_ION_SELECTIONS = 20
+// a coarse-grained model (SIRAH: ~5 beads a residue; Martini: 2-4): Mol* knows none of its residues, so it sees no
+// protein or nucleic acid, and its residues would be listed as ligands. A chain of at least this many residues, of at
+// most this many atoms each on average, with no polymer anywhere, is taken as a coarse-grained chain
+const CG_MIN_RESIDUES = 20
+const CG_MAX_ATOMS_PER_RESIDUE = 8
 
 const round = (value, digits = 1) => Math.round(value * 10 ** digits) / 10 ** digits
 
@@ -126,6 +131,8 @@ export const summarizeStructure = async (structure, { name = null, frames = null
     const hasSecondaryStructure = await attachSecondaryStructure(structure, assetManager)
     const chains = new Map()
     const ligands = []
+    // the residues that are not a polymer's, by chain: a coarse-grained chain's when there is no polymer (see above)
+    const others = new Map()
     const ions = new Map()
     let water = 0
     let residueCount = 0
@@ -179,6 +186,10 @@ export const summarizeStructure = async (structure, { name = null, frames = null
                 ions.set(name, ion)
                 continue
             }
+            const other = others.get(chain) || { chain, residues: [], atoms: 0, entity: entityDescription(location) }
+            other.residues.push(residue)
+            other.atoms += atoms
+            others.set(chain, other)
             const entity = SP.entity.id(location)
             // the next residue of a ligand already open: same entity and chain, bonded to the residue before
             if(previous && previous.entity === entity && previous.chain === chain && bonded(bonds, previous.span, span)) {
@@ -194,6 +205,14 @@ export const summarizeStructure = async (structure, { name = null, frames = null
             open = { ligand, entity, chain, span }
         }
     }
+
+    // a coarse-grained model: its chains listed as chains, not their residues as ligands or ions
+    const coarse = chains.size ? [] : [...others.values()]
+        .filter(entry => entry.chain && new Set(entry.residues).size >= CG_MIN_RESIDUES && entry.atoms / entry.residues.length <= CG_MAX_ATOMS_PER_RESIDUE)
+        .sort((a, b) => a.chain.localeCompare(b.chain))
+    const coarseChains = new Set(coarse.map(entry => entry.chain))
+    for(const entry of coarse) chains.set(entry.chain, { chain: entry.chain, type: 'coarse-grained', entity: entry.entity, residues: entry.residues, atoms: entry.atoms, helices: [], strands: [] })
+    const notCoarse = (item) => !coarseChains.has(item.chain)
 
     const chainList = [...chains.values()].map(entry => {
         const ranges = toRanges(entry.residues)
@@ -213,7 +232,7 @@ export const summarizeStructure = async (structure, { name = null, frames = null
     })
 
     // a ligand of one residue is named by it ("HEM"), of several by them ("02J-ALA-VAL-LEU-PJE-010")
-    const ligandList = ligands.map(ligand => {
+    const ligandList = ligands.filter(notCoarse).map(ligand => {
         const ranges = toRanges(ligand.residues)
         return {
             name: ligand.names.join('-'),
@@ -243,7 +262,10 @@ export const summarizeStructure = async (structure, { name = null, frames = null
         frames: frames || null
     }
     if(ligandList.length > MAX_LIGANDS) summary.moreLigands = ligandList.length - MAX_LIGANDS
-    if(!hasSecondaryStructure) summary.secondaryStructure = 'not available'
+    if(coarse.length) {
+        const perResidue = round(coarse.reduce((sum, entry) => sum + entry.atoms, 0) / coarse.reduce((sum, entry) => sum + entry.residues.length, 0))
+        summary.coarseGrained = `A coarse-grained model (about ${perResidue} beads per residue; ${coarse.length} chain${coarse.length === 1 ? '' : 's'}): Mol* does not see its chains as protein or nucleic acid. Select them by chain (":A") or residue numbers, not by keyword: Mol* misreads their beads (protein, nucleic and polymer match none of them; ligand, ion or lipid match some). Draw them with spacefill or surface, coloured by chain or uniform; cartoon, ball and stick, licorice and the secondary structure need atoms a coarse-grained model does not have.`
+    } else if(!hasSecondaryStructure) summary.secondaryStructure = 'not available'
     // the plddt colour scheme (molstar/plddt.js)
     const plddt = plddtUnavailable(structure)
     if(plddt) summary.plddt = `not available: ${plddt.reason}`

@@ -17,9 +17,10 @@ const configFile = () => path.join(configDir(), 'opencode.json')
 
 // opencode on this computer: its installer's place, the PATH, Homebrew's; or its configuration folder
 const installed = () => {
-    const exe = isWindows ? 'opencode.exe' : 'opencode'
+    // on Windows its installer's opencode.exe, or npm's opencode.cmd
+    const names = isWindows ? ['opencode.exe', 'opencode.cmd'] : ['opencode']
     const dirs = [path.join(os.homedir(), '.opencode', 'bin'), ...(process.env.PATH || '').split(path.delimiter), '/opt/homebrew/bin', '/usr/local/bin']
-    return dirs.some(dir => dir && fs.existsSync(path.join(dir, exe))) || fs.existsSync(configDir())
+    return dirs.some(dir => dir && names.some(name => fs.existsSync(path.join(dir, name)))) || fs.existsSync(configDir())
 }
 
 // how opencode starts the helper (`helper`: { command, args, env }, as Claude Code's)

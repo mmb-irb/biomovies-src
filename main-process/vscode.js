@@ -7,6 +7,7 @@ const { execFile } = require('child_process')
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
+const { vscodeCliOf } = require('./windowsConnection')
 
 const isWindows = process.platform === 'win32'
 const isMac = process.platform === 'darwin'
@@ -54,12 +55,30 @@ const setupState = () => {
     return files.every(file => file && fs.existsSync(file)) ? 'added' : 'gone'
 }
 
+// how to run `code <args>`: on Windows not code.cmd (a .cmd runs only through cmd, which breaks the JSON's quotes) but
+// what it runs, VS Code's own Node (Code.exe as Node) on its cli.js (windowsConnection.js); null when code.cmd is not
+// as expected
+const codeCommand = (code, args) => {
+    if(!isWindows) return { file: code, args, env: process.env }
+    let cli = null
+    try {
+        cli = vscodeCliOf(fs.readFileSync(code, 'utf8'), code)
+    } catch (e) {
+        cli = null
+    }
+    if(!cli || !fs.existsSync(cli.exe) || !fs.existsSync(cli.cli)) return null
+    return { file: cli.exe, args: [cli.cli, ...args], env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', VSCODE_DEV: '' } }
+}
+
 // `code --add-mcp`: { ok, message }
 const addToVSCode = (helper) => new Promise((resolve) => {
     const code = findCode()
-    if(!code) return resolve({ ok: false, message: 'VS Code\'s command line was not found. Paste these lines into VS Code\'s MCP configuration instead (in VS Code: MCP: Open User Configuration):' })
+    const paste = 'Paste these lines into VS Code\'s MCP configuration instead (in VS Code: MCP: Open User Configuration):'
+    if(!code) return resolve({ ok: false, message: `VS Code's command line was not found. ${paste}` })
     const definition = JSON.stringify({ name: SERVER_NAME, ...entryOf(helper) })
-    execFile(code, ['--add-mcp', definition], { timeout: 60000, shell: isWindows }, (error, stdout, stderr) => {
+    const command = codeCommand(code, ['--add-mcp', definition])
+    if(!command) return resolve({ ok: false, message: `VS Code's command line (${code}) is not as biomovies expects. ${paste}` })
+    execFile(command.file, command.args, { timeout: 60000, env: command.env }, (error, stdout, stderr) => {
         if(error) return resolve({ ok: false, message: `VS Code did not take it (${`${stdout}${stderr}`.trim() || error.message}). Paste these lines into its MCP configuration instead (in VS Code: MCP: Open User Configuration):` })
         resolve({ ok: true, message: 'Done. In VS Code, open the chat in Agent mode: biomovies\' tools are among its tools (VS Code asks you to trust the server the first time it starts it).' })
     })

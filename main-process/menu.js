@@ -2,6 +2,7 @@ const { /*ipcMain,*/ Menu, shell, dialog, app } = require('electron');
 const { openSingleFile, openTrajectoryFiles, openProject, saveProject, saveProjectAs, exportTemplate, saveContent, removeTmpFolder } = require('./fs-module');
 const { /*openMainWindow,*/ resizeWindow } = require('./windows-module');
 const { checkVersion  } = require('./common');
+const { reportOpenError } = require('./projectFormat');
 const { addRecent } = require('./recent');
 const { isMdpositBusy } = require('./mdposit');
 const { runScriptFromMenu } = require('./scripts');
@@ -871,8 +872,8 @@ const template2 = [
                         if(status !== undefined) {
 
                             if(status.error) {
-                                console.log(`Error: ${status.msg}`)
-                                dialog.showErrorBox('Error',`Error: ${status.msg}` )
+                                // a file of a newer biomovies: says so, with Check for Updates (projectFormat.js)
+                                reportOpenError(status)
 
                             } else {
 

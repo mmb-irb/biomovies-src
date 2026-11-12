@@ -1,6 +1,7 @@
 // Claude Desktop (Anthropic's app: its chats, Cowork and its Code tab) as an assistant of the connection
 // (main-process/claudeCode.js): it runs biomovies' MCP helper from its own configuration,
-// claude_desktop_config.json (macOS: ~/Library/Application Support/Claude; Windows: %APPDATA%\Claude), entry
+// claude_desktop_config.json (macOS: ~/Library/Application Support/Claude; Windows: %APPDATA%\Claude, or for the
+// Microsoft Store's app its package's own copy of it, %LOCALAPPDATA%\Packages\<package>\LocalCache\Roaming\Claude), entry
 // `mcpServers.biomovies` ({ command, args, env }). Its Code tab reads that file too (and prefers it to Claude Code's for
 // the same name). Written by "Add to Claude Desktop" only when the file is plain JSON (a copy of it kept first) and
 // Claude Desktop is not running (it keeps its preferences in the same file, and may write it while it runs); it reads
@@ -9,12 +10,24 @@ const fs = require('fs')
 const os = require('os')
 const path = require('path')
 const { execFileSync } = require('child_process')
+const { storeClaudeDir } = require('./windowsConnection')
 
 const isWindows = process.platform === 'win32'
 const SERVER_NAME = 'biomovies'
 
+// the Store's app (packaged): Windows keeps its %APPDATA% files in its package's folder, where it reads them
+const storeDir = () => {
+    const local = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local')
+    let packages = []
+    try {
+        packages = fs.readdirSync(path.join(local, 'Packages'))
+    } catch (e) {
+        return null
+    }
+    return storeClaudeDir(local, packages, (dir) => fs.existsSync(dir))
+}
 const configDir = () => isWindows
-    ? path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'Claude')
+    ? storeDir() || path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'Claude')
     : path.join(os.homedir(), 'Library', 'Application Support', 'Claude')
 const configFile = () => path.join(configDir(), 'claude_desktop_config.json')
 
@@ -58,7 +71,7 @@ const setupState = () => {
 // paste, press Add again once Claude Desktop is closed)
 const addToClaudeDesktop = (helper) => {
     if(running()) {
-        return { ok: false, retry: true, message: 'Claude Desktop is open: quit it completely (Claude > Quit, or Cmd+Q) and press Add again. It keeps its own settings in the same file and may write it while it runs.' }
+        return { ok: false, retry: true, message: `Claude Desktop is open: quit it completely (${isWindows ? 'File > Exit, or Quit from its icon in the taskbar\'s corner' : 'Claude > Quit, or Cmd+Q'}) and press Add again. It keeps its own settings in the same file and may write it while it runs.` }
     }
     const file = configFile()
     let config = {}

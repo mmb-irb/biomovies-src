@@ -6,6 +6,7 @@ const settings = require('./settings');
 const shared = require('./shared-vars');
 const { logToRenderer } = require('./logger')
 const { getResourceDirectory } = require('./common')
+const { isNewerContainer, NEWER_MESSAGE } = require('./projectFormat')
 
 // Entries of a project/template zip, without the macOS metadata a Finder-made archive carries
 // (`__MACOSX/._project.json` and other `._*` AppleDouble files). Matching by "includes" on the raw list picked
@@ -27,6 +28,9 @@ const decompressProject = (pth) => {
         filePath: pth
     }
     logToRenderer(log)
+
+    // a file of biomovies 0.12.0 or later (its own container, not a zip: projectFormat.js)
+    if(isNewerContainer(pth)) return { error: true, newer: true, msg: NEWER_MESSAGE }
 
     // open .biomovies file
     try{
@@ -133,6 +137,9 @@ const decompressTemplate = (pth) => {
         filePath: pth
     }
     logToRenderer(log)
+
+    // a file of biomovies 0.12.0 or later (its own container, not a zip: projectFormat.js)
+    if(isNewerContainer(pth)) return { error: true, newer: true, msg: NEWER_MESSAGE }
 
     // open .tbiomovies file
     try{

@@ -14,6 +14,7 @@ const shared = require('../main-process/shared-vars')
 const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, /*decompressProject,*/
         openFileContent, openTrajectoryContent, saveImage,
         /*checkDirectory,*/ saveProject, getFileStat, removeTmpFolder } = require('../main-process/fs-module')
+const { reportOpenError } = require('../main-process/projectFormat')
 const { openMainWindow, resizeWindow, onWindowClose, onNewWindow } = require('../main-process/windows-module')
 const { loadRoute } = require('../main-process/routing')
 const { checkVersion, getResourceDirectory } = require('../main-process/common');
@@ -269,8 +270,8 @@ const openProjectFile = (wndw, filePath) => {
       }
       const status = openRecentFile(wndw, filePath);
       if(status.error) {
-        console.log(`Error: ${status.msg}`)
-        dialog.showErrorBox('Error',`Error: ${status.msg}` )
+        // a file of a newer biomovies: says so, with Check for Updates (projectFormat.js)
+        reportOpenError(status)
         return false
 
       } else {
@@ -704,10 +705,9 @@ app.on('ready', async (event) => {
     if(status) {
 
       if(status.error) {
-      
-        console.log(`Error: ${status.msg}`)
-        dialog.showErrorBox('Error',`Error: ${status.msg}` )
-  
+
+        reportOpenError(status)
+
       } else {
 
         console.log(`open project from ${status.tmp_path}`)

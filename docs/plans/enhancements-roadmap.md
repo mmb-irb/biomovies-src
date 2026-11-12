@@ -24,6 +24,9 @@ the previous release, not on every merge; each release gets an entry in `CHANGEL
   default, or reshaping covered by a migration in `src/modules/structure/projectMigrations.js`). A newer app opens every
   older file of the same major (≥ 0.6.0); an older app opens a newer file of the same major with a warning (unknown things
   ignored). So all of 0.6.x, 0.7.x, … stay compatible.
+- **Container** (amended 2026-11-12, item 13): a change of the file's container (not of what project.json holds) is a
+  MINOR when the new app reads both containers; older apps cannot open the new one (from 0.11.5 they say a newer
+  biomovies is needed). First: 0.12.0.
 - **MAJOR** (1.0.0): a breaking change of the file format that an older app cannot read (the planned candidate:
   several structures per project, enhancement 8). The new major still opens the previous major's files through a
   one-way migration (0.x → 1.0, e.g. wrapping the single structure); the old major refuses the new major's files
@@ -509,6 +512,23 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions �
   1.0 still opens 0.x zips (read path kept, plus the 0.x → 1.0 migration).
 - **Before deciding:** measure precision re-encoding on real trajectories (XTC, DCD), the save and open times of zstd
   levels on a 1-2 GB trajectory, and whether opening can stream (Mol* parses the trajectory from memory today).
+
+- **Decided 2026-11-12 (the user): in 0.12.0, not 1.0.0** (no release candidate yet: still a beta). The only motivation:
+  files that only biomovies opens (cleaner); the savings options stay a separate choice, later.
+  - *Container:* the signature `0x89 "BIOMOVIES" CR LF 0x1A LF` (PNG-style; fixed in 0.11.5,
+    main-process/projectFormat.js), the container version, a checksum; an index, then each entry on its own (project.json
+    and the structure compressed with zstd, an XTC stored as it is, DCD / TRR compressed): project.json read without
+    the trajectory, a damaged trajectory does not take the project with it. No encryption (open source: closed to unzip,
+    not secret).
+  - *Reading:* 0.12.0 tells the formats apart by the first bytes and reads both (project.json unchanged: no migration).
+  - *Saving:* the new format; an old file is converted on its first save, after a notice (older versions will not open
+    it). **No** "Save a copy for biomovies 0.11".
+  - *Templates (.tbiomovies):* closed too.
+  - *Older apps:* **0.11.5** recognises the signature and says a newer biomovies is needed, with Check for Updates;
+    0.11.4 and before show the zip library's "Invalid or unsupported zip format".
+  - *Escape hatch:* File > Export Project Contents... writes project.json, the structure and the trajectory to a
+    folder (instead of unzip).
+  - *Policy:* a container change is a MINOR when the new app reads both formats (Versioning policy, amended).
 
 ## 14. Descriptions with several structures — to design (added 2026-10-20)
 - Today: one Descriptions row; descriptions are stage overlays (text at one of nine positions), not tied to the

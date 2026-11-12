@@ -13890,3 +13890,66 @@ createProject with the first project open.
 5. Your old assistant.json (two movies) still stops at command 49: it was saved before the fix.
 
 **Commit:** a464a65 (one project per script; the gallery notes), pushed with the docs (ai-assistants.md).
+
+## 2026-11-12 — 0.11.5: the assistants' connection on Windows; coarse-grained structures in describeStructure
+
+Branch `feature/0.11.5-fixes` (from master). **User:** "fix them" (the Windows points of NEXT, found 2026-11-11 by
+reading the code, not in 0.11.4) and "do it" (coarse-grained models in describeStructure).
+
+**Windows** (new main-process/windowsConnection.js, pure, checked in node: tests/unit/windows.test.js, 8 tests):
+- VS Code: `code --add-mcp` ran code.cmd through cmd (a .cmd needs a shell since Node 18.20), which breaks the JSON's
+  quotes. Now what code.cmd runs, without a shell: its Code.exe as Node (ELECTRON_RUN_AS_NODE=1) on its cli.js, both
+  read from code.cmd (as VS Code ships it: resources/win32/bin/code.cmd, checked on GitHub); not as expected: the lines
+  to paste, as before. vscode.js codeCommand.
+- Claude Code: no JSON on a Windows command line. The command shown (and the Add button's call) is `claude mcp add
+  --transport stdio --env ELECTRON_RUN_AS_NODE=1 --scope user biomovies "--" "<biomovies.exe>" "<helper>" --socket
+  "<pipe>"` (double quotes work in cmd and PowerShell; --scope ends --env's values; "--" quoted: PowerShell drops a bare
+  one for npm's claude.ps1). The lookup finds npm's claude.cmd (%APPDATA%\npm, the PATH) after claude.exe; a .cmd runs
+  through cmd with its arguments quoted. macOS / Linux unchanged (add-json).
+- Claude Desktop from the Microsoft Store: its settings in its package's folder
+  (%LOCALAPPDATA%\Packages\<a Claude package>\LocalCache\Roaming\Claude) when there, else %APPDATA%\Claude. Its "quit
+  it" message names File > Exit on Windows.
+- opencode installed with npm (opencode.cmd) recognised.
+- Not tried on Windows (no machine here): the user's test.
+
+**Coarse-grained** (molstar/structureSummary.js): with no polymer anywhere, a chain of >= 20 residues of <= 8 atoms each
+on average is a coarse-grained chain: listed in `chains` (type 'coarse-grained', selection ":A", residue ranges),
+not as ligands; `coarseGrained`: a note (beads per residue, select by chain or residue numbers, not by keyword: Mol*
+misreads the beads, protein / polymer match none, ligand / ion / lipid match some; spacefill or surface; no cartoon,
+ball and stick, licorice, secondary structure). describeStructure's definition mentions it. Test file
+tests/files/sirah-cg.pdb (40 residues of chains A and B of mmb-A02JN); tests/unit/coarseGrained.test.js (3). On the
+whole cage in the app: chains :A to :J, no ligands (was 100 + thousands more), the summary 2 KB.
+
+**Item 13 proposed** (the user: the only motivation is files that only biomovies opens; propose): in the reply; nothing
+built.
+
+**Checks:** lint clean; Vitest 113 of 113; built, signed, verified; the cage's describeStructure in an own app instance.
+**Implied bump:** patch (0.11.5).
+
+**To test**
+1. Windows: Assistant > Connection…, Other apps (MCP): Add for VS Code, Claude Code (its installer's, and npm's if you
+   have it), Claude Desktop (from claude.ai and, if you can, from the Microsoft Store), opencode; the command shown for
+   Claude Code pasted in cmd and in PowerShell. Then each one uses biomovies' tools.
+2. Any system: open a coarse-grained project (gallery/mmb-A02JN.biomovies) and ask the assistant to show chain C:
+   it uses ":C" and spacefill or surface without being told.
+
+**Item 13 decided; 0.11.5 recognises the new container.** **User:** "Windows part to be tested after release 0.11.5";
+item 13: 1 convert an old file on its first save after a notice: yes; 2 Save a copy for 0.11: no; 3 templates closed
+too; 4 the message in 0.11.5: yes, now. Written in the roadmap (`## 13.`, "Decided 2026-11-12") and the versioning
+policy (a container change is a MINOR when the new app reads both).
+- New main-process/projectFormat.js: the signature `0x89 "BIOMOVIES" CR LF 0x1A LF`, isNewerContainer(file),
+  NEWER_MESSAGE, showNewerDialog (Check for Updates / Ok), reportOpenError. fs-module.js decompressProject and
+  decompressTemplate check it before the zip (`{ error, newer, msg }`); background.js (open recent / double click /
+  argv, File > Open) and menu.js (Open Project) report through reportOpenError; templateImport.js shows the message in
+  the templates window.
+- tests/unit/projectFormat.test.js (5): the signature's bytes, a file with it, today's zip / text / short / missing
+  file not, a copy with changed line ends not, the message.
+- In an own app instance (scratchpad newer-test.mjs): a file with the signature opened from the start screen: the
+  dialog "This project needs a newer biomovies" with Check for Updates, no zip error, the start screen stays.
+- Checks: lint clean; Vitest 118 of 118; built, signed, verified. Patch (0.11.5).
+- **User** on the coarse-grained check: "in clip 1, show only chain C" gave clip 1 with only chain C: as asked ("only":
+  the others hidden).
+
+**To test**
+1. Rename any file to test.biomovies after writing these bytes at its start (or ask for one): opening it says a newer
+   biomovies is needed; Check for Updates opens the update window.

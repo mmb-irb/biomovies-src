@@ -18,6 +18,7 @@ const { lockMenu, unlockMenu } = require('./menuLock')
 const opencode = require('./opencode')
 const vscode = require('./vscode')
 const claudeDesktop = require('./claudeDesktop')
+const windowsConnection = require('./windowsConnection')
 
 const isWindows = process.platform === 'win32'
 
@@ -204,9 +205,13 @@ const helperConfig = () => ({
     env: { ELECTRON_RUN_AS_NODE: '1' }
 })
 const quoted = (text) => `'${text.replace(/'/g, '\'\\\'\'')}'`
-const setupCommand = () => `claude mcp add-json --scope user ${SERVER_NAME} ${quoted(JSON.stringify(helperConfig()))}`
+// the command to paste into a terminal: on Windows without JSON (cmd breaks its quotes; windowsConnection.js)
+const setupCommand = () => isWindows
+    ? windowsConnection.claudeAddCommand(SERVER_NAME, helperConfig())
+    : `claude mcp add-json --scope user ${SERVER_NAME} ${quoted(JSON.stringify(helperConfig()))}`
 
-// Claude Code's command line: on the PATH, where its installers put it, or the one of its VS Code extension (the newest)
+// Claude Code's command line: on the PATH, where its installers put it (on Windows its own installer's claude.exe, or
+// npm's claude.cmd), or the one of its VS Code extension (the newest)
 const findClaude = () => {
     const exe = isWindows ? 'claude.exe' : 'claude'
     const home = os.homedir()
@@ -214,12 +219,13 @@ const findClaude = () => {
         ...(process.env.PATH || '').split(path.delimiter),
         path.join(home, '.local', 'bin'),
         path.join(home, '.claude', 'local'),
-        '/opt/homebrew/bin',
-        '/usr/local/bin'
+        ...(isWindows ? [path.join(process.env.APPDATA || path.join(home, 'AppData', 'Roaming'), 'npm')] : ['/opt/homebrew/bin', '/usr/local/bin'])
     ]
-    for(const dir of dirs) {
-        const file = dir && path.join(dir, exe)
-        if(file && fs.existsSync(file)) return file
+    for(const name of isWindows ? [exe, 'claude.cmd'] : [exe]) {
+        for(const dir of dirs) {
+            const file = dir && path.join(dir, name)
+            if(file && fs.existsSync(file)) return file
+        }
     }
     for(const editor of ['.vscode', '.vscode-insiders', '.cursor', '.windsurf']) {
         const root = path.join(home, editor, 'extensions')
@@ -238,8 +244,10 @@ const findClaude = () => {
     return null
 }
 
+// a .cmd (npm's claude.cmd) runs only through cmd since Node 18.20: its arguments quoted for it
 const run = (file, args) => new Promise((resolve) => {
-    execFile(file, args, { timeout: 30000 }, (error, stdout, stderr) => resolve({ error, output: `${stdout}${stderr}`.trim() }))
+    const cmd = isWindows && /\.cmd$/i.test(file)
+    execFile(cmd ? `"${file}"` : file, cmd ? args.map(windowsConnection.quoteArg) : args, { timeout: 30000, shell: cmd }, (error, stdout, stderr) => resolve({ error, output: `${stdout}${stderr}`.trim() }))
 })
 
 // Whether Claude Code has the biomovies tools, from its configuration (the user's: ~/.claude.json, where `claude mcp
@@ -267,7 +275,10 @@ const addToClaudeCode = async () => {
     const claude = findClaude()
     if(!claude) return { ok: false, message: 'Claude Code\'s command line was not found.', setup: setups() }
     await run(claude, ['mcp', 'remove', '--scope', 'user', SERVER_NAME])
-    const { error, output } = await run(claude, ['mcp', 'add-json', '--scope', 'user', SERVER_NAME, JSON.stringify(helperConfig())])
+    // on Windows without JSON (windowsConnection.js), the same entry
+    const { error, output } = await run(claude, isWindows
+        ? windowsConnection.claudeAddArgs(SERVER_NAME, helperConfig())
+        : ['mcp', 'add-json', '--scope', 'user', SERVER_NAME, JSON.stringify(helperConfig())])
     if(error) return { ok: false, message: `Claude Code did not take it: ${output || error.message}`, setup: setups() }
     if(!server && await start()) writeState({ on: true })
     return { ok: true, message: 'Done. Start a new Claude Code session to use biomovies there.', setup: setups() }

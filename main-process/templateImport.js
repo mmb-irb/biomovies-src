@@ -140,7 +140,8 @@ const registerTemplateHandlers = (options) => {
         const status = chooseTemplate(settings.template_extensions)
         settings.tmpPath = tmpPath
         if(status === undefined) return { cancelled: true }
-        if(status.error) return { error: `It could not be opened: ${status.msg}` }
+        // a template of a newer biomovies (projectFormat.js): its message as it is (it says to update)
+        if(status.error) return { error: status.newer ? status.msg : `It could not be opened: ${status.msg}` }
         const problem = versionProblem(status.files.json.version)
         if(problem.error) {
             pending = status

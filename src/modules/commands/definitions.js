@@ -194,7 +194,7 @@ export const COMMANDS = [
     },
     {
         name: 'describeStructure',
-        description: 'Describes the structure of the open project: its title, size, chains (with what they are and their residue numbers), ligands, ions, water, secondary structure, how many atoms each selection keyword matches, and the trajectory\'s frames. Each chain and ligand comes with a selection to use in the other commands. Call it before choosing what to show.',
+        description: 'Describes the structure of the open project: its title, size, chains (with what they are and their residue numbers), ligands, ions, water, secondary structure, how many atoms each selection keyword matches, and the trajectory\'s frames. Each chain and ligand comes with a selection to use in the other commands. A coarse-grained model is said so (coarseGrained), with what can draw it. Call it before choosing what to show.',
         input_schema: {
             type: 'object',
             additionalProperties: false,
