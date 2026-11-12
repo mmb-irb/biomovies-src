@@ -12,9 +12,10 @@ import { validateInput } from '@/modules/commands/validate'
 import { ASSISTANT_TOOLS } from '@/modules/commands/definitions'
 import { SCRIPT_VERSION } from '@/modules/commands/scriptFormat'
 import structureHistory from '@/modules/structure/structureHistory'
+import { newSessionRecord, recordCommands } from '@/modules/commands/sessionRecord'
 
 const GROUP = 'claude-code'
-const { closeHistoryGroup } = structureHistory()
+const { closeHistoryGroup, history } = structureHistory()
 
 // the connection's state (main-process/claudeCode.js: on, the sessions connected by assistant, why it could not be
 // turned on, the setup command and lines, whether each assistant has the biomovies tools, whether opencode gets
@@ -114,12 +115,10 @@ const doneOf = (name, input, outcome) => {
     })[name] || `Ran ${name}`
 }
 
-// this session's record: the requests' titles and the commands that worked (a runScript's one by one), in order
-const session = { started: null, assistant: null, requests: [], commands: [] }
-const record = (commands) => {
-    if(!session.started) session.started = new Date()
-    session.commands.push(...commands.map(({ name, input }) => ({ name, ...(input && Object.keys(input).length ? { input } : {}) })))
-}
+// the record for Save the Assistant's Commands as Script: the requests' titles and the commands that worked (a
+// runScript's one by one), in order, of the project worked on (commands/sessionRecord.js)
+const session = newSessionRecord()
+const record = (commands) => recordCommands(session, commands, { project: history.stack[0]?.id ?? null, working: claudeCodeWork.working })
 
 const checkInput = (name, input) => {
     const error = validateInput(ASSISTANT_TOOLS.find(tool => tool.name === name).input_schema, input)
@@ -262,7 +261,8 @@ export const endInAppWork = (reason = 'end', detail = '') => {
 // Esc on the card while the in-app assistant works (ClaudeCodeWorking.vue)
 export const stopInAppWork = () => inAppStopper?.()
 
-// what Claude Code ran in this session, as a script (null when nothing): run again from Assistant > Run Script...
+// what the assistants ran on the project worked on, as a script (null when nothing): run again from Assistant > Run
+// Script..., from the start screen
 export const claudeCodeScript = () => {
     if(!session.commands.length) return null
     return {

@@ -13812,3 +13812,79 @@ tutorial 4 playing its embed (from file:// YouTube refuses embeds, error 153: no
 **Commit:** web 3f4767d (the Tutorials section).
 
 **Commit:** fe1dc84 (the log and NEXT.md of the re-recordings and the website).
+
+## 2026-11-11 — The gallery: membrillo with descriptions, seven prompts proposed
+
+**User:** "go with prompts and membrillo (can you edit yourself this movie?)"; A05DL.1 is on MDposit dev
+(mmb-A05DL: "HCN deprotonated", rat HCN2, Q9JKA9; 800 ns, CHARMM36m, GROMACS, 310 K, POPC; M4D group, University of
+Torino). membrillo.biomovies (8 clips, 17.9 s, no descriptions) edited in an own app instance (a copy opened with
+'open-recent', the commands run with biomovies.run, saved with the menu's Save Project): six descriptions with the
+story of its clips: "HCN2 channel" (typewriter, clips 1-2), "Four subunits around one pore" (clip 3), "Cyclic
+nucleotide-binding domains" (gold, clip 4), "Down the pore, from the cytoplasm" (clips 5-6), "In a POPC membrane" (the
+transition into the membrane), "800 ns of molecular dynamics" (clip 8). Reopened and previewed: fine. Written to
+~/Downloads/membrillo-descriptions.biomovies (the original untouched; the file saved in the 0.11.4 format).
+Seven prompts for the other gallery movies proposed in the reply (5G4U k-turns, 1CDW TBP-DNA contacts, 1KX5 nucleosome
+H3, 4HHB hemes, 1AON GroEL-GroES, AF-P04637-F1 p53 confidence, 2MS2 capsid assembly), run by the user.
+
+**Two more prompts (MD-A00195, MD-A003OP) and one for mmb-A02JN** (NLRP3 cage, PDB 7PZC, SIRAH coarse-grained, MDposit
+dev only: the app's MDposit download uses the public server, so its files were downloaded by hand to
+~/Downloads/nlrp3-cage: the structure and 201 frames, 1:3001:15). Tried in an own app instance: spacefill or surface
+by chain draws it well; cartoon shows almost nothing (SIRAH beads GN/GC/GO, no CA); **describeStructure gives no
+chains** for it (chains: [], its residues listed as ligands, "nM"), though ":A" selects a chain fine. A possible item:
+coarse-grained structures in describeStructure (the assistant reads it). Nothing changed in the app.
+
+## 2026-11-12 — The gallery: twelve movies, exported in 4K, on the website
+
+**User:** twelve movies made with the assistant from the prompts (gallery/, git-ignored): titles and YouTube
+descriptions written from their timelines and previews (opened in an own app instance: describeTimeline,
+previewMovie); then "export all of them in 4K": Create Video > New Movie driven in an own app instance (4K, 25 fps,
+Very high, the whole movie; the save dialog answered with gallery/<name>.mp4), 12 MP4s, 22-356 MB, 18-36 s each.
+Noted to the user: capsid.mp4 flies through the shell at 27-28 s (the last transition). Then the website (web
+index.html #gallery): the nine old entries replaced by the twelve (thumbnails gallery01-12.png by the user, in the
+YouTube order), grid and modals rewritten (title, embed, text with the sources of the simulations); the user's own
+changes to the help links kept. Checked through a local server: the grid, the ribosome's modal playing. Not committed.
+
+**The website's videos: bigger players and posters.** **User:** the embedded videos looked blurry (default-video.png,
+default-thumbnail.png): "Could the videos be reproduced in 4K or QHD by default?". YouTube no longer lets an embed
+choose the quality (vq and setPlaybackQuality are gone): it picks it from the player's size, and the players were 560 x
+315 (360p), too short a clip for it to climb. web: the 18 embeds of the gallery and tutorial modals (index.html)
+became a poster (the site's own thumbnail, galleryNN.png / tutorialNN.png) with a play button, and the player is put in
+on click at the modal's width, 16:9 (col-lg-10: 896 x 504 on a 1440 px screen, 720p-1080p), playing at once
+(autoplay=1, rel=0) and taken out when the modal closes (it used to go on playing hidden; the page no longer loads 18
+players). css/styles.css (.yt-container, .yt-facade, .yt-play; the phone rule that set it to auto removed), js/scripts.js
+(at the start of DOMContentLoaded, before the releases are fetched). Checked in headless Chrome through a local server:
+the poster, the click (the player in, playing), the close (the player out, the poster back), a phone width (390 px: no
+horizontal scroll), no page errors. Not committed.
+
+**Commit:** web a4c0b7b (the gallery, the video posters; with 3f4767d, the tutorials), pushed to origin main.
+
+## 2026-11-12 — Save the Assistant's Commands as Script: one project per script
+
+**User:** Run Script stopped: "Command 49 of 90 failed. createProject: A project is open" (assistant.json, saved after
+two movies made with Claude Code on 2026-11-11: 1KX5, the project closed by hand, then 4HHB). The record kept every
+command since biomovies opened, across projects; closing a project is not a command, so the replay reached the second
+createProject with the first project open.
+- New src/modules/commands/sessionRecord.js (pure): the record is the project's. A createProject starts it again from
+  it; a command run in another project than the record's (one the user opened: structureHistory's first entry id) starts
+  it again too; on the start screen it stays (it can be saved after closing its project). The requests' titles follow
+  (only the request at work stays). commands/claudeCode.js uses it (the external assistants' calls and the in-app
+  assistant's, runTool's record).
+- main-process/claudeCode.js: "No assistant has run any command on this project." (was "since biomovies opened");
+  menu.js comment. Docs (../docs, ai-assistants.md, "Saving one"): one project per script, from the command that
+  created it or the first one run after opening it; save before closing a project.
+- tests/unit/sessionRecord.test.js (5): the user's case (two movies: only the second, one createProject, its request),
+  a script that creates the project, a project opened by the user, the record kept after closing, same project adding up.
+- Checked end to end in an own app instance (scratchpad e2e-script.mjs): the calls as Claude Code sends them
+  (beginRequest, describeEntry, createProject, runScript, endRequest) for 1KX5, Close Project (Don't Save), the same for
+  4HHB; Save the Assistant's Commands as Script: "The requests: 4HHB movie." with createProject 4HHB, setDuration,
+  addClip; closed; Run Script from the start screen: ok, the project 4hhb.cif with its two clips (0-4, 4.04-6.04).
+- Checks: lint clean; Vitest 102 of 102; built, signed, verified.
+**Implied bump:** patch (no file format change).
+
+**To test**
+1. Ask the assistant (in biomovies or Claude Code) for a movie of a PDB code; when done, Project > Close Project.
+2. Ask for a second movie of another code.
+3. Assistant > Save the Assistant's Commands as Script…: the file has only the second movie (one createProject), and
+   its description names only the second request.
+4. Close the project, Assistant > Run Script… with that file: it makes the second movie, no error.
+5. Your old assistant.json (two movies) still stops at command 49: it was saved before the fix.

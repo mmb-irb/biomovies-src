@@ -342,7 +342,7 @@ const registerClaudeCodeHandlers = () => {
     ipcMain.handle('claude-code-save-script', async (event, script) => {
         const parent = shared.mainWindow && !shared.mainWindow.isDestroyed() ? shared.mainWindow : undefined
         if(!script) {
-            await dialog.showMessageBox(parent, { type: 'info', title: 'Assistant', buttons: ['Ok'], message: 'No assistant has run any command since biomovies opened.' })
+            await dialog.showMessageBox(parent, { type: 'info', title: 'Assistant', buttons: ['Ok'], message: 'No assistant has run any command on this project.' })
             return null
         }
         const { canceled, filePath } = await dialog.showSaveDialog(parent, {

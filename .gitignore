@@ -4,6 +4,7 @@ node_modules
 /TOREMOVE
 background.bk.js
 /videos
+/gallery
 *.TOREMOVE.*
 *.deprecated.*
 *.bk

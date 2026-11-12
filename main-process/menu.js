@@ -38,7 +38,8 @@ const assistantMenu = {
             click() { runScriptFromMenu() }
         },
         {
-            // what the assistants (in biomovies or in other apps) ran since the app opened (main-process/claudeCode.js)
+            // what the assistants (in biomovies or in other apps) ran on the project worked on (main-process/claudeCode.js,
+            // commands/sessionRecord.js)
             label: 'Save the Assistant\'s Commands as Script…',
             click() { saveClaudeCodeScript() }
         }
