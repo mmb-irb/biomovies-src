@@ -4,6 +4,32 @@ All notable changes to biomovies. Versions follow the policy in `docs/plans/enha
 PATCH = fixes and UI, no project-file change; MINOR = features, project-file changes only additive or migrated (every 0.x
 from 0.6.0 stays compatible); MAJOR = breaking project-file change, with a one-way migration.
 
+## [0.11.5] - 2026-11-12
+
+Bug fixes for 0.11.4, and the assistants' connection on Windows. Projects open unchanged, in both directions (nothing
+new in the project file); this version also recognises the files of 0.12.0, which will have a format of their own.
+
+### Added
+- A project or template saved by biomovies 0.12.0 or later (its own format, not a zip; signature `0x89 BIOMOVIES CR LF
+  0x1A LF`) is recognised: a window says a newer biomovies is needed, with *Check for Updates*, instead of "Invalid or
+  unsupported zip format".
+- Coarse-grained models (SIRAH, Martini) in the structure the assistant reads (describeStructure): their chains listed,
+  with selections (":A") and residue numbers, instead of their residues as thousands of ligands, and a note: select by
+  chain or residue numbers, not by keyword; draw with spacefill or surface.
+
+### Changed
+- Opening a project no longer makes the window as big as the screen: it keeps the size and place it had.
+- A label made with Alt+Shift+click takes the name of its residue (*ASP 25 A*).
+
+### Fixed
+- *Assistant > Save the Assistant's Commands as Script…* saved the commands of every project of the session, so a
+  script with a second movie stopped at its *createProject* ("A project is open"); it saves the project worked on now.
+- Windows, the assistants' connection (*Assistant > Connection…*, *Other apps (MCP)*): VS Code's *Add* ran its command
+  line through cmd, which broke the quotes of what it passes (now VS Code's own command, without cmd); the Claude Code
+  command to copy had Linux / macOS quotes (now `claude mcp add` with double-quoted paths, for cmd and PowerShell);
+  Claude Code and opencode installed with npm were not found; Claude Desktop from the Microsoft Store keeps its settings
+  in its own folder, which was not used.
+
 ## [0.11.4] - 2026-11-11
 
 The first beta: the assistant inside biomovies. A panel in the editor (and beside the start screen) asks a model of the

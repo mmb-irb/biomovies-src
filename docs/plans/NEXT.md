@@ -7,10 +7,11 @@ references: read only the section you need (grep its heading), never whole.
 **Last updated:** 2026-11-10: the in-app assistant done (9b, steps 1-4) and **tested by the user with Claude** (Anthropic credits: Sonnet, "The AlphaFold model of P69905 coloured by confidence, turning slowly" for $0.11), Ollama and OpenRouter; the tutorials' recorder made (item 47, a sample). Uncommitted on master: the credit message, the "Other apps (MCP)" tab, EPIPE on quitting, "Representation", the recorder; docs branch feature/0.11.4-assistant (uncommitted edits too).
 **2026-11-12: after 0.11.4** (master pushed; since the tag: residue labels, the window keeps its size, one project per
 saved script; the six tutorials and the gallery's twelve movies on YouTube and the website). **Next, in this order:**
-1. **0.11.5** (branch feature/0.11.5-fixes, not committed): the Windows connection fixes (vscode.js, claudeCode.js,
-   claudeDesktop.js, opencode.js, windowsConnection.js), coarse-grained models in describeStructure, the 0.12.0
-   container recognised (projectFormat.js); with the three fixes since 0.11.4 on master. The user tests Windows after
-   the release.
+1. ~~**0.11.5**~~ (released 2026-11-12, tag v0.11.5, pushed): the Windows connection fixes, coarse-grained models in
+   describeStructure, the 0.12.0 container recognised, the residue labels, the window size, one project per script.
+   Left to the user: the GitHub release (biomovies-app, docs/releases/v0.11.5.md) and **the Windows test** of the
+   connection (VS Code, Claude Code from its installer and from npm, Claude Desktop from claude.ai and the Store,
+   opencode; the command pasted in cmd and PowerShell).
 2. **Item 13 in 0.12.0** (decided 2026-11-12, roadmap `## 13.`): the closed container for projects and templates,
    both formats read, old files converted on their first save after a notice, File > Export Project Contents...
 3. Open checks (below).
@@ -19,7 +20,7 @@ saved script; the six tutorials and the gallery's twelve movies on YouTube and t
 Update this file when an item is done, the plan changes or a release is made.
 
 ## Where things are
-- `master` = **v0.11.4** + fixes (tag `v0.11.4`, 2026-11-11), pushed to mmb-irb (2026-11-12).
+- `master` = **v0.11.5** (tag `v0.11.5`, 2026-11-12), pushed to mmb-irb.
 - **Item 9, released in 0.10.0** (the in-app panel, part 4, postponed; history below). Its phases: 0 the commands (done), 1 the assistant panel, 2
   self-checks with screenshots, 3 an MCP adapter (optional); each explained in the roadmap, `## 9.`, "Phases". Phase 0
   decided (roadmap `## 9.`, "Phase 0 as decided"; log 2026-10-23). Done so far:

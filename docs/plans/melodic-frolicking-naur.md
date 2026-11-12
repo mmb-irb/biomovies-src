@@ -13953,3 +13953,15 @@ policy (a container change is a MINOR when the new app reads both).
 **To test**
 1. Rename any file to test.biomovies after writing these bytes at its start (or ask for one): opening it says a newer
    biomovies is needed; Check for Updates opens the update window.
+
+## 2026-11-12 — Release 0.11.5
+
+**User:** "commit, merge, push and release 0.11.5". feature/0.11.5-fixes committed (3914283) and fast-forwarded into
+master. Version 0.11.5; CHANGELOG entry; docs/releases/v0.11.5.md (the release text); the offline manual rebuilt (npm
+run docs:manual: public/manual.pdf and the docs copy, with the script paragraph of 2026-11-12).
+- Checked: lint; 118 tests; built (biomovies-0.11.5-arm64.dmg and -mac.zip, bundle version 0.11.5), signed, verified;
+  the smoke test on the Mac build, all seven.
+- Commit "Release 0.11.5", annotated tag v0.11.5 ("biomovies 0.11.5"); master and the tag pushed (building.yaml: the
+  .deb and the .exe); the docs main (the manual's copy) pushed. Left to the user: the GitHub release in biomovies-app
+  (title biomovies v0.11.5, pre-release, docs/releases/v0.11.5.md, the .dmg, the -mac.zip and the installers from the
+  run), then the Windows test of the connection.
