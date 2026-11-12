@@ -13888,3 +13888,5 @@ createProject with the first project open.
    its description names only the second request.
 4. Close the project, Assistant > Run Script… with that file: it makes the second movie, no error.
 5. Your old assistant.json (two movies) still stops at command 49: it was saved before the fix.
+
+**Commit:** a464a65 (one project per script; the gallery notes), pushed with the docs (ai-assistants.md).
