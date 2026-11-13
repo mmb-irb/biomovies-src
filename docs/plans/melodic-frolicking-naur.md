@@ -14010,3 +14010,28 @@ the mcp servers in vscode, biomovies does not appear. And in biomovies I can't s
 Code's configuration says what answered and what it said, instead of "Done".
 
 **Commit:** bbecdd8 on feature/0.11.6-windows (not merged, not pushed).
+
+## 2026-11-13 — Hints with one system's keys; Node 24 checked
+
+**User:** "the hints show Alt / ⌥, Cmd / Ctrl or Ctrl / ⌘. In all OS. In mac it should show only for mac and in
+ubuntu/windows the same"; "Which node version are we using? 22? Should we update it to a more recent? Is it safe?"
+- common/shortcutKeys.js: IS_MAC and KEYS ({ ctrl: '⌘', alt: '⌥' } on macOS, { ctrl: 'Ctrl', alt: 'Alt' } elsewhere).
+  useStatusBar.js (the timeline's Ctrl / ⌘ + click and + wheel, the stage's Alt / ⌥ + click, right click, Shift +
+  click) and Timeline.vue (the Split button's tooltip said Ctrl + click on macOS too) use it; the editor takes Ctrl or
+  ⌘ on macOS alike (useTimeline.js selectKey, timelineZoom.js), the menus show ⌘. The other key texts already chose by
+  system (TrajectoryWindow.vue, the labels / distances / angles lists, the start screen's shortcuts). Test:
+  shortcutKeys.test.js +1. In an own app instance on macOS: the stage hint "⌥ + click two atoms: distance ⌥ + right
+  click three: angle ⌥ + Shift + click one: label".
+- Node: the app runs on Electron 43.2.0's Node, 24.18.0 (main process and the MCP helper); Node 22 is only the tools'
+  (.nvmrc 22, building.yaml / linting.yaml node-version '22'). The tools accept 24 (vite ^20.19 || >=22.12, vitest
+  >=24, electron-vite, electron-builder, stylelint >=20.19, eslint 6, playwright). Checked with Node 24.22.1 (nvm): lint,
+  119 tests, the build, signing, the smoke test (all seven). Nothing switched yet (the user decides).
+- Checks (Node 22 and 24): lint; 119 tests; built, signed, verified. **Implied bump:** patch. Branch
+  feature/0.11.6-windows, not committed.
+
+**To test**
+1. macOS: hover the stage with a clip at the cursor, and the timeline: ⌘ and ⌥ only; the Split button's tooltip says
+   ⌘ + click.
+2. Windows / Ubuntu: the same places say Ctrl and Alt only.
+- **User:** "yes" (switch the tools to Node 24 and commit). .nvmrc 24; building.yaml and linting.yaml node-version '24';
+  README "Developed and tested with Node 24". GitHub Actions confirms it on Linux and Windows at the next push.

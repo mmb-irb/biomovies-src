@@ -13,3 +13,8 @@ test('Windows and Linux: the names, Ctrl first', () => {
     expect(shortcutKeys(['alt'], 'I', false)).toBe('Ctrl+Alt+I')
     expect(shortcutKeys(['shift', 'alt'], 'C', false)).toBe('Ctrl+Alt+Shift+C')
 })
+
+test('the keys of the hints: one system\'s names, never both', async () => {
+    const { KEYS } = await import('@/modules/common/shortcutKeys')
+    expect([['⌘', '⌥'], ['Ctrl', 'Alt']]).toContainEqual([KEYS.ctrl, KEYS.alt])
+})

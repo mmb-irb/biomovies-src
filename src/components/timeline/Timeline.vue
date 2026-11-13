@@ -105,6 +105,7 @@ import { exploration, leaveExploration, keyframeAtCursor, useExploredView, reset
 import { toggleExploration } from '@/modules/timeline/useTimeline'
 import { stageWindowStatus } from '@/modules/structure/stageWindowState'
 import { followCursor, stageWindowIdle } from '@/modules/structure/stageWindowSync'
+import { KEYS } from '@/modules/common/shortcutKeys'
 export default {
   components: { ButtonNew },
   props: ["isProject", "isTraj"],
@@ -125,7 +126,7 @@ export default {
 
     const tooltips = reactive({
       remove: 'Click twice to remove selected clip or transition',
-      split: 'Split the selected clip or description in two at the timeline cursor\n(double click it, or Ctrl + click, where it must be cut)',
+      split: `Split the selected clip or description in two at the timeline cursor\n(double click it, or ${KEYS.ctrl} + click, where it must be cut)`,
       join: 'Join two consecutive clips, or descriptions, in one\n(select the last keyframe of one, then Shift + click the first keyframe of the next one)',
       reset: `Reset timeline`,
       pan: [`Enable pan mode`, `Disable pan mode`],

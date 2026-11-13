@@ -66,7 +66,7 @@ This is the source code repo for the [biomovies](https://mmb-irb.github.io/biomo
 
 ## Project setup
 
-Developed and tested with [**Node 22**](https://nodejs.org/en/about/previous-releases) (see [.nvmrc](.nvmrc)).
+Developed and tested with [**Node 24**](https://nodejs.org/en/about/previous-releases) (see [.nvmrc](.nvmrc)).
 
 ```
 npm install

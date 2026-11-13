@@ -6,6 +6,7 @@ import { singleClipKeyframe, clipAtCursor, stageInteraction } from '@/modules/ti
 import leftMouseImg from '@/assets/statusbar/left-mouse.png'
 import wheelMouseImg from '@/assets/statusbar/wheel-mouse.png'
 import rightMouseImg from '@/assets/statusbar/right-mouse.png'
+import { KEYS } from '@/modules/common/shortcutKeys'
 
 export default function useStatusBar() {
 
@@ -33,9 +34,9 @@ export default function useStatusBar() {
     // what the timeline does with the mouse, whatever is selected (useTimeline.js onMouseDown / onSelected, timelineZoom.js)
     const timelineMouseHints = [
         tmlHint('fa-solid fa-arrow-pointer', '<strong>Shift + click</strong>: select several'),
-        tmlHint('fa-solid fa-film', '<strong>Double click</strong> (or Ctrl / ⌘ + click): whole clip or description'),
+        tmlHint('fa-solid fa-film', `<strong>Double click</strong> (or ${KEYS.ctrl} + click): whole clip or description`),
         tmlHint('fa-solid fa-arrows-left-right', '<strong>Drag</strong> a selection to move it'),
-        tmlHint('fa-solid fa-magnifying-glass', '<strong>Ctrl / ⌘ + wheel</strong>: zoom')
+        tmlHint('fa-solid fa-magnifying-glass', `<strong>${KEYS.ctrl} + wheel</strong>: zoom`)
     ].join(' ')
 
     const messages = {
@@ -60,9 +61,9 @@ export default function useStatusBar() {
                         ${exploring.value ? '<i class="fa-solid fa-binoculars" style="font-size:10px; position:relative; top:-5px; margin:0 3px 0 10px;"></i> <span style="position:relative; top:-5px;">Exploring: the camera is <strong>not saved</strong></span>' : ''}`
             } else if (stageInteraction.value === 'pick') {
                 // the clip under the cursor: only clicks (timeline/stageInteraction.js, molstar/mouseObserver.js)
-                return `<i class="fa-solid fa-ruler" style="font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> <strong>Alt / ⌥ + click</strong> two atoms: <strong>distance</strong>
-                        <i class="fa-solid fa-ruler-combined" style="font-size:10px; position:relative; top:-1px; margin:0 3px 0 10px;"></i> <strong>Alt / ⌥ + right click</strong> three: <strong>angle</strong>
-                        <i class="fa-solid fa-tags" style="font-size:10px; position:relative; top:-1px; margin:0 3px 0 10px;"></i> <strong>Alt / ⌥ + Shift + click</strong> one: <strong>label</strong>
+                return `<i class="fa-solid fa-ruler" style="font-size:10px; position:relative; top:-1px; margin-right:3px;"></i> <strong>${KEYS.alt} + click</strong> two atoms: <strong>distance</strong>
+                        <i class="fa-solid fa-ruler-combined" style="font-size:10px; position:relative; top:-1px; margin:0 3px 0 10px;"></i> <strong>${KEYS.alt} + right click</strong> three: <strong>angle</strong>
+                        <i class="fa-solid fa-tags" style="font-size:10px; position:relative; top:-1px; margin:0 3px 0 10px;"></i> <strong>${KEYS.alt} + Shift + click</strong> one: <strong>label</strong>
                         <i class="fa-solid fa-square fa-rotate-by" style="--fa-rotate-angle: 45deg; font-size:10px; position:relative; top:-1px; margin:0 3px 0 10px;"></i> A single <strong>clip keyframe</strong> to move the camera`
             } else if (isKeyFrameCaption.value) {
                 // the description the right panel edits can be dragged (Caption.vue)
