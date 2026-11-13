@@ -280,6 +280,9 @@ const addToClaudeCode = async () => {
         ? windowsConnection.claudeAddArgs(SERVER_NAME, helperConfig())
         : ['mcp', 'add-json', '--scope', 'user', SERVER_NAME, JSON.stringify(helperConfig())])
     if(error) return { ok: false, message: `Claude Code did not take it: ${output || error.message}`, setup: setups() }
+    // done only when its configuration says so (a program that is not Claude Code, or an old one, may end without an
+    // error and add nothing): what answered, and what it said
+    if(setupState() !== 'added') return { ok: false, message: `${claude} answered${output ? ` "${output}"` : ' nothing'}, but biomovies is not in Claude Code's configuration (${claudeConfigFile()}). Run the command below in a terminal where the claude command works instead.`, setup: setups() }
     if(!server && await start()) writeState({ on: true })
     return { ok: true, message: 'Done. Start a new Claude Code session to use biomovies there.', setup: setups() }
 }

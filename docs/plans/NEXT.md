@@ -9,9 +9,9 @@ references: read only the section you need (grep its heading), never whole.
 saved script; the six tutorials and the gallery's twelve movies on YouTube and the website). **Next, in this order:**
 1. ~~**0.11.5**~~ (released 2026-11-12, tag v0.11.5, pushed): the Windows connection fixes, coarse-grained models in
    describeStructure, the 0.12.0 container recognised, the residue labels, the window size, one project per script.
-   Left to the user: the GitHub release (biomovies-app, docs/releases/v0.11.5.md) and **the Windows test** of the
-   connection (VS Code, Claude Code from its installer and from npm, Claude Desktop from claude.ai and the Store,
-   opencode; the command pasted in cmd and PowerShell).
+   **Tested on Windows 2026-11-13: the connection works** (Claude Code in VS Code, Claude Desktop, Copilot; the in-app
+   assistant). Branch feature/0.11.6-windows (committed, not merged): Add says "Done" only when the entry is there
+   (VS Code, Claude Code); for the next release.
 2. **Item 13 in 0.12.0** (decided 2026-11-12, roadmap `## 13.`): the closed container for projects and templates,
    both formats read, old files converted on their first save after a notice, File > Export Project Contents...
 3. Open checks (below).

@@ -79,7 +79,11 @@ const addToVSCode = (helper) => new Promise((resolve) => {
     const command = codeCommand(code, ['--add-mcp', definition])
     if(!command) return resolve({ ok: false, message: `VS Code's command line (${code}) is not as biomovies expects. ${paste}` })
     execFile(command.file, command.args, { timeout: 60000, env: command.env }, (error, stdout, stderr) => {
-        if(error) return resolve({ ok: false, message: `VS Code did not take it (${`${stdout}${stderr}`.trim() || error.message}). Paste these lines into its MCP configuration instead (in VS Code: MCP: Open User Configuration):` })
+        const said = `${stdout}${stderr}`.trim()
+        if(error) return resolve({ ok: false, message: `VS Code did not take it (${said || error.message}). ${paste}` })
+        // done only when its file says so: a VS Code older than 1.99 does not know --add-mcp, warns and ends as if it
+        // had worked (seen on Windows, 2026-11-13)
+        if(setupState() !== 'added') return resolve({ ok: false, message: `VS Code answered${said ? ` "${said}"` : ' nothing'}, but biomovies is not in its MCP configuration (${configFile()}): VS Code 1.99 or later adds it (Help > About says yours). ${paste}` })
         resolve({ ok: true, message: 'Done. In VS Code, open the chat in Agent mode: biomovies\' tools are among its tools (VS Code asks you to trust the server the first time it starts it).' })
     })
 })

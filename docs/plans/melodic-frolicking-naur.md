@@ -13967,3 +13967,44 @@ run docs:manual: public/manual.pdf and the docs copy, with the script paragraph 
   run), then the Windows test of the connection.
 
 **Commit.** Release 0.11.5 as 9744492 (master, tag v0.11.5), pushed with the tag; the docs main with the manual.
+
+## 2026-11-13 — Windows test of 0.11.5: VS Code's MCP entry not there
+
+**User** (Windows, 0.11.5): "assistant via anthropic key works fine; via MCP does not give error, but when I try to list
+the mcp servers in vscode, biomovies does not appear. And in biomovies I can't see any assistant connected."
+- Read VS Code's source (main): `--add-mcp` runs in the CLI process (cli.ts shouldSpawnCliProcess -> cliProcessMain ->
+  McpManagementCli.addMcpDefinitions, the default profile's mcp.json); a bad JSON fails with an error, so the quotes
+  are no longer the problem. A VS Code older than 1.99 does not know --add-mcp: it warns and exits 0, so biomovies said
+  "Done" with nothing written (a likely cause, to confirm with the user's VS Code version).
+- vscode.js: after `--add-mcp`, done only when the MCP configuration has the entry (setupState 'added'); else a
+  failure that says what VS Code answered, the file and the version needed, with the lines to paste.
+- "No assistant connected" in biomovies is expected until VS Code starts the helper (it starts it when its chat in
+  Agent mode uses tools, after the trust question).
+- Branch feature/0.11.6-windows. Lint; 118 tests. Waiting for the user's VS Code version, its mcp.json and its MCP
+  output.
+- **User:** "version: 1.146.0; it does not seem a vscode problem, with gh copilot works, the problem is in claude code".
+  The Windows command form checked with the real Claude Code (2.1.322, the VS Code extension's binary on this Mac,
+  CLAUDE_CONFIG_DIR a throwaway folder): `claude mcp add --transport stdio --env ELECTRON_RUN_AS_NODE=1 --scope user
+  biomovies -- <exe> <cjs> --socket <pipe>` writes the right entry (type, command, args, env). So the arguments are
+  fine; suspected: biomovies ran another claude.exe. Claude Desktop's program is claude.exe too, and the Store's
+  version puts a claude.exe shortcut in %LOCALAPPDATA%\Microsoft\WindowsApps (on the PATH), which the PATH-first lookup
+  took: it ends without an error and adds nothing.
+- windowsConnection.js claudeCandidates: on Windows Claude Code's own places first (%USERPROFILE%\.local\bin, .claude\
+  local, %APPDATA%\npm\claude.cmd), then the PATH, never a path in WindowsApps or AnthropicClaude (isClaudeDesktop);
+  the VS Code extension's binary last, as before. claudeCode.js: Add done only when ~/.claude.json has the entry,
+  else what answered (its path) and what it said. Tests: windows.test.js +2. Lint; 120 tests; built, signed.
+  Waiting for the user's `where claude`, `claude --version`, `claude mcp list`.
+- **User:** "where claude: INFO: Could not find files... claude is not installed. I've tried via claude desktop and
+  claude code for vscode ... it seems that the problem was with claude, finally it worked with the 0.11.5"; asked
+  whether to keep the changes. Proposed and agreed ("yes, do it"): keep the checks after Add, drop the new lookup (a
+  fix for a problem never seen: no claude on that PATH; the Store's claude.exe shortcut unverified). Reverted:
+  claudeCode.js findClaude as in 0.11.5, windowsConnection.js claudeCandidates / isClaudeDesktop and their tests.
+  Kept: vscode.js (done only when mcp.json has biomovies; else what VS Code answered, the file, VS Code 1.99 or later)
+  and claudeCode.js (done only when ~/.claude.json has it; else which program answered and what it said).
+- **0.11.5 on Windows: the assistants' connection works** (the user's test, 2026-11-13: Claude Code in VS Code and
+  Claude Desktop, after a problem on Claude's side; Copilot in VS Code; the in-app assistant with an Anthropic key).
+- Checks: lint; 118 tests; built, signed, verified. **Implied bump:** patch (for 0.11.6 or with 0.12.0; no release now).
+  Committed on feature/0.11.6-windows.
+
+**To test** (only when something goes wrong): in *Other apps (MCP)*, an *Add* that does not reach Claude Code's or VS
+Code's configuration says what answered and what it said, instead of "Done".
