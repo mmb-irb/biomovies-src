@@ -14037,3 +14037,24 @@ ubuntu/windows the same"; "Which node version are we using? 22? Should we update
   README "Developed and tested with Node 24". GitHub Actions confirms it on Linux and Windows at the next push.
 
 **Commit:** d32fcc4 on feature/0.11.6-windows (not merged, not pushed).
+
+## 2026-11-13 — The Debugging menu shown on Ubuntu
+
+**User:** "Can you check that the Debugging section in the main menu does not appear in ubuntu? I have seen it".
+- Cause: it was hidden with `visible: false` on its top-level entry (menu.js debugMenu, 0.11.4); macOS honours it,
+  Linux's menu bar (GTK) shows a top-level menu all the same. The smoke test listed it on every system (it read the
+  menus' labels, hidden or not), without checking.
+- menu.js: the Debugging menu is in the templates only when shown (from the sources, or after Cmd/Ctrl+Alt+Shift+D);
+  toggleDebugging adds it to both templates or takes it out, builds both menus again, sets the one in use (the
+  editor's when a project is open) and relocks it (menuLock.js). background.js reads menu_init when it uses it (was
+  destructured once: stale after a rebuild).
+- tests/smoke/smoke.mjs: "the menus" fails if a packaged app has a Debugging menu (runs on Linux and Windows in
+  building.yaml too).
+- Checked: lint; 119 tests; built, signed; the smoke test (menus "biomovies, Edit, Project, Assistant, Help"); in an
+  own app instance, the key combination through its handler (before-input-event as a key press gives it): start screen
+  and editor, Debugging added and taken out again. Playwright's key presses do not reach before-input-event.
+- **Implied bump:** patch. Branch feature/0.11.6-windows, not committed.
+
+**To test**
+1. Ubuntu (and Windows): no Debugging menu, on the start screen and in the editor.
+2. Ctrl+Alt+Shift+D (Cmd+Alt+Shift+D on macOS): it appears; again: it goes.

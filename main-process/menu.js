@@ -49,13 +49,13 @@ const assistantMenu = {
 
 // The Debugging menu (the developer tools, an error thrown on purpose): hidden in the released app (the beta, 0.11.4),
 // shown by a key combination nobody types by chance, Cmd+Alt+Shift+D (Ctrl+Alt+Shift+D), which shows or hides it
-// again (background.js, before-input-event: a hidden item's accelerator does not fire). Shown from the start when run
-// from the sources (npm run electron:serve).
+// again (background.js, before-input-event). Shown from the start when run from the sources (npm run electron:serve).
+// Hidden means left out of the menus, not `visible: false`: Linux's menu bar shows a top-level menu all the same
+// (seen on Ubuntu, 0.11.5).
 const debugging = { shown: !app.isPackaged }
 const debugMenu = () => ({
     id: 'debugMenu',
     label: 'Debugging',
-    visible: debugging.shown,
     submenu: [
         {
             role: 'toggledevtools'
@@ -704,8 +704,8 @@ const template = [
     }
 ]
 
-// the Debugging menu, hidden in the released app (debugMenu above)
-template.push(debugMenu())
+// the Debugging menu, only when shown (debugMenu above)
+if(debugging.shown) template.push(debugMenu())
 
 // this menu only in linux
 /*if (process.platform == 'linux') { // darwin, win32
@@ -732,21 +732,20 @@ module.exports.menu = Menu.buildFromTemplate(template)
 
 module.exports.template_in = template
 
-// shows or hides the Debugging menu (the key combination, background.js): in both menus and their templates (the
-// editor's menu is built again from its template when items are enabled, background.js)
+// shows or hides the Debugging menu (the key combination, background.js): added to both templates or taken out of them,
+// and both menus built again from them (the templates hold the menus' state: background.js builds the editor's from
+// its template too); the one in use is set again, the editor's when a project is open, and locked if it was
 module.exports.toggleDebugging = () => {
     debugging.shown = !debugging.shown
     for(const entries of [template, template2]) {
-        const entry = entries.find(item => item.id === 'debugMenu')
-        if(entry) entry.visible = debugging.shown
+        const i = entries.findIndex(item => item.id === 'debugMenu')
+        if(i >= 0) entries.splice(i, 1)
+        if(debugging.shown) entries.push(debugMenu())
     }
-    for(const built of [module.exports.menu, module.exports.menu_init, Menu.getApplicationMenu()]) {
-        const item = built && built.getMenuItemById('debugMenu')
-        if(item) item.visible = debugging.shown
-    }
-    // macOS draws the menu bar again only when a menu is set
-    const current = Menu.getApplicationMenu()
-    if(current) Menu.setApplicationMenu(current)
+    module.exports.menu = Menu.buildFromTemplate(template)
+    module.exports.menu_init = Menu.buildFromTemplate(template2)
+    Menu.setApplicationMenu(shared.projectStarted ? module.exports.menu : module.exports.menu_init)
+    require('./menuLock').relockMenu()
     return debugging.shown
 }
 
@@ -1020,8 +1019,8 @@ const template2 = [
     }
 ]
 
-// the Debugging menu, hidden in the released app (debugMenu above)
-template2.push(debugMenu())
+// the Debugging menu, only when shown (debugMenu above)
+if(debugging.shown) template2.push(debugMenu())
 
 /*const menu_init = Menu.buildFromTemplate(template2)
 module.exports = menu_init*/

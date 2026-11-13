@@ -9,7 +9,9 @@ const AdmZip = require('adm-zip');
 
 //const path = require('path')
 const settings = require('../main-process/settings')
-const { menu_init, template_in, toggleDebugging } = require('../main-process/menu')
+// the start screen's menu read when used (menu.js menu_init): showing or hiding the Debugging menu builds it again
+const menus = require('../main-process/menu')
+const { template_in, toggleDebugging } = menus
 const shared = require('../main-process/shared-vars')
 const { openSingleFile, openRecentFile, openTrajectoryFiles, openProject, /*decompressProject,*/
         openFileContent, openTrajectoryContent, saveImage,
@@ -389,7 +391,7 @@ app.on('window-all-closed', () => {
 
   // the app stays alive on macOS with no window: back to the start-screen menu, otherwise the project menu of the
   // window just closed stays (and is still there when the dock icon opens a new window on the start screen)
-  Menu.setApplicationMenu(menu_init)
+  Menu.setApplicationMenu(menus.menu_init)
 
   // DISABLE BECAUSE OF RECENTS BUG IN DOCK MENU (??)
   if (process.platform !== 'darwin') {
@@ -434,7 +436,7 @@ app.on('ready', async (event) => {
   })
 
   // set menu here or the open recent is disabled
-  Menu.setApplicationMenu(menu_init)
+  Menu.setApplicationMenu(menus.menu_init)
 
   if (isDevelopment && !process.env.IS_TEST) {
     // Install Vue Devtools (imported lazily so it can't crash startup by

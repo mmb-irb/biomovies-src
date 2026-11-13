@@ -166,7 +166,8 @@ try {
         const help = menu.items.find(item => item.label === 'Help')
         return { top: menu.items.map(item => item.label), help: help ? help.submenu.items.map(item => item.label).filter(Boolean) : [] }
     })
-    check('the menus', menus.help.includes('License') && menus.help.includes('Third-Party Licenses'), menus.top.join(', '))
+    // no Debugging menu in the released app (hidden by leaving it out: Linux shows a top-level menu set invisible)
+    check('the menus', menus.help.includes('License') && menus.help.includes('Third-Party Licenses') && !menus.top.includes('Debugging'), menus.top.join(', '))
 
     const licenses = await app.evaluate(() => {
         const fs = process.mainModule.require('fs')
