@@ -14008,3 +14008,5 @@ the mcp servers in vscode, biomovies does not appear. And in biomovies I can't s
 
 **To test** (only when something goes wrong): in *Other apps (MCP)*, an *Add* that does not reach Claude Code's or VS
 Code's configuration says what answered and what it said, instead of "Done".
+
+**Commit:** bbecdd8 on feature/0.11.6-windows (not merged, not pushed).
