@@ -43,3 +43,27 @@ describe('validation errors name what was asked', () => {
             .toBe('updateDescription: "font" must be one of "Arial", "Figtree", "Anton", "Caveat", "Merriweather", "Quicksand" (got "Avenir")')
     })
 })
+
+describe('a script made from a file on this computer (Run Script asks for another when it is gone)', () => {
+    const script = {
+        biomoviesScript: 1,
+        commands: [
+            { name: 'createProject', input: { file: '/Users/ana/Downloads/3p4k.pdb' } },
+            { name: 'setScene', input: { background: '#101820' } }
+        ]
+    }
+    test('its local source: the createProject with a file', async () => {
+        const { localSource } = await import('@/modules/commands/scriptFormat')
+        expect(localSource(script)).toEqual({ index: 0, file: '/Users/ana/Downloads/3p4k.pdb', trajectory: null, assembly: false })
+        expect(localSource({ biomoviesScript: 1, commands: [{ name: 'createProject', input: { code: '1HSG' } }] })).toBeNull()
+        expect(localSource({ biomoviesScript: 1, commands: [{ name: 'addClip', input: {} }] })).toBeNull()
+    })
+    test('with a structure code, or other files, instead: the rest as it was, the script untouched', async () => {
+        const { withSource } = await import('@/modules/commands/scriptFormat')
+        const coded = withSource(script, 0, { code: '3P4K', assembly: false })
+        expect(coded.commands[0]).toEqual({ name: 'createProject', input: { code: '3P4K', assembly: false } })
+        expect(coded.commands[1]).toBe(script.commands[1])
+        expect(script.commands[0].input.file).toBe('/Users/ana/Downloads/3p4k.pdb')
+        expect(withSource(script, 0, { file: '/tmp/a.pdb', trajectory: '/tmp/a.xtc' }).commands[0].input).toEqual({ file: '/tmp/a.pdb', trajectory: '/tmp/a.xtc' })
+    })
+})

@@ -32,3 +32,20 @@ export const parseScript = (text) => {
     }
     return { script }
 }
+
+// A script that makes its project from a file on this computer (a createProject with `file`, as one saved after a movie
+// made from a local structure): { index, file, trajectory, assembly } of the first such createProject, or null. When
+// those files are not there any more, Run Script asks for others (commands/scriptSource.js)
+export const localSource = (script) => {
+    const index = script.commands.findIndex(command => command.name === 'createProject' && typeof command.input?.file === 'string')
+    if(index < 0) return null
+    const { file, trajectory = null, assembly = false } = script.commands[index].input
+    return { index, file, trajectory, assembly: !!assembly }
+}
+
+// the script with that createProject's source replaced (`source`: { file, trajectory? }, { code, assembly? } or
+// { mdposit: { accession, ... } }); the script itself is left as it was
+export const withSource = (script, index, source) => ({
+    ...script,
+    commands: script.commands.map((command, i) => i === index ? { ...command, input: { ...source } } : command)
+})

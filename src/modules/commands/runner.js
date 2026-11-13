@@ -17,7 +17,8 @@ import structureHistory from '@/modules/structure/structureHistory'
 import structureSettings from '@/modules/structure/structureSettings'
 import useFlags from '@/modules/common/useFlags'
 import { notify } from '@/modules/common/notify'
-import { parseScript } from '@/modules/commands/scriptFormat'
+import { parseScript, localSource, withSource } from '@/modules/commands/scriptFormat'
+import { scriptSource, askForSource, clearScriptSource } from '@/modules/commands/scriptSource'
 import { waitForStageWindow } from '@/modules/structure/stageWindowSync'
 
 let running = false
@@ -128,9 +129,35 @@ const saveImages = async (results, scriptName) => {
 }
 
 // Assistant > Run Script... (main-process/scripts.js sends the file): runs it, writes its results next to it and says
-// how it went: a toast in the editor when it went well, else a dialog (the start screen has no toasts)
+// how it went: a toast in the editor when it went well, else a dialog (the start screen has no toasts). A script whose
+// project comes from files on this computer that are not there any more: on the start screen, the start screen asks
+// for others first (commands/scriptSource.js), and the script runs with them (runScriptWithSource)
 export const runScriptFile = async ({ name, dir, content }) => {
     const parsed = parseScript(content)
+    if(!parsed.error) {
+        const source = localSource(parsed.script)
+        const { flags } = useFlags()
+        if(source && !(flags.stageLoaded && flags.timelineLoaded)) {
+            const missing = await window.ipcRenderer.invoke('script-missing-files', { file: source.file, trajectory: source.trajectory, baseDir: dir })
+            if(missing?.length) {
+                askForSource({ name, dir, script: parsed.script, source, missing })
+                return { ok: false, pending: true, results: [] }
+            }
+        }
+    }
+    return finishScript({ name, dir, parsed })
+}
+
+// the script that was waiting for its source, with the one the user chose (`source`: { file, trajectory? },
+// { code, assembly }, { mdposit: { ... } })
+export const runScriptWithSource = (source) => {
+    const { name, dir, script, index } = scriptSource
+    if(!script) return null
+    clearScriptSource()
+    return finishScript({ name, dir, parsed: { script: withSource(script, index, source) } })
+}
+
+const finishScript = async ({ name, dir, parsed }) => {
     const outcome = parsed.error ? { ok: false, error: parsed.error, results: [] } : await runScript(parsed.script, { context: { baseDir: dir } })
     await saveImages(outcome.results, name)
     const done = outcome.results.filter(item => item.ok && !item.skipped).length

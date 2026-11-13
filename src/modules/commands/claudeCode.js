@@ -12,7 +12,7 @@ import { validateInput } from '@/modules/commands/validate'
 import { ASSISTANT_TOOLS } from '@/modules/commands/definitions'
 import { SCRIPT_VERSION } from '@/modules/commands/scriptFormat'
 import structureHistory from '@/modules/structure/structureHistory'
-import { newSessionRecord, recordCommands } from '@/modules/commands/sessionRecord'
+import { newSessionRecord, recordCommands, commandsOf } from '@/modules/commands/sessionRecord'
 
 const GROUP = 'claude-code'
 const { closeHistoryGroup, history } = structureHistory()
@@ -264,11 +264,12 @@ export const stopInAppWork = () => inAppStopper?.()
 // what the assistants ran on the project worked on, as a script (null when nothing): run again from Assistant > Run
 // Script..., from the start screen
 export const claudeCodeScript = () => {
-    if(!session.commands.length) return null
+    const commands = commandsOf(session, history.stack[0]?.id ?? null)
+    if(!commands.length) return null
     return {
         biomoviesScript: SCRIPT_VERSION,
         title: `${session.assistant || 'Assistant'}, ${session.started.toLocaleString()}`,
         ...(session.requests.length ? { description: `The requests: ${session.requests.join('; ')}.` } : {}),
-        commands: session.commands
+        commands
     }
 }

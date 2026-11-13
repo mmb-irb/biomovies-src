@@ -36,11 +36,14 @@ describe('the assistant session record', () => {
         expect(names(s)).toEqual(['addLabel'])
     })
 
-    test('after closing its project, the record stays (it can be saved from the start screen)', () => {
+    test('saved only while its project is open: none on the start screen, none in another project', async () => {
+        const { commandsOf } = await import('@/modules/commands/sessionRecord')
         const s = newSessionRecord()
         recordCommands(s, [{ name: 'createProject', input: { code: '1HSG' } }, { name: 'addClip' }], { project: 'p1' })
-        recordCommands(s, [{ name: 'describeEntry', input: { code: '4HHB' } }], { project: null })
-        expect(names(s)).toEqual(['createProject', 'addClip', 'describeEntry'])
+        expect(commandsOf(s, 'p1').map(c => c.name)).toEqual(['createProject', 'addClip'])
+        expect(commandsOf(s, null)).toEqual([])
+        expect(commandsOf(s, 'p2')).toEqual([])
+        expect(commandsOf(newSessionRecord(), null)).toEqual([])
     })
 
     test('the commands of the same project add up, an empty input left out', () => {
@@ -49,4 +52,15 @@ describe('the assistant session record', () => {
         recordCommands(s, [{ name: 'describeTimeline', input: {} }], { project: 'p1' })
         expect(s.commands).toEqual([{ name: 'createProject', input: { code: '1HSG' } }, { name: 'describeTimeline' }])
     })
+})
+
+test('a missing file said by its name, then its folder (a long path breaks in the box)', async () => {
+    const { missingText } = await import('@/modules/commands/scriptSource')
+    expect(missingText([{ kind: 'trajectory', path: '/Users/ana/Downloads/TRA000005_traj.netcdf' }])).toBe('the trajectory file TRA000005_traj.netcdf (in /Users/ana/Downloads)')
+    expect(missingText([{ kind: 'structure', path: 'C:\\data\\x.pdb' }, { kind: 'trajectory', path: 'C:\\data\\x.xtc' }])).toBe('the structure file x.pdb and the trajectory file x.xtc (in C:\\data)')
+})
+
+test('two missing files in different folders: each with its folder', async () => {
+    const { missingText } = await import('@/modules/commands/scriptSource')
+    expect(missingText([{ kind: 'structure', path: '/a/x.pdb' }, { kind: 'trajectory', path: '/b/x.xtc' }])).toBe('the structure file x.pdb (in /a) and the trajectory file x.xtc (in /b)')
 })

@@ -35,7 +35,7 @@
       <div class="mdp-error" v-if="framesInvalid">The frames can only contain numbers, <code>-</code>, <code>:</code> and commas.</div>
 
       <div class="mdp-actions">
-        <button type="submit" :disabled="busy || framesInvalid">{{ template ? 'Open template' : 'Create project' }}</button>
+        <button type="submit" :disabled="busy || framesInvalid">{{ choose ? 'Run the script' : template ? 'Open template' : 'Create project' }}</button>
         <button v-if="busy" type="button" class="mdp-secondary" @click="cancel">Cancel</button>
       </div>
       <div class="mdp-progress" v-if="busy">{{ progressText }}</div>
@@ -58,7 +58,9 @@ const sizeLevelOf = (bytes) => (SIZE_LEVELS.find(([limit]) => bytes <= limit) ||
 
 export default {
   name: 'MdpositForm',
-  props: { template: { type: Boolean, default: false } },
+  // `choose`: what was chosen goes to this function, as createProject's mdposit input, instead of being downloaded here
+  // (a script whose source is replaced: commands/scriptSource.js; its createProject downloads it)
+  props: { template: { type: Boolean, default: false }, choose: { type: Function, default: null } },
   emits: ['done', 'busy'],
   setup(props, { emit }) {
     const ipcRenderer = window.ipcRenderer
@@ -128,9 +130,11 @@ export default {
         selection: selection.value,
         atoms: info.value.atoms
       }
-      const result = props.template
-        ? await ipcRenderer.invoke('template-source', { kind: 'mdposit', request })
-        : await ipcRenderer.invoke('mdposit-new-project', request)
+      const result = props.choose
+        ? await props.choose({ accession: request.accession, ...(request.replica ? { replica: request.replica } : {}), ...(request.frames ? { frames: request.frames } : {}), ...(request.selection ? { atoms: request.selection } : {}) })
+        : props.template
+          ? await ipcRenderer.invoke('template-source', { kind: 'mdposit', request })
+          : await ipcRenderer.invoke('mdposit-new-project', request)
       busy.value = false
       if(result && result.error) error.value = result.error
       else if(result && result.cancelled) error.value = 'Download cancelled.'

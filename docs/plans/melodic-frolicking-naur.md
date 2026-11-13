@@ -14060,3 +14060,66 @@ ubuntu/windows the same"; "Which node version are we using? 22? Should we update
 2. Ctrl+Alt+Shift+D (Cmd+Alt+Shift+D on macOS): it appears; again: it goes.
 
 **Commit:** d4acb7f on feature/0.11.6-windows, pushed (linting runs; building by hand from the Actions tab).
+
+## 2026-11-13 — Run Script: a script whose structure file is gone asks for another
+
+**User:** a movie made by the assistant from a file on the computer, saved as 3p4k.json, the file moved, Run Script:
+"Command 1 of 60 failed. createProject: There is no structure file /Users/gbayarri/Downloads/3p4k.pdb." (error.png).
+"When an assistant file does not find the local file, instead of giving error, show a window such as the one of the
+templates (window.png) telling that the file is not found and asking the user to provide the local structure / pdbe id
+(or trajectory alternatives)".
+- scriptFormat.js: localSource(script) (the first createProject with `file`: index, file, trajectory, assembly) and
+  withSource(script, index, source) (that input replaced, the script untouched). Tests in scripts.test.js (+2).
+- main-process/scripts.js: 'script-missing-files' (the files not there, resolved in the script's folder as createProject
+  does) and 'script-choose-files' (fs-module.js chooseTemplateFiles, as a template's).
+- New commands/scriptSource.js (the script waiting for its source: name, folder, script, its createProject, trajectory,
+  the missing files). runner.js runScriptFile: on the start screen, a script whose local files are missing asks for its
+  source instead of running; runScriptWithSource runs it with the one chosen (finishScript: the rest as before).
+- views/Home.vue: the template column's step for a script (title "Script", its name, the prompt: "The structure file
+  ... was not found. Choose the structure to use instead: a file on this computer, or a structure code to download";
+  for a trajectory, both files named and "the structure and its trajectory ... files on this computer, or a simulation
+  from MDposit"); Structure file... / Structure and trajectory files..., Structure code (PDBe, AlphaFold DB), MDposit
+  simulation, Back (runs nothing). A file keeps the assembly the script asked for; the code form's box starts as it.
+  MdpositForm.vue: `choose` (what is chosen goes to it as createProject's mdposit input: accession, replica, frames,
+  atoms; the button "Run the script"), so the script's own createProject downloads it.
+- In the editor (a project open), as before: createProject says a project is open.
+- Docs (../docs, ai-assistants.md, "Running one"): the missing file asked for.
+- Checked in own app instances (Run Script through the menu, the dialogs answered): a copy of 3p4k.json (60 commands):
+  the step (screenshot), then the code 3P4K: 60 of 60, 3p4k.cif; then the file 3p4k-file.pdb: 60 of 60. A script with
+  a missing structure and trajectory: the step names both, Structure and trajectory files... with mmb-A05DL's: 3 of 3,
+  196 frames.
+- **Incident:** a test step failed (the trajectory files not extracted), its timeout killed the test script but not
+  its app, which stayed open with a native error box on the user's screen ("The script could not be read"). Closed
+  (SIGKILL, my own user folder /tmp/bmsrc-*); the user's own instance (from dist_electron, started earlier, no
+  user-data-dir) left. The test harness now kills its app on any exit (signals, timeout) and answers error boxes too.
+- Checks: lint; 121 tests; built, signed, verified. **Implied bump:** minor-level feature, no file change (next
+  release). Branch feature/0.11.6-windows, not committed.
+
+**To test** (restart biomovies first: the instance open was started before this build)
+1. Run Script with ~/Downloads/3p4k.json (its 3p4k.pdb is not there): the start screen shows the Script step with the
+   missing file.
+2. Structure code: 3P4K, Open: the script runs (60 commands).
+3. Again with Structure file...: choose 3p4k-file.pdb: it runs with it.
+4. Back: nothing runs, the start screen as usual.
+5. A script with a trajectory whose files are gone: the step names both and offers the two files or MDposit.
+
+**Two adjustments.** **User:** "adjust the texts when the filenames are too long. See window2.png" (a long path ran
+out of the prompt's box); "I've created a movie via assistant/MCP, then cmd+W and, in the initial screen, when I do
+Save the Assistant's commands... it saves the assistant.json. Since I left the project and I'm in the initial screen,
+it should show the No assistant has run any command on this project. message".
+- scriptSource.js missingText: the file's name, then its folder ("the trajectory file TRA000005_traj.netcdf (in
+  /Users/...)"), a folder shared by both files said once; Home.vue: the prompt's text breaks long words inside its box
+  (overflow-wrap: anywhere, min-width: 0).
+- sessionRecord.js commandsOf(session, project): the record is saved only while its project is open (none on the start
+  screen, none in another project: also a project closed and another opened before saving gave the first one's);
+  claudeCode.js claudeCodeScript uses it, so main says "No assistant has run any command on this project.".
+- Tests: sessionRecord.test.js (saved only while open; missingText: one folder, two folders). Lint; 123 tests; built,
+  signed. In an own app instance: a script whose files have long names in a long folder: the step's text inside its
+  box (screenshot); a movie through the connection (beginRequest, createProject 1HSG, runScript, endRequest): saved
+  while open; after Project > Close Project (Don't Save), Save...: nothing written, "No assistant has run any command
+  on this project.". The test apps killed on any exit, none left.
+
+**To test**
+1. Run Script with a script whose missing files have long names: the text stays inside the yellow box.
+2. A movie with the assistant, Cmd+W (Don't Save), then Assistant > Save the Assistant's Commands as Script…: the
+   message, no file.

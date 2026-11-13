@@ -15,9 +15,11 @@
             <!-- a template chosen (New project from template: the templates window, main-process/templateImport.js): the
                  column asks for its structure from the two sources that fit it (roadmap items 27 and 28) -->
             <template v-if="template.name">
-              <div class="ss-title">Template</div>
-              <div class="ss-template" :title="template.name"><i :class="template.builtin ? 'fa-solid fa-shapes' : 'fa-solid fa-file-import'"></i><span class="ss-ellipsis">{{ template.name }}</span></div>
-              <div class="ss-template-prompt"><i class="fa-solid fa-hand-point-down"></i><span>{{ template.trajectory ? 'Now choose the structure and its trajectory to use with this template: files on this computer, or a simulation from MDposit.' : 'Now choose the structure to use with this template: a file on this computer, or a structure code to download.' }}</span></div>
+              <div class="ss-title">{{ template.script ? 'Script' : 'Template' }}</div>
+              <div class="ss-template" :title="template.name"><i :class="template.script ? 'fa-solid fa-scroll' : template.builtin ? 'fa-solid fa-shapes' : 'fa-solid fa-file-import'"></i><span class="ss-ellipsis">{{ template.name }}</span></div>
+              <!-- a script whose files are not there any more (commands/scriptSource.js): which, and what can replace them -->
+              <div v-if="template.script" class="ss-template-prompt"><i class="fa-solid fa-hand-point-down"></i><span>{{ scriptPrompt }}</span></div>
+              <div v-else class="ss-template-prompt"><i class="fa-solid fa-hand-point-down"></i><span>{{ template.trajectory ? 'Now choose the structure and its trajectory to use with this template: files on this computer, or a simulation from MDposit.' : 'Now choose the structure to use with this template: a file on this computer, or a structure code to download.' }}</span></div>
               <div v-if="template.error" class="ss-template-error">{{ template.error }}</div>
             </template>
             <div v-else class="ss-title">New</div>
@@ -55,8 +57,8 @@
               <i class="fa-solid fa-database"></i><span>{{ template.name ? 'MDposit simulation' : 'New project from MDposit' }}</span>
               <span v-if="!template.name" class="ss-keys">{{ keys(['shift'], 'M') }}</span>
             </a>
-            <MdpositForm v-if="mdpositOpen" class="ss-mdposit" :template="!!template.name" @busy="mdpositBusy = $event" />
-            <div v-if="template.trajectory && !template.builtin" class="ss-template-note">If the trajectory has a different number of frames from the one the template was made with, the clips' frames are fitted to it.</div>
+            <MdpositForm v-if="mdpositOpen" class="ss-mdposit" :template="!!template.name" :choose="template.script ? chooseMdposit : null" @busy="mdpositBusy = $event" />
+            <div v-if="template.trajectory && !template.builtin && !template.script" class="ss-template-note">If the trajectory has a different number of frames from the one the template was made with, the clips' frames are fitted to it.</div>
             <a v-if="!template.name" id="btn-import-template" :class="['ss-item', { 'ss-disabled': startBusy }]" @click="importTemplate">
               <i class="fa-solid fa-shapes"></i><span>New project from template</span>
               <span class="ss-keys">{{ keys(isMac ? ['shift'] : ['alt'], 'I') }}</span>
@@ -106,7 +108,7 @@
 
 <script>
 import { shortcutKeys } from '@/modules/common/shortcutKeys'
-import { inject, ref, reactive, computed, onMounted, nextTick } from 'vue'
+import { inject, ref, reactive, computed, onMounted, nextTick, watch } from 'vue'
 import globals from '@/globals'
 import structureSettings from '@/modules/structure/structureSettings'
 import structureStorage from '@/modules/structure/structureStorage'
@@ -122,6 +124,8 @@ import useModals from '@/modules/common/useModals'
 import commonUtils from '@/modules/utils/common'
 import projectMigrations from '@/modules/structure/projectMigrations'
 import { projectOpening } from '@/modules/commands/projectOpening'
+import { scriptSource, clearScriptSource, missingText } from '@/modules/commands/scriptSource'
+import { runScriptWithSource } from '@/modules/commands/runner'
 import { runTemplate } from '@/modules/templates/templateRun'
 import { projectFiles } from '@/modules/templates/templateWindow'
 import { updateState, openUpdateWindow } from '@/modules/common/updates'
@@ -167,9 +171,9 @@ export default {
     // New project from template (the templates window, main-process/templateImport.js): the template chosen, ready-made
     // (`builtin`) or a file, waits for its structure, from the sources that fit it (a structure template: a file, a
     // structure code; a trajectory template: the files, MDposit)
-    const template = reactive({ name: null, trajectory: false, builtin: false, busy: false, error: null })
+    const template = reactive({ name: null, trajectory: false, builtin: false, busy: false, error: null, script: false })
     const showTemplate = (chosen) => {
-      Object.assign(template, { name: chosen ? chosen.name : null, trajectory: !!chosen?.trajectory, builtin: !!chosen?.builtin, busy: false, error: null })
+      Object.assign(template, { name: chosen ? chosen.name : null, trajectory: !!chosen?.trajectory, builtin: !!chosen?.builtin, busy: false, error: null, script: !!chosen?.script })
       codeForm.open = false
       codeForm.error = null
       mdpositOpen.value = false
@@ -178,6 +182,12 @@ export default {
     // the structure file, or the structure and trajectory files, chosen in a dialog
     const templateFiles = async () => {
       if(newBusy.value) return
+      if(template.script) {
+        // nothing when the dialog is closed (or the two files are not a structure and its trajectory)
+        const files = await ipcRenderer.invoke('script-choose-files', { trajectory: template.trajectory })
+        if(files) runScriptSource({ file: files.structure, ...(files.trajectory ? { trajectory: files.trajectory } : scriptSource.assembly ? { assembly: true } : {}) })
+        return
+      }
       template.busy = true
       template.error = null
       const result = await ipcRenderer.invoke('template-source', { kind: 'files' })
@@ -186,8 +196,29 @@ export default {
     }
     const templateBack = () => {
       if(newBusy.value) return
-      ipcRenderer.send('template-cancel')
+      if(template.script) clearScriptSource()
+      else ipcRenderer.send('template-cancel')
       showTemplate(null)
+    }
+
+    // Run Script of a script whose files are not there any more (commands/scriptSource.js): asked here as a template's
+    // structure is; what is chosen replaces the script's source and the script runs (runner.js runScriptWithSource)
+    const scriptPrompt = computed(() => `${missingText(scriptSource.missing).replace(/^the/, 'The')} ${scriptSource.missing.length > 1 ? 'were' : 'was'} not found. Choose ${scriptSource.trajectory ? 'the structure and its trajectory to use instead: files on this computer, or a simulation from MDposit' : 'the structure to use instead: a file on this computer, or a structure code to download'}.`)
+    watch(() => scriptSource.name, (name) => {
+      if(name) {
+        showTemplate({ name, trajectory: scriptSource.trajectory, script: true })
+        // the biological assembly as the script asked, for a code too
+        codeForm.assembly = scriptSource.assembly
+      }
+      else if(template.script) showTemplate(null)
+    }, { immediate: true })
+    const runScriptSource = (source) => {
+      showTemplate(null)
+      runScriptWithSource(source)
+    }
+    const chooseMdposit = async (mdposit) => {
+      runScriptSource({ mdposit })
+      return { ok: true }
     }
 
     // new project from a structure code (PDB ID, AlphaFold DB ID, UniProt accession): the code is typed here, the main
@@ -208,6 +239,12 @@ export default {
       if(codeForm.busy) return
       codeForm.busy = true
       codeForm.error = null
+      if(template.script) {
+        codeForm.busy = false
+        codeForm.open = false
+        runScriptSource({ code: codeForm.code.trim(), assembly: codeForm.assembly })
+        return
+      }
       const result = template.name
         ? await ipcRenderer.invoke('template-source', { kind: 'code', code: codeForm.code, assembly: codeForm.assembly })
         : await ipcRenderer.invoke('new-project-code', { code: codeForm.code, assembly: codeForm.assembly })
@@ -482,7 +519,7 @@ export default {
       recent, openRecent,
       codeForm, codeInput, toggleCodeForm, openCode,
       mdpositOpen, mdpositBusy, newBusy, startBusy, toggleMdposit,
-      template, templateFiles, templateBack,
+      template, templateFiles, templateBack, scriptPrompt, chooseMdposit,
       createProject,
       openProject, importTemplate,
       update, openUpdateWindow, docs_url, web_url,
@@ -526,6 +563,8 @@ export default {
 .ss-col-template { border: 1px solid #8aa596; border-radius: 6px; background: rgba(76, 107, 94, .18); padding: 10px 12px 6px; margin: -11px -13px 0; }
 .ss-template-prompt { display: flex; gap: 8px; align-items: flex-start; margin: 2px 0 8px; padding: 7px 10px; background: #4a4520; color: #f1e7a8; border-radius: 4px; font-size: 13px; line-height: 1.35; }
 .ss-template-prompt i { margin-top: 2px; }
+/* a long file name or folder breaks inside the box (a script's missing file: commands/scriptSource.js) */
+.ss-template-prompt span { min-width: 0; overflow-wrap: anywhere; }
 .ss-template { display: flex; align-items: center; gap: 10px; padding: 5px 0; color: #fff; font-weight: 500; }
 .ss-template i { width: 18px; text-align: center; color: #8aa596; }
 .ss-template-note { margin: 0 0 6px 28px; font-size: 12px; color: #77777a; }

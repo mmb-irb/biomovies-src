@@ -37,6 +37,24 @@ const scriptOutputPath = (name) => {
 }
 
 const registerScriptHandlers = () => {
+    // a script's createProject from files on this computer (commands/scriptSource.js): the ones not there any more
+    // (relative to the script's folder, as createProject takes them), [{ kind, path }]
+    ipcMain.handle('script-missing-files', (event, { file, trajectory, baseDir }) => {
+        const missing = []
+        for(const [kind, name] of [['structure', file], ['trajectory', trajectory]]) {
+            if(!name) continue
+            const full = path.isAbsolute(name) || !baseDir ? name : path.resolve(baseDir, name)
+            if(!fs.existsSync(full) || !fs.statSync(full).isFile()) missing.push({ kind, path: full })
+        }
+        return missing
+    })
+    // the files that take their place, chosen as a template's are (fs-module.js chooseTemplateFiles): { structure,
+    // trajectory } or undefined
+    ipcMain.handle('script-choose-files', (event, { trajectory }) => {
+        const { chooseTemplateFiles } = require('./fs-module')
+        const settings = require('./settings')
+        return chooseTemplateFiles(!!trajectory, settings.structure_extensions, settings.trajectory_extensions)
+    })
     // a file a script makes (a screenshot, renderer's commands/runner.js): next to it, in its folder only
     ipcMain.handle('script-write-file', async (event, { name, data }) => {
         try {
