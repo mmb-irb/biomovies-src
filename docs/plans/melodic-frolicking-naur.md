@@ -14123,3 +14123,5 @@ it should show the No assistant has run any command on this project. message".
 1. Run Script with a script whose missing files have long names: the text stays inside the yellow box.
 2. A movie with the assistant, Cmd+W (Don't Save), then Assistant > Save the Assistant's Commands as Script…: the
    message, no file.
+
+**Commit:** e5b20a5 on feature/0.11.6-windows, pushed; the docs (ai-assistants.md, Running one) on main, pushed.
