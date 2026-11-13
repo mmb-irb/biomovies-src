@@ -14058,3 +14058,5 @@ ubuntu/windows the same"; "Which node version are we using? 22? Should we update
 **To test**
 1. Ubuntu (and Windows): no Debugging menu, on the start screen and in the editor.
 2. Ctrl+Alt+Shift+D (Cmd+Alt+Shift+D on macOS): it appears; again: it goes.
+
+**Commit:** d4acb7f on feature/0.11.6-windows, pushed (linting runs; building by hand from the Actions tab).
