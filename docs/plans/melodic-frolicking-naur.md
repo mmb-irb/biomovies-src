@@ -14035,3 +14035,5 @@ ubuntu/windows the same"; "Which node version are we using? 22? Should we update
 2. Windows / Ubuntu: the same places say Ctrl and Alt only.
 - **User:** "yes" (switch the tools to Node 24 and commit). .nvmrc 24; building.yaml and linting.yaml node-version '24';
   README "Developed and tested with Node 24". GitHub Actions confirms it on Linux and Windows at the next push.
+
+**Commit:** d32fcc4 on feature/0.11.6-windows (not merged, not pushed).
