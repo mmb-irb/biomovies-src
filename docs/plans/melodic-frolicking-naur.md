@@ -14229,4 +14229,4 @@ line above + New, the bubble over the button).
   window and the bubble, the bubble's controls, starting from the editor, tours.json and its folder per system, Help >
   Tours... and the start screen's Tours in their pages, a tour line on each tutorial page, the four other tours, the
   manual and the website); NEXT.md row 48 points to it. get-started.md's "## Tours" paragraph re-wrapped (docs repo).
-- Committed: the app (feature/0.11.6-windows) and the docs repo (get-started.md, Tours). Not pushed.
+- Committed: the app d22a8c3 (feature/0.11.6-windows), the docs repo 0a7844b (main, get-started.md, Tours). Not pushed.
