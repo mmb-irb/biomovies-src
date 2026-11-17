@@ -1,7 +1,8 @@
 name: building
 
 # The Linux (.deb) and Windows (.exe) installers, built on GitHub's machines, each packaged app checked by the smoke test
-# (tests/smoke/smoke.mjs: it starts, its menus and licences, a script of commands, the movie's frames drawn). The
+# (tests/smoke/smoke.mjs: it starts, its menus and licences, a script of commands, the movie's frames drawn) and by the
+# tours test (tests/smoke/tours.mjs: every tour played to the end with Show me). The
 # installers and the smoke test's pictures are kept as the run's artifacts. About 10-15 minutes a system: run by hand
 # (Actions > building > Run workflow, choosing the branch) and on a version tag (every release built and checked).
 on:
@@ -26,11 +27,13 @@ jobs:
             os: ubuntu-latest
             build: electron:build:linux
             smoke: xvfb-run --auto-servernum npm run test:smoke
+            tours: xvfb-run --auto-servernum npm run test:tours -- "$RUNNER_TEMP/tours"
             installers: dist_electron/*.deb
           - name: Windows
             os: windows-latest
             build: electron:build:win
             smoke: npm run test:smoke
+            tours: npm run test:tours -- "$RUNNER_TEMP/tours"
             installers: dist_electron/*.exe
     runs-on: ${{ matrix.os }}
 
@@ -80,3 +83,16 @@ jobs:
         with:
           name: smoke-${{ matrix.name }}
           path: ${{ runner.temp }}/smoke
+
+      # the tours played to the end with Show me (tests/smoke/tours.mjs, roadmap item 48): one broken by a change fails
+      - name: Tours test 🧭
+        shell: bash
+        run: ${{ matrix.tours }}
+
+      - name: Upload the tours test's pictures 📤
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tours-${{ matrix.name }}
+          path: ${{ runner.temp }}/tours
+          if-no-files-found: ignore

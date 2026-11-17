@@ -1304,3 +1304,43 @@ results cannot be read from here (no `gh`, private API), so the user reads them 
 **Item 10 done** (user: merge into `master`; the real app will be checked on Windows and Linux machines afterwards, e.g. installers from the releases workflow run on the branch). Release 0.7.0 (version bump, CHANGELOG) after those checks.
 **Released as 0.7.0** (2026-10-19, tag `v0.7.0`), together with the timeline fixes and enhancements requested before the release (theme keeps the zoom, smooth wheel/pinch zoom, clips before the selected one, align all to
 first/last/cursor, status bar hints; see the migration log, 2026-10-19 second entry). CHANGELOG updated. Next on the roadmap: 11 (stereoscopic export).
+
+
+## 48. Tours inside the app (added 2026-11-17)
+- **The user:** "a tour inside the app ... different choices related with the video tutorials. So the user can choose a
+  tour in the timeline or a tour for seeing how to use templates. Propose." Decided: a step done by the user, Show me
+  as the fallback; started from the start screen only (a project open closed first, the user asked to save it); its
+  structure shipped with the app (1HSG, and TRA000005_top.pdb / TRA000005_trj.netcdf for trajectories); first the
+  engine and the timeline and templates tours; offered once at the first launch; **in 0.11.6** (no new minor).
+- **How:** src/modules/tours (tours.js: the tours' steps, as data with functions: target, text, begin, done, Show
+  me; tourEngine.js: playing one; tourHelpers.js: where things are, clicks and drags as the user's mouse events, the
+  editor's commands); components/common TourOverlay.vue (the lit target, the bubble: Show me, Back, Next / Skip,
+  Exit, Esc) and ModalTours.vue (the tours window); main-process/tours.js (the files, tours.json: offered and done,
+  starting from the editor, menu items clicked for a step). Its project is made by commands (createProject from the
+  shipped file), so the tours work offline and the same every time. Every tour played to the end with Show me in
+  GitHub Actions (tests/smoke/tours.mjs): a change of the interface that breaks one fails there.
+- **Next:** the four other tours (first movie, point at what matters, representations, the assistant: its settings
+  and panel without a key), from their video storyboards.
+- **Docs to add later** (the user, 2026-11-17: "note all for adding further to the docs"; docs repo, get-started.md
+  has only a short "## Tours" paragraph, written 2026-11-17):
+  - Pictures (scripts/docs-pictures.mjs): the tours window ("New here? Take a tour" at the first launch, "Tours"
+    later, a finished tour ticked, "Again"), and a tour's bubble on a step: the lit target, Show me, a step done
+    ("Done. Press Next when you are ready.", Next in green).
+  - The bubble's controls, one by one: Show me (biomovies does the step), Next / Skip (Skip while the step is not
+    done), Back (a step done before is shown done, no Show me again), Exit or Esc (the tour ends, what it made stays),
+    Finish (the tour ticked in the tours window); Watch the video and Documentation on the last step; a menu path
+    named in the bubble where a step is in a native menu (Edit > Undo).
+  - Starting one: from the start screen; from the editor, the project open is closed first (Close Project's question,
+    save or not); its project is made from files shipped with biomovies (1HSG; the TRA000005 simulation for the
+    templates tour), offline, the same every time.
+  - Where biomovies keeps the tours' state: tours.json in its settings folder (macOS ~/Library/Application
+    Support/biomovies, hidden Library: Finder > Go > Go to Folder...; Windows %APPDATA%\biomovies; Linux
+    ~/.config/biomovies): offered, the tours done; deleting it offers the tours again at the next start (tips.md or a
+    troubleshooting section).
+  - Help > Tours... in the pages that list the menus; the start screen's Tours button where the start screen is
+    described (get-started.md, introduction.md).
+  - Each tutorial page (editor-timeline.md, templates.md, and the others when their tours exist): "this page has a
+    tour in the app" next to its video.
+  - The four other tours, when written: the list in "## Tours" updated (no "video only" left).
+  - Then npm run docs:manual (public/manual.pdf, Help > Offline Documentation) and the website (a line on the tours,
+    with the release that ships them).

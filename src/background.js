@@ -24,6 +24,7 @@ const { addRecent, getRecent } = require('../main-process/recent');
 const { downloadStructureCode, fetchStructureCode, classify } = require('../main-process/structure-code');
 const { getMdpositInfo, downloadMdposit, cancelMdposit, isMdpositBusy } = require('../main-process/mdposit');
 const { registerScriptHandlers } = require('../main-process/scripts');
+const { registerTourHandlers, clearPendingTour } = require('../main-process/tours');
 const { registerClaudeCodeHandlers } = require('../main-process/claudeCode');
 // the in-app assistant's model: settings, keys, requests (roadmap item 9, part 4)
 import { registerAssistantHandlers } from '../main-process/assistant'
@@ -1139,6 +1140,8 @@ app.on('ready', async (event) => {
   ipcMain.on('is-saved-project', async(event, obj) => {
     const win = shared.mainWindow
     if(await confirmClose(win, obj.saved)) closeProject(win)
+    // the close cancelled: a tour waiting for it does not start later (main-process/tours.js)
+    else clearPendingTour()
   })
 
   // warning when template and current trajectory number of frames don't fit
@@ -1209,6 +1212,7 @@ app.on('ready', async (event) => {
 
   // scripts of the editor's commands (Assistant > Run Script..., roadmap item 9)
   registerScriptHandlers()
+  registerTourHandlers()
   // the assistant connection (Assistant > Connection...: Claude Code, opencode; roadmap item 9): on again if it was on
   registerClaudeCodeHandlers()
   registerAssistantHandlers()

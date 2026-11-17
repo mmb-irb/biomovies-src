@@ -209,7 +209,10 @@ const registerTemplateHandlers = (options) => {
         if(shared.projectStarted) return { error: 'Before using a template, please save and close the current project.' }
         const trajectory = describe(pending).trajectory
         if(source.kind === 'files') {
-            const files = chooseTemplateFiles(trajectory, settings.structure_extensions, settings.trajectory_extensions)
+            // a tour's Show me (main-process/tours.js): the files shipped with the app, without the dialog
+            const tour = source.tour ? require('./tours').tourFiles() : null
+            const files = tour ? (trajectory ? tour.simulation : { structure: tour.structure, trajectory: null })
+                : chooseTemplateFiles(trajectory, settings.structure_extensions, settings.trajectory_extensions)
             if(!files) return { cancelled: true }
             openWith(files.structure, files.trajectory)
             return { ok: true }

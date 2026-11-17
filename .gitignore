@@ -44,3 +44,4 @@ tests/scripts/**/*.screenshot-*.png
 
 # the smoke test's pictures and summary (tests/smoke/smoke.mjs)
 tests/smoke/out
+tests/smoke/out-tours

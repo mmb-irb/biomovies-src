@@ -19,6 +19,7 @@
     "lint": "eslint --ext .js,.vue src main-process && stylelint \"src/**/*.{vue,css}\" index.html",
     "test": "vitest run",
     "test:smoke": "node tests/smoke/smoke.mjs",
+    "test:tours": "node tests/smoke/tours.mjs",
     "electron:serve": "node scripts/build-mcp.mjs && DEBUG=true electron-vite dev",
     "electron:serve:win": "node scripts/build-mcp.mjs && set DEBUG=true& electron-vite dev",
     "build:mcp": "node scripts/build-mcp.mjs",
@@ -46,6 +47,10 @@
       {
         "from": "dist_electron/bundled/mcp",
         "to": "mcp"
+      },
+      {
+        "from": "resources/tours",
+        "to": "tours"
       },
       {
         "from": "LICENSE",

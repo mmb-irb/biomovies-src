@@ -90,6 +90,8 @@
             <a class="ss-item" :href="docs_url" target="_blank"><i class="fa-solid fa-book"></i><span>Documentation</span></a>
             <a class="ss-item" :href="`${docs_url}en/latest/get-started.html`" target="_blank"><i class="fa-solid fa-play"></i><span>Get started</span></a>
             <a class="ss-item" :href="`${docs_url}en/latest/create-videos.html`" target="_blank"><i class="fa-solid fa-video"></i><span>Create a video</span></a>
+            <!-- guided tours inside the app (roadmap item 48, ModalTours.vue) -->
+            <a id="btn-tours" class="ss-item" @click="openTours"><i class="fa-solid fa-route"></i><span>Tours</span></a>
             <a class="ss-item" :href="`${web_url}#tutorials`" target="_blank"><i class="fa-solid fa-graduation-cap"></i><span>Tutorials</span></a>
             <a class="ss-item" :href="`${web_url}#gallery`" target="_blank"><i class="fa-solid fa-images"></i><span>Gallery</span></a>
           </div>
@@ -126,6 +128,7 @@ import projectMigrations from '@/modules/structure/projectMigrations'
 import { projectOpening } from '@/modules/commands/projectOpening'
 import { scriptSource, clearScriptSource, missingText } from '@/modules/commands/scriptSource'
 import { runScriptWithSource } from '@/modules/commands/runner'
+import { showTours, startTour } from '@/modules/tours/tourEngine'
 import { runTemplate } from '@/modules/templates/templateRun'
 import { projectFiles } from '@/modules/templates/templateWindow'
 import { updateState, openUpdateWindow } from '@/modules/common/updates'
@@ -316,6 +319,19 @@ export default {
         forgetStageWindow()
         //console.warn(str_path.value)
       }
+
+      // a tour asked for in the editor starts now that its project is closed (modules/tours/tourEngine.js); else, at
+      // the first launch, the tours are offered, once
+      setTimeout(async () => {
+        if($router.currentRoute.value.name !== 'Home') return
+        const pendingTour = await ipcRenderer.invoke('tour-pending')
+        if(pendingTour) return startTour(pendingTour, { closed: true })
+        const state = await ipcRenderer.invoke('tours-state')
+        if(state && !state.offered && !template.name) {
+          showTours(true)
+          ipcRenderer.invoke('tours-state-set', { offered: true })
+        }
+      }, props.closing ? 1200 : 400)
 
     })
 
@@ -523,7 +539,8 @@ export default {
       createProject,
       openProject, importTemplate,
       update, openUpdateWindow, docs_url, web_url,
-      assistantPanel, openAssistant: () => { if(!startBusy.value) openAssistantPanel() }
+      assistantPanel, openAssistant: () => { if(!startBusy.value) openAssistantPanel() },
+      openTours: () => { if(!startBusy.value) showTours() }
     };
   },
 };

@@ -14125,3 +14125,108 @@ it should show the No assistant has run any command on this project. message".
    message, no file.
 
 **Commit:** e5b20a5 on feature/0.11.6-windows, pushed; the docs (ai-assistants.md, Running one) on main, pushed.
+
+## 2026-11-17 — Tours inside the app (item 48)
+
+**User:** "I'm considering doing a tour inside the app ... different choices related with the video tutorials ... a
+tour in the timeline or a tour for seeing how to use templates. Propose." Proposed (engine from the recorder's pieces,
+Show me through the app's own events and commands, a test playing the tours in CI); decided: 1 A (the user does each
+step, Show me as fallback), 2 A (from the start screen; a project open closed first), 3 A plus TRA000005_trj.netcdf
+and TRA000005_top.pdb for trajectories, 4 A (the engine, the timeline and templates tours), 5 yes (offered once at
+the first launch). "I want it as part of 0.11.6 (along with the rest of the pending improvements), not as a new
+0.12.0" (a feature in a patch: the user's choice; no project-file change, files go both ways).
+- resources/tours: 1hsg.cif (the PDBe's, 212 KB), TRA000005_top.pdb (56 CA atoms), TRA000005_trj.netcdf (66 KB);
+  package.json extraResources -> Resources/tours.
+- main-process/tours.js: tour-files, tours-state / tours-state-set (userData/tours.json: offered, done), tour-request
+  (in the editor: Close Project's question, the tour pending until the start screen is back; cancelled: cleared,
+  background.js is-saved-project), tour-pending, tour-menu (a menu item clicked by labels). menu.js: Help > Tours… in
+  both menus ('show-tours'). templateImport.js: template-source { kind: 'files', tour: true } uses the shipped files.
+- src/modules/tours: tours.js (six tours, the videos' order; timeline: 10 steps, templates: 9; the others video only),
+  tourEngine.js (start: request, the project by runScript from prepare(files); steps polled every 250 ms: target box,
+  done -> on by itself after 0.9 s; Show me; Back; Next / Skip; Finish marks done; Esc / Exit end), tourHelpers.js
+  (keyframes and the ruler from timelinePoints / timelineX, clicks and drags as mouse events at the point, menu).
+- components: TourOverlay.vue (z 60000, above the templates window and dialogs; the dimming takes no clicks),
+  ModalTours.vue; App.vue mounts both and listens to show-tours; Home.vue: Tours in the Help column, the pending tour
+  started and the first-launch offer (once) after mounting.
+- The timeline tour's "Longer or shorter" drags the description's end: a clip's end followed by a fade does not move
+  with a drag (checked with a real mouse drag: blocked), as in the video.
+- Tests: tests/unit/tours.test.js (4: the six, the two written, the shipped 1HSG, the others video only); tests/smoke/
+  tours.mjs (npm run test:tours): both tours played with Show me at every step, a project closed between them (Don't
+  Save answered); building.yaml runs it after the smoke test on Linux and Windows (pictures as artifacts). The smoke
+  test, the recorder and docs-pictures write tours.json { offered: true } in their own user folder (no offer over the
+  start screen). The console handle: biomovies.tour (start, showMe, next, finish, state, ids).
+- Docs (../docs, get-started.md "## Tours").
+- Checked: lint; 127 tests; built, signed, verified; the tours test: all played (templates 9 of 9, timeline 10 of
+  10), screenshots of every step looked at (the lit target, the bubble); the first launch: "New here? Take a tour",
+  No, thanks stores offered, the start screen's Tours and Help > Tours… show it again. No test instance left.
+- **Implied bump:** 0.11.6 (the user's decision). Branch feature/0.11.6-windows, not committed.
+
+**To test**
+1. A fresh start (or delete tours.json in the user folder): the tours window, "New here? Take a tour"; No, thanks.
+2. Start screen > Tours: Start the tour of the timeline: do a few steps yourself (click the ruler, play, zoom...), press
+   Show me on others, Back, Skip; Esc ends it, the project stays.
+3. In the editor with a project, Help > Tours… > the templates tour: Close Project's question; after it, the tour
+   starts on the start screen; Show me at its third step uses the shipped simulation.
+4. Finish a tour: the window ticks it.
+
+**Tours: faster, and Back.** **User:** "I can't find the tours.json file? ... when it jumps from one step to another,
+the window remains for a few like doing nothing ... Make the transitions faster or disable the window ... In the tour
+A simulation movie from..., between step 1 and 2 there is weird jump, I can't come back from 2 to 1" (tour.mov).
+- tours.json is in the app's settings folder: macOS ~/Library/Application Support/biomovies/ (Finder: Go > Go to
+  Folder...), Windows %APPDATA%\biomovies, Linux ~/.config/biomovies (the user's: offered, both tours done).
+- The video: a step done stayed 0.9 s, ticked, before the next one; Back from step 2 to step 1 of the templates tour:
+  step 1's condition (the templates window open) still true, so it was ticked and went on again at once; step 1 lit
+  the start screen's item behind the templates window.
+- tourEngine.js: DONE_PAUSE 300 ms; a step done already when it begins (come back to with Back) is ticked and waits
+  for Next (advanceWhenDone), Show me lets it go on by itself again. tours.js: the templates tour's step 1 lights the
+  templates window when it is open. Console handle: biomovies.tour.back. tours.mjs: Back from each tour's step 2, the
+  tour stays on step 1, then Next.
+- Checks: lint; 127 tests; built, signed; the tours test: all played, "Back to step 1: stays there" in both. Not
+  committed.
+
+**To test**
+1. A tour: a step done moves on almost at once.
+2. The templates tour: at step 2 (the templates window open), Back: step 1, ticked, the templates window lit; it waits
+   for Next.
+
+**Tours: a step done waits for Next.** **User:** "avoid steps like the 2nd in the first tour, it is on screen a
+fraction of a second. When I go back to any of the Show me steps, clicking the yellow button does nothing (it gets
+stuck there) ... the 2nd step of the 2nd tour does the same, the jump to the 3rd is so fast that the feeling is more a
+bug ... either avoid all these steps ... or stop in these steps and leave the user the choice of going to next."
+- Why: a step done by one click (the ruler, a menu item, a template's button) went on 0.3 s later, before it could be
+  read; Back to a step done before measured it again from where things are now, so its Show me had nothing left to do
+  (the same text written again, the same trajectory step, a keyframe already selected) and the step never ended.
+- tourEngine.js: no step goes on by itself. A step done is ticked and waits for Next (DONE_PAUSE, the timer and
+  advanceWhenDone gone). The steps done in this run of the tour are kept (doneSteps): one come back to with Back is
+  shown done, no Show me; showMe does nothing on a step done. TourOverlay.vue: "Done. Press Next when you are ready."
+  under the text, Next in green. tours.js: its comment. get-started.md (docs repo): "A step done is ticked, and Next
+  takes you on when you are ready."
+- tours.mjs: after each Show me, the step seen done and still there 1 s later (then a screenshot -done.png, then
+  Next); Back from step 3 to step 2: shown done, it stays.
+- **Implied bump:** none of its own (0.11.6, the tours). Checks: lint; 127 tests; built, signed; the tours test: both
+  tours played, every Show me step "done, waits for Next", "Back to step 2: stays there, done". Not committed.
+
+**To test**
+1. The timeline tour, step 2: click the ruler. The step is ticked, "Done. Press Next when you are ready." shows, and
+   it stays until you press Next (green).
+2. The templates tour, steps 1 and 2: the same, nothing flashes by.
+3. In either tour, go a few steps on, then Back to a Show me step: it is shown done (no Show me button), Next goes on.
+
+**Tours: the + New button lit.** **User:** "take a look at the 8/10 step of the 2nd tour" (adding.png: a flat yellow
+line above + New, the bubble over the button).
+- Why: the timeline's + New is a SplitButton whose wrapper .btn-new has `height: 0` (ButtonNew.vue), its buttons
+  overflowing it; the tour lit the wrapper's rect (a line) and placed the bubble from it.
+- tourEngine.js boxOf: an element under 2 px in width or height is lit by the box around its children. tours.mjs: a
+  step lit with a box under 8 px fails ("a flat box").
+- **Implied bump:** none of its own (0.11.6). Checks: lint; 127 tests; built, signed; the tours test: all played, no
+  flat box; timeline-08.png: + New lit whole, the bubble above it. Not committed.
+
+**To test**
+1. The timeline tour, step 8/10 (Adding): the yellow box around + New and its arrow, the bubble not over it.
+
+**Commit of the tours, and the docs to add.** **User:** "perfect, commit and note all for adding further to the docs".
+- The docs to add later for the tours listed in the roadmap's `## 48.` ("Docs to add later": pictures of the tours
+  window and the bubble, the bubble's controls, starting from the editor, tours.json and its folder per system, Help >
+  Tours... and the start screen's Tours in their pages, a tour line on each tutorial page, the four other tours, the
+  manual and the website); NEXT.md row 48 points to it. get-started.md's "## Tours" paragraph re-wrapped (docs repo).
+- Committed: the app (feature/0.11.6-windows) and the docs repo (get-started.md, Tours). Not pushed.

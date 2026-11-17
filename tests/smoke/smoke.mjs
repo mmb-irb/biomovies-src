@@ -60,6 +60,8 @@ const startScreen = async (app, timeout) => {
 const env = { ...process.env }
 delete env.ELECTRON_RUN_AS_NODE
 const userData = mkdtempSync(path.join(os.tmpdir(), 'biomovies-smoke-'))
+// the tours' first-launch offer already made (main-process/tours.js): no window over the start screen
+writeFileSync(path.join(userData, 'tours.json'), JSON.stringify({ offered: true, done: [] }))
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms))
 
 // The app started as a user starts it: nothing attached at its start (Playwright attaches from the first instant and

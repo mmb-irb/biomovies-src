@@ -7,6 +7,9 @@
   <ModalTemplates />
   <!-- updates (roadmap item 7) -->
   <ModalUpdate />
+  <!-- the tours (roadmap item 48): their window, and a tour playing over the app -->
+  <ModalTours />
+  <TourOverlay />
 </template>
 
 <script>
@@ -19,13 +22,18 @@ import ModalTemplates from '@/components/common/ModalTemplates'
 import { templateWindow } from '@/modules/templates/templateWindow'
 import ModalUpdate from '@/components/common/ModalUpdate'
 import { updateState } from '@/modules/common/updates'
+import ModalTours from '@/components/common/ModalTours'
+import TourOverlay from '@/components/common/TourOverlay'
+import { showTours } from '@/modules/tours/tourEngine'
 
 export default {
-  components: { ModalClaudeCode, ClaudeCodeWorking, ModalTemplates, ModalUpdate },
+  components: { ModalClaudeCode, ClaudeCodeWorking, ModalTemplates, ModalUpdate, ModalTours, TourOverlay },
   setup() {
     // Assistant > Run Script... (main-process/scripts.js): a script of the editor's commands, on the start screen or in
     // the editor, so listened to here, where it is not removed with a project (roadmap item 9)
     window.ipcRenderer.on('run-script', (payload) => runScriptFile(payload))
+    // Help > Tours... (main-process/menu.js): the tours window
+    window.ipcRenderer.on('show-tours', () => showTours())
     // the assistant connection (main-process/claudeCode.js: Claude Code, opencode): its calls, and what it ran for
     // Assistant > Save the Assistant's Commands as Script...
     window.ipcRenderer.on('claude-code-call', (call) => handleClaudeCodeCall(call))

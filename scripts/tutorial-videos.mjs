@@ -97,6 +97,8 @@ const record = async (name) => {
     const work = mkdtempSync(path.join(os.tmpdir(), `bmtut-${name}-`))
     // a short user folder: the assistant connection's socket lives in it (macOS: 104 bytes at most for its path)
     const userData = mkdtempSync(path.join(process.platform === 'win32' ? os.tmpdir() : '/tmp', 'bmtut-'))
+    // the tours' first-launch offer already made (main-process/tours.js): no window over the start screen
+    writeFileSync(path.join(userData, 'tours.json'), JSON.stringify({ offered: true, done: [] }))
     console.log(`${name}: ${storyboard.title}`)
     const frames = []
     const captions = []

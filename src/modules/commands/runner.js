@@ -236,6 +236,20 @@ export const installConsoleHandle = () => {
             const at = pictureProjector(plugin, rect.width, rect.height)(atom.position)
             return at ? { x: rect.left + at[0], y: rect.top + at[1] } : null
         },
+        // the tours (modules/tours/tourEngine.js), for the test that plays them all with Show me (tests/smoke/tours.mjs):
+        // start one, Show me, Next, Finish, and where it is ({ id, index, count, title, done, busy, error, showMe, last })
+        tour: {
+            start: async (id) => (await import('@/modules/tours/tourEngine')).startTour(id),
+            showMe: async () => (await import('@/modules/tours/tourEngine')).showMe(),
+            next: async () => (await import('@/modules/tours/tourEngine')).next(),
+            back: async () => (await import('@/modules/tours/tourEngine')).back(),
+            finish: async () => (await import('@/modules/tours/tourEngine')).finishTour(),
+            state: async () => {
+                const { tour } = await import('@/modules/tours/tourEngine')
+                return { id: tour.id, index: tour.index, count: tour.count, title: tour.step?.title || null, done: tour.done, busy: tour.busy, error: tour.error, box: tour.box ? { ...tour.box } : null, showMe: !!tour.step?.showMe, waits: !!tour.step?.done, last: !!tour.step?.last }
+            },
+            ids: async () => (await import('@/modules/tours/tours')).TOURS.filter(item => item.steps).map(item => item.id)
+        },
         timelineX: (val) => {
             const tl = structureSettings().timeline.object
             if(!tl?._canvas) return null

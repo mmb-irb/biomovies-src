@@ -7,7 +7,7 @@
 // The app is ended with SIGKILL at the end, so that it never asks to save (the smoke test does the same).
 
 import { _electron as electron } from 'playwright'
-import { mkdirSync, mkdtempSync } from 'fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'fs'
 import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -43,6 +43,8 @@ const session = async (title, work) => {
     console.log(title)
     // a short folder: the assistant connection's socket lives in it, and macOS limits a socket's path to 104 bytes
     const userData = mkdtempSync(path.join(process.platform === 'win32' ? os.tmpdir() : '/tmp', 'bmdocs-'))
+    // the tours' first-launch offer already made (main-process/tours.js): no window over the start screen
+    writeFileSync(path.join(userData, 'tours.json'), JSON.stringify({ offered: true, done: [] }))
     app = await electron.launch({
         executablePath: path.join(root, EXECUTABLES[process.platform]),
         args: [`--user-data-dir=${userData}`, '--force-device-scale-factor=1'],

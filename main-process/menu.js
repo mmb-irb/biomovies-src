@@ -644,6 +644,14 @@ const template = [
                 }
             },
             {
+                // guided tours inside the app (main-process/tours.js, src/modules/tours)
+                label: 'Tours…',
+                async click() {
+                    const win = shared.ensureMainWindow ? await shared.ensureMainWindow() : shared.mainWindow
+                    if(win && !win.isDestroyed()) win.webContents.send('show-tours')
+                }
+            },
+            {
                 label: 'Offline Documentation',
                 click() {
                     saveContent('manual.pdf', settings.docs_extensions)
@@ -956,6 +964,14 @@ const template2 = [
                 click() {
                     // link to read the docs
                     shell.openExternal(settings.readthedocs)
+                }
+            },
+            {
+                // guided tours inside the app (main-process/tours.js, src/modules/tours)
+                label: 'Tours…',
+                async click() {
+                    const win = shared.ensureMainWindow ? await shared.ensureMainWindow() : shared.mainWindow
+                    if(win && !win.isDestroyed()) win.webContents.send('show-tours')
                 }
             },
             {
