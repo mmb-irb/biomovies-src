@@ -6,30 +6,14 @@
 // - `begin(base)`: what the step starts from, kept in `base`; `done(base)`: whether the user did it (asked a few times a
 //   second; then ticked, it waits for the bubble's Next); none: just the bubble's Next;
 // - `showMe(base)`: biomovies does it (clicks, drags, commands), for a user who would rather watch.
-// The tours not written yet are listed with their video only (`steps` absent).
-import { KEYS } from '@/modules/common/shortcutKeys'
+// A tour without `steps` would be listed with its video only (ModalTours.vue).
+import { KEYS, shortcutKeys, IS_MAC } from '@/modules/common/shortcutKeys'
 import { tl, visible, keyframeBox, keyframeAt, rulerBox, rulerPoint, barBox, clips, descriptions, itemCount, sleep, clickAt, dragFrom, press, menu } from '@/modules/tours/tourHelpers'
-
-const DOCS = 'https://biomovies-documentation.readthedocs.io/en/latest/'
-const toolButton = (icon) => visible(`.tml-toolbar button:has(.${icon})`)
-
-// whether the timeline played and is paused again (a step's base keeps what it saw)
-const playedAndPaused = async (base) => {
-    const { isTimelinePlaying } = await import('@/modules/timeline/useTimeline')
-    if(isTimelinePlaying()) base.played = true
-    return !!base.played && !isTimelinePlaying()
-}
-// Show me: play, then pause; what it saw playing noted in the step's base (its checks wait while Show me runs)
-const playAndPause = async (base, ms) => {
-    const { isTimelinePlaying } = await import('@/modules/timeline/useTimeline')
-    toolButton('fa-play')?.click()
-    await sleep(500)
-    if(isTimelinePlaying()) base.played = true
-    await sleep(ms)
-    toolButton('fa-pause')?.click()
-    await sleep(300)
-}
-const run = async (name, input) => (await import('@/modules/commands/runner')).runCommand(name, input)
+import { DOCS, toolButton, run, playedAndPaused, playAndPause } from '@/modules/tours/tourCommon'
+import firstMovieTour from '@/modules/tours/firstMovieTour'
+import pointTour from '@/modules/tours/pointTour'
+import assistantTour from '@/modules/tours/assistantTour'
+import representationsTour from '@/modules/tours/representationsTour'
 
 const timelineTour = {
     id: 'timeline',
@@ -127,7 +111,7 @@ const timelineTour = {
         },
         {
             title: 'Undoing',
-            text: `Edit > Undo (${KEYS.ctrl}Z) takes changes back, one at a time, and Edit > Redo puts them back. When the cursor is elsewhere, the first Undo takes it to the change.`,
+            text: `Edit > Undo (${shortcutKeys([], 'Z', IS_MAC)}) takes changes back, one at a time, and Edit > Redo puts them back. When the cursor is elsewhere, the first Undo takes it to the change.`,
             menu: ['Edit', 'Undo'],
             target: () => null,
             begin: async (base) => { base.count = itemCount() },
@@ -242,14 +226,7 @@ const trajectoryOf = async (n) => {
     return outcome.ok ? outcome.result.structures?.[0]?.clips?.[n - 1]?.trajectory ?? null : null
 }
 
-// the six, in the videos' order; those without steps are not written yet (their video only)
-export const TOURS = [
-    { id: 'first-movie', title: 'Your first movie', summary: 'A structure, two clips, a transition, a video.', video: 'https://youtu.be/xTcXmQOIebw', docs: `${DOCS}get-started.html` },
-    { id: 'point', title: 'Point at what matters', summary: 'Residues around a ligand, interactions, labels, distances, texts.', video: 'https://youtu.be/kFp-J5Ems3M', docs: `${DOCS}editor-stage.html` },
-    templatesTour,
-    { id: 'assistant', title: 'Ask the assistant', summary: 'A movie from a request in your words.', video: 'https://youtu.be/xLoqBcUJVDI', docs: `${DOCS}ai-assistants.html` },
-    { id: 'representations', title: 'The representation options', summary: 'Selections, styles, colours, sequences.', video: 'https://youtu.be/3frD4YCwcus', docs: `${DOCS}representations.html` },
-    timelineTour
-]
+// the six, in the videos' order (a tour's own file for the four written after the first two)
+export const TOURS = [firstMovieTour, pointTour, templatesTour, assistantTour, representationsTour, timelineTour]
 
 export const tourById = (id) => TOURS.find(tour => tour.id === id && tour.steps) || null

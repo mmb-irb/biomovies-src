@@ -1319,8 +1319,10 @@ first/last/cursor, status bar hints; see the migration log, 2026-10-19 second en
   starting from the editor, menu items clicked for a step). Its project is made by commands (createProject from the
   shipped file), so the tours work offline and the same every time. Every tour played to the end with Show me in
   GitHub Actions (tests/smoke/tours.mjs): a change of the interface that breaks one fails there.
-- **Next:** the four other tours (first movie, point at what matters, representations, the assistant: its settings
-  and panel without a key), from their video storyboards.
+- **The six written** (2026-11-18): the four others from their video storyboards (scripts/tutorials/*.mjs), each in
+  its own file (src/modules/tours: firstMovieTour.js, pointTour.js, assistantTour.js, representationsTour.js; what
+  they share in tourCommon.js); *Your first movie* starts from the start screen (Show me opens the shipped 1HSG), the
+  assistant's tour runs without a key (its panel, its settings, the request box: nothing sent).
 - **Docs to add later** (the user, 2026-11-17: "note all for adding further to the docs"; docs repo, get-started.md
   has only a short "## Tours" paragraph, written 2026-11-17):
   - Pictures (scripts/docs-pictures.mjs): the tours window ("New here? Take a tour" at the first launch, "Tours"
@@ -1341,6 +1343,6 @@ first/last/cursor, status bar hints; see the migration log, 2026-10-19 second en
     described (get-started.md, introduction.md).
   - Each tutorial page (editor-timeline.md, templates.md, and the others when their tours exist): "this page has a
     tour in the app" next to its video.
-  - The four other tours, when written: the list in "## Tours" updated (no "video only" left).
+  - ~~The four other tours, when written: the list in "## Tours" updated~~ (done 2026-11-18, get-started.md).
   - Then npm run docs:manual (public/manual.pdf, Help > Offline Documentation) and the website (a line on the tours,
     with the release that ships them).

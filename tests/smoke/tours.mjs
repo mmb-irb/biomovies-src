@@ -2,7 +2,7 @@
 // test, and locally): each tour started, every step's Show me pressed and the step seen done (it then waits for
 // Next, it does not go on by itself), the steps without a check passed with Next, the last one finished. A tour broken by a change of the
 // interface fails here. Native dialogs are answered (Don't Save when a tour closes the project of the one before).
-//   node tests/smoke/tours.mjs [out-folder]
+//   node tests/smoke/tours.mjs [out-folder]   (TOURS=first-movie,point: only those)
 import { _electron as electron } from 'playwright'
 import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'fs'
 import os from 'os'
@@ -70,29 +70,36 @@ try {
     }
     // an error in the page fails the test (Help > Tours... with a project open: "An object could not be cloned")
     page.on('pageerror', (e) => report(false, 'the page', e.message))
-    const ids = await page.evaluate(() => window.biomovies.tour.ids())
+    // TOURS=first-movie,point: only those (all by default)
+    const only = (process.env.TOURS || '').split(',').filter(Boolean)
+    const all = await page.evaluate(() => window.biomovies.tour.ids())
+    const ids = all.filter(id => !only.length || only.includes(id))
     for(const id of ids) {
         if(id === ids[0]) await page.evaluate((id) => window.biomovies.tour.start(id), id)
         else {
-            // the next ones as a user starts them, with the project of the tour before open: Help > Tours..., the
-            // tour's Start, then the question (close it, saved or not), noted here
+            // the next ones as a user starts them: Help > Tours..., the tour's Start, then, when the tour before left its
+            // project open, the question (close it, saved or not), noted here (the dialogs wrapped once)
+            const projectOpen = await page.evaluate(() => !!document.querySelector('#tml-content') && !document.querySelector('.ss-dialog'))
             await app.evaluate(({ Menu, dialog }) => {
                 global.tourQuestions = []
-                const answer = dialog.showMessageBox
-                dialog.showMessageBox = async (...args) => {
-                    global.tourQuestions.push((args.find(arg => arg?.message) || {}).message)
-                    return answer(...args)
+                if(!global.tourAsk) {
+                    global.tourAsk = dialog.showMessageBox
+                    dialog.showMessageBox = async (...args) => {
+                        global.tourQuestions.push((args.find(arg => arg?.message) || {}).message)
+                        return global.tourAsk(...args)
+                    }
                 }
                 const help = Menu.getApplicationMenu().items.find(item => item.label === 'Help')
                 help.submenu.items.find(item => item.label === 'Tours…').click()
             })
             await sleep(1000)
             const buttons = await page.$$('.tr-item button')
-            report(buttons.length === ids.length, 'Help > Tours… with a project open', `${buttons.length} tours to start`)
-            await page.evaluate((index) => document.querySelectorAll('.tr-item button')[index]?.click(), ids.indexOf(id))
+            report(buttons.length >= ids.length, `Help > Tours… ${projectOpen ? 'with a project open' : 'on the start screen'}`, `${buttons.length} tours to start`)
+            await page.evaluate((index) => document.querySelectorAll('.tr-item button')[index]?.click(), all.indexOf(id))
             await sleep(1500)
             const asked = await app.evaluate(() => global.tourQuestions)
-            report(asked.length === 1 && /tour/.test(asked[0]), `${id} asks before closing the project`, asked.join(' | ') || 'nothing asked')
+            if(projectOpen) report(asked.length === 1 && /tour/.test(asked[0]), `${id} asks before closing the project`, asked.join(' | ') || 'nothing asked')
+            else report(!asked.length, `${id} starts at once (no project open)`, asked.join(' | ') || 'nothing asked')
         }
         let s = await waitFor(s => s.id === id && !s.busy, 120000)
         if(s.id !== id || s.error) { report(false, `tour ${id} starts`, s.error || 'did not start'); continue }
@@ -120,6 +127,9 @@ try {
                 await page.evaluate(() => window.biomovies.tour.finish())
                 s = await waitFor(s => !s.id, 5000)
                 report(!s.id, label, 'finished')
+                // a video window the tour left open (its last steps point at it) closed, as the user would
+                await page.evaluate(() => document.querySelector('.exp-box .fa-xmark')?.click())
+                await sleep(500)
                 break
             }
             if(s.waits) {

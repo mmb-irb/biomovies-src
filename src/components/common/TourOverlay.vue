@@ -21,7 +21,8 @@
       <div v-if="tour.busy" class="tour-busy"><i class="fa-solid fa-spinner fa-spin"></i> {{ tour.busy }}</div>
       <div v-if="tour.error" class="tour-error">{{ tour.error }}</div>
       <div class="tour-actions">
-        <button v-if="tour.step?.showMe && !tour.done" type="button" class="tour-show" :disabled="!!tour.busy" @click="showMe">Show me</button>
+        <!-- gone once pressed (while it shows, and after) -->
+        <button v-if="tour.step?.showMe && !tour.done && !tour.busy" type="button" class="tour-show" @click="showMe">Show me</button>
         <span class="tour-gap"></span>
         <button v-if="tour.index > 0" type="button" class="tour-secondary" :disabled="!!tour.busy" @click="back">Back</button>
         <button v-if="tour.step?.last" type="button" @click="finishTour">Finish</button>

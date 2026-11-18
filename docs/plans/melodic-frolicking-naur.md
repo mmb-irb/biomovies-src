@@ -14281,3 +14281,68 @@ start screen).
 2. The same with the templates tour after its step 3 (the project made from the template).
 
 **Commit:** d52aa0d (Help > Tours with a project open, the question before closing, a tour ended with its project).
+
+## 2026-11-18 — Tours: the four others written (all six)
+**User:** "perfect, commit and go on with the rest of tours" (committed d52aa0d first).
+- From the video storyboards (scripts/tutorials/*.mjs), one file each in src/modules/tours, what they share in
+  tourCommon.js (run, movie, clipOf, countOf, allReps, repsSignature, playedAndPaused, playAndPause; tours.js now
+  imports them); tourHelpers.js: cards, card, cardButton, cameraOf (a clip's stored keyframe orientations),
+  selectedBetween, centre, movieItems, connectionWindow (helpers mocked in the unit test, so no tour file imports the
+  editor's modules directly).
+  - firstMovieTour.js (13 steps): from the start screen; a structure (1HSG by its code, or Show me: the shipped file),
+    a longer clip (drag its end; setDuration as fallback), the card (Protein, Cartoon, Chain id), + Ligand, the camera
+    at the last keyframe (cameraOf changed), play, Cloned Clip After, a close-up (the bullseye; frameSelection as
+    fallback), the protein faded, a transition, a fade out, Create Video > New Movie, the last step on the video window.
+  - pointTour.js (9): the first tour's movie made by commands; clip 2 selected, the residues within 5 Å of the ligand,
+    its interactions, a label (Alt+Shift+click; addLabel), a distance (Alt+click; addMeasurement), a description, the
+    video window for a GIF of clip 2.
+  - assistantTour.js (6): no key, nothing sent: the panel from the start screen, its settings (Assistant >
+    Connection…), In biomovies (providers as providers.js lists them), Other apps (MCP), the request box ("once it is
+    set up"), the replies (Preview, Undo all of it, Cmd/Ctrl+L).
+  - representationsTour.js (10): the cards (the cursor taken to clip 1), a custom selection (25:A,25:B), opacity,
+    styles, colours, interactions, a card copied to clip 2 (copy, keyframe, paste; addRepresentation as fallback), the
+    sequence, picking residues (27, Shift+30; updateRepresentation as fallback).
+- Checks across all clips (allReps, countOf): the panel shows the clip at the cursor, so a change made by the user in
+  another clip than the step names still counts.
+- tourEngine.js startTour: the right column on Clips and the assistant's panel closed (the full run showed the
+  representations tour with the Assistant tab left by the assistant tour: no card on screen, nothing lit).
+- playAndPause: the cursor at the movie's end (first-movie: its camera step clicks the last keyframe) goes back to the
+  start first (the run: "Play it: Show me: not seen done"); the step's text says so.
+- Shortcuts in the bubbles: shortcutKeys (Cmd+Z / Ctrl+Z, ⌘L / Ctrl+L), not `${KEYS.ctrl}Z` (Windows read "CtrlZ").
+- tours.mjs: TOURS=id,id plays only those; a question expected only when a project is open; the dialogs wrapped once
+  (they were wrapped again for each tour); a video window left open by a tour closed after it.
+- tests/unit/tours.test.js: all six written, three projects from the shipped 1HSG (126 tests).
+- Docs (docs repo get-started.md, Tours): the six by name; "you are asked before"; most tours make their project from
+  shipped files, in Your first movie you make it, the assistant's sends nothing. Roadmap 48 and NEXT.md updated.
+- **Implied bump:** none of its own (0.11.6, the tours). Checks: lint; 126 tests; built, signed; the tours test: all
+  six played, 80 checks ok; the screenshots looked at, tour by tour. Not committed.
+
+**To test**
+1. Help > Tours…: every tour has Start the tour (none "video only").
+2. Your first movie: from the start screen, type 1HSG in New project from structure code (or Show me); do a few steps
+   yourself (drag the clip's end, the card, + Ligand, turn the structure at the last keyframe), Show me the others; the
+   video window at the end.
+3. Point at what matters: do the label (Alt+Shift+click) and the distance (Alt+click two atoms) yourself.
+4. Ask the assistant: the panel, its settings, Other apps; nothing is sent.
+5. The representation options: change opacity, style and colour on the card yourself; the sequence, pick residues.
+6. After the assistant tour, start another one: the right column shows Clips, not the Assistant tab.
+
+**Tours: Point step 2, and Show me busy until done.** **User:** "Point at what matters: it gets stuck in the 2nd step,
+clicking Show me creates the 2 representations, but then I have to reclick the button like more than 15 times to jump
+to step 3. A simulation from a template (simulation.mp4): after clicking Show me in step 3, this same window stays for
+a second or less in the middle of the screen (with the Show me button) ... this first state should disappear once the
+show me button is pressed, not when the top+trj are loaded".
+- Point step 2: clip 2's last keyframe and the fade out's first (one step, 0.04 s, after it) are drawn at the same
+  place; a click there may select the fade's, which the check (a keyframe between clip 2's start and end) did not
+  count, while the panel showed clip 2 all the same; each click picked one or the other. Now a keyframe within 0.1 s of
+  clip 2's edges counts (the transition's last one at its start too).
+- Show me (tourEngine.js showMe): busy until the step is seen done (a minute at most, or the tour ended or moved on):
+  'template-source' answers before the files are loaded, so the step went back to its Show me state for a moment.
+  TourOverlay.vue: the Show me button hidden while busy (it was only disabled), "Showing you…" instead.
+- **Implied bump:** none of its own (0.11.6). Checks: lint; 126 tests; built, signed; TOURS=point,templates: both
+  played. Not committed.
+
+**To test**
+1. Point at what matters, step 2: Show me (or click clip 2's last keyframe yourself): ticked at the first click.
+2. A simulation movie from a template, step 3: Show me; the button goes at once, "Showing you…" until the movie is
+   made, then ticked with Next.

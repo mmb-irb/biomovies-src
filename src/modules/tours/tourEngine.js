@@ -6,6 +6,7 @@
 // once flashed by like a glitch; the user, 2026-11-17). Esc or Exit ends it; what was made stays.
 import { reactive } from 'vue'
 import { tourById } from '@/modules/tours/tours'
+import { assistantPanel } from '@/modules/assistant/assistantPanel'
 
 const POLL = 250
 
@@ -109,6 +110,10 @@ export const startTour = async (id, { closed = false } = {}) => {
     endTour()
     def = found
     doneSteps = new Set()
+    // the right column on its Clips tab, the assistant's panel closed: the steps point at the cards (a panel left open,
+    // e.g. by the assistant's tour, would take the column in the editor); the assistant's tour opens it itself
+    assistantPanel.tab = 'clips'
+    assistantPanel.startOpen = false
     Object.assign(tour, { id: def.id, title: def.title, index: 0, count: def.steps.length, step: def.steps[0], box: null, done: false, busy: null, error: null })
     if(def.prepare) {
         tour.busy = 'Making the tour\'s project…'
@@ -140,6 +145,22 @@ export const showMe = async () => {
     tour.busy = 'Showing you…'
     try {
         await step.showMe(base)
+        // still busy until the step is seen done: what Show me started may take a moment more (the template's files
+        // loading after 'template-source' answered), and its Show me must not come back meanwhile (the user,
+        // 2026-11-18); a minute at most, or the tour ended or moved on
+        if(step.done) {
+            const until = Date.now() + 60000
+            while(def && def.steps[tour.index] === step && Date.now() < until) {
+                let done = false
+                try {
+                    done = await step.done(base)
+                } catch (e) {
+                    done = false
+                }
+                if(done) break
+                await new Promise(resolve => setTimeout(resolve, POLL))
+            }
+        }
     } catch (e) {
         tour.error = `It could not be shown: ${e.message}`
     }

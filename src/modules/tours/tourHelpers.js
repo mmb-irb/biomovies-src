@@ -2,7 +2,9 @@
 // step's Show me clicks and drags with mouse events at the place it points at, so that the app's own handlers run (the
 // timeline library listens to mousedown / mousemove / mouseup), or runs the editor's commands (commands/runner.js).
 import structureSettings from '@/modules/structure/structureSettings'
+import structureStorage from '@/modules/structure/structureStorage'
 import { timelineItems, descriptionItems } from '@/modules/commands/context'
+import { claudeCodeConnection } from '@/modules/commands/claudeCode'
 
 export const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -47,6 +49,10 @@ export const barBox = (row, start, end) => {
 }
 
 export const clips = () => timelineItems().clips
+// the movie's items by kind: { items, clips, transitions, fades }
+export const movieItems = () => timelineItems()
+// the assistant's settings window, Assistant > Connection… ({ visible, tab: 'app' or 'apps' })
+export const connectionWindow = () => claudeCodeConnection
 // every item of the movie: clips, transitions, fades, descriptions
 export const itemCount = () => timelineItems().items.length + descriptionItems().length
 export const descriptions = () => descriptionItems()
@@ -86,3 +92,25 @@ export const press = async (selector, text = null) => {
 }
 // a menu item (native menus are not in the page: the main process clicks it, main-process/tours.js)
 export const menu = (...labels) => window.ipcRenderer.invoke('tour-menu', labels)
+
+// the right panel's cards (a clip's representations, in their order), shown only
+export const cards = () => [...document.querySelectorAll('#controls .block-repr')].filter(el => el.offsetParent !== null)
+export const card = (n) => cards()[n] || null
+// a button of card `n` by its icon (fa-bullseye, fa-share-from-square)
+export const cardButton = (n, icon) => card(n)?.querySelector(`button:has(.${icon})`) || null
+
+// clip `n`'s camera at its two keyframes, as stored (a change of view at a keyframe changes it)
+export const cameraOf = (n) => {
+    const clip = clips()[n - 1]
+    if(!clip) return null
+    const keyframes = structureStorage().getStoredRepresentationsList().find(item => item.id === clip.id)?.keyframes
+    return keyframes ? JSON.stringify(keyframes.map(kf => kf.orientation)) : null
+}
+// a keyframe selected between `start` and `end` (ms)
+export const selectedBetween = (start, end) => (tl()?.getSelectedKeyframes() || []).some(kf => kf.val >= start && kf.val <= end)
+// the centre of an element, for a click as the user's
+export const centre = (el) => {
+    if(!el) return null
+    const rect = el.getBoundingClientRect()
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+}
