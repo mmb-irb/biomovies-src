@@ -14279,3 +14279,5 @@ start screen).
 **To test**
 1. Start the timeline tour; once its project is made, Cmd+W (Ctrl+W), Don't Save: the start screen, no tour bubble.
 2. The same with the templates tour after its step 3 (the project made from the template).
+
+**Commit:** d52aa0d (Help > Tours with a project open, the question before closing, a tour ended with its project).
