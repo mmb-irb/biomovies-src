@@ -1,9 +1,9 @@
 // The tours (Help > Tours..., roadmap item 48): guided tours of the app inside it, one per video tutorial, played by the
 // renderer (src/modules/tours). Here: the files the tours start from, shipped with the app (resources/tours: 1HSG, and
 // a small simulation, TRA000005), which tours were finished and whether the first-launch offer was made
-// (userData/tours.json), starting a tour from the editor (its project closed first, as Close Project does: the tour
-// starts when the start screen is back), and a menu item clicked for a step's Show me (native menus cannot be pointed at).
-const { app, ipcMain, Menu } = require('electron')
+// (userData/tours.json), starting a tour from the editor (the user asked first, saved or not: its project is closed,
+// as Close Project does, and the tour starts when the start screen is back), and a menu item clicked for a step's Show me (native menus cannot be pointed at).
+const { app, ipcMain, Menu, dialog } = require('electron')
 const fs = require('fs')
 const path = require('path')
 const shared = require('./shared-vars')
@@ -36,7 +36,6 @@ const writeState = (state) => {
 
 // the tour waiting for the start screen (its project being closed)
 let pending = null
-const clearPendingTour = () => { pending = null }
 
 // a menu item by its labels ('Edit', 'Undo'): clicked as the user would
 const clickMenu = (labels) => {
@@ -52,7 +51,29 @@ const clickMenu = (labels) => {
     return { ok: true }
 }
 
-const registerTourHandlers = () => {
+// A tour asked for with a project open: the user told that it closes, always (the user, 2026-11-18: even saved), and
+// asked to save it when it is not. True when it may close (saved first when asked to).
+const askToClose = async (win, saved, saveBeforeClosing) => {
+    const detail = 'A tour starts from the start screen with a small project of its own: the project open now will be closed.'
+    if(saved) {
+        const { response } = await dialog.showMessageBox(win, {
+            type: 'question', title: 'Tours', message: 'Close the project open and start the tour?', detail,
+            buttons: ['Close It and Start', 'Cancel'], defaultId: 0, cancelId: 1
+        })
+        return response === 0
+    }
+    const { response } = await dialog.showMessageBox(win, {
+        type: 'warning', title: 'Tours', message: 'Save the project open before the tour?',
+        detail: `${detail} Your changes will be lost if you do not save them.`,
+        buttons: ['Save', 'Don\'t Save', 'Cancel'], defaultId: 0, cancelId: 2
+    })
+    if(response === 2) return false
+    if(response === 0) return await saveBeforeClosing(win)
+    return true
+}
+
+// `saveBeforeClosing(win)`, `closeProject(win)`: background.js's, as Close Project uses them
+const registerTourHandlers = ({ saveBeforeClosing, closeProject }) => {
     ipcMain.handle('tour-files', () => tourFiles())
     ipcMain.handle('tours-state', () => readState())
     // { offered?, done? (a tour id finished) }
@@ -63,12 +84,14 @@ const registerTourHandlers = () => {
         writeState(state)
         return state
     })
-    // a tour asked for: at once on the start screen; in the editor, after its project is closed (Close Project's
-    // question: save, don't save, cancel)
-    ipcMain.handle('tour-request', (event, id) => {
+    // a tour asked for ({ id, saved }): at once on the start screen; in the editor, once the user said its project may
+    // close (askToClose), and it is closed: it starts when the start screen is back (tour-pending)
+    ipcMain.handle('tour-request', async (event, { id, saved }) => {
         if(!shared.projectStarted) return { start: true }
+        const win = shared.mainWindow
+        if(!win || win.isDestroyed() || !await askToClose(win, saved, saveBeforeClosing)) return { start: false }
         pending = id
-        shared.mainWindow?.webContents.send('get-saved-status', 'project')
+        closeProject(win)
         return { start: false }
     })
     // the start screen back: the tour waiting, once
@@ -80,4 +103,4 @@ const registerTourHandlers = () => {
     ipcMain.handle('tour-menu', (event, labels) => clickMenu(labels))
 }
 
-module.exports = { registerTourHandlers, tourFiles, clearPendingTour }
+module.exports = { registerTourHandlers, tourFiles }

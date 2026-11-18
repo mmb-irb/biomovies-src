@@ -33,7 +33,9 @@ export default {
     // the editor, so listened to here, where it is not removed with a project (roadmap item 9)
     window.ipcRenderer.on('run-script', (payload) => runScriptFile(payload))
     // Help > Tours... (main-process/menu.js): the tours window
-    window.ipcRenderer.on('show-tours', () => showTours())
+    // a block, not `() => showTours()`: what a handler returns goes back through the preload's bridge, and a reactive
+    // object cannot be cloned there ("An object could not be cloned", Help > Tours… with a project open)
+    window.ipcRenderer.on('show-tours', () => { showTours() })
     // the assistant connection (main-process/claudeCode.js: Claude Code, opencode): its calls, and what it ran for
     // Assistant > Save the Assistant's Commands as Script...
     window.ipcRenderer.on('claude-code-call', (call) => handleClaudeCodeCall(call))

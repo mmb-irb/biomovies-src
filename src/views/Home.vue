@@ -128,7 +128,7 @@ import projectMigrations from '@/modules/structure/projectMigrations'
 import { projectOpening } from '@/modules/commands/projectOpening'
 import { scriptSource, clearScriptSource, missingText } from '@/modules/commands/scriptSource'
 import { runScriptWithSource } from '@/modules/commands/runner'
-import { showTours, startTour } from '@/modules/tours/tourEngine'
+import { showTours, startTour, endTour, tour } from '@/modules/tours/tourEngine'
 import { runTemplate } from '@/modules/templates/templateRun'
 import { projectFiles } from '@/modules/templates/templateWindow'
 import { updateState, openUpdateWindow } from '@/modules/common/updates'
@@ -319,6 +319,10 @@ export default {
         forgetStageWindow()
         //console.warn(str_path.value)
       }
+
+      // the start screen back while a tour plays (its project closed: Close Project, Cmd/Ctrl+W): the tour ends with
+      // its project. Not while it is making that project (busy): when it cannot be made, its error stays on screen.
+      if(tour.id && !tour.busy) endTour()
 
       // a tour asked for in the editor starts now that its project is closed (modules/tours/tourEngine.js); else, at
       // the first launch, the tours are offered, once

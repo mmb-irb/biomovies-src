@@ -101,7 +101,8 @@ export const startTour = async (id, { closed = false } = {}) => {
     const found = tourById(id)
     if(!found) return
     if(!closed) {
-        const answer = await window.ipcRenderer.invoke('tour-request', id)
+        const { default: structureSettings } = await import('@/modules/structure/structureSettings')
+        const answer = await window.ipcRenderer.invoke('tour-request', { id, saved: !!structureSettings().getProperty('saved') })
         // the project open is being closed: the tour starts from the start screen (startPendingTour)
         if(!answer?.start) return
     }
@@ -173,4 +174,4 @@ const onKey = (event) => {
 // the tours window (ModalTours.vue): shown by Help > Tours..., the start screen's Tours, and once at the first launch
 // (`offer`: its "New here?" heading)
 export const toursWindow = reactive({ visible: false, offer: false })
-export const showTours = (offer = false) => Object.assign(toursWindow, { visible: true, offer })
+export const showTours = (offer = false) => { Object.assign(toursWindow, { visible: true, offer }) }

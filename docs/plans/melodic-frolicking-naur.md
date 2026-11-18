@@ -14230,3 +14230,52 @@ line above + New, the bubble over the button).
   Tours... and the start screen's Tours in their pages, a tour line on each tutorial page, the four other tours, the
   manual and the website); NEXT.md row 48 points to it. get-started.md's "## Tours" paragraph re-wrapped (docs repo).
 - Committed: the app d22a8c3 (feature/0.11.6-windows), the docs repo 0a7844b (main, get-started.md, Tours). Not pushed.
+
+## 2026-11-18 — Tours: Help > Tours with a project open, and the question before closing it
+**User:** "When clicking tours from the menu with a project open: Uncaught Error: An object could not be cloned.
+(preload.js:15) ... even if the project is saved, if tours selected with project opened, it should prompt the user that
+the current project will be closed".
+- Why the error: App.vue's `on('show-tours', () => showTours())` returned showTours()'s value, the reactive
+  toursWindow (Object.assign's result); what a renderer handler returns goes back through the preload's contextBridge
+  (public/preload.js `on`), where a reactive proxy cannot be cloned. The tours window opened anyway. Reproduced in an
+  own instance (pageerror on the menu click). The other handlers of App.vue / Home.vue / useExport.js return nothing
+  or a promise.
+- Fixed: the handler is a block (`() => { showTours() }`), showTours returns nothing.
+- The question: tour-request now gets { id, saved } (tourEngine.js, structureSettings' saved) and main-process/tours.js
+  asks, always: saved, "Close the project open and start the tour?" (Close It and Start / Cancel); not saved, "Save
+  the project open before the tour?" (Save / Don't Save / Cancel), both saying the tour starts from the start screen
+  with a project of its own. Then it closes the project itself (background.js closeProject, saveBeforeClosing passed
+  to registerTourHandlers) and the tour waits for the start screen (tour-pending). Before, a saved project closed with
+  no question. clearPendingTour gone (a tour waits only once the user said yes). ModalTours.vue: "(you are asked
+  before)".
+- tours.mjs: a page error fails it; the second tour is started as a user does, Help > Tours... with the first tour's
+  project open, its Start, one question asked naming the tour; the dialog stub answers by the buttons (Don't Save /
+  Close It).
+- **Implied bump:** none of its own (0.11.6, the tours). Checks: lint; 127 tests; built, signed; the tours test: all
+  played, "Help > Tours… with a project open: 2 tours to start", "timeline asks before closing the project: Save the
+  project open before the tour?"; an own instance, the project saved (File > Save Project to a temporary folder):
+  "Close the project open and start the tour?", Cancel kept the project and no tour started, no page error. Not
+  committed.
+
+**To test**
+1. A project open and saved: Help > Tours…, Start a tour: "Close the project open and start the tour?". Cancel: the
+   project stays. Again, Close It and Start: the start screen, then the tour.
+2. A project with changes not saved: the same, "Save the project open before the tour?": Save saves it (the save
+   dialog when it has no file yet), then the tour; Don't Save: the tour; Cancel: nothing changes.
+3. No "An object could not be cloned" in the developer tools' console when you open Help > Tours….
+
+**Tours: closing the tour's project ends the tour.** **User:** "once the tour project is created (that means we are out
+of the initial page), if I do Cmd+W, the tour window remains" (error.png: the timeline tour's bubble, step 1, over the
+start screen).
+- Why: nothing ended the tour when its project closed; the bubble stayed, pointing at a timeline no longer there.
+- Home.vue onMounted: the start screen back while a tour plays ends it (endTour), but not while the tour is making its
+  project (tour.busy): when that fails (back to the start screen), its error stays shown. A tour asked for from the
+  editor (tour-pending) still starts after it.
+- tours.mjs: after the tours, the timeline tour started again, Project > Close Project (the stub: Don't Save), the
+  start screen: the tour ended.
+- **Implied bump:** none of its own (0.11.6). Checks: lint; 127 tests; built, signed; the tours test: all played, "a
+  tour ends when its project is closed: ended". Not committed.
+
+**To test**
+1. Start the timeline tour; once its project is made, Cmd+W (Ctrl+W), Don't Save: the start screen, no tour bubble.
+2. The same with the templates tour after its step 3 (the project made from the template).

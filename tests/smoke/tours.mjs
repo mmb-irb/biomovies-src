@@ -50,7 +50,12 @@ try {
     if(!page) throw new Error('no start screen')
     await app.evaluate(({ BrowserWindow, dialog }) => {
         BrowserWindow.getAllWindows().forEach(win => { win.setContentSize(1400, 900); win.center() })
-        dialog.showMessageBox = async () => ({ response: 1 })
+        // Close Project's and the tours' questions: close without saving
+        dialog.showMessageBox = async (...args) => {
+            const options = args.find(arg => arg?.buttons) || { buttons: [] }
+            const index = options.buttons.findIndex(label => /Don.t Save|Close It/.test(label))
+            return { response: index >= 0 ? index : 1 }
+        }
         dialog.showErrorBox = () => {}
     })
     const state = () => page.evaluate(() => window.biomovies.tour.state())
@@ -63,9 +68,32 @@ try {
         }
         return state()
     }
+    // an error in the page fails the test (Help > Tours... with a project open: "An object could not be cloned")
+    page.on('pageerror', (e) => report(false, 'the page', e.message))
     const ids = await page.evaluate(() => window.biomovies.tour.ids())
     for(const id of ids) {
-        await page.evaluate((id) => window.biomovies.tour.start(id), id)
+        if(id === ids[0]) await page.evaluate((id) => window.biomovies.tour.start(id), id)
+        else {
+            // the next ones as a user starts them, with the project of the tour before open: Help > Tours..., the
+            // tour's Start, then the question (close it, saved or not), noted here
+            await app.evaluate(({ Menu, dialog }) => {
+                global.tourQuestions = []
+                const answer = dialog.showMessageBox
+                dialog.showMessageBox = async (...args) => {
+                    global.tourQuestions.push((args.find(arg => arg?.message) || {}).message)
+                    return answer(...args)
+                }
+                const help = Menu.getApplicationMenu().items.find(item => item.label === 'Help')
+                help.submenu.items.find(item => item.label === 'Tours…').click()
+            })
+            await sleep(1000)
+            const buttons = await page.$$('.tr-item button')
+            report(buttons.length === ids.length, 'Help > Tours… with a project open', `${buttons.length} tours to start`)
+            await page.evaluate((index) => document.querySelectorAll('.tr-item button')[index]?.click(), ids.indexOf(id))
+            await sleep(1500)
+            const asked = await app.evaluate(() => global.tourQuestions)
+            report(asked.length === 1 && /tour/.test(asked[0]), `${id} asks before closing the project`, asked.join(' | ') || 'nothing asked')
+        }
         let s = await waitFor(s => s.id === id && !s.busy, 120000)
         if(s.id !== id || s.error) { report(false, `tour ${id} starts`, s.error || 'did not start'); continue }
         report(true, `tour ${id} starts`, `${s.count} steps`)
@@ -112,6 +140,18 @@ try {
                 report(s.index > i, label, 'Next')
             }
         }
+    }
+    // a tour whose project is closed (Project > Close Project, Cmd/Ctrl+W) ends with it: its bubble not left over the
+    // start screen
+    const withProject = ids.find(id => id === 'timeline')
+    if(withProject) {
+        await page.evaluate((id) => window.biomovies.tour.start(id), withProject)
+        await waitFor(s => s.id === withProject && !s.busy, 120000)
+        await app.evaluate(({ Menu }) => Menu.getApplicationMenu().getMenuItemById('close-project').click())
+        for(let i = 0; i < 40 && !(await page.$('.ss-dialog').catch(() => null)); i++) await sleep(500)
+        await sleep(1500)
+        const s = await state()
+        report(!s.id, 'a tour ends when its project is closed', s.id ? `still on step ${s.index + 1}` : 'ended')
     }
 } catch (e) {
     report(false, 'the tours', e.message)

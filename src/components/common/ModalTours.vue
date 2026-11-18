@@ -8,7 +8,7 @@
         <span><i class="fa-solid fa-route"></i> {{ win.offer ? 'New here? Take a tour' : 'Tours' }}</span>
         <i class="fa-solid fa-xmark" @click="close"></i>
       </div>
-      <div class="tr-intro">A tour shows you the editor step by step, inside biomovies: you do each step, or press <strong>Show me</strong>. Each one matches a video tutorial. It starts from the start screen with a small project of its own{{ projectOpen ? ': the project open now is closed first (you are asked to save it)' : '' }}.</div>
+      <div class="tr-intro">A tour shows you the editor step by step, inside biomovies: you do each step, or press <strong>Show me</strong>. Each one matches a video tutorial. It starts from the start screen with a small project of its own{{ projectOpen ? ': the project open now is closed first (you are asked before)' : '' }}.</div>
       <div class="tr-list">
         <div v-for="item in tours" :key="item.id" :class="['tr-item', { 'tr-soon': !item.steps }]">
           <div class="tr-text">
