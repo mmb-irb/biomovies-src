@@ -14346,3 +14346,5 @@ show me button is pressed, not when the top+trj are loaded".
 1. Point at what matters, step 2: Show me (or click clip 2's last keyframe yourself): ticked at the first click.
 2. A simulation movie from a template, step 3: Show me; the button goes at once, "Showing you…" until the movie is
    made, then ticked with Next.
+
+**Commit:** a0f781f (the four other tours; Point step 2; Show me busy until done).
