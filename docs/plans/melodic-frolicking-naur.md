@@ -14371,3 +14371,11 @@ show me button is pressed, not when the top+trj are loaded".
 2. The docs (after a push, Read the Docs): Getting started > Tours; the "A tour in biomovies" lines on the pages.
 
 **Commit:** 3c365dd (app: pictures script, the window's intro, the manual); docs repo bf3c166 (main). Not pushed.
+
+**Tours: the website.** **User:** "add the line to the website and then commit, I won't push it until 0.11.6, as well
+in docs".
+- Website (../web, index.html, the Tutorials section, under its heading): "Each tutorial is also a tour inside
+  biomovies: Help > Tours…, or Tours on the start screen, walks you through it in the editor, step by step, and Show me
+  does each step for you. More about the tours" (the docs' get-started.html#tours). Looked at in headless Chrome.
+- Committed: website 894223f (main), docs bf3c166 (main): **both pushed only with the 0.11.6 release**. Roadmap 48 and
+  NEXT.md say so.

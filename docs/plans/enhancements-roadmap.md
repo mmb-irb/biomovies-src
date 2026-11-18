@@ -1327,5 +1327,6 @@ first/last/cursor, status bar hints; see the migration log, 2026-10-19 second en
   video, a step and a step done, the bubble's buttons, where a tour starts, tours.json and its folder per system), a
   "A tour in biomovies" line on each tutorial page (get-started, editor-stage, templates, ai-assistants,
   representations, editor-timeline), the start screen's Help links, a question in tips.md (the tours offered again);
-  pictures by scripts/docs-pictures.mjs (tours-window, tour-step, tour-step-done); the offline manual rebuilt. Left:
-  a line on the website with the release that ships the tours (0.11.6).
+  pictures by scripts/docs-pictures.mjs (tours-window, tour-step, tour-step-done); the offline manual rebuilt. The
+  website's Tutorials section says each tutorial is also a tour (2026-11-18). The docs (main) and the website (main)
+  are committed and pushed only with the 0.11.6 release (the user).
