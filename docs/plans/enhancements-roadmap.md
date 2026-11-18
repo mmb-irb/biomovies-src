@@ -1323,26 +1323,9 @@ first/last/cursor, status bar hints; see the migration log, 2026-10-19 second en
   its own file (src/modules/tours: firstMovieTour.js, pointTour.js, assistantTour.js, representationsTour.js; what
   they share in tourCommon.js); *Your first movie* starts from the start screen (Show me opens the shipped 1HSG), the
   assistant's tour runs without a key (its panel, its settings, the request box: nothing sent).
-- **Docs to add later** (the user, 2026-11-17: "note all for adding further to the docs"; docs repo, get-started.md
-  has only a short "## Tours" paragraph, written 2026-11-17):
-  - Pictures (scripts/docs-pictures.mjs): the tours window ("New here? Take a tour" at the first launch, "Tours"
-    later, a finished tour ticked, "Again"), and a tour's bubble on a step: the lit target, Show me, a step done
-    ("Done. Press Next when you are ready.", Next in green).
-  - The bubble's controls, one by one: Show me (biomovies does the step), Next / Skip (Skip while the step is not
-    done), Back (a step done before is shown done, no Show me again), Exit or Esc (the tour ends, what it made stays),
-    Finish (the tour ticked in the tours window); Watch the video and Documentation on the last step; a menu path
-    named in the bubble where a step is in a native menu (Edit > Undo).
-  - Starting one: from the start screen; from the editor, the project open is closed first (Close Project's question,
-    save or not); its project is made from files shipped with biomovies (1HSG; the TRA000005 simulation for the
-    templates tour), offline, the same every time.
-  - Where biomovies keeps the tours' state: tours.json in its settings folder (macOS ~/Library/Application
-    Support/biomovies, hidden Library: Finder > Go > Go to Folder...; Windows %APPDATA%\biomovies; Linux
-    ~/.config/biomovies): offered, the tours done; deleting it offers the tours again at the next start (tips.md or a
-    troubleshooting section).
-  - Help > Tours... in the pages that list the menus; the start screen's Tours button where the start screen is
-    described (get-started.md, introduction.md).
-  - Each tutorial page (editor-timeline.md, templates.md, and the others when their tours exist): "this page has a
-    tour in the app" next to its video.
-  - ~~The four other tours, when written: the list in "## Tours" updated~~ (done 2026-11-18, get-started.md).
-  - Then npm run docs:manual (public/manual.pdf, Help > Offline Documentation) and the website (a line on the tours,
-    with the release that ships them).
+- **The docs** (done 2026-11-18, docs repo): get-started.md "## Tours" (the tours window, the six with their page and
+  video, a step and a step done, the bubble's buttons, where a tour starts, tours.json and its folder per system), a
+  "A tour in biomovies" line on each tutorial page (get-started, editor-stage, templates, ai-assistants,
+  representations, editor-timeline), the start screen's Help links, a question in tips.md (the tours offered again);
+  pictures by scripts/docs-pictures.mjs (tours-window, tour-step, tour-step-done); the offline manual rebuilt. Left:
+  a line on the website with the release that ships the tours (0.11.6).

@@ -245,6 +245,37 @@ try {
             await shot('trajectory-window')
         }
     })
+
+    // the tours (get-started.md, Tours): their window, a step with its lit target, the same step done
+    if(['tours-window', 'tour-step', 'tour-step-done'].some(wanted)) await session('the tours', async () => {
+        const state = () => page.evaluate(() => window.biomovies.tour.state())
+        const waitFor = async (test, ms) => {
+            const end = Date.now() + ms
+            while(Date.now() < end) {
+                if(test(await state())) return
+                await sleep(300)
+            }
+            throw new Error('the tour did not get there')
+        }
+        await menu('Help', 'Tours…')
+        await sleep(1500)
+        await shot('tours-window', '.tr-box', 16)
+        await press('Escape')
+        await sleep(500)
+        // the timeline tour at its second step (Moving around: the ruler lit)
+        await page.evaluate(() => window.biomovies.tour.start('timeline'))
+        await waitFor(s => s.id === 'timeline' && !s.busy, 120000)
+        await fitWindow()
+        await sleep(1500)
+        await page.evaluate(() => window.biomovies.tour.next())
+        await waitFor(s => s.index === 1 && !s.busy, 30000)
+        await sleep(1200)
+        await shot('tour-step')
+        await page.evaluate(() => window.biomovies.tour.showMe())
+        await waitFor(s => s.done && !s.busy, 30000)
+        await sleep(1000)
+        await shot('tour-step-done', '.tour-bubble', 12)
+    })
 } catch(error) {
     console.error(`failed: ${error.message}`)
     await page?.screenshot({ path: path.join(out, '_failure.png') }).catch(() => {})

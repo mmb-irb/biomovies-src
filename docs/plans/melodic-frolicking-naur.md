@@ -14348,3 +14348,24 @@ show me button is pressed, not when the top+trj are loaded".
    made, then ticked with Next.
 
 **Commit:** a0f781f (the four other tours; Point step 2; Show me busy until done).
+
+## 2026-11-18 — Tours: the docs
+**User:** "perfect, commit and add all new stuff to docs" (the app committed first: a0f781f).
+- Docs repo: get-started.md "## Tours" rewritten (the tours window picture; a table of the six with their page and
+  video; a step and a step done, pictures; the bubble's buttons; a menu step; where a tour starts, its project, what
+  stays, closing it ends it; the first-launch offer and tours.json in the settings folder per system, deleted to be
+  offered again); "A tour in biomovies" under Your first movie and on editor-stage, templates, ai-assistants,
+  representations, editor-timeline; the start screen's Help links name the tours; tips.md: "I want the tours offered
+  again".
+- scripts/docs-pictures.mjs: a session "the tours" (tours-window, tour-step: the timeline tour at its step 2,
+  tour-step-done: its bubble after Show me); the three taken.
+- ModalTours.vue: its intro no longer says every tour makes a project of its own ("Each one matches a video tutorial,
+  and starts from the start screen"); tours-window.png retaken after it.
+- The offline manual rebuilt (npm run docs:manual: public/manual.pdf, the docs' _static/biomovies-manual.pdf, 3.5 MB,
+  no Sphinx warning in its build); the Tours section looked at as HTML (an own Sphinx build, headless Chrome).
+- Roadmap 48 and NEXT.md: the docs done; left a line on the website at the 0.11.6 release.
+- **Implied bump:** none (docs; 0.11.6 for the window's text). Checks: lint; 126 tests; built, signed.
+
+**To test**
+1. Help > Tours…: the intro says each tour starts from the start screen (no "a small project of its own").
+2. The docs (after a push, Read the Docs): Getting started > Tours; the "A tour in biomovies" lines on the pages.
