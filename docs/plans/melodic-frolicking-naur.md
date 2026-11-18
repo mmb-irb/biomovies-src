@@ -14369,3 +14369,5 @@ show me button is pressed, not when the top+trj are loaded".
 **To test**
 1. Help > Tours…: the intro says each tour starts from the start screen (no "a small project of its own").
 2. The docs (after a push, Read the Docs): Getting started > Tours; the "A tour in biomovies" lines on the pages.
+
+**Commit:** 3c365dd (app: pictures script, the window's intro, the manual); docs repo bf3c166 (main). Not pushed.
