@@ -14477,3 +14477,5 @@ position in clip 2?"
    its place in clip 1 to the new one, and is there when clip 2 starts.
 2. The same with the label moved in clip 1 instead.
 3. A different text in clip 2: the texts fade into each other while the label moves.
+
+**Commit:** ebca40a (a label in both clips of a transition: one label, sliding between its places).
