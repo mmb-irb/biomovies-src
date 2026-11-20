@@ -3,6 +3,7 @@ import { StructureSelectionQuery, StructureSelectionQueries } from 'molstar/lib/
 import { QueryContext, StructureSelection, StructureElement, StructureProperties, Unit } from 'molstar/lib/mol-model/structure'
 import { OrderedSet } from 'molstar/lib/mol-data/int'
 import globals from '@/globals'
+import { blankChainOf } from '@/modules/structure/blankChains'
 
 // A selection that is not valid or matches no atoms. Its message names what was asked, as the user wrote or chose it
 // (the project's rule), so it can be shown as it is; errors of any other kind are not selection errors.
@@ -286,7 +287,11 @@ export default function useSelections() {
         const match = (selector || '').match(ATOM_SELECTOR_PATTERN)
         if(!match) throw new Error(`"${selector}" is not a supported atom selector (see molstar-migration plan, Phase 7i)`)
         const [, residue, chain, atomName, model, operator] = match
-        return { residue: Number(residue), chain: chain === 'unnamed' ? '' : chain, atomName, model: Number(model), operator: operator || null }
+        // saved on a chain with no name (" " as Mol* read a PDB's blank column, or "unnamed"): the letter it was given
+        // since (structure/blankChains.js); still blank when the file's chains were not renamed
+        const blank = chain === 'unnamed' || !chain.trim()
+        const named = blank ? blankChainOf(Number(residue)) : null
+        return { residue: Number(residue), chain: named || (blank ? (chain === 'unnamed' ? '' : chain) : chain), atomName, model: Number(model), operator: operator || null }
     }
 
     // Phase 7i follow-up: `auth_atom_id` (this pass's own first draft) turned

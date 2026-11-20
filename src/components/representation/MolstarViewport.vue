@@ -114,6 +114,7 @@ import { noteColorSchemes } from '@/modules/molstar/plddt'
 import matrixUtils from '@/modules/utils/matrix'
 import useRecorder from '@/modules/molstar/useRecorder'
 import useTrajectories from '@/modules/molstar/useTrajectories'
+import { nameBlankChains, isPdbExtension, setBlankChains } from '@/modules/structure/blankChains'
 
 export default {
   name: 'MolstarViewport',
@@ -408,8 +409,16 @@ export default {
         releaseChannels()
         $router.push({ name: 'Home', params: { closing: true } })
       }
-      const content = await ipcRenderer.invoke('file-content', props.path)
       const ext = props.path.split('.').pop()
+      // a PDB file's chains with no name named (structure/blankChains.js): Mol* would read them as a chain " ", which
+      // no selection can name
+      let content = await ipcRenderer.invoke('file-content', props.path)
+      setBlankChains([])
+      if(isPdbExtension(ext) && typeof content === 'string') {
+        const named = nameBlankChains(content)
+        content = named.text
+        setBlankChains(named.chains)
+      }
 
       // Phase 7h-i: `props.isTraj` (the real signal Main.vue already passes down,
       // same as real Viewport.vue) is now checked too, not just the dev-only

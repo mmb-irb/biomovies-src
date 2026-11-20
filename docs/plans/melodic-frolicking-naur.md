@@ -14379,3 +14379,41 @@ in docs".
   does each step for you. More about the tours" (the docs' get-started.html#tours). Looked at in headless Chrome.
 - Committed: website 894223f (main), docs bf3c166 (main): **both pushed only with the 0.11.6 release**. Roadmap 48 and
   NEXT.md say so.
+
+## 2026-11-20 — Chains with no name in a PDB file named as it opens
+**User:** "examine gallery/collizzi.biomovies. This project has been created using a pdb with no chain name, so when
+trying to select some ligand via sequence, I get the error shown in selection.png ("16-245:" is not a valid
+selection) ... If no chain in all or part of the file, assign the first free letter? ... some of the residues have
+chain and others not". Proposal (A: name them as the file opens; B: keep them blank, a new syntax for them); the
+user: "go with A, one letter per repeated numbering".
+- Why: gallery/colizzi.biomovies holds trypsin_BEN.pdb (2169 atoms, trypsin 16-245 and 60 BEN 246-305), its chain
+  column (22) blank everywhere. Mol* reads a blank column as a chain named " " (a space; checked with its own PDB
+  reader in node), not "": the app's handling of chains with no name (`id || '(no name)'`, 'unnamed') looks for "",
+  so the strip wrote "16-245: , ..." and the selection parser refused ": ".
+- src/modules/structure/blankChains.js (new, pure): nameBlankChains(text) gives each blank part of a PDB file the
+  first letter the file does not use (A-Z, a-z, 0-9), a new letter where the part's numbering starts again (a residue
+  seen before in this part, not the one just before); every MODEL named alike; ANISOU and TER lines follow their atom
+  (a bare "TER" left); only column 22 changes; Windows line ends kept. Returns the names given with their residues.
+  blankChainOf(number): the letter an atom selector saved on a blank chain goes to (the first holding its residue).
+- MolstarViewport.vue: a .pdb / .ent file's text named before Mol* reads it (structure, project, trajectory: the one
+  place they all read the file), setBlankChains with the names. The file inside the project is not changed: named
+  the same way each time it opens.
+- useSelections.js parseAtomSelector: a label or measurement saved on a blank chain (" ", "" or "unnamed") goes to
+  that letter; still blank when nothing was renamed (an mmCIF, a file with every chain named).
+- Custom selections saved without a chain ("16-245") keep working; the strip, describeStructure, the errors and the
+  assistant now say chain A.
+- Docs repo representations.md (Custom selections): a PDB file with no chain names gets them as it opens.
+- tests/unit/blankChains.test.js (9): all blank, mixed (named kept, letters skipped), numbering again, TER/ANISOU,
+  models, nothing blank, PDB extensions, blankChainOf.
+- **Implied bump:** patch (0.11.6): what a project holds does not change. Checks: lint; 135 tests; built, signed; the
+  user's file in node through Mol*'s reader (280 residues as chain A, nothing else changed, Mol* reads one chain "A");
+  a copy of colizzi.biomovies opened in an own instance (killed after): describeStructure lists chain A
+  ("16-34:A"...), the strip's chain head "A", a click on BEN 248 with the Ligand card selected: "Removed BEN 248 ·
+  chain A", its selection "not 16-245:A, 248:A". Not committed.
+
+**To test**
+1. Open gallery/colizzi.biomovies: the sequence strip's chain is A; select the Ligand card, click a BEN: it is added
+   or removed, no error.
+2. A custom selection `ligand:A`, or `246-250:A`: the benzamidines.
+3. A PDB with chain A and blank waters: the waters are chain B (the strip, a selection `water:B`).
+4. An older project with a label on a blank-chain PDB (if there is one): the label still shows on its atom.
