@@ -22,6 +22,7 @@ import { StructureElement } from 'molstar/lib/mol-model/structure'
 import { PluginStateObject } from 'molstar/lib/mol-plugin-state/objects'
 import structureStorage from '@/modules/structure/structureStorage'
 import useEntityRefs from '@/modules/molstar/useEntityRefs'
+import { calloutLook, pairTwins, between } from '@/modules/molstar/calloutTwins'
 import commonUtils from '@/modules/utils/common'
 import globals from '@/globals'
 
@@ -338,10 +339,13 @@ export const drawCalloutsNow = (plugin, ctx, W, H, scale = 1, dragged = null) =>
     const { getAllRepresentations } = structureStorage()
     const { getRef } = useEntityRefs()
     const project = pictureProjector(plugin, W, H)
-    const point = Vec3()
-    let outline
-    const boxes = []
-    for(const entry of getAllRepresentations() || []) {
+    const entries = getAllRepresentations() || []
+    // the clip each label is in (a transition's copy is of one of them)
+    const clipOfLabel = new Map()
+    for(const entry of entries) if(entry.type === 'clip') for(const label of entry.labels || []) clipOfLabel.set(label.id, entry.id)
+    // the callouts shown now, in drawing order
+    const items = []
+    for(const entry of entries) {
         for(const label of entry.labels || []) {
             const props = label.properties
             if(!props?.callout) continue
@@ -349,49 +353,84 @@ export const drawCalloutsNow = (plugin, ctx, W, H, scale = 1, dragged = null) =>
             if(!ref) continue
             const alpha = shownAlpha(plugin, ref)
             if(alpha <= 0) continue
+            const point = Vec3()
             if(!atomPosition(plugin, ref, point)) continue
             const at = project(point)
             if(!at) continue
             const source = label.copy_of || null
-            const placement = placementOf(props)
-            if(placement === 'auto' && outline === undefined) outline = outlineNow(plugin, project)
-            const text = props.text || ''
-            const font = calloutFontSize(props.size) * scale
-            const pad = font * 0.35
-            ctx.save()
-            ctx.font = `${font}px ${calloutFontFamily()}`
-            const w = ctx.measureText(text).width + 2 * pad
-            const h = font * 1.2 + 2 * pad
-            const held = dragged?.get(source || label.id)
-            let cx
-            let cy
-            if(held || placement === 'fixed' || !outline) {
-                const offset = held || props.offset || DEFAULT_CALLOUT_OFFSET
-                cx = at[0] + offset.x * H
-                cy = at[1] + offset.y * H
-            } else {
-                const placed = autoCentre(outline, at, props, w, h, H)
-                cx = placed.cx
-                cy = placed.cy
-                // clear of the texts drawn before it, round each it would cover
+            const origin = source ? (clipOfLabel.get(source) || null) : null
+            items.push({ entry: entry.id, label, props, alpha, at, source, atom: props.selection || null, origin, incoming: !!origin && origin === entry.end, look: calloutLook(props) })
+        }
+    }
+    // a transition's two copies of one label (its two clips label the same atom) drawn as one (calloutTwins.js)
+    const twins = pairTwins(items)
+    let outline
+    const boxes = []
+    const centres = []
+    // a callout's text: its font, padding and box size (the context's font set to it)
+    const measure = (item) => {
+        const font = calloutFontSize(item.props.size) * scale
+        const pad = font * 0.35
+        ctx.font = `${font}px ${calloutFontFamily()}`
+        return { font, pad, w: ctx.measureText(item.props.text || '').width + 2 * pad, h: font * 1.2 + 2 * pad }
+    }
+    // where its text goes by itself, alone: its offset (fixed, or being dragged) or out of the structure (auto)
+    const ownCentre = (item, w, h) => {
+        const { props, at, source, label } = item
+        const placement = placementOf(props)
+        if(placement === 'auto' && outline === undefined) outline = outlineNow(plugin, project)
+        const held = dragged?.get(source || label.id)
+        if(held || placement === 'fixed' || !outline) {
+            const offset = held || props.offset || DEFAULT_CALLOUT_OFFSET
+            return { centre: [at[0] + offset.x * H, at[1] + offset.y * H], auto: false }
+        }
+        const placed = autoCentre(outline, at, props, w, h, H)
+        return { centre: [placed.cx, placed.cy], auto: true }
+    }
+    items.forEach((item, i) => {
+        const twin = twins[i]
+        if(twin.skip) return
+        const { label, props, at, source } = item
+        ctx.save()
+        const { font, pad, w, h } = measure(item)
+        let cx
+        let cy
+        if(twin.follows) {
+            // drawn where the first of its pair is: one fades into the other there
+            [cx, cy] = centres[twin.partner]
+        } else {
+            let { centre, auto } = ownCentre(item, w, h)
+            if(twin.partner !== undefined) {
+                // the first of a pair: on its way from the first clip's place to the second's, as the transition goes
+                const other = items[twin.partner]
+                const size = measure(other)
+                const theirs = ownCentre(other, size.w, size.h)
+                centre = between(centre, theirs.centre, twin.t)
+                auto = auto || theirs.auto
+                ctx.font = `${font}px ${calloutFontFamily()}`
+            }
+            [cx, cy] = centre
+            // a text placed by itself clear of the texts drawn before it, round each it would cover
+            if(auto) {
                 for(let tries = 0; tries < 8; tries++) {
-                    const other = boxes.find(item => boxesOverlap(item, { x: cx - w / 2, y: cy - h / 2, w, h }, 2 * scale))
+                    const other = boxes.find(box => boxesOverlap(box, { x: cx - w / 2, y: cy - h / 2, w, h }, 2 * scale))
                     const moved = other && clearOf(cx, cy, w, h, other, 2 * scale)
                     if(!moved) break
                     cx = moved[0]
                     cy = moved[1]
                 }
             }
-            const [x, y] = onWholePixels(ctx, cx - w / 2, cy - h / 2)
-            cx = x + w / 2
-            cy = y + h / 2
-            const box = { id: label.id, source, clip: entry.id, placement, x, y, w, h, cx, cy, at, outline: outline || null }
-            drawOne(ctx, box, props, alpha, font, pad, scale)
-            ctx.restore()
-            boxes.push(box)
-            lastCalloutOffsets.set(label.id, { x: Math.round((cx - at[0]) / H * 1000) / 1000, y: Math.round((cy - at[1]) / H * 1000) / 1000 })
         }
-    }
+        centres[i] = [cx, cy]
+        const [x, y] = onWholePixels(ctx, cx - w / 2, cy - h / 2)
+        cx = x + w / 2
+        cy = y + h / 2
+        const box = { id: label.id, source, clip: item.entry, placement: placementOf(props), x, y, w, h, cx, cy, at, outline: outline || null }
+        drawOne(ctx, box, props, twin.alpha, font, pad, scale)
+        ctx.restore()
+        if(!twin.follows) boxes.push(box)
+        lastCalloutOffsets.set(label.id, { x: Math.round((cx - at[0]) / H * 1000) / 1000, y: Math.round((cy - at[1]) / H * 1000) / 1000 })
+    })
     return boxes
 }
 

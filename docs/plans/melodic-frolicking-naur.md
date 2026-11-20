@@ -14419,3 +14419,61 @@ user: "go with A, one letter per repeated numbering".
 4. An older project with a label on a blank-chain PDB (if there is one): the label still shows on its atom.
 
 **Commit:** 5062851 (blank chains named); docs repo cfc349e (main, not pushed: with 0.11.6).
+
+## 2026-11-20 — A label in both clips of a transition shown once
+**User:** "Transitions for labels work nice when the label fades ... But look at what happens when there is a
+transition between 2 clips and both of them have the same label (01-03.png): during the transition, the label of the
+2nd clip jumps showing the same label in 2 different positions. When in the clip 2, the label comes back to the
+correct position" (HOH 207 A, a callout).
+- Why: a transition holds a copy of each clip's labels (copy_of; useTransitions.js), the first clip's fading out and
+  the second's fading in. Two copies on one atom were drawn as two callouts placed by themselves: the second moved
+  round the first (clearOf, calloutLabels.js drawCalloutsNow), so the label showed twice, the second below, both
+  half faded; at the transition's end the first went and the second came back to its place.
+- molstar/calloutTwins.js (new, pure): calloutLook (text, size, colours, background, placement and its gap or
+  offset); pairTwins: in one transition, copies on the same atom from its two different clips are one label: alike,
+  drawn once with their fades added (up to 1: it stays fully shown through the transition); another look, drawn at
+  its twin's place (one fades into the other there), not moved round it. Two labels on one atom in the same clip are
+  not paired (kept apart, as in the clip).
+- calloutLabels.js drawCalloutsNow: the callouts shown now gathered first (with the clip each copy's label is from),
+  paired, then placed and drawn; a twin drawn at its lead's place is not an obstacle for the others. The stage
+  (CalloutLabels.vue) and the video export (useExport.js) both draw through it.
+- tests/unit/calloutTwins.test.js (4).
+- **Implied bump:** patch (0.11.6); nothing saved changes. Checks: lint; 139 tests; built, signed. An own instance
+  (killed after): 1HSG, two clips each with the callout ARG 41 A (41:A.CZ), a transition: in its middle, before the
+  change (the committed build): two half-faded ARG 41 A, the second below the first (the user's bug); after: one,
+  fully shown, at its place; clip 1 and clip 2 as before. Not committed.
+
+**To test**
+1. The user's project with HOH 207 A in both clips: play the transition: one label, it does not jump or fade.
+2. Change the label's text in clip 2 (e.g. "Water 207"): during the transition, the first text fades into the second
+   at the same place.
+3. A label in only one clip: it fades in or out in the transition as before.
+4. Export a video across that transition: the same as on the stage.
+
+**Labels in a transition: from the first clip's place to the second's.** **User:** "after the transition I move the
+label in the clip 2. The transition had the previous position, so I see a jump when the transition ends between the
+first and second positions. Can we move, inside the transition, the label from the position in clip 1 to the
+position in clip 2?"
+- Why: a label dragged in clip 2 takes a place of its own (fixed, with its offset; changeLabel also changes its copies
+  in the transitions next to it, so the transition knew both places), but the pairing above counted the place in the
+  look: the two copies were "another look", drawn at the first's place, so the label jumped to the second's at the
+  transition's end.
+- calloutTwins.js: calloutLook is what a callout looks like (text, size, colours, background), no longer where it goes;
+  pairTwins gives the pair's first { partner, t }, t the incoming copy's share of the two fades (0 at the first clip,
+  1 at the second; whichever copy is drawn first), and the second { skip } (alike) or { follows } (another look).
+  between(a, b, t).
+- calloutLabels.js drawCalloutsNow: each copy's own place worked out as if alone (ownCentre: its offset, fixed or being
+  dragged, or out of the structure), the label drawn t of the way from the first clip's to the second's; still moved
+  round the texts drawn before it when either place is the structure's (auto); a different look drawn there too, one
+  fading into the other.
+- tests/unit/calloutTwins.test.js (6).
+- **Implied bump:** patch (0.11.6). Checks: lint; 141 tests; built, signed; an own instance: 1HSG, two clips with the
+  callout ARG 41 A, a transition, then clip 2's label fixed elsewhere (updateLabel offset 0.12, 0.25): pictures in clip
+  1, at a quarter, half and three quarters of the transition, in clip 2: one label going from its place in clip 1 to
+  its place in clip 2, no jump at the end. Not committed.
+
+**To test**
+1. In the project with HOH 207 A: drag the label in clip 2 somewhere else; play the transition: the label goes from
+   its place in clip 1 to the new one, and is there when clip 2 starts.
+2. The same with the label moved in clip 1 instead.
+3. A different text in clip 2: the texts fade into each other while the label moves.
