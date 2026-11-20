@@ -14417,3 +14417,5 @@ user: "go with A, one letter per repeated numbering".
 2. A custom selection `ligand:A`, or `246-250:A`: the benzamidines.
 3. A PDB with chain A and blank waters: the waters are chain B (the strip, a selection `water:B`).
 4. An older project with a label on a blank-chain PDB (if there is one): the label still shows on its atom.
+
+**Commit:** 5062851 (blank chains named); docs repo cfc349e (main, not pushed: with 0.11.6).
