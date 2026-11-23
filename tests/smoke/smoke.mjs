@@ -147,10 +147,12 @@ try {
 
     // the window showing the start screen (not simply the first one opened: on a slow first start it may be another)
     let page = await startScreen(app, 90000)
-    // On Windows the first page of an app Playwright launched comes without the app's bridge (or not at all): the
-    // driver's doing (it attaches from the first instant), not the app's: started as a user starts it, the start screen
-    // comes at once (the first check, GitHub's Windows machine, 2026-11-06). There a reload stands for the first load.
-    const driverFirstLoad = process.platform === 'win32' && first.ok
+    // The first page of an app Playwright launched may come without the app's bridge (or not at all): the driver's
+    // doing (it attaches from the first instant), not the app's: started as a user starts it, the start screen comes at
+    // once (the first check). Seen on GitHub's Windows machine (2026-11-06) and once on its Linux one (0.11.6,
+    // 2026-11-23: "Cannot read properties of undefined (reading 'on')", the first module to use the bridge). Wherever
+    // the first check passed, a reload stands for the first load; where it did not, a missing start screen fails.
+    const driverFirstLoad = first.ok
     if(page || !driverFirstLoad) check('the start screen', !!page, page ? '' : 'not on the first load')
     if(!page) {
         // a failure elsewhere (a user gets no reload), but once more after a reload, to see the rest and what the

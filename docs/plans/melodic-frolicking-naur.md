@@ -14552,3 +14552,17 @@ docs".
   ("biomovies 0.11.6").
 - **Not pushed** (push only when asked): the app (master, the tag v0.11.6, the branch), the docs (main: 4 commits,
   0a7844b..b1877d2) and the website (main: 894223f), the last two held for this release.
+
+## 2026-11-23 — The Linux smoke test of 0.11.6, and the test's first load
+**User:** "smoke test on linux failed by the start screen, is it for the test? Can I go ahead using the binary
+generated? Windows passed" ... "yes, do both and commit".
+- The run (GitHub Actions 45217001544, tag v0.11.6, pushed by the user): Linux, "the start screen: not on the first
+  load"; the page error "Cannot read properties of undefined (reading 'on')" at useExport.js's
+  `window.ipcRenderer.on('export-cancel', ...)` (the same line as in 0.11.5: the first module to use the bridge); after
+  the test's reload, everything passed. The start as a user starts it (no driver) passed on Linux: the start screen
+  with the tours offer, the bridge there (0-first-start.png). The same driver first load seen on GitHub's Windows
+  machine since 2026-11-06, excused there only. The tours test skipped on Linux after the failure. The binary is fine.
+- tests/smoke/smoke.mjs: driverFirstLoad = first.ok on every system (not only Windows): where the start as a user
+  starts it passed, a reload stands for the first load; where it did not, a missing start screen still fails.
+- The failed Linux job of run 45217001544 run again (gh run rerun --failed), for its tours test.
+- **Implied bump:** none (the test only). Checks: lint; 145 tests; the smoke test's syntax.
