@@ -12,6 +12,7 @@ saved script; the six tutorials and the gallery's twelve movies on YouTube and t
    **Tested on Windows 2026-11-13: the connection works** (Claude Code in VS Code, Claude Desktop, Copilot; the in-app
    assistant). Branch feature/0.11.6-windows (committed, not merged): Add says "Done" only when the entry is there
    (VS Code, Claude Code); for the next release.
+1b. ~~**0.11.6**~~ (released 2026-11-23, tag v0.11.6).
 2. **Item 13 in 0.12.0** (decided 2026-11-12, roadmap `## 13.`): the closed container for projects and templates,
    both formats read, old files converted on their first save after a notice, File > Export Project Contents...
    **Item 49 in 0.12.0 too** (the user, 2026-11-20, roadmap `## 49.`): smooth trajectories, frames in between (Mol*
@@ -22,7 +23,9 @@ saved script; the six tutorials and the gallery's twelve movies on YouTube and t
 Update this file when an item is done, the plan changes or a release is made.
 
 ## Where things are
-- `master` = **v0.11.5** (tag `v0.11.5`, 2026-11-12), pushed to mmb-irb.
+- `master` = **v0.11.6** (tag `v0.11.6`, 2026-11-23): tours (item 48), chains with no name, labels in transitions, the
+  Fade checkbox (a saved `transitions: false`, in this patch by the user's choice), Run Script's missing files.
+  Pushed: see the log's last entry (the docs and the website wait for it).
 - **Item 9, released in 0.10.0** (the in-app panel, part 4, postponed; history below). Its phases: 0 the commands (done), 1 the assistant panel, 2
   self-checks with screenshots, 3 an MCP adapter (optional); each explained in the roadmap, `## 9.`, "Phases". Phase 0
   decided (roadmap `## 9.`, "Phase 0 as decided"; log 2026-10-23). Done so far:
