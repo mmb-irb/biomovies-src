@@ -14479,3 +14479,14 @@ position in clip 2?"
 3. A different text in clip 2: the texts fade into each other while the label moves.
 
 **Commit:** ebca40a (a label in both clips of a transition: one label, sliding between its places).
+
+## 2026-11-20 — Plan: smooth trajectories (item 49, 0.12.0)
+**User:** "is there any way to add interpolation between frames of trajectory? To make it more smooth? In NGL+MDsrv
+it's possible, but I'm not sure in molstar" ... "yep, write it for 0.12.0".
+- Looked at: Mol* 5.6 declares `{ type: 'interpolate', kind: 'linear' }` (mol-model/structure/trajectory.d.ts) but
+  no trajectory implements it (ArrayTrajectory.getFrameAtIndex ignores the type; ModelFromTrajectory takes a whole
+  modelIndex); biomovies rounds the frame a clip shows (trajectoryFrames.js fitFrameAt).
+- Written: roadmap `## 49.` (what it fixes, how, the per-clip setting, limits, versioning: minor, tests); NEXT.md: the
+  plan's item 2 and the items table. No code. Not committed.
+- The user asked why not 0.11.6 (it would work: a newer patch or minor opens with the same warning); decided:
+  0.12.0, after 0.11.6, as more bugs may come first. Noted in roadmap 49.

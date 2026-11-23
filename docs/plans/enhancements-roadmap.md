@@ -1330,3 +1330,41 @@ first/last/cursor, status bar hints; see the migration log, 2026-10-19 second en
   pictures by scripts/docs-pictures.mjs (tours-window, tour-step, tour-step-done); the offline manual rebuilt. The
   website's Tutorials section says each tutorial is also a tour (2026-11-18). The docs (main) and the website (main)
   are committed and pushed only with the 0.11.6 release (the user).
+
+## 49. Smooth trajectories: frames in between — medium (added 2026-11-20, for 0.12.0)
+- **The user:** "is there any way to add interpolation between frames of trajectory? To make it more smooth? In
+  NGL+MDsrv it's possible, but I'm not sure in molstar" ... "yep, write it for 0.12.0".
+- **What Mol* gives:** nothing that works. Mol* 5.6 declares a frame type `{ type: 'interpolate', kind: 'linear' }` in
+  `mol-model/structure/trajectory.d.ts` ("Interpolates between two available adjacent frames"), but no trajectory
+  implements it: the only one, `ArrayTrajectory.getFrameAtIndex(i)`, ignores the type, and `ModelFromTrajectory` takes
+  a whole `modelIndex`. So it is built in biomovies, as NGL / MDsrv do.
+- **What it fixes:** a clip that shows one trajectory frame for several movie frames (few frames over a long clip:
+  `timeout` > 1 in its settingsFit, often after Fit the clip) holds each frame, then jumps to the next: 10, 10, 10, 10,
+  11... Smoothed: 10, 10.25, 10.5, 10.75, 11..., the atoms placed between the two frames.
+- **How:**
+  - The frame a clip shows at a time (src/modules/timeline/trajectoryFrames.js `fitFrameAt`) is a fraction rounded
+    (`Math.round(frame / timeout_fit)`); with smoothing it keeps the fraction (a new `fitFramePosition`, pure, tested:
+    range, step, bounce and reverse as now).
+  - A frame between i and i+1 at `f`: the model of frame i with each atom's x, y, z at `(1 - f) * frame i + f * frame
+    i+1` (straight lines; Float32Arrays of the Coordinates frames, a few ms per frame). In Mol*: our own Trajectory
+    (the interface's `getFrameAtIndex`) giving the whole frames as now and the in-between ones on demand, or a
+    transform after ModelFromTrajectory that blends the next frame in (to choose at the start, from
+    `mol-model/structure/model/model.js` `trajectoryFromModelAndCoordinates` and `Model.withCoordinates`-like helpers).
+    Representations, labels, measurements, interactions and the export follow it as any frame (useTrajectories.js
+    setFrame / setFramesTogether take the fraction).
+  - Only where it changes something: a clip whose frames already change every movie frame (`timeout` 1) is not
+    smoothed.
+- **The setting:** per clip, in its trajectory settings (TrajectoryWindow, next to Range and Step): *Smooth between
+  frames*, off by default; in settingsFit (`smooth: false`), setTrajectory's input (`smooth`), describeTimeline,
+  templates (applied with the clip's other trajectory settings), the docs' Trajectories page.
+- **Limits, in the docs:** periodic boundaries (an atom that leaves the box on one side and comes back on the other
+  flies across it between those two frames: make molecules whole before exporting the trajectory, as for any movie);
+  straight lines (frames far apart: a turning group shrinks a little midway; a curve through 4 frames, later, if
+  needed); large systems (each in-between frame is built while playing: slower in the editor for hundreds of thousands
+  of atoms; the video export waits for each frame, never affected).
+- **Versioning:** a new field in what a project saves (settingsFit.smooth), with its default (off): a **minor**, 0.12.0
+  (projects without it play as before; a 0.11 biomovies reading a 0.12 project ignores it and plays unsmoothed).
+  Asked "why not 0.11.6?" (2026-11-20): it would work either way (a newer patch or minor opens with the same warning,
+  common.js versionProblem); the user kept it for 0.12.0, after 0.11.6 ("there can be more bugs to solve before").
+- **Tests:** the fraction (fitFramePosition) and the blend (two frames, f = 0, 0.5, 1) in node; the trajectory smoke
+  test (tests/smoke) with a smoothed clip; a look at a slow clip of TRA000005 before and after.
