@@ -14537,3 +14537,5 @@ completely from the transition and appear suddenly when the clip where the label
   the other tooltips of the app unchanged.
 - Checks: lint; 145 tests; built, signed; an own instance: hovering a Fade checkbox in the Labels and the Measurements
   windows, the tooltip drawn over the window (pictures). Not committed.
+
+**Commit:** 7be9251 (the Fade checkbox, its tooltips).
