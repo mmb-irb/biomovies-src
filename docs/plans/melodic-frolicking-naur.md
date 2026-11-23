@@ -14539,3 +14539,16 @@ completely from the transition and appear suddenly when the clip where the label
   windows, the tooltip drawn over the window (pictures). Not committed.
 
 **Commit:** 7be9251 (the Fade checkbox, its tooltips).
+
+## 2026-11-23 — Release 0.11.6
+**User:** "let's launch 0.11.6" (stopped for the Fade checkbox and its tooltips, then) "ok, go on and don't forget the
+docs".
+- Branch feature/0.11.6-windows: the Fade checkbox (7be9251), the offline manual rebuilt (b2a7b94). Docs repo (main):
+  The stage's Fade checkbox and the manual (b1877d2), on top of bf3c166 (tours), cfc349e (chains with no name).
+- Checks before the release: lint; 145 tests; built (0.11.6), signed, verified; the smoke test (all ok); the tours
+  test (all six played).
+- master fast-forwarded to the branch; npm version 0.11.6; CHANGELOG [0.11.6] - 2026-11-23 and
+  docs/releases/v0.11.6.md (written before, with the Fade checkbox); NEXT.md. Release commit b4639a4, annotated tag v0.11.6
+  ("biomovies 0.11.6").
+- **Not pushed** (push only when asked): the app (master, the tag v0.11.6, the branch), the docs (main: 4 commits,
+  0a7844b..b1877d2) and the website (main: 894223f), the last two held for this release.
