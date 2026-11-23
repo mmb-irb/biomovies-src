@@ -14566,3 +14566,5 @@ generated? Windows passed" ... "yes, do both and commit".
   starts it passed, a reload stands for the first load; where it did not, a missing start screen still fails.
 - The failed Linux job of run 45217001544 run again (gh run rerun --failed), for its tours test.
 - **Implied bump:** none (the test only). Checks: lint; 145 tests; the smoke test's syntax.
+
+**Commit:** 3615008 (the smoke test first load on every system).
