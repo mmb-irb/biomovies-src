@@ -1450,7 +1450,9 @@ export default function structureStorage() {
                     placement: label.properties.placement === 'fixed' ? 'fixed' : 'auto',
                     offset: label.properties.offset,
                     turn: label.properties.turn,
-                    gap: label.properties.gap
+                    gap: label.properties.gap,
+                    // fades in the clip's transitions and fades (unchecked in the list: shown only while its clip is)
+                    transitions: label.properties.transitions !== false
                 },
                 type: entry.type === 'trans' ? 'trans' : undefined,
                 initial: label.initial,
@@ -1485,7 +1487,9 @@ export default function structureStorage() {
                     [suffix === 'dist' ? 'dist' : 'angle']: item[suffix === 'dist' ? 'dist' : 'angle'],
                     color: item.properties.color,
                     type: entry.type === 'trans' ? 'trans' : 'clip',
-                    size: item.properties.labelSize
+                    size: item.properties.labelSize,
+                    // fades in the clip's transitions and fades (transitions/stillAnnotations.js)
+                    transitions: item.properties.transitions !== false
                 }))
         })
         return reactive(type !== null ? all.filter(item => item.type === type) : all)
@@ -2471,7 +2475,10 @@ export default function structureStorage() {
                                     kind: item.kind,
                                     initial: item.initial,
                                     visible: item.visible,
-                                    opacity: .5
+                                    opacity: .5,
+                                    // the clip's measurement it is a copy of (one that skips transitions keeps its copies
+                                    // hidden: transitions/stillAnnotations.js)
+                                    copy_of: item.copy_of
                                 }))
         
         //console.log(measures_types)

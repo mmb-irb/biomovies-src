@@ -74,6 +74,18 @@ export default function useMeasurementEditor(config) {
         currentIndex = id
     }
 
+    /* TRANSITIONS */
+
+    // whether it fades in the clip's transitions and fades (unchecked: shown only while its clip is;
+    // transitions/stillAnnotations.js); one undo step at once
+    const changeTransitions = (id, on) => {
+        const clip = currReprName.value
+        getCores().then(c => c.changeMeasurement(clip, id, { transitions: on ? undefined : false })).then(() => {
+            setSaved(false)
+            pushToHistory('stage', { item_type: config.historyItemType, action: 'modify' })
+        })
+    }
+
     /* REMOVE */
 
     const removeMeasurement = (id) => {
@@ -96,6 +108,7 @@ export default function useMeasurementEditor(config) {
     return {
         list,
         changeSize,
+        changeTransitions,
         colors,
         clickPicker,
         removeMeasurement

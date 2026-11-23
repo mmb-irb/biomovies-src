@@ -213,8 +213,9 @@ const drawLabelProps = async (ids) => {
     }
 }
 
-// A label of `clip` changed: `changes` { text, size, color, background, opaque, callout, placement, offset, turn, gap }
-// (any of them), in its copies too. A callout made fixed without an offset stays where it was last drawn.
+// A label of `clip` changed: `changes` { text, size, color, background, opaque, callout, placement, offset, turn, gap,
+// transitions } (any of them), in its copies too (transitions: whether it fades in the clip's transitions and fades,
+// transitions/stillAnnotations.js). A callout made fixed without an offset stays where it was last drawn.
 export const changeLabel = async (clip, id, changes) => {
     const { updateStorageLabel, checkTransAndModifyLbl } = structureStorage()
     if(changes.placement === 'fixed' && !changes.offset && lastCalloutOffsets.has(id)) changes = { ...changes, offset: lastCalloutOffsets.get(id) }
@@ -226,14 +227,19 @@ export const changeLabel = async (clip, id, changes) => {
     await drawLabelProps([id, trans.in, trans.out].filter(Boolean))
 }
 
-// A measurement of `clip` changed: `changes` { labelSize, color } (any of them; the color is the line's and the
-// value's background), in its copies too
+// A measurement of `clip` changed: `changes` { labelSize, color, transitions } (any of them; the color is the line's and
+// the value's background; transitions: whether it fades in the clip's transitions and fades, stored only:
+// transitions/stillAnnotations.js), in its copies too
 export const changeMeasurement = async (clip, id, changes) => {
     const { updateDistance, checkTransAndModifyDist, getAllRepresentations } = structureStorage()
+    // false: it does not fade; undefined (checked again): back to absent, the default
+    if('transitions' in changes) updateDistance(clip, id, 'transitions', changes.transitions === false ? false : undefined)
     const kind = getAllRepresentations().find(entry => entry.id === clip)?.others?.find(item => item.id === id)?.kind || 'dist'
     const stored = {}
     if(changes.labelSize !== undefined) stored.labelSize = changes.labelSize
     if(changes.color !== undefined) Object.assign(stored, { labelBackgroundColor: changes.color, labelBorderColor: changes.color, color: changes.color })
+    // nothing to draw again (only whether it fades)
+    if(!Object.keys(stored).length) return
     let trans = {}
     for(const [prop, value] of Object.entries(stored)) {
         updateDistance(clip, id, prop, value)

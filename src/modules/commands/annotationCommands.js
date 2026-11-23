@@ -66,6 +66,8 @@ const labelChanges = (input) => {
     if(changes.offset && changes.placement === undefined) changes.placement = 'fixed'
     if(changes.offset && changes.placement === 'auto') throw new CommandError('"offset" places a "fixed" callout; an "auto" one places itself ("gap": how far out of the structure).')
     if(changes.text !== undefined && !String(changes.text).trim()) throw new CommandError('"text" is empty: a label says something (to remove it, removeLabel).')
+    // whether it fades in the clip's transitions and fades: stored only when it does not (false), absent by default
+    if(input.transitions !== undefined) changes.transitions = input.transitions === false ? false : undefined
     return changes
 }
 
@@ -153,6 +155,7 @@ export const ANNOTATION_HANDLERS = {
         const picks = atoms.map(atom => c.pickOfAtom(atom))
         picks.forEach(pick => checkNamesOne(c, pick))
         const made = await c.addMeasurementToClip(clip.id, picks, { labelSize: input.size, color: input.color })
+        if(input.transitions === false) await c.changeMeasurement(clip.id, made.id, { transitions: false })
         done(made.kind, 'add', made.id)
         const measurement = clipMeasurements(clip).find(item => item.id === made.id)
         return {
@@ -171,6 +174,7 @@ export const ANNOTATION_HANDLERS = {
         const changes = {}
         if(input.size !== undefined && input.size !== measurement.size) changes.labelSize = input.size
         if(input.color !== undefined && input.color.toLowerCase() !== String(measurement.color).toLowerCase()) changes.color = input.color
+        if(input.transitions !== undefined && (input.transitions !== false) !== (measurement.transitions !== false)) changes.transitions = input.transitions === false ? false : undefined
         if(Object.keys(changes).length) {
             await showClip(clip)
             const c = await getCores()

@@ -10,14 +10,15 @@
 
     <div v-if="anglesList.length > 0" class="measurements-list">
         <div class="grid margin-bottom-10 bold">
-            <div class="col-6 dialog-table-header"> Atom triple </div>
+            <div class="col-5 dialog-table-header"> Atom triple </div>
             <div class="col-2 dialog-table-header"> Angle </div>
             <div class="col-2 dialog-table-header"> Label size </div>
             <div class="col-1 dialog-table-header"> Color </div>
+            <div class="col-1 dialog-table-header" v-tooltip.top="{ value: 'Fades in and out with its clip in transitions and fades. Unchecked: it appears when its clip starts and goes when it ends.', class: 'tooltip-over-window' }"> Fade </div>
             <div class="col-1 dialog-table-header">  </div>
         </div>
         <div v-for="(item, index) in anglesList" :key="item.id" :class="'grid ' + ((index % 2 === 0) ? 'even-line' : 'odd-line')">
-            <div class="col-6" style="font-size:.875rem; padding-top:.6rem; user-select:none;" v-html="item.sele[0] + ' <i class=&quot;fas fa-long-arrow-alt-left&quot;></i> ' + item.sele[1] + ' <i class=&quot;fas fa-long-arrow-alt-right&quot;></i> ' + item.sele[2]">
+            <div class="col-5" style="font-size:.875rem; padding-top:.6rem; user-select:none;" v-html="item.sele[0] + ' <i class=&quot;fas fa-long-arrow-alt-left&quot;></i> ' + item.sele[1] + ' <i class=&quot;fas fa-long-arrow-alt-right&quot;></i> ' + item.sele[2]">
             </div>
             <div class="col-2" style="font-size:.875rem; padding-top:.6rem; user-select:none;">
                 {{ item.angle }}°
@@ -27,6 +28,9 @@
             </div>
             <div class="col-1" style="padding-top:.5rem">
                 <ColorPicker v-model="item.color" class="custom-panel" @click="clickPicker(item.id)" />
+            </div>
+            <div class="col-1" style="padding-top:.6rem">
+                <Checkbox :modelValue="item.transitions" :binary="true" @update:modelValue="changeTransitions(item.id, $event)" v-tooltip.left="{ value: 'Fades in and out with its clip in transitions and fades. Unchecked: it appears when its clip starts and goes when it ends.', class: 'tooltip-over-window' }" />
             </div>
             <div class="col-1" style="">
                 <Button 
@@ -46,7 +50,7 @@ export default {
 
         const ipcRenderer = window.ipcRenderer
 
-        const { list: anglesList, changeSize, colors, clickPicker, removeMeasurement } = useMeasurementEditor({
+        const { list: anglesList, changeSize, changeTransitions, colors, clickPicker, removeMeasurement } = useMeasurementEditor({
             key: 'angles',
             pathSegment: 'angle',
             atomProp: 'atomTriple',
@@ -66,7 +70,7 @@ export default {
 
         return {
             anglesList,
-            changeSize,
+            changeSize, changeTransitions,
             colors, clickPicker,
             removeMeasurement,
             alt_cmd

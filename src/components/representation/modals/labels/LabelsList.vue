@@ -18,7 +18,8 @@
             <div class="col-1 dialog-table-header"> Color </div>
             <div class="col-2 dialog-table-header"> Background </div>
             <div class="col-2 dialog-table-header"> Style </div>
-            <div class="col-1 dialog-table-header">  </div>
+            <!-- the checkbox and the bin share the last column (the twelve are full) -->
+            <div class="col-1 dialog-table-header" v-tooltip.top="{ value: 'Fades in and out with its clip in transitions and fades. Unchecked: it appears when its clip starts and goes when it ends.', class: 'tooltip-over-window' }"> Fade </div>
         </div>
         <div v-for="(item, index) in labelsList" :key="item.name" :class="'grid ' + ((index % 2 === 0) ? 'even-line' : 'odd-line')">
             <div class="col-2" style="font-size:.875rem; padding-top:.6rem; user-select:none; " v-html="item.selection">
@@ -42,7 +43,8 @@
                 <Dropdown :modelValue="styleOf(item)" :options="styles" optionLabel="label" optionValue="value" class="label-style" panelClass="label-style-panel"
                           @update:modelValue="changeStyle(item.name, $event)" />
             </div>
-            <div class="col-1" style="">
+            <div class="col-1 fade-and-bin">
+                <Checkbox :modelValue="item.props.transitions" :binary="true" @update:modelValue="changeTransitions(item.name, $event)" v-tooltip.left="{ value: 'Fades in and out with its clip in transitions and fades. Unchecked: it appears when its clip starts and goes when it ends.', class: 'tooltip-over-window' }" />
                 <Button 
                     icon="far fa-trash-alt" 
                     class="button-rounded button-outlined repr-button" 
@@ -101,6 +103,18 @@ export default {
             alt_cmd.value = isMac ? '⌥' : 'Alt'
             shift_key.value = isMac ? '⇧' : 'Shift'
         })
+
+        /* TRANSITIONS */
+
+        // whether it fades in the clip's transitions and fades (unchecked: shown only while its clip is;
+        // transitions/stillAnnotations.js); one undo step at once
+        const changeTransitions = (id, on) => {
+            const clip = currReprName.value
+            getCores().then(c => c.changeLabel(clip, id, { transitions: on ? undefined : false })).then(() => {
+                setSaved(false)
+                pushToHistory('stage', { item_type: 'label', action: 'modify' })
+            })
+        }
 
         /* LABEL TEXT */
 
@@ -212,7 +226,8 @@ export default {
             changeTransparency,
             styles,
             styleOf,
-            changeStyle
+            changeStyle,
+            changeTransitions
         }
     }
 
@@ -220,6 +235,8 @@ export default {
 </script>
 
 <style>
+    /* the Fade checkbox and the bin side by side in the last column */
+    .fade-and-bin { display: flex; align-items: center; gap: .5rem; white-space: nowrap; }
     /* switch TODO */
     .bg-color { padding: 0.26rem!important; }
     .bg-color .p-inputswitch.p-component { position:relative; top:.35rem; left:1rem; }

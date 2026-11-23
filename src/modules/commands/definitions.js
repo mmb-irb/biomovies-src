@@ -55,6 +55,7 @@ const LABEL_PROPERTIES = {
     callout: { type: 'boolean', description: 'true (the default for a new label): a callout, its text set apart from the atom, with a line from a ring on the atom; it travels with the atom as the structure turns. false: the text in 3D at the atom.' },
     placement: { type: 'string', enum: ['auto', 'fixed'], description: 'Where a callout\'s text goes. "auto" (the default): by itself, just outside the structure as the picture shows it, on the side of its atom, as the structure turns. "fixed": at "offset" from its atom.' },
     gap: { type: 'number', minimum: 0, maximum: 0.5, description: 'An "auto" callout: how far outside the structure its text goes, in heights of the picture (0.03 by default).' },
+    transitions: { type: 'boolean', description: 'Whether it fades in and out with its clip in the transitions and fades next to it (true, the default). false: it shows only while its clip does, appearing when the clip starts and going when it ends, with no fade.' },
     offset: {
         type: 'object',
         additionalProperties: false,
@@ -69,7 +70,8 @@ const LABEL_PROPERTIES = {
 // a measurement's look (molstar/labelsAndMeasurements.js DEFAULT_DISTANCE_PROPS, DEFAULT_ANGLE_PROPS)
 const MEASUREMENT_PROPERTIES = {
     size: { type: 'number', minimum: 0, maximum: 10, description: 'The size of its value, 0 to 10 (2 by default; 0: the line without its value).' },
-    color: { ...COLOR, description: 'Its colour, "#rrggbb": the line and the background of its value, white text (black by default for a distance, which a dark background hides; green-grey for an angle).' }
+    color: { ...COLOR, description: 'Its colour, "#rrggbb": the line and the background of its value, white text (black by default for a distance, which a dark background hides; green-grey for an angle).' },
+    transitions: { type: 'boolean', description: 'Whether it fades in and out with its clip in the transitions and fades next to it (true, the default). false: it shows only while its clip does, appearing when the clip starts and going when it ends, with no fade.' }
 }
 const KEYFRAME = {
     type: 'string',

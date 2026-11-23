@@ -9,14 +9,15 @@
 
     <div v-if="distancesList.length > 0" class="measurements-list">
         <div class="grid margin-bottom-10 bold">
-            <div class="col-6 dialog-table-header"> Atom pair </div>
+            <div class="col-5 dialog-table-header"> Atom pair </div>
             <div class="col-2 dialog-table-header"> Distance </div>
             <div class="col-2 dialog-table-header"> Label size </div>
             <div class="col-1 dialog-table-header"> Color </div>
+            <div class="col-1 dialog-table-header" v-tooltip.top="{ value: 'Fades in and out with its clip in transitions and fades. Unchecked: it appears when its clip starts and goes when it ends.', class: 'tooltip-over-window' }"> Fade </div>
             <div class="col-1 dialog-table-header">  </div>
         </div>
         <div v-for="(item, index) in distancesList" :key="item.id" :class="'grid ' + ((index % 2 === 0) ? 'even-line' : 'odd-line')">
-            <div class="col-6" style="font-size:.875rem; padding-top:.6rem; user-select:none; " v-html="item.sele[0] + ' <i class=&quot;fas fa-long-arrow-alt-right&quot;></i> ' + item.sele[1]">
+            <div class="col-5" style="font-size:.875rem; padding-top:.6rem; user-select:none; " v-html="item.sele[0] + ' <i class=&quot;fas fa-long-arrow-alt-right&quot;></i> ' + item.sele[1]">
             </div>
             <div class="col-2" style="font-size:.875rem; padding-top:.6rem; user-select:none; ">
                 {{ item.dist }} Å
@@ -26,6 +27,9 @@
             </div>
             <div class="col-1" style="padding-top:.5rem">
                 <ColorPicker v-model="item.color" class="custom-panel" @click="clickPicker(item.id)" />
+            </div>
+            <div class="col-1" style="padding-top:.6rem">
+                <Checkbox :modelValue="item.transitions" :binary="true" @update:modelValue="changeTransitions(item.id, $event)" v-tooltip.left="{ value: 'Fades in and out with its clip in transitions and fades. Unchecked: it appears when its clip starts and goes when it ends.', class: 'tooltip-over-window' }" />
             </div>
             <div class="col-1" style="">
                 <Button 
@@ -45,7 +49,7 @@ export default {
 
         const ipcRenderer = window.ipcRenderer
 
-        const { list: distancesList, changeSize, colors, clickPicker, removeMeasurement } = useMeasurementEditor({
+        const { list: distancesList, changeSize, changeTransitions, colors, clickPicker, removeMeasurement } = useMeasurementEditor({
             key: 'distances',
             pathSegment: 'dist',
             atomProp: 'atomPair',
@@ -65,7 +69,7 @@ export default {
 
         return {
             distancesList,
-            changeSize,
+            changeSize, changeTransitions,
             colors, clickPicker,
             removeMeasurement,
             alt_cmd

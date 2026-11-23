@@ -171,6 +171,9 @@ body, html { scrollbar-color: #858f98 #f1f1f1; scrollbar-width: thin; }
 
 /* tooltips */
 .p-tooltip { z-index:10;  }
+/* a tooltip inside a window (the Fade checkboxes of the Labels and Measurements windows): above the windows' masks
+   (50000), as the colour picker's panel */
+.p-tooltip.tooltip-over-window { z-index: 50001 !important; }
 .p-tooltip .p-tooltip-text { font-size:12px!important;  padding: .2rem .4rem; color: var(--tooltip-color); background-color: var(--tooltip-background); }
 .p-tooltip.p-tooltip-top .p-tooltip-arrow { border-top-color: var(--tooltip-background)!important; }
 .p-tooltip.p-tooltip-bottom .p-tooltip-arrow { border-bottom-color: var(--tooltip-background)!important; }

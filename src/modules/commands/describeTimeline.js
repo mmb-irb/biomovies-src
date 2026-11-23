@@ -95,7 +95,7 @@ const calloutOf = (p) => p.placement === 'fixed'
     : { placement: 'auto', gap: p.gap ?? globals.calloutGap }
 export const describeLabel = (label, number) => {
     const p = label.properties || {}
-    return { number, id: label.id, at: atomOf(p.selection), text: p.text, size: p.size, color: p.color, background: p.background, backgroundVisible: p.opaque !== false, callout: !!p.callout, ...(p.callout ? calloutOf(p) : {}) }
+    return { number, id: label.id, at: atomOf(p.selection), text: p.text, size: p.size, color: p.color, background: p.background, backgroundVisible: p.opaque !== false, callout: !!p.callout, ...(p.callout ? calloutOf(p) : {}), ...(p.transitions === false ? { transitions: false } : {}) }
 }
 export const describeMeasurement = (item, number) => {
     const p = item.properties || {}
@@ -108,7 +108,9 @@ export const describeMeasurement = (item, number) => {
         atoms: (p.atomPair?.[0] || p.atomTriple?.[0] || []).map(atomOf),
         ...(value !== undefined ? { value: angle ? `${value}°` : `${value} Å` } : {}),
         size: p.labelSize,
-        color: p.color
+        color: p.color,
+        // shown only while its clip is (transitions/stillAnnotations.js); said only when so
+        ...(p.transitions === false ? { transitions: false } : {})
     }
 }
 

@@ -4,6 +4,48 @@ All notable changes to biomovies. Versions follow the policy in `docs/plans/enha
 PATCH = fixes and UI, no project-file change; MINOR = features, project-file changes only additive or migrated (every 0.x
 from 0.6.0 stays compatible); MAJOR = breaking project-file change, with a one-way migration.
 
+## [0.11.6] - 2026-11-23
+
+Tours inside the app, labels and measurements that can skip transitions, and bug fixes for 0.11.5. Projects open
+unchanged, in both directions. One addition to the project file, kept in this patch by the user's choice (2026-11-23):
+a label, distance or angle can say it does not fade (`transitions: false`; absent, it fades as before); 0.11.5 ignores
+it.
+
+### Added
+- Tours (*Help > Tours…*, or *Tours* on the start screen; offered once at the first launch): six, one per video
+  tutorial (*Your first movie*, *Point at what matters*, *A simulation movie from a template*, *Ask the assistant*,
+  *The representation options*, *The timeline at a glance*). Each step lights up what it is about and says what to do;
+  *Show me* does it; a step done is ticked and waits for *Next*; *Back*, *Skip*, *Exit* (Esc). A tour starts from the
+  start screen (a project open is closed first, after asking), most with a small project made from files shipped with
+  the app (1HSG, the TRA000005 simulation), offline; finished tours are ticked. Closing a tour's project ends it.
+- *Fade*, a checkbox for each label, distance and angle in the *Labels* and *Measurements* tools, ticked by default:
+  untick it and the item shows only while its clip does, appearing when the clip starts and going when it ends, with
+  no fade in the transitions and fades next to it. The editor's commands take it too (`transitions` in addLabel,
+  updateLabel, addMeasurement, updateMeasurement; describeTimeline says `transitions: false`).
+- *Run Script…* with a script whose structure or trajectory file is gone (moved, renamed, another computer): the start
+  screen asks for another one (a file, a structure code or an MDposit simulation), as a template does, and runs the
+  script with it.
+
+### Changed
+- A PDB file with no chain names (often from a simulation) gets them as it opens: the first letters the file does not
+  use, a new one where the residue numbering starts again. The file is not changed; labels and measurements saved on
+  an unnamed chain go to its new name.
+- A label in both clips of a transition is drawn once, fully shown, sliding from its place in the first clip to its
+  place in the second; another text or colour fades into the new one there.
+- *Assistant > Connection…*, *Add* (Claude Code, VS Code): says *Done* only when the app really has biomovies in its
+  settings; otherwise what it answered.
+- Hints and tooltips name the keys of the system they run on (⌘ and ⌥ on macOS, Ctrl and Alt elsewhere).
+- Development: the build tools on Node 24 (Electron 43's); GitHub Actions plays every tour to the end with *Show me*
+  (Linux, Windows) and fails a build whose menus have the *Debugging* menu.
+
+### Fixed
+- Selecting residues in the sequence of a structure with no chain names gave an error ("16-245:" is not a valid
+  selection).
+- A label in both clips of a transition showed twice during it, the second one moved below the first.
+- *Assistant > Save the Assistant's Commands as Script…* on the start screen, after closing the project, saved that
+  project's commands; it says no assistant has run any command on this project.
+- Linux: the hidden *Debugging* menu showed in the menu bar.
+
 ## [0.11.5] - 2026-11-12
 
 Bug fixes for 0.11.4, and the assistants' connection on Windows. Projects open unchanged, in both directions (nothing

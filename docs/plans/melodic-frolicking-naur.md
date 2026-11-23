@@ -14490,3 +14490,50 @@ it's possible, but I'm not sure in molstar" ... "yep, write it for 0.12.0".
   plan's item 2 and the items table. No code. Not committed.
 - The user asked why not 0.11.6 (it would work: a newer patch or minor opens with the same warning); decided:
   0.12.0, after 0.11.6, as more bugs may come first. Noted in roadmap 49.
+
+## 2026-11-23 — Labels and measurements that skip transitions (Fade checkbox), in 0.11.6
+**User** (the 0.11.6 release stopped for it): "Add a checkbox to each label on the labels list, checked by default.
+When checked, this label is active on transitions, when unchecked, the label appears suddenly with no transition.
+Same for measurements (angles+distances). Default behavior the current one". Asked: the version (a saved field: a
+minor by the policy), when an unchecked one shows, fades too. Answers: "Put it in 0.11.6 anyway"; "It must disappear
+completely from the transition and appear suddenly when the clip where the label is starts"; fades too.
+- transitions/stillAnnotations.js (new, pure): fadesWithClip(properties) (`transitions !== false`), stillSources
+  (the clips' labels and measurements with `transitions: false`), copyFactor (their copies' fade factor: 0).
+- transitionControls.js setRepresentationsOpacity: every tick of a transition or fade, the copies of those items kept
+  at 0 (measurements by getTransitionTypes' new `copy_of`, labels by their copy_of); the callout layer and the export
+  go by the same factor (calloutLabels.js shownAlpha), so they are gone there too. Copies are not created or removed:
+  the setting can change at any time.
+- structureStorage.js: getLabels' props and getMeasurements' items say `transitions` (true unless false).
+- labelsAndMeasurements.js: changeLabel takes `transitions` (stored as any property); changeMeasurement takes it (stored
+  only: false, or back to absent; nothing drawn again).
+- LabelsList.vue: *Fade* (a checkbox with a tooltip) sharing the last column with the bin (the twelve are full; a
+  narrower Background or Size column cut their fields); DistancesList.vue / AnglesList.vue: a *Fade* column (the atoms'
+  column one narrower); useMeasurementEditor.js changeTransitions. Each click one undo step.
+- Commands: `transitions` (boolean) in the label and measurement properties (definitions.js), addLabel / updateLabel
+  (labelChanges), addMeasurement / updateMeasurement; describeTimeline's labels and measurements say
+  `transitions: false` only when set.
+- Docs repo editor-stage.md (labels and measurements, the Labels and Measurements tools). CHANGELOG and
+  docs/releases/v0.11.6.md: the feature, and the one addition to the project file in this patch (the user's choice;
+  0.11.5 ignores it and fades them).
+- tests/unit/stillAnnotations.test.js (4).
+- **Implied bump:** by the policy a minor (a new saved field, with its default); in 0.11.6 by the user's choice.
+  Checks: lint; 145 tests; built, signed. An own instance: 1HSG, clip 1 with a label and a distance not fading and a
+  label fading, clip 2 with a label, a transition: at the end of clip 1 all shown; in the transition the two not
+  fading are gone while the others fade; clip 2 as before. The lists: the checkboxes (pictures); unticking the second
+  label, ticking the first and the distance again: describeTimeline follows each click. Not committed.
+
+**To test**
+1. Labels tool: untick Fade for a label; play a transition next to its clip: it goes at once at the clip's end, and
+   comes at once at its start (from a transition or a fade in).
+2. The same for a distance and an angle (Measurements tool).
+3. Tick it again: it fades as before. Undo after a click: the click undone.
+4. Export a video across that transition: as on the stage.
+
+**The Fade tooltips above their window.** **User:** "all ok except for the tooltip that appears behind the window
+(tooltip.png). Same happens with measurements".
+- Why: main.css puts every tooltip at z-index 10, under the windows' masks (50000).
+- main.css: `.p-tooltip.tooltip-over-window` at 50001 (as the colour picker's panel); the Fade checkboxes' and headers'
+  tooltips in LabelsList.vue, DistancesList.vue and AnglesList.vue take that class (v-tooltip with { value, class });
+  the other tooltips of the app unchanged.
+- Checks: lint; 145 tests; built, signed; an own instance: hovering a Fade checkbox in the Labels and the Measurements
+  windows, the tooltip drawn over the window (pictures). Not committed.

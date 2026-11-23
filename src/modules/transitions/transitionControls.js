@@ -1,7 +1,8 @@
 import { computed } from 'vue'
 import structureStorage from '@/modules/structure/structureStorage'
+import { stillSources, copyFactor } from '@/modules/transitions/stillAnnotations'
 
-const { getLabels } = structureStorage()
+const { getLabels, getAllRepresentations } = structureStorage()
 
 const labels = computed(() => getLabels())
 
@@ -612,6 +613,8 @@ export default function transitionControls() {
         // alpha.
         const applyMolstarFade = (m) => {
             const plugin = m.getMolstarStage()
+            // the clips' labels and measurements that skip transitions and fades: their copies kept hidden
+            const still = stillSources(getAllRepresentations())
 
             const applied = []
             trans_types.forEach(o => {
@@ -622,7 +625,7 @@ export default function transitionControls() {
                 }
                 var type = o.initial ? 'init' : 'end'
                 var values = (o.kind === 'repr') ? reprOpacity : opacity
-                const factor = (o.kind === 'repr' && sequencedAlpha) ? sequencedAlpha(o) : values[type]
+                const factor = (o.kind === 'repr' && sequencedAlpha) ? sequencedAlpha(o) : (o.kind === 'repr' ? values[type] : copyFactor(o.copy_of, still, values[type]))
                 m.setRepresentationAlphaFactor(plugin, ref, factor)
                 applied.push({ id: o.id, style: o.style, side: o.initial ? 'init' : 'end', applied: +factor.toFixed(3), ref })
             })
@@ -653,7 +656,7 @@ export default function transitionControls() {
                 const ref = m.getMolstarRef(label.name)
                 if(!ref) return
                 var tp = label.initial ? 'init' : 'end'
-                m.setRepresentationAlphaFactor(plugin, ref, opacity[tp])
+                m.setRepresentationAlphaFactor(plugin, ref, copyFactor(label.copy_of, still, opacity[tp]))
             })
         }
 
