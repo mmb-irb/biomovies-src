@@ -4,6 +4,33 @@ All notable changes to biomovies. Versions follow the policy in `docs/plans/enha
 PATCH = fixes and UI, no project-file change; MINOR = features, project-file changes only additive or migrated (every 0.x
 from 0.6.0 stays compatible); MAJOR = breaking project-file change, with a one-way migration.
 
+## [0.12.0] - 2026-11-24
+
+biomovies' own format for projects and templates, and smooth trajectories. A minor version: the project and template
+files change container (0.12.0 reads both; versions before it cannot read the new one), and clips get a new trajectory
+setting (off by default: projects open as they were).
+
+### Added
+- Projects (.biomovies) and templates (.tbiomovies) in biomovies' own format instead of renamed zips: a header (the
+  signature `0x89 BIOMOVIES CR LF 0x1A LF`, the container version, an index with its CRC-32), then project.json, the
+  structure and the trajectory, each compressed with zstd in 32 MB frames (an XTC trajectory, compressed already, is
+  stored as it is) with its own CRC-32: project.json is read without the trajectory, and a damaged file says which
+  part is damaged. Written to a temporary file renamed over the target (a failed save leaves the file as it was); a
+  save that did not change the structure or the trajectory copies them as stored (fast with a large trajectory).
+- Files of earlier versions (zips) open as before; saving one over itself converts it, after a notice.
+- *Project > Export Project Contents…*: project.json (the project as it is now), the structure and the trajectory in a
+  new folder inside the one chosen.
+- *Smooth between frames*, in a clip's trajectory window (and setTrajectory's `smooth`; describeTimeline says it): while
+  the clip holds a frame (a timeout above 1), the atoms move towards the next frame on straight lines instead of
+  waiting, then jumping; on the stage and in the videos. Every model is made by a transform of biomovies' own that
+  takes a fractional frame (Mol*'s rounds it); whole frames are as before.
+
+### Changed
+- The keyframe maps are checked against the timeline before every save, as they are when a project opens: a file is
+  never written with a keyframe out of step (the warning says whether it happened at opening or at saving).
+- 0.11.5 and 0.11.6 say that a newer biomovies is needed for the new files; 0.11.4 and before say the file is not a
+  valid zip.
+
 ## [0.11.6] - 2026-11-23
 
 Tours inside the app, labels and measurements that can skip transitions, and bug fixes for 0.11.5. Projects open

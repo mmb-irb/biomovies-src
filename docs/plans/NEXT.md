@@ -13,8 +13,7 @@ saved script; the six tutorials and the gallery's twelve movies on YouTube and t
    assistant). Branch feature/0.11.6-windows (committed, not merged): Add says "Done" only when the entry is there
    (VS Code, Claude Code); for the next release.
 1b. ~~**0.11.6**~~ (released 2026-11-23, tag v0.11.6).
-2. **0.12.0 in progress** (branch feature/0.12.0-format-smooth, not committed, 2026-11-24): items 13 and 49 done
-   (log of that day); next: the user's tests, then the release.
+2. ~~**0.12.0**~~ (released 2026-11-24, tag v0.12.0): items 13 and 49.
    **Item 13 in 0.12.0** (decided 2026-11-12, roadmap `## 13.`): the closed container for projects and templates,
    both formats read, old files converted on their first save after a notice, File > Export Project Contents...
    **Item 49 in 0.12.0 too** (the user, 2026-11-20, roadmap `## 49.`): smooth trajectories, frames in between (Mol*
@@ -25,9 +24,8 @@ saved script; the six tutorials and the gallery's twelve movies on YouTube and t
 Update this file when an item is done, the plan changes or a release is made.
 
 ## Where things are
-- `master` = **v0.11.6** (tag `v0.11.6`, 2026-11-23): tours (item 48), chains with no name, labels in transitions, the
-  Fade checkbox (a saved `transitions: false`, in this patch by the user's choice), Run Script's missing files.
-  Pushed: see the log's last entry (the docs and the website wait for it).
+- `master` = **v0.12.0** (tag `v0.12.0`, 2026-11-24): items 13 (biomovies' own file format) and 49 (smooth
+  trajectories), the keyframe maps checked before saving. Pushed with the docs.
 - **Item 9, released in 0.10.0** (the in-app panel, part 4, postponed; history below). Its phases: 0 the commands (done), 1 the assistant panel, 2
   self-checks with screenshots, 3 an MCP adapter (optional); each explained in the roadmap, `## 9.`, "Phases". Phase 0
   decided (roadmap `## 9.`, "Phase 0 as decided"; log 2026-10-23). Done so far:
