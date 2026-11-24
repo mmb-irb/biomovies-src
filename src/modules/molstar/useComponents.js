@@ -1,5 +1,6 @@
 import { TrajectoryFromModelAndCoordinates } from 'molstar/lib/mol-plugin-state/transforms/model'
 import { StateSelection, StateTransform } from 'molstar/lib/mol-state'
+import { FrameModelFromTrajectory } from '@/modules/molstar/smoothModel'
 import globals from '@/globals'
 import drawRepresentation from '@/modules/molstar/drawRepresentation'
 import { resolveColorSchemeName } from '@/modules/molstar/useRepresentations'
@@ -84,6 +85,13 @@ const sharedChain = (plugin, structureRef) => {
     if(!structure || !model || !trajectory || trajectory.ref === StateTransform.RootRef) return null
     return { structure, model, trajectoryRef: trajectory.ref }
 }
+
+// A trajectory's model on the stage, as Mol*'s builder makes it (plugin.builders.structure.createModel), with
+// biomovies' own transform (molstar/smoothModel.js): the same for a whole frame, and a frame with a fraction places the
+// atoms between two frames (smooth trajectories, roadmap item 49). The clips' own models copy its transform (owner
+// chains, below).
+const createFrameModel = (plugin, trajectory, params = { modelIndex: 0 }) => plugin.state.data.build().to(trajectory)
+    .apply(FrameModelFromTrajectory, params).commit({ revertOnError: true })
 
 const getOwnerStructureRef = async (plugin, structureRef, key) => {
     const chain = sharedChain(plugin, structureRef)
@@ -284,7 +292,7 @@ export default function useComponents() {
     }
 
     const createBootstrapRepresentation = async (plugin, trajectory) => {
-        const model = await plugin.builders.structure.createModel(trajectory)
+        const model = await createFrameModel(plugin, trajectory)
         const structure = await plugin.builders.structure.createStructure(model.ref, structureParams())
         const structureRef = structure.ref
         const initSettings = globals.representations.initSettings
@@ -451,7 +459,7 @@ export default function useComponents() {
 
         let structureRef
         if(isProject === 'true') {
-            const model = await plugin.builders.structure.createModel(trajectory)
+            const model = await createFrameModel(plugin, trajectory)
             const structure = await plugin.builders.structure.createStructure(model.ref, structureParams())
             structureRef = structure.ref
         } else {
@@ -510,7 +518,7 @@ export default function useComponents() {
     // `cancelled` is true. A trajectory that cannot belong to the structure (atom count) throws.
     const loadTrajectoryToStage = async (plugin, structureContent, structureExt, coordinatesContent, coordinatesExt, isProject, { confirmWarning } = {}) => {
         const structureTrajectory = await parseStructureFile(plugin, structureContent, structureExt)
-        const model = await plugin.builders.structure.createModel(structureTrajectory)
+        const model = await createFrameModel(plugin, structureTrajectory)
 
         const coordinatesFormat = COORDINATES_FORMAT_BY_EXTENSION[coordinatesExt]
         if(!coordinatesFormat) throw new Error(`"${coordinatesExt}" has no confirmed Molstar coordinates format yet (see molstar-migration plan, Phase 6)`)
@@ -536,7 +544,7 @@ export default function useComponents() {
 
         let structureRef, modelRef
         if(isProject === 'true') {
-            const projectModel = await plugin.builders.structure.createModel(trajectory)
+            const projectModel = await createFrameModel(plugin, trajectory)
             const structure = await plugin.builders.structure.createStructure(projectModel.ref, structureParams())
             structureRef = structure.ref
             modelRef = projectModel.ref
@@ -611,7 +619,7 @@ export default function useComponents() {
             modelRef,
             coordinatesRef: coords.ref
         }, { dependsOn: [modelRef, coords.ref] }).commit()
-        const newModel = await plugin.builders.structure.createModel(trajectory)
+        const newModel = await createFrameModel(plugin, trajectory)
         const structure = await plugin.builders.structure.createStructure(newModel.ref, structureParams())
 
         currentStructureRef = structure.ref

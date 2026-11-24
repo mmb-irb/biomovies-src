@@ -1,5 +1,5 @@
 const { /*ipcMain,*/ Menu, shell, dialog, app } = require('electron');
-const { openSingleFile, openTrajectoryFiles, openProject, saveProject, saveProjectAs, exportTemplate, saveContent, removeTmpFolder } = require('./fs-module');
+const { openSingleFile, openTrajectoryFiles, openProject, saveProject, saveProjectAs, exportTemplate, exportContents, saveContent, removeTmpFolder } = require('./fs-module');
 const { /*openMainWindow,*/ resizeWindow } = require('./windows-module');
 const { checkVersion  } = require('./common');
 const { reportOpenError } = require('./projectFormat');
@@ -256,6 +256,14 @@ const template = [
                         const win = shared.mainWindow
                         exportTemplate(win, settings.template_extensions)
                     } 
+                }
+            },
+            {
+                // what the project holds, as files in a folder (project.json, the structure, the trajectory): biomovies'
+                // own format cannot be unzipped (roadmap item 13, fs-module.js exportContents)
+                label: 'Export Project Contents…',
+                click() {
+                    if(shared.projectStarted && !shared.exporting) exportContents(shared.mainWindow)
                 }
             },
             {

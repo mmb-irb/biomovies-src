@@ -14,10 +14,26 @@ export const fitFrameAt = (settingsFit, clipStart, time) => {
     return frame
 }
 
+// Where a smoothed clip is in its trajectory at `time` (roadmap item 49): fitFrameAt's frame, but with its fraction
+// kept (10.25: a quarter of the way from frame 10 to 11, the atoms placed in between: molstar/smoothModel.js), not
+// rounded nor held on the step's frames. Clamped to the range; in reverse, from its last frame to its first.
+export const fitFramePosition = (settingsFit, clipStart, time) => {
+    const [first, last] = settingsFit.range
+    const step = settingsFit.step || 1
+    const timeout = settingsFit.timeout || 1
+    const elapsed = Math.max(0, time / globals.timeline.step - clipStart / globals.timeline.step)
+    const position = Math.min(last, first + elapsed * step / timeout)
+    return settingsFit.bounce ? first + last - position : position
+}
+
 // The frame (1-based) a clip shows at `time`: fitFrameAt while its trajectory plays ("fit" mode, `playing`), else the
-// first frame of its range. The timeline (useTimeline.js clipFrameAt) and the frameSelection command (the frame a
-// keyframe shows, commands/cameraCommands.js).
-export const clipFrame = (settingsFit, { playing, clipStart, time }) => playing ? fitFrameAt(settingsFit, clipStart, time) : (settingsFit.range[0] || 1)
+// first frame of its range; `smooth` (its settingsFit.smooth, roadmap item 49): fitFramePosition, a fraction. The
+// timeline (useTimeline.js clipFrameAt) and the frameSelection command (the frame a keyframe shows,
+// commands/cameraCommands.js: a whole frame).
+export const clipFrame = (settingsFit, { playing, clipStart, time, smooth = false }) => {
+    if(!playing) return settingsFit.range[0] || 1
+    return smooth ? fitFramePosition(settingsFit, clipStart, time) : fitFrameAt(settingsFit, clipStart, time)
+}
 
 // The time (ms, on the timeline's step) a clip's settings take to go through its range: `step` frames every `timeout`
 // timeline steps (fitFrameAt).

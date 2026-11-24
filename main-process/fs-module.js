@@ -6,7 +6,7 @@ const settings = require('./settings');
 const shared = require('./shared-vars');
 const { logToRenderer } = require('./logger')
 const { getResourceDirectory } = require('./common')
-const { isNewerContainer, NEWER_MESSAGE } = require('./projectFormat')
+const { isContainer, readIndex, readEntry, extractEntry, ContainerError } = require('./container')
 
 // Entries of a project/template zip, without the macOS metadata a Finder-made archive carries
 // (`__MACOSX/._project.json` and other `._*` AppleDouble files). Matching by "includes" on the raw list picked
@@ -19,6 +19,61 @@ const projectEntries = (zip) => zip.getEntries()
 // the entry whose file name is exactly `name` (any folder), or the first one that contains it (older archives)
 const findEntry = (files, name) => files.find(item => path.basename(item) === name) || files.find(item => item.includes(name))
 
+// A project or template in biomovies' own container (0.12.0 on; container.js): project.json read, the structure and
+// the trajectory written to a new temporary folder. Remembers where each file came from (shared.containerSource): a
+// save that did not change them copies their stored bytes instead of compressing them again (background.js).
+const openContainer = (pth, template = false) => {
+    const damaged = (error) => ({ error: true, newer: !!error.newer, msg: error instanceof ContainerError ? error.message : 'Malformed project file' })
+    let index
+    try {
+        index = readIndex(pth)
+    } catch(error) {
+        return damaged(error)
+    }
+    const entryOf = (role) => index.entries.find(entry => entry.role === role)
+    const projectEntry = entryOf('project')
+    if(!projectEntry) return { error: true, msg: 'Malformed project file' }
+    let json_obj
+    try {
+        json_obj = JSON.parse(readEntry(pth, projectEntry).toString('utf8'))
+    } catch(error) {
+        return damaged(error)
+    }
+    const tmp_path = path.join(app.getPath('temp'), (Math.random() * 100).toString(36))
+    try {
+        fs.mkdirSync(tmp_path)
+    } catch(error) {
+        return { error: true, msg: error.message }
+    }
+    settings.tmpPath = tmp_path
+    if(template) return { error: false, path: pth, tmp_path, files: { json: json_obj, structure: null, trajectory: null } }
+
+    // the structure, and the trajectory when the project has one
+    const sources = {}
+    const extract = (role) => {
+        const entry = entryOf(role)
+        if(!entry) throw new ContainerError('Malformed project file')
+        const file = path.join(tmp_path, path.basename(entry.name))
+        extractEntry(pth, entry, file)
+        sources[file] = entry
+        return file
+    }
+    let structure
+    let trajectory = null
+    try {
+        structure = extract('structure')
+        if(json_obj.trajectory) trajectory = extract('trajectory')
+    } catch(error) {
+        return damaged(error)
+    }
+    if(trajectory) {
+        shared.isTraj = true
+        shared.trajPath = trajectory
+    }
+    shared.containerSource = { path: pth, mtimeMs: fs.statSync(pth).mtimeMs, files: sources }
+    return { error: false, path: pth, tmp_path, files: { json: json_obj, structure, trajectory } }
+}
+
 const decompressProject = (pth) => {
 
     console.log(`opening ${pth} project`)
@@ -29,8 +84,9 @@ const decompressProject = (pth) => {
     }
     logToRenderer(log)
 
-    // a file of biomovies 0.12.0 or later (its own container, not a zip: projectFormat.js)
-    if(isNewerContainer(pth)) return { error: true, newer: true, msg: NEWER_MESSAGE }
+    // biomovies' own container (0.12.0 on); else a zip (the files of earlier versions)
+    shared.containerSource = null
+    if(isContainer(pth)) return openContainer(pth)
 
     // open .biomovies file
     try{
@@ -138,8 +194,8 @@ const decompressTemplate = (pth) => {
     }
     logToRenderer(log)
 
-    // a file of biomovies 0.12.0 or later (its own container, not a zip: projectFormat.js)
-    if(isNewerContainer(pth)) return { error: true, newer: true, msg: NEWER_MESSAGE }
+    // biomovies' own container (0.12.0 on); else a zip (the files of earlier versions)
+    if(isContainer(pth)) return openContainer(pth, true)
 
     // open .tbiomovies file
     try{
@@ -560,6 +616,19 @@ module.exports.saveProject = async (win, extensions) => {
     win.webContents.send('get-project-data', 'save', path)
     return path
 
+}
+
+// Project > Export Project Contents...: a folder chosen; the renderer sends the project as it is now (Home.vue
+// 'get-project-data', 'export'), written there by background.js 'export-project-contents'
+module.exports.exportContents = async (win) => {
+    const result = await dialog.showOpenDialog(win, {
+        title: 'Export Project Contents',
+        message: 'Choose a folder: project.json, the structure and the trajectory go in a new folder inside it',
+        buttonLabel: 'Export Here',
+        properties: ['openDirectory', 'createDirectory']
+    }).catch(() => ({ canceled: true }))
+    if(result.canceled || !result.filePaths?.length) return
+    win.webContents.send('get-project-data', 'export', result.filePaths[0])
 }
 
 module.exports.saveProjectAs = (win, extensions) => {

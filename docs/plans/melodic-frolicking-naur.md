@@ -14568,3 +14568,106 @@ generated? Windows passed" ... "yes, do both and commit".
 - **Implied bump:** none (the test only). Checks: lint; 145 tests; the smoke test's syntax.
 
 **Commit:** 3615008 (the smoke test first load on every system).
+
+## 2026-11-24 — 0.12.0: biomovies' own format for projects and templates (item 13)
+**User:** "Go for 0.12.0: biomovies format and smooth trajectories". Branch feature/0.12.0-format-smooth (from master,
+0.11.6 + the smoke test fix), both items on it. Design as decided 2026-11-12 (roadmap `## 13.`).
+- main-process/container.js (new): the format. The 0.11.5 signature (14 bytes), u16 container version 1, u16 flags, u32
+  index length, u32 index CRC-32, the index (JSON, padded to a room fixed when written), then the entries:
+  project.json first, the structure, the trajectory. Each entry: zstd (level 3) in frames of 32 MB of the file, or an
+  XTC stored as it is (compressed already); its length, CRC-32 and frames in the index. readIndex (a later container
+  version: `newer`, the update dialog), readEntry, extractEntry (piece by piece, CRC checked; zstd's own frame check
+  reported as damage too), writeContainer (async, to a temporary file renamed over the target; an entry of another
+  container copied as stored). zstd taken only when writing (loading never fails on an older Node).
+- fs-module.js: openContainer for projects and templates (the structure and trajectory to a new temporary folder;
+  shared.containerSource: the file and the entry of each extracted file); decompressProject / decompressTemplate read
+  a container, else the zip as before. exportContents (Project > Export Project Contents...: a folder chosen).
+- background.js 'save-project': the new format always; a file of an earlier version saved over itself: a notice first
+  ("This project will be saved in the format of biomovies 0.12.0", Save / Cancel; Cancel keeps a waiting close from
+  happening); an unchanged structure or trajectory (the container it came from not modified since, same size) copied as
+  stored, not compressed again; containerSource follows the saved file; cleared when a project closes.
+  'save-template': the new format. 'export-project-contents': project.json (the project as it is now, from Home.vue
+  'get-project-data' 'export'), the structure and the trajectory in "<name> contents" (" 2"...) inside the folder chosen,
+  shown in the Finder / Explorer. menu.js: Project > Export Project Contents... projectFormat.js: the signature and the
+  update dialog only (isNewerContainer moved to container.js isContainer).
+- Tests: tests/unit/container.test.js (5: round trip with chunks, XTC stored, entries copied over the same file, damage
+  found, a newer version and a zip told apart); projectFormat.test.js on container.isContainer. tests/smoke/smoke.mjs:
+  the script's project saved as a new file, then over itself after a change (the format, no temporary file left; on
+  Linux and Windows in GitHub Actions). Locally: lint; 150 tests (Node 24: the shell's default Node 20 has no zstd);
+  built, signed; the smoke test all ok; an own instance (killed after): a copy of gallery/alphafold.biomovies (a 0.11.4
+  zip) opened, changed, saved: the notice, then the new format (project.json 36618 -> 5323 bytes, the mmCIF 363485 ->
+  79250); tests/files top.pdb + traj.netcdf saved as a new file (netcdf compressed), a template (project.json
+  only), the contents exported (project.json, top.pdb, traj.netcdf); a new instance: the new template and a 0.11.5 zip
+  template open (template-file-choose), the saved project opens with its 99 frames, changed and saved: no notice, the
+  trajectory entry the same (size, CRC, frames: copied). `unzip -l` refuses the new file.
+- Docs repo tips.md: "Project files" (what they hold, older files converted on save after a notice, older versions,
+  Export Project Contents).
+- **Implied bump:** minor (0.12.0): the container changes, the new app reads both (policy as amended for item 13).
+  Not committed.
+
+**To test**
+1. Open a project of 0.11 (one of the gallery's): change something, Save: the notice; Save: the file in the new format
+   (unzip refuses it), and it opens again.
+2. A project with a trajectory: Save As, close, open it again: the trajectory plays; change something, Save: quick (the
+   trajectory not compressed again).
+3. Project > Export Project As Template, and open it from New project from template > From a file.
+4. Project > Export Project Contents...: a folder "<name> contents" with project.json, the structure, the trajectory.
+5. Open a 0.12 project with 0.11.6: "This project needs a newer biomovies".
+
+## 2026-11-24 — 0.12.0: smooth trajectories, frames in between (item 49)
+**User:** "Go for 0.12.0: biomovies format and smooth trajectories" (the plan: roadmap `## 49.`, written 2026-11-20).
+- How, simpler than the roadmap's two options: Mol*'s ModelFromTrajectory rounds its modelIndex
+  (`Math.round(params.modelIndex)`), so every model of biomovies is now made by a transform of biomovies' own,
+  molstar/smoothModel.js FrameModelFromTrajectory ('biomovies' namespace): a whole frame gives the trajectory's own
+  model (the same object, as before); a fraction (10.25) the model of the frame before with each atom that far towards
+  the next frame (its static data shared: topology; new coordinates with their own id, so Mol* does not reuse bonds
+  computed for other coordinates; its dynamic caches empty but the trajectory info). useComponents.js createFrameModel
+  replaces the five plugin.builders.structure.createModel; the owner chains copy its transform. Frame numbers and counts
+  stay whole everywhere else.
+- timeline/frameBlend.js (new, pure): framePart (a position: the frame before it and the fraction; clamped; a hair from
+  a whole frame is that frame), blendCoordinates. timeline/trajectoryFrames.js: fitFramePosition (fitFrameAt without
+  rounding nor the step snap; clamped to the range; reverse), clipFrame({ smooth }).
+- useTimeline.js: frameFit (the playing clip, each tick) gives a smoothed clip's models fitFramePosition (its own
+  rounding stays for the toolbar's frame counter); clipFrameAt passes smooth (the owners' frames). Found in the app:
+  the first try only changed clipFrameAt, and a playing clip follows frameFit: the atom still jumped.
+- The setting: settingsFit.smooth (absent: off; every project before plays as before). clipTrajectory.js SETTINGS;
+  TrajectoryWindow.vue "Smooth between frames" (a switch with its tooltip, under Play in reverse, one undo step);
+  setTrajectory's `smooth` (definitions.js, trajectoryInput.js), its result and describeTimeline say it.
+- Tests: tests/unit/smoothTrajectory.test.js (7: the fraction at each movie frame where whole frames hold and jump at
+  the half; range, reverse, clamp; clipFrame; framePart; the blend; setTrajectory; describeTimeline).
+- Docs repo trajectories.md: the setting in the table, a section "Smooth between frames" (what it does, periodic
+  boundaries, frames far apart, large systems); trajectory-window.png retaken (the switch).
+- **Implied bump:** minor (0.12.0: a new saved setting with its default). Checks: lint; 157 tests; built, signed. An own
+  instance: tests/files top.pdb + traj.netcdf, clip 1 frames 1-10 with timeout 8 (fit), the screen place of 20:A.CA
+  every 2 timeline steps: held, 673.3, 673.3, 671.5 x4, 653.0 x3 (jumps); smoothed, 673.3, 672.8, 672.4, 671.9, 671.5,
+  666.9, 662.3, 657.6, 653.0 (even steps between frames, the frames at their times). The window's switch (picture).
+  Not committed.
+
+**To test**
+1. A trajectory clip with a timeout of 4 or more (or Fit the clip on few frames): play it, then turn on Smooth between
+   frames in its trajectory window: the atoms flow instead of holding and jumping.
+2. Export a video of it: smooth too.
+3. Off again (or Undo): as before. A project of 0.11: plays as before (off).
+4. A large system (a membrane, an MDposit simulation): playing still smooth enough in the editor.
+- Both items together, the final build: the smoke test all ok (with the two saves in the new format), the tours test
+  (all six played). No test instance left.
+
+**Keyframe maps checked before every save.** **User:** "All ok, but I got this warning: Keyframe times out of step with
+the timeline: rebuilding the keyframe maps (structureStorage.js, Home.vue)" ... "Opening a project created with 0.12:
+012.biomovies" ... "I can't reproduce it anymore, add the safety net".
+- What the file held (its project.json read with container.js): one clip (1aki.pdb), its end keyframe at 1000 ms in
+  the timeline and the clip's stored keyframes, at 2320 in mappedKeyframes (mappedFrames up to 2280): the clip had been
+  2.32 s, then 1 s, and the maps not updated; the repair at opening (repairKeyframeMaps) fixed it and warned. Not
+  reproduced in an own instance: the 13 gallery projects opened; a trajectory project built by commands (fit, copy,
+  transition, smooth, fade, description, fit again) saved and reopened after each; by hand, the clip's end dragged,
+  Fit the clip; drag + Undo, + Redo, two drags + one Undo; setDuration there and back, then Undo; a drag then
+  setDuration, setDuration then a drag back: each saved, the file in step. (Undo restores the timeline, then the
+  storage, then repairs.) The user's file was later saved again (in step since).
+- structureStorage.js repairKeyframeMaps(when): exported; the warning says when ("opening", "saving"); returns whether
+  it rebuilt. Home.vue: run before the three generateStructure (Export Project Contents, save, template): no file is
+  written out of step, and a "(saving)" warning says it happened in that session.
+- **Implied bump:** none of its own (0.12.0). Checks: lint; 157 tests; built, signed; an own instance with a copy of
+  012.biomovies: opened, changed, saved, reopened: in step, no warning.
+
+**To test**
+1. Work as usual, save, reopen: no warning. If "(saving)" ever shows in the console, say what was done before.

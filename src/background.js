@@ -5,7 +5,8 @@ import { openNewGitHubIssue, debugInfo } from 'electron-util';
 const isDevelopment = process.env.NODE_ENV !== 'production'
 
 const path = require('path');
-const AdmZip = require('adm-zip');
+// projects and templates in biomovies' own container (roadmap item 13; the zips of earlier versions are read in fs-module.js)
+const { writeContainer, isContainer } = require('../main-process/container')
 
 //const path = require('path')
 const settings = require('../main-process/settings')
@@ -183,6 +184,8 @@ const closeProject = (win) => {
   shared.openPath = null
   shared.trajPath = null
   shared.isTraj = false
+  // the container its files came from (a save copies unchanged ones from it): none for the next project
+  shared.containerSource = null
   resizeWindow(win, 2)
   win.webContents.send('project-close')
   removeTmpFolder()
@@ -902,50 +905,41 @@ app.on('ready', async (event) => {
     saveBeforeClose = null
     if(closing) clearTimeout(closing.timer)
 
-    var zip
-    try {
-      // project it's created, save to existing file (only modify .json)
-      if(shared.projectCreated && type === 'save') {
-
-        zip = new AdmZip(prj_path);
-        // drop the macOS metadata of a Finder-made archive (see fs-module.js projectEntries)
-        zip.getEntries()
-          .filter(entry => entry.entryName.startsWith('__MACOSX/') || path.basename(entry.entryName).startsWith('._'))
-          .forEach(entry => zip.deleteFile(entry.entryName))
-
-        // update project.json
-        zip.updateFile("project.json", Buffer.from(JSON.stringify(jsonData), "utf8"));
-
-        // a trajectory removed from the project (Project > Remove Trajectory) is not kept in the archive
-        if(!shared.isTraj) {
-          zip.getEntries()
-            .filter(entry => settings.trajectory_extensions.includes(path.extname(entry.entryName).substring(1).toLowerCase()))
-            .forEach(entry => zip.deleteFile(entry.entryName))
-        }
-
-        // a trajectory loaded after the project was created (Project > Load Trajectory) is not in the archive yet
-        if(shared.isTraj && trj_path && !zip.getEntries().some(entry => path.basename(entry.entryName) === path.basename(trj_path))) {
-          zip.addLocalFile(trj_path)
-        }
-
-      // project not created or save as, save to new file (save .json and .pdb)
-      } else {
-
-        zip = new AdmZip();
-
-        // add project.json
-        zip.addFile("project.json", Buffer.from(JSON.stringify(jsonData), "utf8"));
-        // add pdb
-        zip.addLocalFile(str_path);
-
-        // add trajectory
-        //if(sharedVars.isTraj && trj_path) zip.addLocalFile(trj_path);
-        if(shared.isTraj && trj_path) zip.addLocalFile(trj_path);
-
+    // a project file of an earlier version (a zip) saved over: from now on in biomovies' own format, which versions
+    // before 0.12.0 cannot open (roadmap item 13: a notice, no copy for them)
+    if(type === 'save' && fs.existsSync(prj_path) && !isContainer(prj_path)) {
+      const { response } = await dialog.showMessageBox(shared.mainWindow, {
+        type: 'info',
+        title: 'Save',
+        message: 'This project will be saved in the format of biomovies 0.12.0',
+        detail: 'From 0.12.0, projects are saved in a format of their own. Versions before 0.12.0 will not open the saved file (0.11.5 and 0.11.6 say that a newer biomovies is needed).',
+        buttons: ['Save', 'Cancel'],
+        defaultId: 0,
+        cancelId: 1
+      })
+      if(response !== 0) {
+        closing?.resolve(false)
+        return false
       }
+    }
 
-      // write everything to disk
-      zip.writeZip(prj_path);
+    try {
+      // project.json, the structure and the trajectory, in biomovies' own container (main-process/container.js). A file
+      // that came from a container and did not change since (the structure, a trajectory) is copied as it is stored
+      // there, not compressed again: a save of a project with a large trajectory stays fast.
+      const fileItem = (role, file) => {
+        const source = shared.containerSource
+        const entry = source?.files?.[file]
+        const unchanged = entry && fs.existsSync(source.path) && fs.statSync(source.path).mtimeMs === source.mtimeMs && fs.statSync(file).size === entry.length
+        return unchanged ? { name: path.basename(file), role, copy: { path: source.path, entry } } : { name: path.basename(file), role, file }
+      }
+      const items = [{ name: 'project.json', role: 'project', buffer: Buffer.from(JSON.stringify(jsonData), 'utf8') }, fileItem('structure', str_path)]
+      if(shared.isTraj && trj_path) items.push(fileItem('trajectory', trj_path))
+      const entries = await writeContainer(prj_path, items)
+      // the files as the saved file now holds them: the next save copies them from it
+      const files = { [str_path]: entries[1] }
+      if(entries[2]) files[trj_path] = entries[2]
+      shared.containerSource = { path: prj_path, mtimeMs: fs.statSync(prj_path).mtimeMs, files }
     } catch(error) {
       dialog.showMessageBox({
         title: 'Error',
@@ -970,21 +964,35 @@ app.on('ready', async (event) => {
 
   })
 
+  // Project > Export Project Contents... (fs-module.js exportContents, Home.vue): project.json, the structure and the
+  // trajectory in a new folder inside the one chosen, named after the project ("1hsg contents", "1hsg contents 2"...);
+  // the folder shown when done. Nothing is saved: the project as it is now.
+  ipcMain.handle('export-project-contents', async (event, { folder, str_path, trj_path, jsonData }) => {
+    const name = path.basename(shared.currPath || str_path || 'project').replace(/\.[^.]+$/, '')
+    let target = path.join(folder, `${name} contents`)
+    for(let n = 2; fs.existsSync(target); n++) target = path.join(folder, `${name} contents ${n}`)
+    try {
+      fs.mkdirSync(target)
+      fs.writeFileSync(path.join(target, 'project.json'), JSON.stringify(jsonData, null, 2))
+      await fs.promises.copyFile(str_path, path.join(target, path.basename(str_path)))
+      if(trj_path) await fs.promises.copyFile(trj_path, path.join(target, path.basename(trj_path)))
+    } catch(error) {
+      dialog.showMessageBox(shared.mainWindow, { title: 'Error', buttons: ['Ok'], type: 'error', message: `Could not export the project's contents: ${error.message}` })
+      return false
+    }
+    shell.showItemInFolder(path.join(target, 'project.json'))
+    return true
+  })
+
   // save template to .biomovies file
   ipcMain.handle('save-template', async(event, obj) => {
     
     const temp_path = obj.temp_path
     const jsonData = obj.jsonData
 
-    var zip
     try {
-      zip = new AdmZip();
-
-      // add only project.json
-      zip.addFile("project.json", Buffer.from(JSON.stringify(jsonData), "utf8"));
-
-      // write everything to disk
-      zip.writeZip(temp_path);
+      // project.json alone, in biomovies' own container (main-process/container.js)
+      await writeContainer(temp_path, [{ name: 'project.json', role: 'project', buffer: Buffer.from(JSON.stringify(jsonData), 'utf8') }])
     } catch(error) {
       dialog.showMessageBox({
         title: 'Error',

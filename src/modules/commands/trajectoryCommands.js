@@ -22,7 +22,7 @@ const { pushToHistory } = structureHistory()
 // the clip's trajectory as describeTimeline gives it
 const describedTrajectory = (trajectory) => {
     const fit = trajectory.settingsFit
-    return { play: !!trajectory.status, range: [...fit.range], step: fit.step, timeout: fit.timeout, reverse: !!fit.bounce }
+    return { play: !!trajectory.status, range: [...fit.range], step: fit.step, timeout: fit.timeout, reverse: !!fit.bounce, smooth: !!fit.smooth }
 }
 
 // the transitions next to the clip with a clear change of speed in them, told as the trajectory window tells them

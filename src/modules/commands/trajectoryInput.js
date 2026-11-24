@@ -4,15 +4,15 @@
 import { CommandError } from '@/modules/commands/errors'
 import { trajectoryNeedMs } from '@/modules/timeline/trajectoryFrames'
 
-const GIVEN = ['play', 'range', 'step', 'timeout', 'reverse', 'fit', 'maxDuration']
+const GIVEN = ['play', 'range', 'step', 'timeout', 'reverse', 'smooth', 'fit', 'maxDuration']
 const MAX_STEP = 500
-const SETTINGS = ['range', 'step', 'timeout', 'bounce']
+const SETTINGS = ['range', 'step', 'timeout', 'bounce', 'smooth']
 
 const secs = (v) => Math.round(v / 10) / 100
 const frames = (n) => `${n} frame${n === 1 ? '' : 's'}`
 
 // What `input` changes of a clip's `trajectory` ({ status, settingsFit }): `changes` as changeClipTrajectory takes them
-// (status, range, step, timeout, bounce), whether the clip plays after them (`status`) and its settings after them.
+// (status, range, step, timeout, bounce, smooth), whether the clip plays after them (`status`) and its settings after them.
 export const trajectoryChanges = (input, trajectory) => {
     if(!GIVEN.some(key => input[key] !== undefined)) {
         throw new CommandError(`Nothing to change: give at least one of ${GIVEN.join(', ')}.`)
@@ -35,6 +35,8 @@ export const trajectoryChanges = (input, trajectory) => {
     if(input.timeout !== undefined) changes.timeout = input.timeout
     if(input.maxDuration !== undefined) changes.step = stepWithin(input, changes, current)
     if(input.reverse !== undefined) changes.bounce = input.reverse
+    // the atoms between frames while a frame is held (roadmap item 49)
+    if(input.smooth !== undefined) changes.smooth = input.smooth
     const status = changes.status !== undefined ? changes.status : !!trajectory.status
     if(input.fit && !status) {
         throw new CommandError('"fit" gives the clip the length that plays its frames, but the clip does not play its trajectory: give "play": true too.')

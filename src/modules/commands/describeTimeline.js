@@ -146,7 +146,7 @@ export const describeTimelineData = (project) => {
         if(measurements.length) clip.measurements = measurements
         if(settings.isTraj && entry.trajectory) {
             const fit = entry.trajectory.settingsFit || {}
-            clip.trajectory = { play: !!entry.trajectory.status, range: fit.range, step: fit.step, timeout: fit.timeout, reverse: !!fit.bounce }
+            clip.trajectory = { play: !!entry.trajectory.status, range: fit.range, step: fit.step, timeout: fit.timeout, reverse: !!fit.bounce, smooth: !!fit.smooth }
         }
         return clip
     })

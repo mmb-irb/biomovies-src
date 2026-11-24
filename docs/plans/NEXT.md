@@ -13,7 +13,9 @@ saved script; the six tutorials and the gallery's twelve movies on YouTube and t
    assistant). Branch feature/0.11.6-windows (committed, not merged): Add says "Done" only when the entry is there
    (VS Code, Claude Code); for the next release.
 1b. ~~**0.11.6**~~ (released 2026-11-23, tag v0.11.6).
-2. **Item 13 in 0.12.0** (decided 2026-11-12, roadmap `## 13.`): the closed container for projects and templates,
+2. **0.12.0 in progress** (branch feature/0.12.0-format-smooth, not committed, 2026-11-24): items 13 and 49 done
+   (log of that day); next: the user's tests, then the release.
+   **Item 13 in 0.12.0** (decided 2026-11-12, roadmap `## 13.`): the closed container for projects and templates,
    both formats read, old files converted on their first save after a notice, File > Export Project Contents...
    **Item 49 in 0.12.0 too** (the user, 2026-11-20, roadmap `## 49.`): smooth trajectories, frames in between (Mol*
    declares it but does not do it), a per-clip setting off by default.

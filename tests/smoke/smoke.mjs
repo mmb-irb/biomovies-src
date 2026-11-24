@@ -12,8 +12,11 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFil
 import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { createRequire } from 'module'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
+// biomovies' own container for projects (main-process/container.js), to read back what the app saved
+const { isContainer, readIndex } = createRequire(import.meta.url)('../../main-process/container.js')
 const out = process.env.SMOKE_OUT || path.join(root, 'tests/smoke/out')
 mkdirSync(out, { recursive: true })
 
@@ -201,6 +204,35 @@ try {
     const exported = await page.evaluate(() => window.__exportPngFrames({ size: '720p', every: 10 }))
     const written = readdirSync(frames).filter(file => file.endsWith('.png'))
     check('the movie\'s frames', exported && written.length > 0, `${written.length} PNG frames`)
+
+    // the project saved in biomovies' own format (roadmap item 13): saved as a new file, then over itself after a change
+    // (written next to it and renamed over it: on Windows too)
+    const saved = path.join(out, 'saved.biomovies')
+    await app.evaluate(({ dialog, Menu, BrowserWindow }, file) => {
+        dialog.showSaveDialogSync = () => file
+        dialog.showSaveDialog = async () => ({ canceled: false, filePath: file })
+        const project = Menu.getApplicationMenu().items.find(item => item.label === 'Project')
+        project.submenu.items.find(item => item.label === 'Save Project As').click(undefined, BrowserWindow.getAllWindows()[0])
+    }, saved)
+    const waitFor = async (test, ms) => {
+        for(const end = Date.now() + ms; Date.now() < end; await page.waitForTimeout(400)) if(test()) return true
+        return false
+    }
+    const entriesOf = (file) => readIndex(file).entries.map(entry => `${entry.role} ${entry.name}`).join(', ')
+    const savedAs = await waitFor(() => existsSync(saved) && isContainer(saved), 30000)
+    check('the project saved in the new format', savedAs, savedAs ? entriesOf(saved) : 'no file')
+    if(savedAs) {
+        const before = readFileSync(saved)
+        await page.evaluate(() => window.biomovies.run('updateRepresentation', { clip: 1, representation: 1, opacity: 0.5 }))
+        await page.waitForTimeout(500)
+        await app.evaluate(({ Menu, BrowserWindow }) => {
+            const project = Menu.getApplicationMenu().items.find(item => item.label === 'Project')
+            project.submenu.items.find(item => item.label === 'Save Project').click(undefined, BrowserWindow.getAllWindows()[0])
+        })
+        const again = await waitFor(() => isContainer(saved) && !readFileSync(saved).equals(before), 30000)
+        const left = readdirSync(out).filter(file => file.endsWith('.saving'))
+        check('saved again over itself', again && !left.length, again ? (left.length ? `left behind: ${left.join(', ')}` : entriesOf(saved)) : 'not saved')
+    }
 } catch(error) {
     check('the run', false, error.message.split('\n')[0])
     // every window as it is, to see what went wrong

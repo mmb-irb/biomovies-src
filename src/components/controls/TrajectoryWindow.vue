@@ -66,6 +66,11 @@
         <label>Play in reverse <i class="fa-regular fa-circle-question" v-tooltip.bottom="tbounce"></i></label>
         <InputSwitch v-model="bounceModel" />
       </div>
+      <!-- the atoms between frames while a frame is held (roadmap item 49) -->
+      <div class="trj-column">
+        <label>Smooth between frames <i class="fa-regular fa-circle-question" v-tooltip.bottom="tsmooth"></i></label>
+        <InputSwitch v-model="smoothModel" />
+      </div>
 
       <div class="trj-summary">
         <div><span>Clip</span><strong>{{ seconds(clipMs) }}</strong></div>
@@ -206,6 +211,7 @@ export default {
     const stepModel = computed({ get: () => settingsFit.value?.step || 1, set: val => { if(val) changeProp('step', val, 'step') } })
     const timeoutModel = computed({ get: () => settingsFit.value?.timeout || 1, set: val => { if(val) changeProp('timeout', val, 'timeout') } })
     const bounceModel = computed({ get: () => !!settingsFit.value?.bounce, set: val => changeProp('bounce', val, 'bounce') })
+    const smoothModel = computed({ get: () => !!settingsFit.value?.smooth, set: val => changeProp('smooth', val, 'smooth') })
 
     // ---- a transition between two clips playing their trajectories (roadmap item 19) ----
 
@@ -409,6 +415,7 @@ export default {
     const tstep = 'Number of frames between playing steps'
     const ttimeout = `Timeline steps (${STEP_MS} ms each) between playing steps`
     const tbounce = 'Play the range from its last frame to its first one'
+    const tsmooth = 'When the clip holds each frame for a moment (a timeout above 1), move the atoms from one frame to the next instead: smoother. In straight lines: best with frames close in time, and with molecules made whole across periodic boundaries'
 
     // the range shortcuts (Ctrl / Cmd + Alt + 1 to 4, background.js 'traj-range')
     ipcRenderer.on('traj-range', (type, inc) => {
@@ -504,9 +511,9 @@ export default {
       root, visible, pos, startMove, close,
       clipInfo, message, transition,
       frameCount, rangeModel, range0, range1, startPreview, endPreview, coverage,
-      stepModel, timeoutModel, bounceModel,
+      stepModel, timeoutModel, bounceModel, smoothModel,
       clipMs, needMs, frames, speed, fits, status, seconds, fit,
-      trange, tstep, ttimeout, tbounce
+      trange, tstep, ttimeout, tbounce, tsmooth
     }
   }
 }

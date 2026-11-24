@@ -7,7 +7,7 @@ import transitionControls from '@/modules/transitions/transitionControls'
 import useRepresentations from '@/modules/representations/useRepresentations'
 import structureSettings from '@/modules/structure/structureSettings'
 import useCaptions from '@/modules/captions/useCaptions'
-import { clipFrame } from '@/modules/timeline/trajectoryFrames'
+import { clipFrame, fitFramePosition } from '@/modules/timeline/trajectoryFrames'
 import { cursorMoved, cursorClip, restCursorAt } from '@/modules/timeline/cursorClip'
 import { exploration, isExploring, enterExploration, leaveExploration } from '@/modules/timeline/exploration'
 import { followCursor } from '@/modules/structure/stageWindowSync'
@@ -180,13 +180,14 @@ export default function useTimeline() {
                         .keyframes.filter(item => item.clip === clip)
 
     // Trajectory frame (1-based) shown by a clip at `time`, in "fit" mode (timeline/trajectoryFrames.js). A clip whose
-    // trajectory does not play shows the first frame of its range.
+    // trajectory does not play shows the first frame of its range; a smoothed one a fraction (10.25), its atoms between
+    // two frames (molstar/smoothModel.js).
     const clipFrameAt = (clip, time) => {
         const clp_settings = getTrajectoryClip(clip)?.settingsFit
         if(!clp_settings) return 1
         const clip_kfs = clipKeyframes(clip)
         const playing = !!fitFrames.value && !!getTrajectoryStatus(clip) && clip_kfs.length >= 2
-        return clipFrame(clp_settings, { playing, clipStart: clip_kfs[0]?.val, time })
+        return clipFrame(clp_settings, { playing, clipStart: clip_kfs[0]?.val, time, smooth: !!clp_settings.smooth })
     }
 
     // 0-based frame of an "owner" (molstar/useComponents.js: a clip, or a side of a transition, with its own model): a
@@ -367,13 +368,16 @@ export default function useTimeline() {
         // Molstar's modelIndex is 0-indexed (molstar/useTrajectories.js's own
         // setFrame, confirmed by reading ModelFromTrajectory's own default
         // `{modelIndex: 0}`), hence the `- 1`.
+        // a smoothed clip (roadmap item 49): its models at its place with the fraction (10.25), the atoms between two
+        // frames (molstar/smoothModel.js); the toolbar's counter above keeps the whole frame
+        const position = clp_settings.smooth ? fitFramePosition(clp_settings, clip_kfs[0].val, timer) : currTrjFr
         getMolstarModules().then(m => {
             const plugin = m.getMolstarStage()
             // the clip's own model (its representations), then the shared one (measurements, labels); both coalesced
             // (molstar/useTrajectories.js); a pending seek fails when the trajectory is removed meanwhile
-            setOwnerFrame(m, plugin, clip, currTrjFr - 1)
+            setOwnerFrame(m, plugin, clip, position - 1)
             const modelRef = m.getCurrentModelRef()
-            if(modelRef) m.setFrame(plugin, modelRef, currTrjFr - 1).catch(() => {})
+            if(modelRef) m.setFrame(plugin, modelRef, position - 1).catch(() => {})
         })
 
         // USEFUL FOR BOUNCE ?????

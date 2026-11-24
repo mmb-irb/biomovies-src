@@ -142,7 +142,7 @@ export default {
   setup (props) {
 
     const { setProperty, getProperty, loading, setLoading, getTimeline, getSettings, setStructureSettings, setSaved, resetStructureSettings } = structureSettings()
-    const { getStorage, setStructureStorage, resetStructureStorage } = structureStorage()
+    const { getStorage, setStructureStorage, resetStructureStorage, repairKeyframeMaps } = structureStorage()
     const { runMigrations } = projectMigrations()
     const { resetStructureHistory } = structureHistory()
     const { generateStructure, getDateTime } = commonUtils()
@@ -439,10 +439,25 @@ export default {
     // save file
     ipcRenderer.on("get-project-data", async (type, prj_path) => {
 
+      // Project > Export Project Contents...: the project as it is now (saved or not) to the folder chosen (`prj_path`),
+      // as files (background.js 'export-project-contents'); nothing is saved
+      if(type === 'export') {
+        // the keyframe maps in step with the timeline before anything is written (structureStorage.js)
+        repairKeyframeMaps('saving')
+        const jsonData = generateStructure(getStorage(), getTimeline(), getSettings())
+        jsonData.structure = str_path.value.replace(/^.*[\\/]/, '')
+        if(getProperty('isTraj')) jsonData.trajectory = trj_path.value.replace(/^.*[\\/]/, '')
+        jsonData.version = pckg.version
+        await ipcRenderer.invoke('export-project-contents', { folder: prj_path, str_path: str_path.value, trj_path: getProperty('isTraj') ? trj_path.value : null, jsonData })
+        return
+      }
+
       if(type === 'save-as' || (type === 'save' && !getProperty('saved'))) {
 
         console.log(`saving project ${type}`)
 
+        // the keyframe maps in step with the timeline before anything is written (structureStorage.js)
+        repairKeyframeMaps('saving')
         const jsonData = generateStructure(getStorage(), getTimeline(), getSettings())
         jsonData.structure = str_path.value.replace(/^.*[\\/]/, '') // only filename
         if(getProperty('isTraj')) jsonData.trajectory = trj_path.value.replace(/^.*[\\/]/, '') // only filename
@@ -477,6 +492,8 @@ export default {
     // save template
     ipcRenderer.on("get-template-data", async (temp_path) => {
 
+      // the keyframe maps in step with the timeline before anything is written (structureStorage.js)
+      repairKeyframeMaps('saving')
       const jsonData = generateStructure(getStorage(), getTimeline(), getSettings())
       jsonData.version = pckg.version // only filename
       jsonData.structure = null

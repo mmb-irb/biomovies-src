@@ -2589,15 +2589,18 @@ export default function structureStorage() {
         console.log(mappedFrames)
         console.log(timelineGroups)*/
 
-        repairKeyframeMaps()
+        repairKeyframeMaps('opening')
 
     }
 
     // The timeline model is what the user sees (and drags), so on load / undo / redo the stored keyframe times,
     // mappedKeyframes and mappedFrames are rebuilt from it. Projects saved before the fix of the single keyframe drag
     // (useTimeline.js onDrag, 2026-10-16) can carry a keyframe whose map entry is still at its old time: at its real
-    // time the stage showed nothing and the representation panel failed (getKeyframe() undefined).
-    const repairKeyframeMaps = () => {
+    // time the stage showed nothing and the representation panel failed (getKeyframe() undefined). Also run before
+    // every save (Home.vue, `when` 'saving'): a project of 0.12.0 (the user's 012.biomovies, 2026-11-24) was saved with a
+    // clip's end at 1 s in the timeline and the clip, and at 2.32 s in the maps (not reproduced): a file is never written
+    // out of step, and the warning says when it happened. Returns whether something was rebuilt.
+    const repairKeyframeMaps = (when = 'opening') => {
         const rowKfs = new Map()
         timelineModel.rows.forEach(row => {
             if(row.id === globals.timeline.captions) return
@@ -2617,14 +2620,15 @@ export default function structureStorage() {
         })
         const before = Object.entries(mappedKeyframes)
         if(before.length !== Object.keys(rebuilt).length || before.some(([t, id]) => rebuilt[t] !== id)) changed = true
-        if(!changed) return
-        console.warn('Keyframe times out of step with the timeline: rebuilding the keyframe maps')
+        if(!changed) return false
+        console.warn(`Keyframe times out of step with the timeline (${when}): rebuilding the keyframe maps`)
         for(const key of Object.keys(mappedKeyframes)) delete mappedKeyframes[key]
         Object.assign(mappedKeyframes, rebuilt)
         storedRepresentations.forEach(item => {
             const [kf1, kf2] = item.keyframes
             if(kf1 && kf2) mapFrames([ { [kf1.val]: kf1.id }, { [kf2.val]: kf2.id } ], item.id)
         })
+        return true
     }
 
     const resetStructureStorage = () => {
@@ -3264,6 +3268,7 @@ export default function structureStorage() {
         //loadProjectRepresentations,
         getStoredRepresentationsList,
         getAllRepresentations,
+        repairKeyframeMaps,
         getRepresentationOwnerKey,
         getAllCaptions,
         getRowKeyframes,

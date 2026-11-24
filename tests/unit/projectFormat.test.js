@@ -1,13 +1,16 @@
-// A project or template file of biomovies 0.12.0 or later (its own container, roadmap item 13) is recognised by its
-// signature (main-process/projectFormat.js), so that this version says a newer one opens it instead of failing as a
-// broken zip. Today's zips, and anything else, are not taken for one.
+// A project or template file in biomovies' own container (0.12.0 on, roadmap item 13) is recognised by its signature
+// (main-process/projectFormat.js, container.js isContainer): read as one, while the zips of earlier versions, and
+// anything else, are not taken for one.
 import { mkdtempSync, writeFileSync, rmSync } from 'fs'
 import os from 'os'
 import path from 'path'
 import { afterAll, describe, expect, test } from 'vitest'
 import projectFormat from '../../main-process/projectFormat.js'
+import container from '../../main-process/container.js'
 
-const { SIGNATURE, isNewerContainer, NEWER_MESSAGE } = projectFormat
+const { SIGNATURE, NEWER_MESSAGE } = projectFormat
+// recognised by the container's reader since 0.12.0 (0.11.5 and 0.11.6: a newer file)
+const isNewerContainer = container.isContainer
 const dir = mkdtempSync(path.join(os.tmpdir(), 'bm-format-'))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 const file = (name, bytes) => {
@@ -16,11 +19,11 @@ const file = (name, bytes) => {
     return p
 }
 
-describe('the 0.12.0 container', () => {
+describe('the container\'s signature (0.12.0)', () => {
     test('its signature: 0x89, BIOMOVIES, CR LF, 0x1A, LF', () => {
         expect([...SIGNATURE]).toEqual([0x89, 66, 73, 79, 77, 79, 86, 73, 69, 83, 0x0d, 0x0a, 0x1a, 0x0a])
     })
-    test('a file that starts with it: a newer one', () => {
+    test('a file that starts with it: a container', () => {
         expect(isNewerContainer(file('new.biomovies', Buffer.concat([SIGNATURE, Buffer.from([1, 0, 0, 0, 42])])))).toBe(true)
     })
     test('a project of today (a zip), a text file, a short or missing file: not', () => {

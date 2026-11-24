@@ -520,6 +520,7 @@ export const COMMANDS = [
                 step: { type: 'integer', minimum: 1, maximum: 500, description: 'Frames advanced at each step (1 on a new clip).' },
                 timeout: { type: 'integer', minimum: 1, maximum: 500, description: 'Timeline steps (0.04 s) between steps (1 on a new clip): it plays 25 x step / timeout frames per second.' },
                 reverse: { type: 'boolean', description: 'Plays the range from its last frame to its first.' },
+                smooth: { type: 'boolean', description: 'Smooth between frames (false by default): when the clip shows a frame for several movie frames (timeout above 1, or a long clip for few frames), the atoms move between one frame and the next instead of holding, then jumping. In straight lines: best with frames close in time, and with molecules made whole across periodic boundaries.' },
                 fit: { type: 'boolean', description: 'Gives the clip the length that plays its range exactly, longer or shorter (everything after it moves, as with setDuration). The clip must play its trajectory.' },
                 maxDuration: { type: 'number', minimum: 0.08, description: 'Seconds: sets the step, the smallest that plays the range in at most this long (instead of giving step; with fit, the clip gets that length). For a movie that works on trajectories of any length.' }
             },

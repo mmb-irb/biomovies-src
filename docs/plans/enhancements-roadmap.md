@@ -529,6 +529,10 @@ cursor over a clip, 18 trajectory window, 19 trajectories through transitions â†
   - *Escape hatch:* File > Export Project Contents... writes project.json, the structure and the trajectory to a
     folder (instead of unzip).
   - *Policy:* a container change is a MINOR when the new app reads both formats (Versioning policy, amended).
+- **Done 2026-11-24** (branch feature/0.12.0-format-smooth): main-process/container.js (the index first, project.json
+  first, zstd in 32 MB frames, XTC stored, CRC-32 each, written to a temporary file renamed over), read and written by
+  fs-module.js / background.js, the notice on saving over a zip, templates, Project > Export Project Contents...; the
+  smoke test saves twice. Log of that day.
 
 ## 14. Descriptions with several structures â€” to design (added 2026-10-20)
 - Today: one Descriptions row; descriptions are stage overlays (text at one of nine positions), not tied to the
@@ -1368,3 +1372,7 @@ first/last/cursor, status bar hints; see the migration log, 2026-10-19 second en
   common.js versionProblem); the user kept it for 0.12.0, after 0.11.6 ("there can be more bugs to solve before").
 - **Tests:** the fraction (fitFramePosition) and the blend (two frames, f = 0, 0.5, 1) in node; the trajectory smoke
   test (tests/smoke) with a smoothed clip; a look at a slow clip of TRA000005 before and after.
+- **Done 2026-11-24** (branch feature/0.12.0-format-smooth): a transform of biomovies' own for every model
+  (molstar/smoothModel.js), which takes a fractional frame (Mol*'s rounds it), instead of either option above; the
+  playing clip's frame (useTimeline.js frameFit) and the owners' (clipFrameAt) keep the fraction when the clip is
+  smoothed. Log of that day.
