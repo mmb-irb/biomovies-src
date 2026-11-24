@@ -14671,3 +14671,5 @@ the timeline: rebuilding the keyframe maps (structureStorage.js, Home.vue)" ... 
 
 **To test**
 1. Work as usual, save, reopen: no warning. If "(saving)" ever shows in the console, say what was done before.
+
+**Commit:** da7dcdc (items 13 and 49, the keyframe maps checked before saving, the manual).
