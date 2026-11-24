@@ -14673,3 +14673,12 @@ the timeline: rebuilding the keyframe maps (structureStorage.js, Home.vue)" ... 
 1. Work as usual, save, reopen: no warning. If "(saving)" ever shows in the console, say what was done before.
 
 **Commit:** da7dcdc (items 13 and 49, the keyframe maps checked before saving, the manual).
+
+## 2026-11-24 — Release 0.12.0
+**User:** "commit, merge, push and release 0.12.0".
+- Branch feature/0.12.0-format-smooth committed (da7dcdc: items 13 and 49, the keyframe maps checked before saving,
+  the manual); docs repo 9fc7861 (Project files, Smooth between frames, the trajectory window picture, the manual).
+- master fast-forwarded to the branch; npm version 0.12.0; CHANGELOG [0.12.0] - 2026-11-24; docs/releases/v0.12.0.md;
+  NEXT.md. Checks: lint; 157 tests; built (0.12.0), signed, verified; the smoke test all ok (two saves in the new
+  format); the tours test (all six played). Release commit 2206b44, annotated tag v0.12.0 ("biomovies 0.12.0").
+- Pushed: master with the tag v0.12.0, the branch, the docs main.
