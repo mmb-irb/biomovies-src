@@ -14682,3 +14682,11 @@ the timeline: rebuilding the keyframe maps (structureStorage.js, Home.vue)" ... 
   NEXT.md. Checks: lint; 157 tests; built (0.12.0), signed, verified; the smoke test all ok (two saves in the new
   format); the tours test (all six played). Release commit 2206b44, annotated tag v0.12.0 ("biomovies 0.12.0").
 - Pushed: master with the tag v0.12.0, the branch, the docs main.
+
+**The tours test of 0.12.0 on Windows.** **User:** "it seems that the tours test in windows failed".
+- The run (GitHub Actions 45362050161, tag v0.12.0): Linux all ok; Windows, the smoke test ok (the start as a user
+  starts it and the driver's), the tours test "FAIL the tours: no start screen" after its minute of waiting: the test
+  driver's first page without the app's bridge (as smoke.mjs handles since 2026-11-06, and on Linux on 2026-11-23),
+  which tours.mjs did not handle. The Windows binary is fine.
+- tests/smoke/tours.mjs: no start screen on the first load: the window reloaded once and waited again, as smoke.mjs.
+- **Implied bump:** none (the test only). Checks: lint; TOURS=assistant locally. Not committed.

@@ -42,10 +42,21 @@ try {
         env,
         timeout: 90000
     })
-    let page = null
-    for(let i = 0; i < 120 && !page; i++) {
-        for(const win of app.windows()) if(await win.$('.ss-dialog').catch(() => null)) page = win
-        if(!page) await sleep(500)
+    // the window showing the start screen; the first page of an app the test driver launched may come without the app's
+    // bridge (the driver's doing, as in smoke.mjs: GitHub's Windows machine, its Linux one too; the 0.12.0 run of this
+    // test, 2026-11-24): then once more after a reload, as the smoke test does
+    const startScreen = async (tries) => {
+        for(let i = 0; i < tries; i++) {
+            for(const win of app.windows()) if(await win.$('.ss-dialog').catch(() => null)) return win
+            await sleep(500)
+        }
+        return null
+    }
+    let page = await startScreen(120)
+    if(!page) {
+        console.log('no start screen on the first load: reloading the window once')
+        await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().forEach(win => win.webContents.reload()))
+        page = await startScreen(120)
     }
     if(!page) throw new Error('no start screen')
     await app.evaluate(({ BrowserWindow, dialog }) => {
