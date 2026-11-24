@@ -14690,3 +14690,5 @@ the timeline: rebuilding the keyframe maps (structureStorage.js, Home.vue)" ... 
   which tours.mjs did not handle. The Windows binary is fine.
 - tests/smoke/tours.mjs: no start screen on the first load: the window reloaded once and waited again, as smoke.mjs.
 - **Implied bump:** none (the test only). Checks: lint; TOURS=assistant locally. Not committed.
+
+**Commit:** fceb4ba (the tours test reloads once); pushed; the failed Windows job of run 45362050161 run again.
