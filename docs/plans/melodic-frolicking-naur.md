@@ -14692,3 +14692,6 @@ the timeline: rebuilding the keyframe maps (structureStorage.js, Home.vue)" ... 
 - **Implied bump:** none (the test only). Checks: lint; TOURS=assistant locally. Not committed.
 
 **Commit:** fceb4ba (the tours test reloads once); pushed; the failed Windows job of run 45362050161 run again.
+- The build workflow on master (run 45369405956, workflow_dispatch): Linux and Windows all ok; on Windows the tours
+  test reloaded once ("no start screen on the first load") and played all six. The tagged run (45362050161) stays
+  red on Windows (its tours test without the reload); its binaries are the same app.
